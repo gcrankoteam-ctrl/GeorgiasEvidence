@@ -1,0 +1,25 @@
+const key='georgia-support-session';
+let config;
+async function requestJSON(url,options={},service='The sign-in service'){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+ try{
+  const response=await fetch(url,{...options,signal:controller.signal});
+  if(!response.ok){
+   const message=response.status===429?'Too many sign-in requests. Wait a minute and try again.':response.status>=500?service+' is temporarily unavailable. Try again shortly.':response.status===400||response.status===401?'Sign-in failed. Check your email and password.':service+' could not complete the request. Try again shortly.';
+   const error=Error(message);error.status=response.status;throw error;
+  }
+  try{return await response.json();}catch{throw Error(service+' returned an unreadable response. Try again shortly.');}
+ }catch(error){
+  if(controller.signal.aborted)throw Error(service+' took too long to respond. Try again shortly.');
+  if(error instanceof TypeError)throw Error('Could not connect to the sign-in service. Check your connection and try again.');
+  throw error;
+ }finally{clearTimeout(timer);}
+}
+async function settings(){if(!config){const result=await requestJSON('/api/config',{},'The app connection');if(!result||typeof result.url!=='string'||!result.url.startsWith('https://')||typeof result.key!=='string'||!result.key)throw Error('Sign-in has not been configured correctly.');config=result;}return config;}
+export function session(){try{return JSON.parse(sessionStorage.getItem(key)||'null');}catch{return null;}}
+function save(value){sessionStorage.setItem(key,JSON.stringify(value));}
+function saveSession(result){if(!result||typeof result.access_token!=='string'||!result.access_token||typeof result.refresh_token!=='string'||!result.refresh_token||!Number.isFinite(result.expires_in)||result.expires_in<=0)throw Error('The sign-in service did not confirm a session. Try again shortly.');save({...result,expires_at:Date.now()+result.expires_in*1000});return result.access_token;}
+export async function signIn(email,password){const c=await settings();const result=await requestJSON(c.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify({email,password})});saveSession(result);}
+let refreshing;
+export async function accessToken(){const s=session();if(!s)throw Error('Please sign in.');if(s.expires_at>Date.now()+60000)return s.access_token;if(!refreshing)refreshing=(async()=>{const c=await settings();let fresh;try{fresh=await requestJSON(c.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});}catch(error){if(error.status===400||error.status===401){sessionStorage.removeItem(key);throw Error('Your session expired. Sign in again.');}throw error;}return saveSession(fresh);})().finally(()=>{refreshing=null;});return refreshing;}
+export async function signOut(){const s=session();sessionStorage.removeItem(key);try{const c=await settings();if(s)await fetch(c.url+'/auth/v1/logout',{method:'POST',headers:{apikey:c.key,Authorization:'Bearer '+s.access_token},signal:AbortSignal.timeout(10000)});}finally{location.replace('/');}}

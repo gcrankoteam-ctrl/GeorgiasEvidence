@@ -1,0 +1,67 @@
+import { handle } from './lib/api-core.mjs';
+
+const securityHeaders = {
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'X-Frame-Options': 'DENY',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()'
+};
+
+// Serve only the public app files. Repository files and secrets are never assets.
+const assets = new Map([
+  ['/', ['index.html', 'text/html; charset=utf-8']],
+  ['/index', ['index.html', 'text/html; charset=utf-8']],
+  ['/signin', ['signin.html', 'text/html; charset=utf-8']],
+  ['/app', ['app.html', 'text/html; charset=utf-8']],
+  ['/index.html', ['index.html', 'text/html; charset=utf-8']],
+  ['/signin.html', ['signin.html', 'text/html; charset=utf-8']],
+  ['/app.html', ['app.html', 'text/html; charset=utf-8']],
+  ['/auth.js', ['auth.js', 'text/javascript; charset=utf-8']],
+  ['/bridge.js', ['bridge.js', 'text/javascript; charset=utf-8']],
+  ['/calendar-input.js', ['calendar-input.js', 'text/javascript; charset=utf-8']]
+]);
+
+function protectedResponse(response) {
+  const headers = new Headers(response.headers);
+  for (const [name, value] of Object.entries(securityHeaders)) headers.set(name, value);
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
+export function createHandler({ env = {}, readFile = url => Deno.readFile(url), apiHandler = handle } = {}) {
+  const config = {
+    SUPABASE_URL: String(env.SUPABASE_URL || '').trim().replace(/\/rest\/v1\/?$/, '').replace(/\/$/, ''),
+    SUPABASE_ANON_KEY: String(env.SUPABASE_ANON_KEY || '').trim(),
+    APPS_SCRIPT_URL: String(env.APPS_SCRIPT_URL || '').trim(),
+    BRIDGE_SECRET: env.BRIDGE_SECRET || ''
+  };
+  return async request => {
+    const { pathname } = new URL(request.url);
+    if (pathname.startsWith('/api/')) {
+      try {
+        return protectedResponse(await apiHandler(request, config));
+      } catch {
+        return protectedResponse(Response.json({ error: 'The service is temporarily unavailable. Please try again.' }, { status: 503 }));
+      }
+    }
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      return new Response('Method not allowed.', { status: 405, headers: { ...securityHeaders, Allow: 'GET, HEAD' } });
+    }
+    const asset = assets.get(pathname);
+    if (!asset) return new Response('Not found.', { status: 404, headers: securityHeaders });
+    try {
+      const bytes = await readFile(new URL('./public/' + asset[0], import.meta.url));
+      return new Response(request.method === 'HEAD' ? null : bytes, {
+        headers: { ...securityHeaders, 'Content-Type': asset[1] }
+      });
+    } catch {
+      return new Response('Not found.', { status: 404, headers: securityHeaders });
+    }
+  };
+}
+
+if (import.meta.main) {
+  const env = Object.fromEntries(['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'APPS_SCRIPT_URL', 'BRIDGE_SECRET']
+    .map(name => [name, Deno.env.get(name) || '']));
+  Deno.serve(createHandler({ env }));
+}
