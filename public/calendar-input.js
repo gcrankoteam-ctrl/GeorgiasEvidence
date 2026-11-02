@@ -1,0 +1,120 @@
+const calendarEventDrafts=new Map();
+const calendarEventLabels={Appointment:'Appointment',Activity:'Activity',Additional:'Additional Shift',Changed:'Shift Time Change',Away:'Away',Cancelled:'Cancelled/Missed'};
+function calendarEntryType(value){
+ const aliases={'Additional Shift':'Additional','Additional shift':'Additional','Shift Time Change':'Changed','Changed shift':'Changed',Regular:'Additional',Support:'Additional',Missed:'Cancelled','Cancelled/Missed':'Cancelled','Non NDIS appointment':'Appointment',Outing:'Activity',Other:'Activity'};
+ const type=aliases[value]||value;return Object.hasOwn(calendarEventLabels,type)?type:'Activity';
+}
+function calendarChoiceGroups(type,model=data?.calendar||{}){
+ const unique=values=>[...new Set(values.map(v=>String(v||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ const people=unique(model.peopleNames?.length?model.peopleNames:['Georgia',...(model.workerNames||[]),...workerNames()]);
+ const appointments=['Psychology','Speech pathology','Occupational therapy','Neurophysiotherapy','Physiotherapy'];
+ const activities=unique([...(model.activityNames||[]),...(model.events||[]).filter(e=>/activity|outing/i.test(e.type||'')).map(e=>e.title)]);
+ if(type==='Activity')return [];
+ if(type==='Appointment')return [{label:'Appointments',kind:'appointment',names:appointments}];
+ if(type==='Cancelled')return [{label:'People',kind:'person',names:people},{label:'Appointments',kind:'appointment',names:appointments},{label:'Activities',kind:'activity',names:activities}];
+ return [{label:'People',kind:'person',names:people}];
+}
+function calendarCoverShifts(events,replacement){
+ const normal=value=>String(value||'').replace(/\s+MISSING NOTES?!?$/i,'').trim().toLowerCase();
+ return (events||[]).filter(e=>e.id&&/regular|support|additional|changed|shift/i.test(e.type||'')&&!/appointment|activity|outing|away|cancel|missed/i.test(e.type||'')&&normal(e.title)!==normal(replacement)).sort((a,b)=>a.day.localeCompare(b.day)||String(a.time||'').localeCompare(String(b.time||'')));
+}
+function calendarCoverSelection(shifts,day,current){const matching=(shifts||[]).filter(shift=>shift.day===day);return matching.some(shift=>shift.id===current)?current:matching.length===1?matching[0].id:'';}
+function calendarCoverAutoFill(shift){return {day:shift.day,until:shift.until||shift.day,allDay:shift.allDay===true,time:shift.allDay?'':shift.time||'',hours:shift.allDay?'':shift.hours??'',coverEventId:shift.id,coverEtag:shift.etag||''};}
+function calendarChoiceValue(value){const at=String(value||'').indexOf('::');return at<0?{kind:'',title:''}:{kind:value.slice(0,at),title:value.slice(at+2)};}
+function calendarEventDateField(name,label,value){
+ return `<label class="form-field calendar-date-field ${name==='day'?'wide':''}" ${name==='until'?'data-field="until"':name==='originalDate'?'data-field="original-date"':''}><span>${esc(label)}</span><div class="support-date-display"><input name="${name}" class="support-date-editable" type="date" value="${esc(value||'')}" ${name==='day'?'required':''} aria-label="${esc(label)}" oninput="updateSupportDateDisplay(this)"><span class="support-date-readable" aria-hidden="true">${esc(formatSupportDate(value))}</span></div></label>`;
+}
+function calendarCoverLabel(shift){
+ const date=new Date(shift.day+'T12:00:00Z');
+ const weekday=new Intl.DateTimeFormat('en-AU',{weekday:'long',timeZone:'UTC'}).format(date);
+ return String(shift.title||'').replace(/\s+MISSING NOTES?!?$/i,'').trim()+' - '+weekday;
+}
+function calendarCoverOptions(shifts){
+ const repeated=shifts.some((e,i)=>shifts.slice(0,i).some(other=>calendarCoverLabel(other)===calendarCoverLabel(e)));
+ const option=e=>{const colour=workerColour(String(e.title||'').replace(/\s+MISSING NOTES?!?$/i,'').trim());return `<option value="${esc(e.id)}" style="background-color:${esc(colour[0])};color:${esc(colour[1])}">${esc(calendarCoverLabel(e))}</option>`;};
+ if(!repeated)return shifts.map(option).join('');
+ const groups=new Map();for(const shift of shifts){const week=Math.ceil(Number(shift.day.slice(8))/7);if(!groups.has(week))groups.set(week,[]);groups.get(week).push(shift);}
+ return [...groups].map(([week,events])=>`<optgroup label="Week ${week}">${events.map(option).join('')}</optgroup>`).join('');
+}
+function calendarEventInputs(day){
+ const date=calendarDateKey(Number(day.number));
+ const events=(data?.calendar?.events||[]).filter(e=>date>=e.day&&date<=e.until);
+ return `<details class="panel" style="margin-top:16px"><summary>Calendar events (${events.length})</summary>${events.map(e=>`<article style="margin-top:12px"><strong>${esc(e.title)}</strong><p>${e.allDay?'All day':esc(e.time)}</p>${e.canEdit?`<button class="button secondary" onclick="openGoogleCalendarInput('',${esc(JSON.stringify(e.id))})">Edit event</button>`:''}</article>`).join('')}</details>`;
+}
+function calendarInputDialog(title,body){
+ document.getElementById('calendar-day-detail')?.close();
+ const dialog=document.getElementById('calendar-entry');
+ dialog.innerHTML=`<div class="panel-head"><h2>${esc(title)}</h2><button class="textbutton" type="button" onclick="document.getElementById('calendar-entry').close()">Close</button></div>${body}`;
+ if(!dialog.open)dialog.showModal();return dialog;
+}
+function openGoogleCalendarInput(day,id,options={}){
+ const item=id?(data?.calendar?.events||[]).find(e=>e.id===id):null;if(id&&(!item||!item.canEdit))return;
+ const draftKey=id||'new',cached=calendarEventDrafts.get(draftKey);
+ const draft=cached?{...cached}:item?{...item,sourceType:item.type,requestId:crypto.randomUUID()}:{day:day||melbourneToday(),until:day||melbourneToday(),title:'',type:'Appointment',allDay:false,time:'09:00',hours:1,description:'',requestId:crypto.randomUUID()};
+ if(day&&!id){draft.day=day;draft.until=day;}
+ draft.type=calendarEntryType(draft.type);calendarEventDrafts.set(draftKey,draft);
+ const body=`<form id="${options.inline?'calendar-event-form':'direct-event-form'}" class="form-grid calendar-event-form"><label class="form-field wide"><span>Event label</span><select name="type">${Object.entries(calendarEventLabels).map(([value,label])=>`<option value="${value}" ${draft.type===value?'selected':''}>${label}</option>`).join('')}</select></label>${calendarEventDateField('day','Date',draft.day)}<label class="consent wide" data-field="covering"><input name="covering" type="checkbox" ${draft.covering?'checked':''}><span>Covering another person's shift</span></label><label class="form-field"><span data-field="title-label">Name</span><div class="event-name-control"><span class="event-name-badge" aria-hidden="true">?</span><select name="title" required></select><input name="titleText" type="text" maxlength="200" hidden disabled></div></label><label class="form-field wide" data-field="new-person" hidden><span>Name</span><input name="newPerson" type="text" maxlength="200" value="${esc(draft.newPerson||draft.title||'')}" placeholder="Name" disabled></label><label class="form-field wide" data-field="new-appointment" hidden><span>New appointment name</span><input name="newAppointment" maxlength="200" value="${esc(draft.title||'')}" disabled></label><label class="consent wide"><input name="allDay" type="checkbox" ${draft.allDay?'checked':''}><span>All day</span></label><label class="form-field wide" data-field="cover-shift"><span>Shift being covered</span><select name="coverEventId"><option value="">Choose the original shift</option></select></label>${calendarEventDateField('until','Until, inclusive',draft.until||draft.day)}<label class="form-field" data-field="time"><span>Start time</span><input name="time" type="time" step="900" value="${esc(draft.time||'09:00')}"></label><label class="form-field" data-field="hours"><span>Hours</span><input name="hours" type="number" min="0.25" max="24" step="0.25" value="${esc(draft.hours||'')}"></label><label class="form-field wide" data-field="support"><span>During a support shift?</span><select name="support"><option value="">Not recorded</option><option ${draft.support==='Supported'?'selected':''}>Supported</option><option ${draft.support==='Unsupported'?'selected':''}>Unsupported</option></select></label>${calendarEventDateField('originalDate','Original shift date',draft.originalDate||draft.day)}<details class="calendar-event-details wide"><summary>Add details</summary><label class="form-field"><span class="sr-only">Details</span><textarea name="description" maxlength="12000">${esc(draft.description||'')}</textarea></label></details><p class="wide" role="status" id="direct-result"></p><button class="button" type="submit">Save event</button></form>`;
+ let host;
+ if(options.inline&&document.getElementById('calendar-inline-host')){document.getElementById('calendar-day-detail')?.close();document.getElementById('calendar-input-panel').open=true;host=document.getElementById('calendar-inline-host');host.innerHTML='<h2>Add event or time away</h2>'+body;}
+ else host=calendarInputDialog(item?'Edit calendar event':'Add calendar event',body);
+ const form=host.querySelector('form'),field=name=>form.elements.namedItem(name),section=name=>form.querySelector('[data-field="'+name+'"]');
+ const title=()=>field('type').value==='Activity'?field('titleText').value:calendarChoiceValue(field('title').value).title==='__new_person__'?field('newPerson').value:calendarChoiceValue(field('title').value).title==='__new__'?field('newAppointment').value:calendarChoiceValue(field('title').value).title;
+ const remember=()=>{const values=Object.fromEntries(new FormData(form));calendarEventDrafts.set(draftKey,{...draft,...values,title:title(),allDay:field('allDay').checked,covering:field('covering').checked,coverEventId:field('coverEventId').value,requestId:draft.requestId});};
+ const paintName=()=>{const name=title(),colour=!String(name||'').trim()||field('type').value==='Activity'?['#ffffff','#345763']:workerColour(name);form.querySelector('.event-name-control').style.setProperty('--event-name-bg',colour[0]);form.querySelector('.event-name-control').style.setProperty('--event-name-ink',colour[1]);form.querySelector('.event-name-badge').textContent=workerInitials(name)||'?';};
+ const updateTitle=initial=>{const type=field('type').value,previous=initial?draft.title:title(),groups=calendarChoiceGroups(type),activity=type==='Activity';section('title-label').textContent=type==='Appointment'?'Appointment':activity?'Activity':'Person or event';field('title').hidden=activity;field('title').disabled=activity;field('title').required=!activity;field('titleText').hidden=!activity;field('titleText').disabled=!activity;field('titleText').required=activity;
+  field('titleText').value=activity?previous||'':field('titleText').value;
+  field('title').innerHTML='<option value="">Specify</option>'+groups.map(g=>`<optgroup label="${g.label}">${g.names.map(name=>{const colour=workerColour(name);return `<option value="${esc(g.kind+'::'+name)}" style="background-color:${esc(colour[0])};color:${esc(colour[1])}">${esc(name)}</option>`;}).join('')}${g.kind==='person'?'<option value="person::__new_person__">Other person</option>':''}</optgroup>`).join('')+(type==='Appointment'?'<option value="appointment::__new__">Other</option>':'');
+  const choice=[...field('title').options].find(o=>calendarChoiceValue(o.value).title===previous);if(choice)field('title').value=choice.value;else if(initial&&previous){if(type==='Appointment')field('title').value='appointment::__new__';else if(groups.some(g=>g.kind==='person'))field('title').value='person::__new_person__';}
+  updateOther();paintName();
+ };
+ const updateOther=()=>{const other=field('type').value==='Appointment'&&calendarChoiceValue(field('title').value).title==='__new__';section('new-appointment').hidden=!other;field('newAppointment').disabled=!other;field('newAppointment').required=other;const person=calendarChoiceValue(field('title').value).title==='__new_person__'&&field('type').value!=='Activity';section('new-person').hidden=!person;field('newPerson').disabled=!person;field('newPerson').required=person;};
+ const updateTimes=()=>{for(const name of ['day','until','originalDate'])updateSupportDateDisplay(field(name));const all=field('allDay').checked,type=field('type').value;section('until').hidden=!all;field('until').disabled=!all;section('time').hidden=all;section('hours').hidden=all;for(const name of ['time','hours']){field(name).disabled=all;field(name).required=!all;}section('support').hidden=!['Appointment','Activity'].includes(type);field('support').disabled=!['Appointment','Activity'].includes(type);section('original-date').hidden=type!=='Changed';field('originalDate').disabled=type!=='Changed';field('originalDate').required=type==='Changed';section('covering').hidden=type!=='Additional';field('covering').disabled=type!=='Additional';section('cover-shift').hidden=type!=='Additional'||!field('covering').checked;field('coverEventId').disabled=section('cover-shift').hidden;field('coverEventId').required=!section('cover-shift').hidden;};
+ const applyCover=()=>{const shift=(data?.calendar?.events||[]).find(e=>e.id===field('coverEventId').value);if(!shift)return;const fill=calendarCoverAutoFill(shift);for(const key of ['day','until','time','hours'])field(key).value=fill[key];field('allDay').checked=fill.allDay;draft.coverEtag=fill.coverEtag;draft.coverEventId=fill.coverEventId;updateTimes();remember();};
+ const updateCover=()=>{const previous=field('coverEventId').value||draft.coverEventId||'',day=field('day').value,shifts=calendarCoverShifts(data?.calendar?.events||[],title()).filter(shift=>shift.day===day);field('coverEventId').innerHTML='<option value="">Choose the original shift</option>'+calendarCoverOptions(shifts);
+  const selected=field('covering').checked?calendarCoverSelection(shifts,day,previous):'';field('coverEventId').value=selected;draft.coverEventId=selected;if(!selected)draft.coverEtag='';else if(selected!==previous||!draft.coverEtag)draft.coverEtag=shifts.find(shift=>shift.id===selected)?.etag||'';
+  updateTimes();if(field('type').value==='Additional'&&field('covering').checked&&selected&&selected!==previous)applyCover();
+ };
+ field('type').onchange=()=>{if(field('type').value==='Away')field('allDay').checked=true;else if(form.dataset.lastType==='Away')field('allDay').checked=false;updateTitle(false);form.dataset.lastType=field('type').value;updateCover();remember();};
+ field('title').onchange=()=>{updateOther();paintName();updateCover();remember();};field('newPerson').oninput=()=>{paintName();updateCover();remember();};field('newAppointment').oninput=paintName;field('titleText').oninput=paintName;field('allDay').onchange=()=>{updateTimes();remember();};field('covering').onchange=()=>{updateCover();if(field('covering').checked&&field('coverEventId').value)applyCover();remember();};field('coverEventId').onchange=applyCover;field('day').onchange=()=>{if(field('type').value==='Changed'&&!item)field('originalDate').value=field('day').value;updateCover();remember();};
+ form.oninput=remember;form.dataset.lastType=draft.type;updateTitle(true);updateCover();updateTimes();remember();
+ form.onsubmit=event=>{event.preventDefault();if(!form.reportValidity())return;remember();const values=Object.fromEntries(new FormData(form)),choice=calendarChoiceValue(field('title').value),cover=(data?.calendar?.events||[]).find(e=>e.id===field('coverEventId').value);
+  const canonicalType=field('type').value,sourceType=item?.type==='Missed'&&canonicalType==='Cancelled'?'Missed':canonicalType;
+  values.title=title();values.type=sourceType;values.allDay=field('allDay').checked;values.covering=canonicalType==='Additional'&&field('covering').checked;values.coverEventId=values.covering?cover?.id||'':'';values.coverEtag=values.covering?draft.coverEtag||'':'';values.originalPerson=draft.originalPerson||item?.title||values.title;values.originalEventType=canonicalType==='Cancelled'?(choice.kind==='appointment'?'Appointment':choice.kind==='activity'?'Activity':''):'';
+  if(!values.allDay)values.until=values.day;
+  saveCalendarInput(form,'SUPPORT_APP_calendarEventSave',{...values,id:draft.id||'',etag:draft.etag||'',scheduleVersion:draft.scheduleVersion||'',requestId:draft.requestId},()=>calendarEventDrafts.delete(draftKey));
+ };
+}
+
+function openSupportNoteInput(row){
+ if(!data?.calendar?.canEditNotes)return;
+ const note=(data.calendar.supportNotes||[]).find(n=>n.row===row);if(!note)return;
+ const choices=['','Usual','Much better than usual','Better than usual','A bit better than usual','A bit worse than usual','Worse than usual','Much worse than usual'];
+ const fields=[['mood','Mood'],['swallowing','Swallowing'],['anxiety','Anxiety'],['energy','Energy'],['cognition','Thinking'],['pain','Pain']];
+ const dialog=calendarInputDialog('Edit support note',`<p>${esc(note.worker)} · ${esc(note.day)}. Previous values are kept in the private edit history. Updating these fields does not regenerate the paragraph or send email.</p><form class="form-grid"><label class="form-field"><span>Support hours</span><input name="hours" type="number" min="0" max="24" step="any" required value="${esc(note.hours)}"></label><label class="form-field"><span>Outing</span><input name="outing" maxlength="2000" value="${esc(note.outing)}"></label><label class="form-field"><span>Appointment supported</span><input name="appointment" maxlength="2000" value="${esc(note.appointment)}"></label>${fields.map(([key,label])=>{const options=[...new Set([...choices,note[key]||''])];return `<label class="form-field"><span>${label}</span><select name="${key}">${options.map(value=>`<option value="${esc(value)}" ${note[key]===value?'selected':''}>${esc(value||'Not recorded')}</option>`).join('')}</select></label>`;}).join('')}<label class="form-field"><span>Pain location</span><input name="painLocation" maxlength="2000" value="${esc(note.painLocation)}"></label><label class="form-field wide"><span>Support note text</span><textarea name="text" maxlength="20000" rows="9">${esc(note.text)}</textarea></label><p class="wide" role="status" id="direct-result"></p><button class="button" type="submit">Save note changes</button></form>`);
+ const form=dialog.querySelector('form');form.onsubmit=e=>{e.preventDefault();if(!form.reportValidity())return;saveCalendarInput(form,'SUPPORT_APP_calendarNoteSave',{...Object.fromEntries(new FormData(form)),row:note.row,version:note.version});};
+}
+function saveCalendarInput(form,action,input,onSaved){
+ if(form.dataset.saving==='true')return;
+ if(exampleMode){form.querySelector('#direct-result').textContent='Example mode. Nothing was saved to Sheets.';return;}
+ const status=form.querySelector('#direct-result'),fields=[...form.elements],disabledBefore=new Map(fields.map(field=>[field,field.disabled]));
+ const restore=()=>{delete form.dataset.saving;fields.forEach(field=>field.disabled=disabledBefore.get(field));};
+ const failed=error=>{restore();status.textContent=(error?.message||'The save could not be confirmed.')+' Your entry is retained.';};
+ form.dataset.saving='true';fields.forEach(field=>field.disabled=true);status.textContent='Saving…';
+ try{google.script.run.withSuccessHandler(result=>{
+  restore();
+  if(!result||typeof result.saved!=='boolean'){failed(Error('The server did not confirm the save. Refresh the calendar before retrying.'));return;}
+  status.textContent=result.message||'The save was not confirmed.';
+  if(!result.saved)return;
+  if(onSaved)onSaved();
+  if(action==='SUPPORT_APP_calendarEventSave'){
+   calendarLastSaveMessage=result.message||'Event saved. Calendar displays may take a few minutes to refresh.';
+   form.reset();
+   form.querySelector('button[type="submit"]').disabled=true;
+   const dialog=document.getElementById('calendar-entry');if(dialog?.open&&dialog.contains(form))dialog.close();
+   const panel=document.getElementById('calendar-input-panel');if(panel)panel.open=false;
+   const host=document.getElementById('calendar-inline-host');if(host?.contains(form))host.replaceChildren();
+   document.querySelectorAll('.calendar-save-feedback').forEach(el=>el.textContent=calendarLastSaveMessage);
+  }
+  refresh();
+ }).withFailureHandler(failed)[action](input);}catch(error){failed(error);}
+}
