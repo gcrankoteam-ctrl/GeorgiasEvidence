@@ -15,7 +15,6 @@ function queuePanel(label,total,items,filter){
  const rows=loaded?uniqueInvoiceDisplayRows(source).filter(invoice=>invoiceMatchesStatus(invoice,filter)):[];
  const pay=filter==='to be paid',kind=pay?'pay':'claim';
  const amount=rows.reduce((sum,item)=>sum+(Number(String(item.amount||'').replace(/[^0-9.-]/g,''))||0),0).toLocaleString('en-AU',{style:'currency',currency:'AUD'});
- const sourceUrl=SHEET+'#gid='+gids.finances;
  const columns=[['date','Date'],['provider','Provider'],['invoice','Invoice'],['amount','Amount'],...(pay?[['claim','Claim ID'],['paid','Paid']]:[])];
  return `<section id="queue-${kind}" class="sheet-queue" aria-labelledby="queue-${kind}-heading">
  <div class="queue-title"><h3 id="queue-${kind}-heading">${label}</h3><div class="queue-totals"><span>${loaded?rows.length+' '+(rows.length===1?'invoice':'invoices'):'Not loaded'}</span>${loaded?`<strong>${amount}</strong>`:''}</div></div>
@@ -33,7 +32,7 @@ function queuePanel(label,total,items,filter){
   const invoiceMarkup=/^https:[/][/]/i.test(url)?`<a class="invoice-file-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(file)}">${fileLabel}</a>`:fileLabel;
   return `<tr role="row"><td role="cell" class="queue-date" title="${esc(n.date)}">${esc(n.date)}</td><td role="cell" class="queue-provider" title="${esc(n.provider)}">${esc(n.provider)}</td><td role="cell" class="queue-invoice">${invoiceMarkup}</td><td role="cell" class="queue-amount" title="${esc(n.amount)}">${esc(n.amount)}</td>${pay?`<td role="cell" class="queue-claim" title="${esc(claim)}">${invoice&&/^https:[/][/]/i.test(invoice.claimUrl||'')?`<a href="${esc(invoice.claimUrl)}" target="_blank" rel="noopener noreferrer">${esc(invoice.claimId)}</a>`:esc(claim)}</td><td role="cell" class="queue-paid"><label class="queue-paid-control"><input class="invoice-paid-checkbox" type="checkbox" aria-label="Mark ${esc(n.provider)} invoice ${esc(n.invoice)} as paid" ${invoice?.paid?'checked':''} ${editable?'':'disabled'} ${editable?`onchange="setInvoicePaid(${row},this)"`:''}></label></td>`:''}</tr>`;
  }).join('')||`<tr role="row"><td role="cell" class="queue-empty" colspan="${columns.length}">${loaded?'No items in this queue.':'Invoice history has not loaded. Refresh from sheet to try again.'}</td></tr>`}</tbody></table></div>
- <div class="queue-footer"><a href="${esc(sourceUrl)}" target="_blank" rel="noopener noreferrer">View invoice register in the sheet</a>${!loaded?'<button type="button" class="button secondary" onclick="refresh()">Refresh from sheet</button>':''}</div></section>`;
+ </section>`;
 }
   if(typeof window.queuePanel==='function')window.queuePanel=queuePanel;
   if(typeof window.finances==='function'){
