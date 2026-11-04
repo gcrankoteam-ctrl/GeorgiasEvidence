@@ -111,9 +111,11 @@
   width: 100%;
   min-width: 0 !important;
   max-width: 100%;
-  white-space: normal !important;
-  overflow-wrap: anywhere !important;
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
   word-break: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 #app-main :is(.sheet-queue, #invoice-register) a {
   text-underline-offset: 3px;
@@ -181,8 +183,8 @@
   }
   #app-main #invoice-register th:nth-child(4) button { justify-content: flex-end; }
 }
-/* Small screens retain every field using compact records, with no horizontal
-   scrollbar or clipped filename. The accessible table roles are retained. */
+/* Small screens retain every field using compact records without horizontal
+   scrolling. Full values remain in the document and available on hover. */
 @container (max-width: 620px) {
   #app-main .sheet-queue colgroup { display: none; }
   #app-main .sheet-queue thead {
@@ -230,4 +232,26 @@ body.menu-open #nav,
 body:not(.menu-open) #nav {
   max-height: none !important;
   overflow: visible !important;
+}
+
+/* Keep desktop invoice records to one line without widening the page.
+   Full values remain in the DOM; title attributes reveal shortened text. */
+@media (min-width: 801px) {
+  #app-main .sheet-queue tbody td:not(.queue-paid):not(.queue-empty),
+  #app-main #invoice-register tbody td {
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+  }
+  #app-main .sheet-queue tbody td:not(.queue-paid):not(.queue-empty) :is(a, span),
+  #app-main #invoice-register tbody td :is(a, span) {
+    display: block;
+    max-width: 100%;
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }

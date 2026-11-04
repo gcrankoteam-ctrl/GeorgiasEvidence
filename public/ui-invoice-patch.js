@@ -23,9 +23,9 @@ function queuePanel(label,total,items,filter){
  <tbody role="rowgroup">${rows.map(n=>{
   const invoice=invoiceForQueue(n),row=Number(invoice?.row),editable=Number.isInteger(row)&&row>=2;
   const file=String(n.invoice||'Invoice'),url=invoice?.url||'';
-  const fileLabel=`<span class="invoice-file">${esc(file)}</span>`;
+  const fileLabel=`<span class="invoice-file" title="${esc(file)}">${esc(file)}</span>`;
   const invoiceMarkup=/^https:[/][/]/i.test(url)?`<a class="invoice-file-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(file)}">${fileLabel}</a>`:fileLabel;
-  return `<tr role="row"><td role="cell" class="queue-date">${esc(n.date)}</td><td role="cell" class="queue-provider">${esc(n.provider)}</td><td role="cell" class="queue-invoice">${invoiceMarkup}</td><td role="cell" class="queue-amount">${esc(n.amount)}</td>${pay?`<td role="cell" class="queue-claim">${invoice&&/^https:[/][/]/i.test(invoice.claimUrl||'')?`<a href="${esc(invoice.claimUrl)}" target="_blank" rel="noopener noreferrer">${esc(invoice.claimId)}</a>`:esc(invoice?.claimId||'Not linked')}</td><td role="cell" class="queue-paid"><label class="queue-paid-control"><input class="invoice-paid-checkbox" type="checkbox" aria-label="Mark ${esc(n.provider)} invoice ${esc(n.invoice)} as paid" ${invoice?.paid?'checked':''} ${editable?'':'disabled'} ${editable?`onchange="setInvoicePaid(${row},this)"`:''}></label></td>`:''}</tr>`;
+  return `<tr role="row"><td role="cell" class="queue-date" title="${esc(n.date)}">${esc(n.date)}</td><td role="cell" class="queue-provider" title="${esc(n.provider)}">${esc(n.provider)}</td><td role="cell" class="queue-invoice">${invoiceMarkup}</td><td role="cell" class="queue-amount" title="${esc(n.amount)}">${esc(n.amount)}</td>${pay?`<td role="cell" class="queue-claim" title="${esc(invoice?.claimId||'Not linked')}">${invoice&&/^https:[/][/]/i.test(invoice.claimUrl||'')?`<a href="${esc(invoice.claimUrl)}" target="_blank" rel="noopener noreferrer">${esc(invoice.claimId)}</a>`:esc(invoice?.claimId||'Not linked')}</td><td role="cell" class="queue-paid"><label class="queue-paid-control"><input class="invoice-paid-checkbox" type="checkbox" aria-label="Mark ${esc(n.provider)} invoice ${esc(n.invoice)} as paid" ${invoice?.paid?'checked':''} ${editable?'':'disabled'} ${editable?`onchange="setInvoicePaid(${row},this)"`:''}></label></td>`:''}</tr>`;
  }).join('')||`<tr role="row"><td role="cell" class="queue-empty" colspan="${columns.length}">No items in this queue.</td></tr>`}</tbody></table></div>
  <div class="queue-footer"><a href="${esc(sourceUrl)}" target="_blank" rel="noopener noreferrer">View this list in the sheet</a>${mismatch?'<button type="button" class="button secondary" onclick="refresh()">Refresh from sheet</button>':''}</div></section>`;
 }
@@ -38,10 +38,14 @@ function queuePanel(label,total,items,filter){
       if(!register)return result;
       register.querySelector('.invoice-load-summary')?.remove();
       register.querySelectorAll('tbody tr').forEach(row=>{
+        Array.from(row.cells).forEach(field=>{
+          if(!field.querySelector('input'))field.title=field.textContent.trim();
+        });
         const cell=row.cells[2];
         if(!cell)return;
         const link=cell.querySelector('a');
         const target=link||cell;
+        target.title=target.textContent.trim();
         if(link)link.classList.add('invoice-file-link');
         if(!target.querySelector('.invoice-file')){
           const label=document.createElement('span');
