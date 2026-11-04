@@ -3,31 +3,37 @@
 (function applyInvoiceInterface(){
   if(window.__invoiceInterfaceApplied)return;
   window.__invoiceInterfaceApplied=true;
-function queueSourceCount(kind){
- const text=String(data?.home?.[kind==='pay'?'toPay':'toClaim']||'');
- const match=text.match(/^\s*to\s+(?:pay|claim)\b[\s·:]*([0-9][0-9,]*)(?=\s|[·:]|$)/i);
- return match?Number(match[1].replace(/,/g,'')):null;
+// Read the same complete register as Invoice history. The selected month's
+// invoices and the separate queue snapshot must not hide older open records.
+function queueHistorySource(){
+ if(Array.isArray(monthSourceData?.invoices))return monthSourceData.invoices;
+ return Array.isArray(data?.invoices)?data.invoices:null;
 }
 function queuePanel(label,total,items,filter){
- const rows=Array.isArray(items)?items:[],pay=filter==='to be paid',kind=pay?'pay':'claim';
- const expected=queueSourceCount(kind),mismatch=expected!==null&&expected!==rows.length;
+ const source=queueHistorySource(),loaded=source!==null;
+ // Reuse Invoice history's duplicate handling and status rules.
+ const rows=loaded?uniqueInvoiceDisplayRows(source).filter(invoice=>invoiceMatchesStatus(invoice,filter)):[];
+ const pay=filter==='to be paid',kind=pay?'pay':'claim';
  const amount=rows.reduce((sum,item)=>sum+(Number(String(item.amount||'').replace(/[^0-9.-]/g,''))||0),0).toLocaleString('en-AU',{style:'currency',currency:'AUD'});
- const sourceUrl=SHEET+'#gid='+gids.home+'&range='+(pay?'K43:R53':'B43:I53');
+ const sourceUrl=SHEET+'#gid='+gids.finances;
  const columns=[['date','Date'],['provider','Provider'],['invoice','Invoice'],['amount','Amount'],...(pay?[['claim','Claim ID'],['paid','Paid']]:[])];
  return `<section id="queue-${kind}" class="sheet-queue" aria-labelledby="queue-${kind}-heading">
- <div class="queue-title"><h3 id="queue-${kind}-heading">${label}</h3><div class="queue-totals"><span>${rows.length} ${rows.length===1?'invoice':'invoices'}</span><strong>${amount}</strong></div></div>
- ${mismatch?`<p class="queue-sync-warning" role="status">The workbook summary lists ${expected} ${expected===1?'invoice':'invoices'}, but ${rows.length} loaded here. Refresh from sheet or open the sheet to check the full list.</p>`:''}
+ <div class="queue-title"><h3 id="queue-${kind}-heading">${label}</h3><div class="queue-totals"><span>${loaded?rows.length+' '+(rows.length===1?'invoice':'invoices'):'Not loaded'}</span>${loaded?`<strong>${amount}</strong>`:''}</div></div>
  <div class="table-wrap"><table class="rows sheet-queue-table" role="table"><caption class="sr-only">${label} invoices</caption>
  <colgroup>${columns.map(([key])=>`<col class="queue-col-${key}">`).join('')}</colgroup>
  <thead role="rowgroup"><tr role="row">${columns.map(([key,title])=>`<th role="columnheader" scope="col" class="queue-${key}">${title}</th>`).join('')}</tr></thead>
  <tbody role="rowgroup">${rows.map(n=>{
-  const invoice=invoiceForQueue(n),row=Number(invoice?.row),editable=Number.isInteger(row)&&row>=2;
+  // Keep the canonical row identity, even when two invoices share a filename.
+  // The existing payment handler must resolve to this exact register record.
+  const invoice=n,row=Number(invoice.row);
+  const editable=Number.isInteger(row)&&row>=2&&source.find(record=>record.row===row)===invoice;
+  const claim=invoice.claimId||missingClaimLabel(invoice);
   const file=String(n.invoice||'Invoice'),url=invoice?.url||'';
   const fileLabel=`<span class="invoice-file" title="${esc(file)}">${esc(file)}</span>`;
   const invoiceMarkup=/^https:[/][/]/i.test(url)?`<a class="invoice-file-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(file)}">${fileLabel}</a>`:fileLabel;
-  return `<tr role="row"><td role="cell" class="queue-date" title="${esc(n.date)}">${esc(n.date)}</td><td role="cell" class="queue-provider" title="${esc(n.provider)}">${esc(n.provider)}</td><td role="cell" class="queue-invoice">${invoiceMarkup}</td><td role="cell" class="queue-amount" title="${esc(n.amount)}">${esc(n.amount)}</td>${pay?`<td role="cell" class="queue-claim" title="${esc(invoice?.claimId||'Not linked')}">${invoice&&/^https:[/][/]/i.test(invoice.claimUrl||'')?`<a href="${esc(invoice.claimUrl)}" target="_blank" rel="noopener noreferrer">${esc(invoice.claimId)}</a>`:esc(invoice?.claimId||'Not linked')}</td><td role="cell" class="queue-paid"><label class="queue-paid-control"><input class="invoice-paid-checkbox" type="checkbox" aria-label="Mark ${esc(n.provider)} invoice ${esc(n.invoice)} as paid" ${invoice?.paid?'checked':''} ${editable?'':'disabled'} ${editable?`onchange="setInvoicePaid(${row},this)"`:''}></label></td>`:''}</tr>`;
- }).join('')||`<tr role="row"><td role="cell" class="queue-empty" colspan="${columns.length}">No items in this queue.</td></tr>`}</tbody></table></div>
- <div class="queue-footer"><a href="${esc(sourceUrl)}" target="_blank" rel="noopener noreferrer">View this list in the sheet</a>${mismatch?'<button type="button" class="button secondary" onclick="refresh()">Refresh from sheet</button>':''}</div></section>`;
+  return `<tr role="row"><td role="cell" class="queue-date" title="${esc(n.date)}">${esc(n.date)}</td><td role="cell" class="queue-provider" title="${esc(n.provider)}">${esc(n.provider)}</td><td role="cell" class="queue-invoice">${invoiceMarkup}</td><td role="cell" class="queue-amount" title="${esc(n.amount)}">${esc(n.amount)}</td>${pay?`<td role="cell" class="queue-claim" title="${esc(claim)}">${invoice&&/^https:[/][/]/i.test(invoice.claimUrl||'')?`<a href="${esc(invoice.claimUrl)}" target="_blank" rel="noopener noreferrer">${esc(invoice.claimId)}</a>`:esc(claim)}</td><td role="cell" class="queue-paid"><label class="queue-paid-control"><input class="invoice-paid-checkbox" type="checkbox" aria-label="Mark ${esc(n.provider)} invoice ${esc(n.invoice)} as paid" ${invoice?.paid?'checked':''} ${editable?'':'disabled'} ${editable?`onchange="setInvoicePaid(${row},this)"`:''}></label></td>`:''}</tr>`;
+ }).join('')||`<tr role="row"><td role="cell" class="queue-empty" colspan="${columns.length}">${loaded?'No items in this queue.':'Invoice history has not loaded. Refresh from sheet to try again.'}</td></tr>`}</tbody></table></div>
+ <div class="queue-footer"><a href="${esc(sourceUrl)}" target="_blank" rel="noopener noreferrer">View invoice register in the sheet</a>${!loaded?'<button type="button" class="button secondary" onclick="refresh()">Refresh from sheet</button>':''}</div></section>`;
 }
   if(typeof window.queuePanel==='function')window.queuePanel=queuePanel;
   if(typeof window.finances==='function'){
