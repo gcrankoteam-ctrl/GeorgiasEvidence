@@ -1,0 +1,507 @@
+/*
+ * Responsive menu adapted from the supplied inline-to-floating reference.
+ * Open: compact teal sidebar, white menu rows and a stacked submit button.
+ * Collapsed: all five actions stay in the rail. Submit floats on scroll in either state.
+ * The rail and its four links remain in document space when the page scrolls.
+ */
+:root {
+  --shell-canvas-width: 1080px;
+  --shell-app-left: max(0px, calc((100vw - 1080px) / 2));
+  --shell-rail-width: 96px;
+  --shell-open-width: 230px;
+  --shell-row-left: 16px;
+  --shell-icon-size: 64px;
+  --shell-rail-top: calc(var(--shell-open-submit-top) + var(--shell-open-row-height) + var(--shell-open-row-gap));
+  --shell-rail-gap: var(--shell-open-row-gap);
+  --shell-open-row-height: 64px;
+  --shell-open-row-gap: 12px;
+  --shell-open-submit-top: 96px;
+  --shell-open-row-width: calc(100% - 32px);
+  --shell-fab-left: 12px;
+  --shell-fab-bottom: 48px;
+  --shell-fab-size: 72px;
+  --shell-accent: #157487;
+  /* Related teal, blue-grey and sage tones match the existing page palette. */
+  --shell-submit-accent: #276f68;
+  --shell-submit-hover: #205c57;
+  --shell-support-icon: #157487;
+  --shell-calendar-icon: #326e85;
+  --shell-notes-icon: #426e72;
+  --shell-finances-icon: #507364;
+  --shell-drawer: #155f70;
+  --shell-ink: #174b5b;
+  --shell-line: #c4dce1;
+  --shell-motion: 380ms;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+html {
+  scroll-padding-top: 100px;
+}
+body {
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+/* The whole shell centers on the same 1080px canvas as the reference.
+   Keep this ancestor free of transforms, filters and paint containment so
+   the collapsed shortcut remains fixed to the browser viewport. */
+#app-workspace {
+  position: relative;
+  width: 100%;
+  max-width: var(--shell-canvas-width);
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 0 0 0 var(--shell-rail-width);
+  transition: padding-left var(--shell-motion) cubic-bezier(.2,.75,.25,1);
+}
+#app-workspace {
+  min-height: max(100dvh, calc(var(--shell-open-submit-top) + 5 * var(--shell-open-row-height) + 4 * var(--shell-open-row-gap) + 48px));
+}
+#app-main {
+  width: 100%;
+  max-width: var(--shell-canvas-width);
+  min-width: 0;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 40px clamp(16px, 3vw, 32px) 64px;
+}
+#content {
+  min-width: 0;
+  max-width: 100%;
+}
+#app-main .topbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 24px;
+  min-width: 0;
+  padding: 0 0 20px;
+  border-bottom: 1px solid var(--line);
+  color: #166c84;
+  font-size: 14px;
+}
+#app-main .topbar .connection {
+  margin-left: auto;
+}
+#app-main .intro,
+#app-main .intro > div:first-child {
+  min-width: 0;
+}
+
+/* Width changes only. The closed drawer is still visible and interactive.
+   It is absolute inside the document, not a second floating control. */
+#app-sidebar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 9100;
+  display: block;
+  width: var(--shell-rail-width);
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--shell-drawer);
+  color: #fff;
+  transition: width var(--shell-motion) cubic-bezier(.2,.75,.25,1);
+}
+body.menu-open #app-sidebar {
+  width: var(--shell-open-width);
+}
+
+/* Reserve the submit row in both menu states. Rows keep the same centres
+   when collapsed or when the submit button becomes floating. */
+#nav {
+  position: absolute;
+  top: var(--shell-rail-top);
+  left: var(--shell-row-left);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: var(--shell-open-row-height);
+  align-items: center;
+  gap: var(--shell-rail-gap);
+  width: var(--shell-icon-size);
+  margin: 0;
+  padding: 0;
+  transition: top var(--shell-motion) cubic-bezier(.2,.75,.25,1), width var(--shell-motion) cubic-bezier(.2,.75,.25,1), gap var(--shell-motion) ease;
+}
+body.menu-open #nav {
+  top: calc(var(--shell-open-submit-top) + var(--shell-open-row-height) + var(--shell-open-row-gap));
+  width: var(--shell-open-row-width);
+  gap: var(--shell-open-row-gap);
+}
+#nav .shell-nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  width: 100%;
+  height: var(--shell-icon-size);
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 2px solid var(--shell-line);
+  border-radius: 14px;
+  background: #f9fcfc;
+  color: var(--shell-ink);
+  font: 650 16px/1.3 "Segoe UI", system-ui, sans-serif;
+  text-decoration: none;
+  transition: height var(--shell-motion) ease, padding var(--shell-motion) ease, border-radius 250ms ease;
+}
+body.menu-open #nav .shell-nav-link {
+  height: var(--shell-open-row-height);
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 0 12px;
+  border-radius: 17px;
+}
+#nav .shell-nav-icon {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  color: var(--shell-icon-accent, var(--shell-accent));
+}
+/* Apply colour to the icon only. Labels retain their readable dark teal. */
+#nav .shell-nav-link[data-view="support"] { --shell-icon-accent: var(--shell-support-icon); }
+#nav .shell-nav-link[data-view="calendar"] { --shell-icon-accent: var(--shell-calendar-icon); }
+#nav .shell-nav-link[data-view="notes"] { --shell-icon-accent: var(--shell-notes-icon); }
+#nav .shell-nav-link[data-view="finances"] { --shell-icon-accent: var(--shell-finances-icon); }
+#nav svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Enlarge the icons within the existing buttons and retain their centres. */
+#nav .shell-nav-link[data-view="support"] svg,
+#nav .shell-nav-link[data-view="calendar"] svg,
+#nav .shell-nav-link[data-view="notes"] svg,
+#nav .shell-nav-link[data-view="finances"] svg {
+  width: 40px;
+  height: 40px;
+  stroke-width: 1.6;
+}
+#nav .nav-label {
+  display: none;
+  min-width: 0;
+}
+body.menu-open #nav .nav-label {
+  display: block;
+}
+#nav .shell-nav-link:hover {
+  border-color: #77aeb7;
+  background: #eef7f8;
+}
+#nav .shell-nav-link[aria-current="page"] {
+  border-color: #a0d5df;
+  box-shadow: inset 0 0 0 2px #157487;
+}
+
+/* Keep the same button and a stable slot in both menu states. Its fixed
+   floating style is enabled only after scrolling down, or inside a modal. */
+#shell-submit-slot {
+  position: absolute;
+  top: var(--shell-open-submit-top);
+  left: var(--shell-row-left);
+  width: var(--shell-open-row-width);
+  height: var(--shell-open-row-height);
+  display: flex;
+  align-items: center;
+}
+#submit-shortcut {
+  position: relative;
+  inset: auto;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  width: var(--shell-icon-size);
+  height: var(--shell-icon-size);
+  min-width: 48px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--shell-line);
+  border-radius: 14px;
+  background: #f9fcfc;
+  color: var(--shell-submit-accent);
+  box-shadow: none;
+  font: 650 16px/1.3 "Segoe UI", system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  /* Keep state changes immediate; only hover colour has a brief transition. */
+  transition: background-color 120ms ease;
+}
+body.menu-open #submit-shortcut {
+  position: relative;
+  inset: auto;
+  /* Stack the plus above its label within the existing menu row. */
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  width: 100%;
+  height: var(--shell-open-row-height);
+  padding: 0 12px;
+  border: 2px solid #d6e8e3;
+  border-radius: 17px;
+  /* Match the floating action, including its readable white plus and label. */
+  background: var(--shell-submit-accent);
+  color: #fff;
+  box-shadow: 0 8px 22px #082d371c;
+  text-align: center;
+}
+/* Use the same icon-only floating action in both menu states.
+   The reserved slot prevents the other menu rows from moving. */
+body.submit-floating #submit-shortcut {
+  position: fixed;
+  top: auto;
+  right: auto;
+  bottom: max(var(--shell-fab-bottom), env(safe-area-inset-bottom, 0px));
+  left: calc(var(--shell-app-left) + var(--shell-fab-left));
+  flex-direction: row;
+  width: var(--shell-fab-size);
+  height: var(--shell-fab-size);
+  padding: 0;
+  border: 3px solid #d6e8e3;
+  border-radius: 50%;
+  background: var(--shell-submit-accent);
+  color: #fff;
+  box-shadow: 0 8px 22px #082d3766, 0 0 0 3px #276f6840;
+}
+#submit-shortcut .shell-submit-glyph {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  font: 400 38px/1 Arial, sans-serif;
+  color: inherit;
+}
+body.menu-open #submit-shortcut .shell-submit-glyph {
+  flex: 0 0 32px;
+  width: 36px;
+  height: 32px;
+  color: inherit;
+}
+#submit-shortcut .shell-submit-label {
+  display: none;
+  min-width: 0;
+}
+body.menu-open #submit-shortcut .shell-submit-label {
+  display: block;
+}
+body.submit-floating #submit-shortcut .shell-submit-glyph {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  color: inherit;
+}
+body.submit-floating #submit-shortcut .shell-submit-label {
+  display: none;
+}
+#submit-shortcut:hover {
+  background: #eef7f8;
+}
+body.menu-open #submit-shortcut:hover,
+body.submit-floating #submit-shortcut:hover {
+  background: var(--shell-submit-hover);
+}
+#submit-shortcut:disabled {
+  cursor: wait;
+}
+
+/* The menu toggle scrolls with the document and stays aligned with the rail.
+   Its touch target stays usable while the panel narrows. */
+#sidebar-toggle {
+  position: absolute;
+  top: 20px;
+  left: calc(var(--shell-app-left) + 20px);
+  right: auto;
+  z-index: 9998;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0;
+  padding: 12px;
+  border: 2px solid #c3e2e5;
+  border-radius: 14px;
+  background: #103947;
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 3px 12px #082d3740;
+}
+body.menu-open #sidebar-toggle {
+  left: calc(var(--shell-app-left) + var(--shell-open-width) - 76px);
+}
+#sidebar-toggle svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+#sidebar-toggle:hover {
+  background: #216d7b;
+}
+
+/* Named links remain accessible in icon mode. Keyboard users can skip the
+   rail, and every control has a visible ring on the dark panel. */
+:where(button, a, input, select, textarea, summary):focus-visible {
+  outline: 3px solid #126779;
+  outline-offset: 4px;
+}
+#submit-shortcut:focus-visible,
+#sidebar-toggle:focus-visible,
+#nav .shell-nav-link:focus-visible {
+  outline: 4px solid #f2bd45;
+  outline-offset: 4px;
+}
+.shell-skip-link {
+  position: fixed;
+  top: 20px;
+  left: calc(var(--shell-app-left) + var(--shell-rail-width) + 16px);
+  z-index: 9998;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #fff;
+  color: #123f52;
+  transform: translateY(-160px);
+}
+.shell-skip-link:focus {
+  transform: translateY(0);
+}
+#app-main:focus,
+#title:focus {
+  outline-offset: 6px;
+}
+
+/* Leave the page visible beside the sidebar on wider screens. The icon
+   centers keep their horizontal position when the row labels expand. */
+body.menu-open #nav .shell-nav-icon {
+  flex-basis: 36px;
+  width: 36px;
+}
+@media (min-width: 700px) {
+  body.menu-open #app-workspace {
+    padding-left: var(--shell-open-width);
+  }
+}
+
+/* The reference uses a 1080px minimum width. This adaptation keeps the
+   same arrangement on phones without forcing the whole page sideways. */
+@media (max-width: 699px) {
+  :root {
+    --shell-rail-width: 80px;
+    --shell-open-width: min(230px, calc(100vw - 48px));
+    --shell-row-left: 16px;
+    --shell-icon-size: 48px;
+    --shell-open-row-height: 64px;
+    --shell-open-row-gap: 16px;
+    --shell-open-submit-top: 96px;
+    --shell-open-row-width: calc(100% - 32px);
+    --shell-fab-left: 12px;
+    --shell-fab-bottom: 24px;
+    --shell-fab-size: 56px;
+  }
+  #sidebar-toggle {
+    left: 16px;
+    top: 20px;
+    width: 48px;
+    height: 48px;
+    padding: 8px;
+  }
+  body.menu-open #sidebar-toggle {
+    left: calc(var(--shell-open-width) - 64px);
+  }
+  #nav .shell-nav-link,
+  #submit-shortcut {
+    font-size: 18px;
+  }
+  body.menu-open #nav .shell-nav-link {
+    gap: 12px;
+    padding: 0 12px;
+  }
+  #nav .shell-nav-icon,
+  #submit-shortcut .shell-submit-glyph {
+    flex-basis: 36px;
+    width: 36px;
+  }
+  #nav svg {
+    width: 26px;
+    height: 26px;
+  }
+  #app-main {
+    padding-top: 24px;
+  }
+  #app-main .topbar .connection {
+    margin-left: 0;
+  }
+}
+
+/* On very short viewports, reserve a separate bottom area for the floating
+   action. The icon rail stays scrollable in document flow instead of being
+   squeezed underneath the shortcut. */
+@media (max-height: 620px) {
+  :root {
+    --shell-icon-size: 48px;
+  }
+  body.submit-floating #submit-shortcut {
+    bottom: 12px;
+  }
+  body:not(.menu-open) #nav {
+    max-height: calc(100dvh - var(--shell-rail-top) - var(--shell-fab-size) - 32px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    overscroll-behavior: contain;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #app-workspace,
+  #app-sidebar,
+  #nav,
+  #nav .shell-nav-link,
+  #submit-shortcut {
+    transition: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+@media print {
+  #app-sidebar,
+  #sidebar-toggle,
+  #submit-shortcut,
+  .shell-skip-link {
+    display: none;
+  }
+  #app-workspace {
+    padding: 0;
+  }
+  #app-main {
+    padding: 0;
+    max-width: none;
+  }
+}
