@@ -19,7 +19,9 @@ const assets = new Map([
   ['/app.html', ['app.html', 'text/html; charset=utf-8']],
   ['/auth.js', ['auth.js', 'text/javascript; charset=utf-8']],
   ['/bridge.js', ['bridge.js', 'text/javascript; charset=utf-8']],
-  ['/calendar-input.js', ['calendar-input.js', 'text/javascript; charset=utf-8']]
+  ['/calendar-input.js', ['calendar-input.js', 'text/javascript; charset=utf-8']],
+  ['/ui-invoice-patch.css', ['ui-invoice-patch.css', 'text/css; charset=utf-8']],
+  ['/ui-invoice-patch.js', ['ui-invoice-patch.js', 'text/javascript; charset=utf-8']]
 ]);
 
 function protectedResponse(response) {
@@ -51,7 +53,16 @@ export function createHandler({ env = {}, readFile = url => Deno.readFile(url), 
     if (!asset) return new Response('Not found.', { status: 404, headers: securityHeaders });
     try {
       const bytes = await readFile(new URL('./public/' + asset[0], import.meta.url));
-      return new Response(request.method === 'HEAD' ? null : bytes, {
+      let body = bytes;
+      // Load presentation updates without copying private workbook identifiers
+      // out of the existing app file. Keep API and authentication paths intact.
+      if (asset[0] === 'app.html' && request.method === 'GET') {
+        const html = new TextDecoder().decode(bytes);
+        const links = '<link rel="stylesheet" href="/ui-invoice-patch.css">' +
+          '<script src="/ui-invoice-patch.js" defer></script>';
+        body = html.includes('src="/ui-invoice-patch.js"') ? html : html.replace(/<\/head>/i, links + '</head>');
+      }
+      return new Response(request.method === 'HEAD' ? null : body, {
         headers: { ...securityHeaders, 'Content-Type': asset[1] }
       });
     } catch {
@@ -65,3 +76,4 @@ if (import.meta.main) {
     .map(name => [name, Deno.env.get(name) || '']));
   Deno.serve(createHandler({ env }));
 }
+
