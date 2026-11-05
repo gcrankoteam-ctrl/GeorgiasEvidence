@@ -1462,3 +1462,16 @@ body.submit-floating #submit-shortcut {
   border-radius: 50%;
 }
 
+
+/* Centre the compact plus geometrically, independent of font baselines. */
+body:not(.menu-open) #submit-shortcut .shell-submit-glyph,
+body.submit-floating #submit-shortcut .shell-submit-glyph {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  font-size: 0;
+  line-height: 0;
+  background:
+    linear-gradient(currentColor, currentColor) center / 34px 5px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 5px 34px no-repeat;
+}
