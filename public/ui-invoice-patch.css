@@ -1270,7 +1270,7 @@ body #submit-shortcut:focus-visible { outline: 3px solid #ffffff; outline-offset
 
 /* Match the submit action to the navigation cards, with a little extra height. */
 body.menu-open {
-  --shell-submit-height: 76px;
+  --shell-submit-height: 96px;
 }
 body.menu-open #shell-submit-slot {
   left: var(--shell-row-left);
@@ -1301,15 +1301,15 @@ body.menu-open:not(.submit-floating) #submit-shortcut .shell-submit-glyph {
   grid-column: 1;
   grid-row: 1;
   width: 36px;
-  height: 26px;
+  height: 32px;
   color: var(--shell-calendar-icon);
-  font-size: 36px;
+  font-size: 44px;
 }
 body.menu-open:not(.submit-floating) #submit-shortcut .shell-submit-label {
   display: contents;
 }
 body.menu-open:not(.submit-floating) #submit-shortcut .shell-submit-label > span {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 650;
   line-height: 1.3;
 }
