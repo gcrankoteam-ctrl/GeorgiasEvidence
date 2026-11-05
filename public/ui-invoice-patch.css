@@ -386,15 +386,15 @@ body:not(.menu-open) #submit-shortcut:hover {
   width: auto;
   min-width: 0;
 }
-#app-main .notes-toolbar .note-evidence-day-group {
+#app-main .notes-toolbar .note-search-day-group {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(125px, .45fr);
   align-items: end;
   gap: 12px;
-  flex: 1 1 320px;
+  flex: 2 1 350px;
   min-width: 0;
 }
-#app-main .notes-toolbar .note-evidence-day-group > .note-multi-filter {
+#app-main .notes-toolbar .note-search-day-group > .note-multi-filter {
   min-width: 0;
 }
 #app-main .notes-toolbar > .note-multi-filter {
@@ -420,7 +420,7 @@ body:not(.menu-open) #submit-shortcut:hover {
   outline-offset: 3px;
 }
 @media (max-width: 700px) {
-  #app-main .notes-toolbar :is(#note-search, .note-evidence-day-group) {
+  #app-main .notes-toolbar :is(#note-search, .note-search-day-group) {
     flex-basis: 100%;
   }
 }

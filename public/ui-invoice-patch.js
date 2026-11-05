@@ -270,7 +270,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
   };
 }
 
-// Keep the month beneath the page heading and the day beside Evidenced.
+// Keep the month beneath the page heading and Day beside Search notes.
 // Reuse the existing noteDay state, records and filtering handlers.
 if (typeof window.notes === 'function') {
   const originalNotes = window.notes;
@@ -289,9 +289,9 @@ if (typeof window.notes === 'function') {
     // All days replaces the old separate day chip and its Clear button.
     toolbar.querySelector(':scope > .filter-label')?.remove();
     const group = document.createElement('div');
-    group.className = 'note-evidence-day-group';
-    evidence.before(group);
-    group.appendChild(evidence);
+    group.className = 'note-search-day-group';
+    search.before(group);
+    group.appendChild(search);
     const label = document.createElement('label');
     label.className = 'note-multi-filter note-day-filter';
     const caption = document.createElement('span');
