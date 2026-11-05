@@ -43,7 +43,7 @@
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 6px 16px;
-  color: #fff;
+  color: var(--app-heading-ink, #285764);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
@@ -228,10 +228,63 @@
 
 
 /* The navigation scrolls with the document instead of inside a second scroll area. */
+#sidebar-toggle {
+  top: 26px;
+  left: calc(var(--shell-app-left) + var(--shell-row-left) + var(--shell-icon-size) / 2 - 22px);
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+}
+body.menu-open #sidebar-toggle {
+  /* Match the icon centre inside an expanded row: 2px border, 12px padding,
+     and half of the 36px icon wrapper. */
+  left: calc(var(--shell-app-left) + var(--shell-row-left) + 10px);
+}
+/* The smaller visible button retains a 48px pointer target. */
+#sidebar-toggle::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+}
+#sidebar-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 699px) {
+  #sidebar-toggle { top: 22px; }
+}
+
+/* Enlarge the navigation choices without widening the menu. */
+#nav .shell-nav-link {
+  font-size: 18px;
+}
+#nav svg {
+  width: 36px;
+  height: 36px;
+}
+@media (max-width: 699px) {
+  #nav svg {
+    width: 32px;
+    height: 32px;
+  }
+}
+
 body.menu-open #nav,
 body:not(.menu-open) #nav {
   max-height: none !important;
   overflow: visible !important;
+}
+
+/* The collapsed submit action shares the expanded button's colours. */
+body:not(.menu-open) #submit-shortcut {
+  background: var(--shell-submit-accent);
+  color: #fff;
+  border-color: #d6e8e3;
+}
+body:not(.menu-open) #submit-shortcut:hover {
+  background: var(--shell-submit-hover);
 }
 
 /* Keep desktop invoice records to one line without widening the page.
@@ -255,3 +308,706 @@ body:not(.menu-open) #nav {
     text-overflow: ellipsis;
   }
 }
+
+
+/* Align calendar status notes within their existing date row. The date
+   button and its reserved spacing keep their current positions. */
+#app-main .simple-calendar-scroll .calendar-date-row > .calendar-status-notes {
+  justify-items: start;
+}
+#app-main .simple-calendar-scroll .calendar-date-row .calendar-status-note {
+  text-align: left !important;
+}
+
+/* Match the pale blue notice shown in the review reference. */
+#app-main :is(#support-load-status, #finance-load-status).standby-load-message:not([hidden]) {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-height: 0;
+  margin: 12px 0 22px;
+  padding: 16px 18px;
+  background: #e9f2f3;
+  border: 1px solid #b6d0d5;
+  border-radius: 10px;
+  color: #284e59;
+  font-size: 14px !important;
+  font-weight: 650 !important;
+  line-height: 1.5;
+  box-sizing: border-box;
+}
+@media (max-width: 700px) {
+  #app-main :is(#support-load-status, #finance-load-status).standby-load-message:not([hidden]) {
+    padding: 12px 14px;
+  }
+}
+
+/* Review stays inside the original form and uses its existing edit controls. */
+#app-main #note-form .wizard-progress {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+#app-main #note-form .wizard-progress .step-tab {
+  min-width: 0;
+  white-space: normal;
+}
+#app-main #note-form .generated-note-review {
+  padding: 18px 20px;
+  background: #f1f8f7;
+  border: 1px solid #c5dbd7;
+  border-radius: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.65;
+}
+@media (max-width: 1000px) {
+  #app-main #note-form .wizard-progress { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  #app-main #note-form .generated-note-review { padding: 14px; }
+  #app-main #note-form .wizard-progress { overflow: visible; }
+  #app-main #note-form .wizard-progress li { min-width: 0 !important; }
+  #app-main #note-form .wizard-progress .step-tab { flex-direction: column; padding: 8px 4px !important; font-size: 12px !important; gap: 6px; }
+}
+
+/* Use the shared page-month styling beneath the Shift notes heading. */
+#app-main .intro #support-month-control:is(.notes-month-control, .finance-month-control) {
+  max-width: 100%;
+  margin: 12px 0 0;
+}
+#app-main #content .toolbar.notes-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+#app-main .notes-toolbar #note-search {
+  flex: 1 1 180px;
+  width: auto;
+  min-width: 0;
+}
+#app-main .notes-toolbar .note-evidence-day-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 12px;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+#app-main .notes-toolbar .note-evidence-day-group > .note-multi-filter {
+  min-width: 0;
+}
+#app-main .notes-toolbar > .note-multi-filter {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+#app-main .note-day-filter select {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid #cbdde6;
+  border-radius: 8px;
+  background: #fff;
+  color: #263f49;
+  font: inherit;
+  font-size: 13px !important;
+  line-height: 1.3;
+}
+#app-main :is(.note-day-filter select, .notes-month-control):focus-visible {
+  outline: 3px solid #157487;
+  outline-offset: 3px;
+}
+@media (max-width: 700px) {
+  #app-main .notes-toolbar :is(#note-search, .note-evidence-day-group) {
+    flex-basis: 100%;
+  }
+}
+
+/* Manual entry is nested inside the collapsed Raw NDIS Portal claims. */
+#app-main #raw-ndis-claims > .raw-claim-options {
+  display: grid;
+  gap: 12px;
+  margin-top: 0;
+}
+#app-main #raw-ndis-claims .raw-claim-section {
+  margin-top: 0;
+}
+#app-main #raw-claims-bulk > #raw-claim-single {
+  margin-top: 14px;
+}
+#app-main #raw-ndis-claims summary:focus-visible {
+  outline: 3px solid #157487;
+  outline-offset: 3px;
+}
+/* The new history column retains the invoice, amount and goals alignment. */
+#app-main #invoice-register.has-invoice-abn .invoice-abn {
+  width: 14ch;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap !important;
+}
+
+/* Support type and Goal share a row, following the provider's other fields. */
+#app-main .new-provider-email .toolbar > :is(#invoice-provider-support, #invoice-provider-goal) {
+  grid-column: span 1;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Give the invoice register consistent row spacing and balanced columns. */
+#app-main #invoice-register > .toolbar {
+  gap: 12px;
+  margin-bottom: 20px;
+}
+#app-main #invoice-register .invoice-search-scope {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 6px 4px;
+  color: #263f49;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#app-main #invoice-register .invoice-search-scope input {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  min-height: 18px;
+  margin: 0;
+  padding: 0;
+  accent-color: #276f68;
+}
+@media (min-width: 801px) {
+  #app-main #invoice-register table.rows {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+    border-collapse: collapse;
+  }
+  #app-main #invoice-register table.rows :is(th, td) {
+    box-sizing: border-box;
+    padding: 14px clamp(6px, .7vw, 12px) !important;
+    vertical-align: middle;
+    text-align: left;
+    border-bottom: 1px solid #dbe7ea;
+    font-size: 13px !important;
+    line-height: 1.4;
+  }
+  #app-main #invoice-register table.rows th {
+    padding-top: 12px !important;
+    padding-bottom: 12px !important;
+    font-size: 12px !important;
+  }
+  #app-main #invoice-register table.rows th button {
+    min-width: 0;
+    max-width: 100%;
+    gap: 4px;
+    justify-content: flex-start;
+    font: inherit;
+  }
+  #app-main #invoice-register table.rows [data-invoice-column="date"] { width: 10%; }
+  #app-main #invoice-register table.rows [data-invoice-column="provider"] { width: 14%; }
+  #app-main #invoice-register table.rows [data-invoice-column="invoice"] { width: 14%; }
+  #app-main #invoice-register table.rows [data-invoice-column="amount"] { width: 10%; text-align: right; font-variant-numeric: tabular-nums; }
+  #app-main #invoice-register table.rows [data-invoice-column="support"] { width: 10%; }
+  #app-main #invoice-register table.rows [data-invoice-column="allocation"] { width: 9%; }
+  #app-main #invoice-register table.rows [data-invoice-column="claim"] { width: 10%; }
+  #app-main #invoice-register table.rows [data-invoice-column="goals"] { width: 18%; }
+  #app-main #invoice-register table.rows [data-invoice-column="paid"] { width: 5%; padding-inline: 6px !important; text-align: center; }
+  #app-main #invoice-register table.rows [data-invoice-column="amount"] button { justify-content: flex-end; }
+  #app-main #invoice-register table.rows [data-invoice-column="paid"] button { justify-content: center; }
+  #app-main #invoice-register.has-invoice-abn table.rows [data-invoice-column="abn"] { width: 12%; }
+  #app-main #invoice-register.has-invoice-abn table.rows [data-invoice-column="provider"],
+  #app-main #invoice-register.has-invoice-abn table.rows [data-invoice-column="invoice"] { width: 11%; }
+  #app-main #invoice-register.has-invoice-abn table.rows [data-invoice-column="support"] { width: 8%; }
+  #app-main #invoice-register.has-invoice-abn table.rows [data-invoice-column="allocation"] { width: 7%; }
+  #app-main #invoice-register.has-invoice-abn table.rows [data-invoice-column="goals"] { width: 16%; }
+  #app-main #invoice-register table.rows tbody tr:nth-child(even) { background: #f6fafb; }
+  #app-main #invoice-register table.rows tbody tr:hover { background: #edf5f6; }
+}
+@media (min-width: 801px) {
+  #app-main #invoice-register.has-invoice-abn :is(th, td):nth-child(4) {
+    width: 19%;
+    text-align: left;
+  }
+  #app-main #invoice-register.has-invoice-abn :is(th, td):nth-child(5) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap !important;
+  }
+  #app-main #invoice-register.has-invoice-abn th:nth-child(4) button { justify-content: flex-start; }
+  #app-main #invoice-register.has-invoice-abn th:nth-child(5) button { justify-content: flex-end; }
+  #app-main #invoice-register.has-invoice-abn :is(th, td):nth-child(8) { width: auto; }
+  #app-main #invoice-register.has-invoice-abn :is(th, td):nth-child(9) { width: 10%; }
+}
+
+/* Small-screen record labels follow the inserted ABN column. */
+@media (max-width: 800px) {
+  #app-main #invoice-register.has-invoice-abn .invoice-abn {
+    width: auto;
+    white-space: normal !important;
+  }
+  #app-main #invoice-register.has-invoice-abn tbody td:nth-child(3)::before { content: 'ABN'; }
+  #app-main #invoice-register.has-invoice-abn tbody td:nth-child(4)::before { content: 'Invoice'; }
+  #app-main #invoice-register.has-invoice-abn tbody td:nth-child(5)::before { content: 'Amount'; }
+  #app-main #invoice-register.has-invoice-abn tbody td:nth-child(6)::before { content: 'Support'; }
+  #app-main #invoice-register.has-invoice-abn tbody td:nth-child(7)::before { content: 'Funding allocation'; }
+  #app-main #invoice-register.has-invoice-abn tbody td:nth-child(8)::before { content: 'Claim'; }
+  #app-main #invoice-register.has-invoice-abn tbody td:nth-child(9)::before { content: 'Goals'; }
+  #app-main #invoice-register.has-invoice-abn tbody td:nth-child(10)::before { content: 'Paid'; }
+}
+
+
+/* Soft chart colours repeated through the interface. Record and chart colours
+   keep their existing meanings; accents here belong to navigation and panels. */
+:root {
+  --app-lilac: #bda8ce;
+  --app-sage: #a9caa0;
+  --app-teal: #87b8ac;
+  --app-blue: #97b7d6;
+  --app-sky: #83afc4;
+  --app-lilac-tint: #f7f4f9;
+  --app-sage-tint: #eef5eb;
+  --app-teal-tint: #eaf4f0;
+  --app-blue-tint: #edf3fa;
+  --shell-calendar-icon: #3d6789;
+}
+#nav .shell-nav-link[data-view="support"] {
+  --menu-tint: #e8f0f4;
+  --menu-accent: var(--app-sky);
+  --shell-icon-accent: #426c7b;
+}
+#nav .shell-nav-link[data-view="calendar"] {
+  --menu-tint: #e6eff8;
+  --menu-accent: var(--app-blue);
+  --shell-icon-accent: var(--shell-calendar-icon);
+}
+#nav .shell-nav-link[data-view="notes"] {
+  --menu-tint: #eaf2e6;
+  --menu-accent: var(--app-sage);
+  --shell-icon-accent: #4b7045;
+}
+#nav .shell-nav-link[data-view="finances"] {
+  --menu-tint: #e3f0eb;
+  --menu-accent: var(--app-teal);
+  --shell-icon-accent: #326c60;
+}
+#nav .shell-nav-link {
+  background: var(--menu-tint);
+  border-color: var(--menu-accent);
+}
+#nav .shell-nav-link:hover,
+#nav .shell-nav-link.active {
+  background: var(--menu-tint);
+  border-color: #f7fbfc;
+  box-shadow: inset 4px 0 var(--menu-accent);
+}
+#app-main h2 { color: #285764; }
+#app-main .panel {
+  border-color: #cddde1;
+  box-shadow: inset 0 3px var(--app-blue);
+}
+#app-main .journal-panel {
+  background: #fdfcfe;
+  box-shadow: inset 0 3px var(--app-lilac);
+}
+#app-main .raw-claim-panel {
+  background: #fafcfe;
+  box-shadow: inset 0 3px var(--app-blue);
+}
+#app-main .functionality-chart,
+#app-main .support-spending {
+  background: #fbfdfb;
+  box-shadow: inset 0 3px var(--app-sage);
+}
+#app-main .support-grid .support-card:nth-child(4n+1) { background: #f1f8fa; }
+#app-main .support-grid .support-card:nth-child(4n+2) { background: #f0f8f7; }
+#app-main .support-grid .support-card:nth-child(4n+3) { background: #f2f6fa; }
+#app-main .support-grid .support-card:nth-child(4n+4) { background: #f1f8f4; }
+#app-main .support-grid .support-card:nth-child(4n+1) .support-card-heading { background: #1d7183; color: #fff; }
+#app-main .support-grid .support-card:nth-child(4n+2) .support-card-heading { background: #28848a; color: #fff; }
+#app-main .support-grid .support-card:nth-child(4n+3) .support-card-heading { background: #456f8a; color: #fff; }
+#app-main .support-grid .support-card:nth-child(4n+4) .support-card-heading { background: #438579; color: #fff; }
+#app-main .awareness-card:nth-child(odd) {
+  background: var(--app-blue-tint);
+  border-top-color: var(--app-blue);
+}
+#app-main .awareness-card:nth-child(even) {
+  background: var(--app-sage-tint);
+  border-top-color: var(--app-sage);
+}
+#app-main .note-item {
+  background: var(--app-blue-tint);
+  border-color: #c6d8eb;
+}
+#app-main .note-item:nth-child(even) {
+  background: var(--app-sage-tint);
+  border-color: #ccdec8;
+}
+#app-main .note-item:is(.selected, .active) {
+  background: #deeee8;
+  border-color: #659b8c;
+  box-shadow: inset 4px 0 #659b8c;
+}
+#app-main .reader {
+  background: #fbfdfc;
+  box-shadow: inset 0 3px var(--app-teal);
+}
+#app-main .calendar-input-panel,
+#app-main .calendar-agenda,
+#app-main .calendar-support-notes {
+  border-color: #bed5d0;
+  background: var(--app-teal-tint);
+  box-shadow: inset 0 3px var(--app-teal);
+}
+#app-main .calendar-event-form { background: transparent; }
+#app-main .support-month-control {
+  background-color: var(--app-blue-tint);
+  border-color: #b8cfe3;
+  color: #355d78;
+}
+#app-main .toolbar .filter-label,
+#app-main .invoice-search-scope {
+  background-color: var(--app-sage-tint);
+  color: #365540;
+  border-radius: 8px;
+}
+#app-main #invoice-register table.rows th,
+#app-main .sheet-queue thead th {
+  background: #e3ecf6;
+  color: #35546b;
+}
+#app-main #invoice-register table.rows tbody tr:nth-child(even) { background: #f3f7fb; }
+#app-main #invoice-register table.rows tbody tr:hover { background: #eaf3ee; }
+#app-main .sheet-plan-details { box-shadow: inset 0 3px var(--app-sage); }
+/* Primary actions and focus rings retain their existing high contrast. */
+
+/* Use the same teal for every page, section and table heading. */
+:root {
+  --app-heading-ink: #285764;
+  --app-heading-surface: #deeeea;
+}
+#app-main #title,
+#app-main #content :is(h2, h3, .journal-title, .funding-card-title) {
+  color: var(--app-heading-ink) !important;
+}
+#app-main .sheet-queue .queue-title,
+#app-main table.rows th,
+#app-main .sheet-queue thead th {
+  background: var(--app-heading-surface) !important;
+  color: var(--app-heading-ink) !important;
+}
+#app-main .sheet-queue .queue-title strong {
+  color: var(--app-heading-ink) !important;
+}
+
+/* Make the existing invoice email action easier to see and press. */
+#app-main #invoice-check-button {
+  min-height: 52px;
+  max-width: 100%;
+  padding: 14px 24px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: normal;
+}
+
+/* Keep the provider disclosure compact while retaining its existing form. */
+#app-main .new-provider-email {
+  padding: 10px 14px;
+}
+#app-main .new-provider-email > summary {
+  min-height: 28px;
+  gap: 10px;
+  font-size: 16px;
+}
+#app-main .new-provider-email > summary::after {
+  width: 24px;
+  height: 24px;
+  font-size: 18px;
+}
+
+/* Flat surfaces. Keep selection indicators and coloured inset accents. */
+#app-main .card.action:hover,
+#app-main .task-card:hover:not([data-selected="true"]):not([aria-pressed="true"]),
+#app-main .worker-name-list,
+#app-main .note-filter-menu,
+#app-main .intro.calendar-intro > .calendar-summary,
+#app-main .intro.calendar-intro .calendar-summary .calendar-colour-key .calendar-other-key,
+#app-main #note-form,
+#app-main #note-form .wizard-progress .step-tab,
+body #sidebar-toggle,
+body #submit-shortcut {
+  box-shadow: none !important;
+}
+#app-main .switch-mark::after,
+#app-main #note-form .assistance-slider::-webkit-slider-thumb {
+  box-shadow: none;
+}
+
+/* Finance layout refinement. Existing colours and financial values stay put. */
+#app-main #plan-expenditure {
+  border-width: 1px;
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 28px;
+}
+#app-main #plan-expenditure .sheet-dashboard-heading {
+  padding: 18px 22px;
+  gap: 8px 24px;
+  align-items: baseline;
+}
+#app-main #plan-expenditure .sheet-dashboard-heading h2 {
+  margin: 0 !important;
+  font-size: 22px !important;
+  line-height: 1.3;
+}
+#app-main #plan-expenditure .sheet-dashboard-heading p {
+  margin: 0;
+  font-size: 14px !important;
+  line-height: 1.4;
+}
+#app-main #plan-expenditure :is(.sheet-annual-balances, .sheet-month-columns, .sheet-expenditure-charts) > section {
+  min-width: 0;
+  padding: 18px 22px;
+}
+#app-main #plan-expenditure .sheet-annual-balances > section {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 16px;
+}
+#app-main #plan-expenditure .sheet-value-label {
+  font-size: 14px !important;
+  font-weight: 600;
+  line-height: 1.4;
+}
+#app-main #plan-expenditure .sheet-main-value {
+  margin: 0;
+  font-size: clamp(26px, 2.5vw, 32px) !important;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#app-main #plan-expenditure .sheet-spent-caption {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 14px !important;
+  line-height: 1.4;
+}
+#app-main #plan-expenditure .sheet-month-columns > section {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 16px;
+  align-items: center;
+}
+#app-main #plan-expenditure :is(.sheet-month-columns, .sheet-expenditure-charts) h3 {
+  margin: 0 0 8px;
+  font-size: 17px !important;
+  line-height: 1.35;
+}
+#app-main #plan-expenditure .sheet-month-value {
+  font-size: 25px !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: right;
+}
+#app-main #plan-expenditure .sheet-month-progress {
+  height: 8px;
+  margin: 2px 0 6px;
+  border-radius: 4px;
+}
+#app-main #plan-expenditure .sheet-year-progress {
+  height: 12px;
+  margin: 12px 0;
+  border-radius: 4px;
+}
+#app-main #plan-expenditure .sheet-month-totals {
+  margin-top: 0 !important;
+  table-layout: fixed;
+}
+#app-main #plan-expenditure .sheet-month-totals th {
+  padding: 0 0 5px !important;
+  font-size: 13px !important;
+  font-weight: 500;
+  line-height: 1.4;
+}
+#app-main #plan-expenditure .sheet-month-totals td {
+  padding: 0 !important;
+  font-size: 20px !important;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+#app-main #plan-expenditure .sheet-month-totals :is(th, td):last-child { text-align: right; }
+#app-main #plan-expenditure .sheet-chart-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0 0 10px;
+}
+#app-main #plan-expenditure .sheet-chart-key span {
+  display: inline-flex;
+  align-items: center;
+  font-size: 14px !important;
+  line-height: 1.4;
+}
+#app-main #plan-expenditure .sheet-chart-key i {
+  flex: 0 0 10px;
+  border-radius: 2px;
+}
+#app-main #plan-expenditure .sheet-category-details summary {
+  margin-top: 0;
+  padding: 6px 0;
+  font-size: 14px !important;
+  line-height: 1.4;
+}
+#app-main #claims-and-payments > h2 {
+  margin: 0 0 16px;
+  line-height: 1.3;
+}
+#app-main #claims-and-payments .queue-grid {
+  gap: 20px;
+  margin: 0 0 24px;
+}
+#app-main .sheet-queue { border-radius: 12px; }
+#app-main .sheet-queue .queue-title {
+  min-height: 64px;
+  padding: 16px 20px;
+  gap: 10px 20px;
+}
+#app-main .sheet-queue .queue-totals { gap: 6px 16px; }
+#app-main #invoice-register > .panel-head {
+  align-items: center;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+#app-main #invoice-register > .toolbar {
+  margin: 0 0 20px !important;
+  gap: 10px;
+  align-items: flex-start;
+}
+#app-main #invoice-register > .toolbar > :is(input, select) {
+  min-width: 0;
+  min-height: 44px;
+}
+#app-main #invoice-register > .toolbar > input[type="search"] {
+  flex: 1 1 230px;
+}
+/* The search scope belongs directly beneath the invoice text search. */
+#app-main #invoice-register .invoice-search-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1 1 260px;
+  min-width: 0;
+  gap: 8px;
+}
+#app-main #invoice-register .invoice-search-group #fin-search {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+}
+#app-main #invoice-register .invoice-search-group .invoice-search-scope {
+  max-width: 100%;
+  margin: 0;
+  padding: 6px 10px;
+}
+@media (max-width: 700px) {
+  #app-main #plan-expenditure .sheet-dashboard-heading,
+  #app-main #plan-expenditure :is(.sheet-annual-balances, .sheet-month-columns, .sheet-expenditure-charts) > section {
+    padding: 16px;
+  }
+  #app-main #plan-expenditure .sheet-annual-balances > section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #app-main #plan-expenditure .sheet-main-value {
+    font-size: 28px !important;
+  }
+  #app-main .sheet-queue .queue-title { padding: 14px 16px; }
+  #app-main #invoice-register > .toolbar > input[type="search"] { flex-basis: 100%; }
+  #app-main #invoice-register .invoice-search-group { flex-basis: 100%; }
+}
+
+/* Separate the reviewed answers from the final notes on Finish. */
+#app-main #note-form .shift-review { margin-bottom: 28px; }
+#app-main #note-form .shift-review > summary {
+  min-height: 44px;
+  padding: 12px 0;
+  color: var(--app-heading-ink, #285764);
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.4;
+  cursor: pointer;
+}
+#app-main #note-form .shift-review > summary:focus-visible {
+  outline: 2px solid #146e7d;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+#app-main #note-form .shift-review[open] > summary { margin-bottom: 8px; }
+
+/* Restore the earlier Finance palette while retaining its current layout. */
+#app-main:has(#invoice-register) #title { color: #194e60 !important; }
+#app-main:has(#invoice-register) #content :is(h2, h3) { color: #166c84 !important; }
+#app-main:has(#invoice-register) .panel {
+  border-color: #b6cdd3;
+  box-shadow: none;
+}
+#app-main :is(#invoice-register, #raw-ndis-claims) { background: #fff; }
+#app-main .sheet-queue .queue-title {
+  background: #1b6b82 !important;
+  color: #fff !important;
+}
+#app-main:has(#invoice-register) #content .sheet-queue .queue-title :is(h3, strong),
+#app-main .sheet-queue .queue-totals { color: #fff !important; }
+#app-main:has(#invoice-register) table.rows th,
+#app-main .sheet-queue thead th {
+  background: #e2eff2 !important;
+  color: #35535f !important;
+}
+#app-main #invoice-register table.rows tbody tr:nth-child(even) { background: #f4f8f8; }
+#app-main #invoice-register table.rows tbody tr:hover { background: #eaf3f4; }
+#app-main #invoice-register > .toolbar { background: #eaf3f4; border-color: #c0d6dc; }
+#app-main #invoice-register .invoice-search-scope { background: transparent; color: #35535f; }
+
+/* Give the submit action one clear accent in every existing button state. */
+:root {
+  --shell-submit-accent: #ffffff;
+  --shell-submit-hover: #eef6ff;
+  --shell-submit-ink: var(--shell-calendar-icon);
+}
+body #submit-shortcut,
+body.menu-open #submit-shortcut,
+body:not(.menu-open) #submit-shortcut,
+body.submit-floating #submit-shortcut {
+  background: var(--shell-submit-accent);
+  border: 3px solid var(--shell-submit-ink);
+  color: var(--shell-submit-ink);
+  font-weight: 750;
+}
+body #submit-shortcut .shell-submit-glyph {
+  color: inherit;
+  font-size: 44px;
+  font-weight: 600;
+}
+body #submit-shortcut .shell-submit-label { font-size: 18px; font-weight: 750; }
+body #submit-shortcut:hover,
+body.menu-open #submit-shortcut:hover,
+body:not(.menu-open) #submit-shortcut:hover,
+body.submit-floating #submit-shortcut:hover { background: var(--shell-submit-hover); }
+#app-main #note-form .wizard-footer #save-note {
+  min-height: 52px !important;
+  padding: 14px 26px !important;
+  background: var(--shell-submit-accent) !important;
+  border: 2px solid var(--shell-submit-ink) !important;
+  color: var(--shell-submit-ink) !important;
+  font-size: 18px !important;
+  font-weight: 750 !important;
+  box-shadow: none;
+}
+#app-main #note-form .wizard-footer #save-note:hover:not(:disabled) { background: var(--shell-submit-hover) !important; }
+body #submit-shortcut:focus-visible { outline: 3px solid #ffffff; outline-offset: 4px; }
+#app-main #note-form .wizard-footer #save-note:focus-visible { outline: 3px solid var(--shell-submit-ink); outline-offset: 4px; }

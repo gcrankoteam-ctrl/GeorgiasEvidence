@@ -3,6 +3,439 @@
 (function applyInvoiceInterface(){
   if(window.__invoiceInterfaceApplied)return;
   window.__invoiceInterfaceApplied=true;
+// Start with the current Melbourne month, retaining a month the user chooses.
+if (typeof journalMonthKey !== 'undefined' && !journalMonthKey && typeof melbourneToday === 'function') {
+  journalMonthKey = melbourneToday().slice(0, 7);
+}
+if (typeof window.loadExamples === 'function') {
+  const originalLoadExamples = window.loadExamples;
+  window.loadExamples = function() {
+    const selectedMonth = journalMonthKey || melbourneToday().slice(0, 7);
+    const result = originalLoadExamples.apply(this, arguments);
+    window.loadAppMonth(selectedMonth);
+    return result;
+  };
+}
+// Support and Funding uses the supplied people-and-magnifier design.
+// The existing button supplies its accessible name and teal icon colour.
+const supportIcon = document.querySelector('#nav [data-view="support"] .shell-nav-icon');
+if (supportIcon) {
+  supportIcon.innerHTML = '<svg viewBox="0 0 33 33" focusable="false" aria-hidden="true"><circle cx="7" cy="6" r="3.3"/><circle cx="21" cy="6" r="3.3"/><circle cx="14" cy="11" r="3.4"/><path d="M7.1 11.8H4.5a2.7 2.7 0 0 0-2.7 2.7v5h5M19.8 11.8h3.7a2.7 2.7 0 0 1 2.7 2.7v.3M17.8 16.5h-6.6a2.9 2.9 0 0 0-2.9 2.9v5h7.9"/><circle cx="23" cy="21.1" r="5.1"/><path d="m26.7 24.8 1.2 1.2m.3-.3 3.1 3.1-1.6 1.6-3.1-3.1z"/></svg>';
+}
+// Swap the two existing worker colours wherever the shared palette is used.
+// Keep the app's alternate names mapped to the same people.
+if (typeof window.workerColour === 'function') {
+  const originalWorkerColour = window.workerColour;
+  window.workerColour = function(name) {
+    const normalized = String(name).trim().toLowerCase().replace(/\s+/g, ' ');
+    if (normalized === 'ela' || normalized === 'elana') {
+      return originalWorkerColour.call(this, 'Mr Pea');
+    }
+    if (normalized === 'mr pea' || normalized === 'mr. pea' || normalized === 'craig') {
+      return originalWorkerColour.call(this, 'Ela');
+    }
+    return originalWorkerColour.apply(this, arguments);
+  };
+}
+// Rename the visible risk choice while preserving its saved answer and wording.
+if (typeof contextChoices !== 'undefined') {
+  const communicationRisk = contextChoices.risk?.choices?.find(choice => choice[0] === 'Communication and control');
+  if (communicationRisk) communicationRisk[0] = 'Communication, choice and control';
+}
+// Status notes carry an inline alignment rule. Update it at the source so
+// Away and Cancelled/Missed notes stay left aligned after every render.
+if (typeof window.calendarLineStyle === 'function' && typeof window.calendarStatusLine === 'function') {
+  const originalCalendarLineStyle = window.calendarLineStyle;
+  window.calendarLineStyle = function(line, day) {
+    const style = originalCalendarLineStyle.apply(this, arguments);
+    return window.calendarStatusLine(line, day)
+      ? style.replace(/text-align\s*:\s*center\s*!important\s*;?/gi, 'text-align:left!important;')
+      : style;
+  };
+}
+// Remove the old explanatory sentence without changing email delivery.
+// The 2025 test routing remains pending until its backend can be verified.
+if (typeof window.syncNoteEmailCopy === 'function') {
+  const originalSyncNoteEmailCopy = window.syncNoteEmailCopy;
+  window.syncNoteEmailCopy = function() {
+    const result = originalSyncNoteEmailCopy.apply(this, arguments);
+    const form = document.getElementById('note-form');
+    Array.from(form?.querySelectorAll('.note-form-help') || []).find(node =>
+      node.textContent.trim() === 'Handover email to the next scheduled worker is on for every shift note.')?.remove();
+    return result;
+  };
+}
+
+// Put the next visitor's schedule in the handover heading. Reuse the existing
+// request and its stale-response protection, without looking up extra records.
+function nextVisitorSchedule(next) {
+  const date = String(next?.date || '').trim();
+  const time = String(next?.time || next?.startTime || '').trim();
+  const iso = date.match(/^(\d{4}-\d{2}-\d{2})(?:$|T)/);
+  const day = iso ? new Date(iso[1]+'T12:00:00Z').toLocaleDateString('en-AU',
+    {weekday:'long',day:'numeric',month:'short',timeZone:'UTC'}) : date;
+  return [day, time && !day.includes(time) ? time : ''].filter(Boolean).join(', ');
+}
+if (typeof window.setNextVisitorHeading === 'function') {
+  const originalSetNextVisitorHeading = window.setNextVisitorHeading;
+  window.setNextVisitorHeading = function(name, schedule) {
+    originalSetNextVisitorHeading.call(this, name);
+    const heading = document.getElementById('next-visitor-heading');
+    if (heading && name && schedule) heading.textContent += ' - '+schedule;
+    // The open message box repeats the recipient heading. Keep the schedule
+    // beside the name there as well as on the collapsed disclosure.
+    const expandedHeading = heading?.closest('.next-visitor-box')?.querySelector('.panel-head h3');
+    if (expandedHeading) expandedHeading.textContent = heading.textContent;
+  };
+}
+if (typeof window.loadNextVisitor === 'function') {
+  window.loadNextVisitor = function() {
+    window.setNextVisitorHeading('');
+    const el = document.getElementById('next-visitor-name');
+    if (!el) return;
+    const request = ++nextVisitorRequest;
+    if (!noteDraft.worker || !noteDraft.date) {
+      el.textContent = 'Enter the shift date and your name to find the next visitor.';
+      return;
+    }
+    if (exampleMode) {
+      const names = ['Ela','Ruby','Hannah','Fab','Freya','Mr Pea'];
+      const index = names.indexOf(noteDraft.worker);
+      const name = names[(index+1+names.length)%names.length];
+      const date = new Date(noteDraft.date+'T12:00:00Z');
+      date.setUTCDate(date.getUTCDate()+1);
+      const schedule = Number.isFinite(date.getTime())
+        ? nextVisitorSchedule({date:date.toISOString().slice(0,10),time:'7:30 am'}) : '';
+      window.setNextVisitorHeading(name, schedule);
+      el.textContent = 'Fictional example.';
+      return;
+    }
+    if (!window.google?.script?.run) {
+      el.textContent = 'Connect the workbook to find the next scheduled visitor.';
+      return;
+    }
+    el.textContent = 'Checking the next scheduled visitor.';
+    google.script.run.withSuccessHandler(next => {
+      if (request !== nextVisitorRequest) return;
+      window.setNextVisitorHeading(next.name, nextVisitorSchedule(next));
+      el.textContent = next.name ? '' : next.message;
+    }).withFailureHandler(() => {
+      if (request === nextVisitorRequest) el.textContent = 'Could not check the next scheduled visitor.';
+    }).SUPPORT_APP_nextVisitor(noteDraft.date, noteDraft.worker);
+  };
+}
+
+// Review follows the final notes on Finish. Edit uses the original fields and
+// draft, and the existing final validation and save handler remain in place.
+if (typeof window.submitView === 'function' && typeof window.shiftStep === 'function') {
+  const originalSubmitView = window.submitView;
+  const originalUpdateWizard = window.updateWizard;
+  const originalShiftStep = window.shiftStep;
+  let returningToReview = false;
+  // The browser bundle previously used only the generator's section output.
+  // Its full paragraph output also needs the current final-note header.
+  if (typeof PROJECT_WRITTEN_NOTE_HEADERS === 'undefined') {
+    window.PROJECT_WRITTEN_NOTE_HEADERS = [noteSentenceSchema.notes];
+  }
+  function renderShiftReview(form) {
+    const host = form.querySelector('#note-review-content');
+    if (!host) return;
+    const draft = Object.fromEntries(new FormData(form));
+    const schema = {...noteSentenceSchema, mood:'General mood', anxiety:'Anxiety',
+      cognition:'Cognition', energy:'Energy', swallowing:'Swallowing', pain:'Pain'};
+    const prose = Object.fromEntries(sentenceEditorKeys.map(key => [key, draft['prose_'+key] || '']));
+    const headers = ['Timestamp', ...Object.values(schema), 'Support App answer prose'];
+    const row = [sentenceEditorState.stamp, ...Object.keys(schema).map(key =>
+      key === 'tasks' ? [draft.tasks, draft.taskDetails].filter(Boolean).join('. ')
+        : String(draft[key] || '').replace(/\n+/g, ', ')), JSON.stringify(prose)];
+    // Use the same paragraph generator and edited answer wording as the form.
+    const paragraph = NDISPara_buildNote_(row, NDISPara_headerMap_(headers), 0, false);
+    if (host.textContent !== paragraph) host.textContent = paragraph;
+  }
+  window.updateWizard = function() {
+    const result = originalUpdateWizard.apply(this, arguments);
+    const form = document.getElementById('note-form');
+    if (!form) return result;
+    const next = form.querySelector('#wizard-next');
+    next.textContent = returningToReview ? 'Return to Finish' : wizardStep === 3 ? 'Review and finish' : 'Continue';
+    next.onclick = () => window.shiftStep(returningToReview ? 4 : wizardStep+1);
+    if (wizardStep === 4) renderShiftReview(form);
+    return result;
+  };
+  window.shiftStep = function(step) {
+    if (isSubmitting) return;
+    const form = document.getElementById('note-form');
+    if (!form) return;
+    if (step >= 4) {
+      captureDraft();
+      // Final notes and handover are completed on Finish after this review.
+      for (let section=0; section<4; section++) {
+        if (!validateNoteQuestions(form, section)) return;
+      }
+      returningToReview = false;
+      wizardStep = 4;
+      window.updateWizard();
+      const heading = form.querySelector('[data-step="4"] > .wizard-intro h2') || form.querySelector('#note-review-heading');
+      if (heading) {
+        heading.tabIndex = -1;
+        heading.focus({preventScroll:true});
+        heading.scrollIntoView({behavior:'smooth', block:'start'});
+      }
+      return;
+    }
+    if (wizardStep === 4) returningToReview = true;
+    return originalShiftStep.call(this, step);
+  };
+  window.submitView = function() {
+    if (wizardStep === 0 && !formDirty) returningToReview = false;
+    const result = originalSubmitView.apply(this, arguments);
+    const form = document.getElementById('note-form');
+    const copyControl = form.elements.namedItem('emailCopy')?.closest('label');
+    const copyLabel = copyControl?.querySelector('span');
+    if (copyLabel) copyLabel.textContent = 'Send a copy of this shift note to me';
+    const finish = form.querySelector('[data-step="4"]');
+    finish.querySelector('textarea[name="notes"]').closest('.form-grid').insertAdjacentHTML('afterend',
+      '<details class="shift-review"><summary id="note-review-heading">Review / edit your shift note</summary><div id="note-review-content" class="generated-note-review"></div></details>');
+    // Keep the copy choice immediately below the paragraph and its optional
+    // email field beside that choice in document order.
+    const emailField = finish.querySelector('.email-copy-field');
+    if (copyControl) finish.querySelector('.shift-review').after(copyControl);
+    if (copyControl && emailField) copyControl.after(emailField);
+    // Final notes are part of the generated text, so keep this preview current.
+    const refreshReview = () => {
+      if (wizardStep === 4) requestAnimationFrame(() => renderShiftReview(form));
+    };
+    form.addEventListener('input', refreshReview);
+    form.addEventListener('change', refreshReview);
+    form.onsubmit = event => {
+      event.preventDefault();
+      if (wizardStep < 4) { window.shiftStep(returningToReview ? 4 : wizardStep+1); return; }
+      window.saveNote(form);
+    };
+    syncGeneratedAnswers();
+    window.updateWizard();
+    return result;
+  };
+}
+
+// Keep the month beneath the page heading and the day beside Evidenced.
+// Reuse the existing noteDay state, records and filtering handlers.
+if (typeof window.notes === 'function') {
+  const originalNotes = window.notes;
+  let retainedNoteDay = null;
+  window.notes = function() {
+    if (retainedNoteDay !== null) noteDay = retainedNoteDay;
+    const result = originalNotes.apply(this, arguments);
+    const search = document.getElementById('note-search');
+    const toolbar = search?.closest('.toolbar');
+    const evidence = toolbar?.querySelector('[aria-controls="evidence-filter-menu"]')?.closest('.note-multi-filter');
+    if (!toolbar || !evidence) return result;
+    search.placeholder = 'Search notes';
+    toolbar.classList.add('notes-toolbar');
+    // Remove only the duplicate action beside Supported by.
+    toolbar.querySelector('button[onclick="go(\'submit\')"]')?.remove();
+    // All days replaces the old separate day chip and its Clear button.
+    toolbar.querySelector(':scope > .filter-label')?.remove();
+    const group = document.createElement('div');
+    group.className = 'note-evidence-day-group';
+    evidence.before(group);
+    group.appendChild(evidence);
+    const label = document.createElement('label');
+    label.className = 'note-multi-filter note-day-filter';
+    const caption = document.createElement('span');
+    caption.className = 'note-filter-label';
+    caption.textContent = 'Day';
+    const select = document.createElement('select');
+    select.id = 'note-day-filter';
+    select.disabled = !!journalLoading;
+    const dates = [...new Set(noteRecords().map(note => String(note.dateKey || '').trim()).filter(Boolean))];
+    if (noteDay && !dates.includes(noteDay)) dates.push(noteDay);
+    dates.sort((a, b) => invoiceDateKey({date:a}).localeCompare(invoiceDateKey({date:b})) || a.localeCompare(b));
+    ['', ...dates].forEach(value => {
+      const option = document.createElement('option');
+      option.value = value;
+      const key = invoiceDateKey({date:value});
+      option.textContent = !value ? 'All days' : key
+        ? new Date(key + 'T12:00:00Z').toLocaleDateString('en-AU', {
+          weekday:'short', day:'numeric', ...(notesAllMonths ? {month:'short', year:'numeric'} : {}), timeZone:'UTC'
+        }) : value;
+      option.selected = value === noteDay;
+      select.appendChild(option);
+    });
+    select.addEventListener('change', () => {
+      noteDay = select.value;
+      selected = null;
+      window.notes();
+      document.getElementById('note-day-filter')?.focus();
+    });
+    label.append(caption, select);
+    group.appendChild(label);
+    window.supportMonthControl?.();
+    return result;
+  };
+  if (typeof window.supportMonthControl === 'function') {
+    const originalMonthControl = window.supportMonthControl;
+    window.supportMonthControl = function() {
+      const result = originalMonthControl.apply(this, arguments);
+      if (view === 'notes') {
+        const month = document.getElementById('support-month-control');
+        const title = document.getElementById('title');
+        if (month && title) {
+          month.classList.add('notes-month-control');
+          month.setAttribute('aria-label', 'Month for shift notes');
+          title.after(month);
+        }
+      } else if (view === 'finances') {
+        // Keep the page month directly beneath Financial claims.
+        const month = document.getElementById('support-month-control');
+        const title = document.getElementById('title');
+        if (month && title) {
+          month.classList.add('finance-month-control');
+          month.setAttribute('aria-label', 'Month for financial claims');
+          month.disabled = !!journalLoading || searchAllInvoiceRecords;
+          title.after(month);
+        }
+      }
+      return result;
+    };
+  }
+  if (typeof window.setNoteFilter === 'function') {
+    const originalSetNoteFilter = window.setNoteFilter;
+    window.setNoteFilter = function() {
+      const previous = retainedNoteDay;
+      retainedNoteDay = noteDay;
+      try { return originalSetNoteFilter.apply(this, arguments); }
+      finally { retainedNoteDay = previous; }
+    };
+  }
+  if (typeof window.loadAppMonth === 'function') {
+    const originalLoadAppMonth = window.loadAppMonth;
+    window.loadAppMonth = function(key) {
+      if (view === 'notes' && (key === 'all' || /^\d{4}-(0[1-9]|1[0-2])$/.test(key))) noteDay = '';
+      return originalLoadAppMonth.apply(this, arguments);
+    };
+  }
+  if (typeof view !== 'undefined' && view === 'notes' && document.getElementById('note-search')) window.notes();
+}
+
+// Keep rollover on a separate bar, using the same currency scale as each year.
+// Derive that scale from the bars actually drawn, rather than the old stacked
+// total or its cached maximum. Source funding figures are never changed.
+function fundingHistoryGraphs(history) {
+  const num = value => typeof value === 'number' && Number.isFinite(value)
+    ? value : Number(String(value || '').replace(/[^0-9.-]/g, '')) || 0;
+  const money = value => num(value).toLocaleString('en-AU', {
+    style: 'currency', currency: 'AUD', maximumFractionDigits: 0
+  });
+  const axisMoney = value => {
+    const unit = value >= 1000000 ? 1000000 : value >= 1000 ? 1000 : 1;
+    return unit === 1 ? money(value) : '$' + (value / unit).toLocaleString('en-AU', {maximumFractionDigits: 2}) + (unit === 1000000 ? 'm' : 'k');
+  };
+  const series = [
+    ['deficit', 'Deficit', '#ffffff'],
+    ['spent', 'Spent', '#123f52'],
+    ['remaining', 'Remaining', '#0097a7'],
+    ['rollover', 'Rollover', '#27a59a'],
+    ['overspent', 'Overspent', '#d81e1e']
+  ];
+  const annualSeries = series.filter(([key]) => key !== 'rollover');
+  return '<div class="funding-history-graphs">' + (history || []).map(category => {
+    const years = category.years || [];
+    // Capacity Building keeps its negative balance as the white deficit
+    // segment in the annual bar. It has no rollover row or legend item.
+    const isCapacityBuilding = /\bcapacity\s+building\b|\bcb\b/i.test(String(category.label || ''));
+    const categorySeries = isCapacityBuilding ? annualSeries : series;
+    const left = 200, width = 500, top = 22, barHeight = 36;
+    const amount = (year, key) => Math.max(0, num(year[key]));
+    const rolloverAmount = year => isCapacityBuilding ? 0 : amount(year, 'rollover');
+    const annualTotal = year => annualSeries.reduce((sum, [key]) => sum + amount(year, key), 0);
+    const largestBar = Math.max(1, ...years.map(annualTotal), ...years.map(rolloverAmount));
+    // Round the upper limit slightly, without retaining the oversized scale
+    // previously needed to stack annual funding and rollover together.
+    const scaleStep = Math.pow(10, Math.floor(Math.log10(largestBar)) - 1);
+    const max = Math.ceil(largestBar / scaleStep) * scaleStep;
+    let nextY = top;
+    const rows = years.map(year => {
+      const values = annualSeries
+        .map(([key, label]) => ({key, label, value: amount(year, key)}))
+        .filter(item => item.value > 0 && item.key !== 'remaining');
+      const detailHeight = Math.ceil(values.length / 2) * 20;
+      const rollover = rolloverAmount(year);
+      const y = nextY;
+      const rolloverY = y + barHeight + detailHeight + 18;
+      const bottom = rollover ? rolloverY + 26 : y + barHeight + detailHeight;
+      nextY = bottom + 28;
+      return {year, y, values, rollover, rolloverY, bottom};
+    });
+    const bottom = rows.length ? rows[rows.length - 1].bottom + 12 : top + barHeight;
+    const height = bottom + 60;
+    let svg = '';
+    for (let tick = 0; tick <= 5; tick++) {
+      const x = left + width * tick / 5;
+      svg += `<line x1="${x}" x2="${x}" y1="12" y2="${bottom}" stroke="#d7e3e1"/><text x="${x}" y="${bottom + 23}" text-anchor="${tick === 5 ? 'end' : tick === 0 ? 'start' : 'middle'}" fill="#546d69" font-size="16">${esc(axisMoney(max * tick / 5))}</text>`;
+    }
+    rows.forEach(({year, y, values, rollover, rolloverY}) => {
+      const match = String(year.year).match(/^(.*?)\s+Allocation\s+(.*)$/i);
+      svg += `<g class="history-year-row"><text x="${left - 12}" y="${y + 14}" text-anchor="end" fill="#264540" font-size="18" font-weight="600">${esc(match ? match[1] : year.year)}</text>${match ? `<text x="${left - 12}" y="${y + 34}" text-anchor="end" fill="#67777a" font-size="16">Allocation ${esc(match[2])}</text>` : ''}`;
+      let offset = 0;
+      annualSeries.forEach(([key, label, color]) => {
+        const value = amount(year, key);
+        if (!value) return;
+        const w = value / max * width, x = left + offset / max * width;
+        svg += `<rect data-series="${key}" x="${x}" y="${y}" width="${w}" height="${barHeight}" fill="${color}" ${key === 'deficit' ? 'stroke="#829b9b" stroke-width="1"' : ''}><title>${esc(year.year)}. ${label} ${esc(money(value))}.</title></rect>`;
+        if (w >= 110) {
+          svg += `<text x="${x + w / 2}" y="${y + 24}" text-anchor="middle" fill="${['deficit', 'remaining'].includes(key) ? '#001c24' : '#fff'}" font-size="16" font-weight="600">${esc(money(value))}</text>`;
+        }
+        offset += value;
+      });
+      values.forEach((item, index) => {
+        svg += `<text x="${left + (index % 2) * 250}" y="${y + barHeight + 22 + Math.floor(index / 2) * 20}" fill="#264540" font-size="16">${esc(item.label)} ${esc(money(item.value))}</text>`;
+      });
+      if (rollover) {
+        const w = rollover / max * width, inside = w >= 110;
+        svg += `<g class="history-rollover-row"><text x="${left - 12}" y="${rolloverY + 19}" text-anchor="end" fill="#264540" font-size="17">Rollover</text><rect data-series="rollover" x="${left}" y="${rolloverY}" width="${w}" height="26" fill="#27a59a"><title>${esc(year.year)}. Rollover ${esc(money(rollover))}.</title></rect><text x="${inside ? left + w / 2 : left + w + 8}" y="${rolloverY + 19}" text-anchor="${inside ? 'middle' : 'start'}" fill="#001c24" font-size="16" font-weight="600">${esc(money(rollover))}</text></g>`;
+      }
+      svg += '</g>';
+    });
+    svg += `<text x="${left + width / 2}" y="${height - 6}" text-anchor="middle" fill="#264540" font-size="17">Amount</text>`;
+    return `<section class="funding-history-chart"><h3>${esc(category.label)}</h3><div class="history-series-key">${categorySeries.map(([, label, color]) => `<span><i style="background:${color}"></i>${label}</span>`).join('')}</div><div class="history-chart-scroll"><svg viewBox="0 0 720 ${height}" role="img" aria-label="${esc(category.label)} by funding year and annual allocation${rows.some(row => row.rollover) ? ', with rollover on a separate bar' : ''}">${svg}</svg></div></section>`;
+  }).join('') + '</div>';
+}
+if (typeof window.fundingHistoryGraphs === 'function') window.fundingHistoryGraphs = fundingHistoryGraphs;
+
+// Keep claim entry collapsed, with manual entry nested under pasted rows.
+function rawClaimsPanel(){return `<section id="raw-ndis-claims" class="panel raw-claim-panel" aria-labelledby="raw-claims-label"><div class="raw-claim-options"><details id="raw-claims-bulk" class="raw-claim-section"><summary id="raw-claims-label">Raw NDIS Portal claims</summary><section><label class="form-field"><span class="sr-only">Paste rows from Raw NDIS Records</span><textarea id="raw-claims-paste" oninput="invalidateRawClaimsPreview()" rows="6" placeholder="Paste copied spreadsheet rows here"></textarea></label><button class="button secondary" type="button" onclick="previewRawClaims()">Preview rows</button><button id="raw-claims-save" class="button" type="button" onclick="saveRawClaims()" disabled>Save rows</button><div id="raw-claims-preview" style="overflow:auto" aria-live="polite"></div></section><details id="raw-claim-single" class="raw-claim-section"><summary>Manually input claim</summary><form id="raw-claim-form" onsubmit="saveRawClaim(event)"><div class="form-grid">${[['claimId','Claim ID','text'],['claimDate','Claim date','date'],['category','Support category','text'],['startDate','Support start date','date'],['endDate','Support end date','date'],['amount','Amount','number'],['status','NDIS status','text']].map(([key,label,type])=>`<label class="form-field"><span>${label}</span><input name="${key}" type="${type}" required ${type==='number'?'min="0.01" step="0.01"':''} ${key==='status'?'list="raw-claim-statuses"':''}></label>`).join('')}</div><datalist id="raw-claim-statuses"><option value="Paid"><option value="Pending"><option value="Rejected"></datalist><button class="button" type="submit">${exampleMode?'Test example claim':'Save raw claim'}</button><p id="raw-claim-result" role="status"></p></form></details></details></div></section>`;}
+if (typeof window.rawClaimsPanel === 'function') window.rawClaimsPanel = rawClaimsPanel;
+
+// Save stays visible. Existing validation and save requests remain in charge.
+function showRawClaimsSave(enabled) {
+  const button = document.getElementById('raw-claims-save');
+  if (!button) return;
+  button.hidden = false;
+  button.disabled = !enabled;
+  button.textContent = 'Save rows';
+}
+window.invalidateRawClaimsPreview = function() {
+  rawClaimsBatch = [];
+  showRawClaimsSave(false);
+  document.getElementById('raw-claims-preview')?.replaceChildren();
+};
+if (typeof window.previewRawClaims === 'function') {
+  const originalPreviewRawClaims = window.previewRawClaims;
+  window.previewRawClaims = function() {
+    const result = originalPreviewRawClaims.apply(this, arguments);
+    showRawClaimsSave(rawClaimsBatch.some(row => row.valid));
+    return result;
+  };
+}
+if (typeof window.saveRawClaims === 'function') {
+  const originalSaveRawClaims = window.saveRawClaims;
+  window.saveRawClaims = async function() {
+    try { return await originalSaveRawClaims.apply(this, arguments); }
+    finally { showRawClaimsSave(false); }
+  };
+}
+
 // Match the register's explicit workflow status. An unclaimed invoice must
 // not also appear in To pay. These predicates never update a sheet record.
 function invoiceMatchesStatus(invoice,filter){
@@ -56,13 +489,25 @@ function invoiceAmountCents(value){
  if(/^\(\d+(?:\.\d{1,2})?\)$/.test(text))text='-'+text.slice(1,-1);
  return /^-?\d+(?:\.\d{1,2})?$/.test(text)?Math.round(Number(text)*100):null;
 }
-let invoiceRequests=0,invoiceRefreshFailed=false,invoiceCheckRunning=false,lastInvoiceCheckMessage='';
+let invoiceRequests=0,financeAccessRequests=0,invoiceRefreshFailed=false,invoiceCheckRunning=false,lastInvoiceCheckMessage='';
 function invoiceLoadedLabel(){
  const raw=monthSourceData?.loadedAt||data?.loadedAt;
  const date=raw?new Date(raw):null;
  return date&&Number.isFinite(date.getTime())?date.toLocaleString('en-AU',{timeZone:'Australia/Melbourne'}):'';
 }
 function updateInvoiceStatus(){
+ const financeView=view==='finances'||view==='invoicehistory';
+ const financeLoading=financeView&&(invoiceRequests>0||financeAccessRequests>0||fullDataLoading||journalLoading);
+ let notice=document.getElementById('finance-load-status');
+ if(financeLoading&&!notice){
+  notice=document.createElement('p');
+  notice.id='finance-load-status';
+  notice.className='standby-load-message';
+  notice.setAttribute('role','status');
+  notice.setAttribute('aria-live','polite');
+  notice.textContent='Standby caller, days load so very slowly...';
+  document.getElementById('content')?.prepend(notice);
+ }else if(!financeLoading&&notice)notice.remove();
  if((view!=='finances'&&view!=='invoicehistory')||!data?.financeUnlocked)return;
  const source=queueHistorySource(),loaded=source!==null,time=invoiceLoadedLabel();
  const loading=invoiceRequests>0||fullDataLoading||journalLoading;
@@ -86,14 +531,17 @@ if(window.google?.script?.run){
   if(name==='withFailureHandler')return fn=>observe(success,fn);
   return (...args)=>{
    const read=name==='SUPPORT_APP_data',check=name==='SUPPORT_APP_checkForInvoices';
+   const access=name==='SUPPORT_APP_financeChallenge'||name==='SUPPORT_APP_financeUnlock';
    if(read){invoiceRequests++;invoiceRefreshFailed=false;}
+   if(access)financeAccessRequests++;
    if(check){invoiceCheckRunning=true;lastInvoiceCheckMessage='';}
-   if(read||check)updateInvoiceStatus();
+   if(read||check||access)updateInvoiceStatus();
    const finish=(failed,value)=>{
     if(read){invoiceRequests=Math.max(0,invoiceRequests-1);invoiceRefreshFailed=failed;}
+    if(access)financeAccessRequests=Math.max(0,financeAccessRequests-1);
     if(check){invoiceCheckRunning=false;lastInvoiceCheckMessage=String(value?.message||(failed?'The email check could not be confirmed.':'No import result was returned.'));}
     try{const handler=failed?failure:success;if(handler)return handler(value);}
-    finally{if(read||check)updateInvoiceStatus();}
+    finally{if(read||check||access)updateInvoiceStatus();}
    };
    return base.withSuccessHandler(value=>finish(false,value)).withFailureHandler(error=>finish(true,error))[name](...args);
   };
@@ -128,13 +576,116 @@ function queuePanel(label,total,items,filter){
  </section>`;
 }
   if(typeof window.queuePanel==='function')window.queuePanel=queuePanel;
+// Add ABNs only to Invoice history, resolving each visible record by its
+// existing sheet row identity. Never infer an ABN from a provider's name.
+function addInvoiceHistoryAbn(register) {
+  if (!invoiceHistoryMode) return;
+  const table = register.querySelector('table.rows');
+  const header = table?.tHead?.rows[0];
+  if (!header || header.querySelector('.invoice-abn')) return;
+  register.classList.add('has-invoice-abn');
+  const heading = document.createElement('th');
+  heading.className = 'invoice-abn';
+  heading.scope = 'col';
+  heading.textContent = 'ABN';
+  header.cells[1].after(heading);
+  const source = queueHistorySource() || [];
+  table.querySelectorAll('tbody tr').forEach(row => {
+    const paid = row.querySelector('input[onchange]');
+    const match = paid?.getAttribute('onchange')?.match(/^setInvoicePaid\((\d+),/);
+    const invoice = match ? source.find(record => Number(record.row) === Number(match[1])) : null;
+    const raw = String(invoice?.abn ?? invoice?.ABN ?? '').trim();
+    const digits = raw.replace(/\s/g, '');
+    const value = /^\d{11}$/.test(digits) ? digits.replace(/^(\d{2})(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4') : raw;
+    const field = document.createElement('td');
+    field.className = 'invoice-abn';
+    field.textContent = value || 'Not recorded';
+    field.title = field.textContent;
+    row.cells[1].after(field);
+  });
+}
+
+// The support field accepts plain text without suggestions. Provider goal
+// saving remains pending until the matching backend can be verified.
+function prepareInvoiceProviderForm() {
+  const form = document.getElementById('invoice-sender-form');
+  if (!form) return;
+  form.querySelector('#invoice-provider-support')?.removeAttribute('list');
+  form.querySelector('#invoice-provider-support')?.setAttribute('placeholder', 'Support description');
+  form.querySelector('#invoice-support-types')?.remove();
+}
+
+// Widen the monthly search to the same loaded records as Invoice history.
+// The existing status, provider, funding and future-date rules still apply.
+let searchAllInvoiceRecords = false;
+if (typeof window.invoiceMonthRows === 'function') {
+  const originalInvoiceMonthRows = window.invoiceMonthRows;
+  window.invoiceMonthRows = function() {
+    if (!invoiceHistoryMode && searchAllInvoiceRecords) return (queueHistorySource() || []).slice();
+    return originalInvoiceMonthRows.apply(this, arguments);
+  };
+}
+if (typeof window.showInvoiceHistory === 'function') {
+  const originalShowInvoiceHistory = window.showInvoiceHistory;
+  window.showInvoiceHistory = function(history) {
+    if (!history) searchAllInvoiceRecords = false;
+    return originalShowInvoiceHistory.apply(this, arguments);
+  };
+}
+function prepareInvoiceSearchScope(register) {
+  if (invoiceHistoryMode) return;
+  const year = register.querySelector('#fin-year');
+  if (!year) return;
+  const label = document.createElement('label');
+  label.className = 'invoice-search-scope';
+  const checkbox = document.createElement('input');
+  checkbox.type = 'checkbox';
+  checkbox.id = 'invoice-search-all';
+  checkbox.checked = searchAllInvoiceRecords;
+  checkbox.setAttribute('aria-controls', 'invoice-register');
+  const text = document.createElement('span');
+  text.textContent = 'Search all invoices';
+  label.append(checkbox, text);
+  year.replaceWith(label);
+  // Keep the scope checkbox with its search field, including after rerenders.
+  const search = register.querySelector('#fin-search');
+  if (search) {
+    const group = document.createElement('div');
+    group.className = 'invoice-search-group';
+    search.before(group);
+    group.append(search, label);
+  }
+  checkbox.addEventListener('change', () => {
+    searchAllInvoiceRecords = checkbox.checked;
+    finYear = '';
+    window.render();
+    document.getElementById('invoice-search-all')?.focus();
+  });
+  if (searchAllInvoiceRecords) {
+    const heading = register.querySelector('h2');
+    if (heading) heading.textContent = 'All invoices';
+    const empty = register.querySelector('.empty');
+    if (empty) empty.textContent = 'No matching invoices. Try another search or filter.';
+  }
+}
   if(typeof window.finances==='function'){
     const originalFinances=window.finances;
     window.finances=function(){
+      if (!invoiceHistoryMode) finYear = '';
       const result=originalFinances.apply(this,arguments);
+      document.querySelectorAll('.sheet-category-details > summary').forEach(summary => {
+        summary.textContent = summary.textContent.replace(/,\s*whole plan\b/gi, '');
+      });
       const register=document.getElementById('invoice-register');
+      prepareInvoiceProviderForm();
       updateInvoiceStatus();
       if(!register)return result;
+      if (!invoiceHistoryMode) {
+        const heading = register.querySelector(':scope > .panel-head');
+        const searchRow = register.querySelector(':scope > .toolbar');
+        if (heading && searchRow) heading.after(searchRow);
+      }
+      prepareInvoiceSearchScope(register);
       register.querySelector('.invoice-load-summary')?.remove();
       if(queueHistorySource()===null){
         const count=register.querySelector('.invoice-register-actions .tag');
@@ -142,11 +693,16 @@ function queuePanel(label,total,items,filter){
         const empty=register.querySelector('.empty');
         if(empty)empty.textContent='Invoice records have not loaded. Refresh from sheet to try again.';
       }
+      addInvoiceHistoryAbn(register);
+      const columns=['date','provider',...(register.classList.contains('has-invoice-abn')?['abn']:[]),'invoice','amount','support','allocation','claim','goals','paid'];
+      register.querySelectorAll('table.rows tr').forEach(row=>{
+        Array.from(row.cells).forEach((cell,index)=>{cell.dataset.invoiceColumn=columns[index]||'';});
+      });
       register.querySelectorAll('tbody tr').forEach(row=>{
         Array.from(row.cells).forEach(field=>{
           if(!field.querySelector('input'))field.title=field.textContent.trim();
         });
-        const cell=row.cells[2];
+        const cell=row.cells[register.classList.contains('has-invoice-abn')?3:2];
         if(!cell)return;
         const link=cell.querySelector('a');
         const target=link||cell;
@@ -162,10 +718,24 @@ function queuePanel(label,total,items,filter){
       return result;
     };
   }
+  // Refresh the notice after history or routing replaces the finance markup.
+  if (typeof window.render === 'function') {
+    const originalRender = window.render;
+    window.render = function() {
+      const result = originalRender.apply(this, arguments);
+      updateInvoiceStatus();
+      return result;
+    };
+  }
   // Remove only the initial placeholder. Real page headings still come from
   // the existing router, and the connection message remains unchanged.
   const title=document.getElementById('title');
   if(title?.textContent.trim()==='Your day, at a glance.')title.textContent='';
+  // The offline app may initialise before this enhancement script is loaded.
+  if (typeof exampleMode !== 'undefined' && exampleMode && data?.journal && data.journal.monthKey !== journalMonthKey) {
+    window.loadAppMonth(journalMonthKey);
+  }
 })();
+
 
 
