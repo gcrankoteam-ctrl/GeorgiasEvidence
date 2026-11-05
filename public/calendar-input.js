@@ -128,3 +128,37 @@ function saveCalendarInput(form,action,input,onSaved){
  send();
 }
 
+
+// Use the existing calendar loader for every calendar page and month control.
+// Keep prior records visible when a read fails or returns a different month.
+window.loadGoogleCalendarMonth=function loadGoogleCalendarMonth(key){
+ if(journalLoading)return;
+ key=key||melbourneToday().slice(0,7);
+ const request=++journalRequest;journalLoading=true;document.body.classList.add('calendar-data-loading');supportMonthControl();if(view==='calendar')calendar();
+ const button=document.getElementById('refresh');if(button){button.disabled=true;button.textContent='↻ Refresh';}
+ const banner=document.getElementById('banner');banner.hidden=true;
+ const failed=error=>{
+  if(request!==journalRequest)return;
+  journalLoading=false;document.body.classList.remove('calendar-data-loading');if(button){button.disabled=false;button.textContent='↻ Refresh';}
+  supportMonthControl();banner.hidden=false;
+  document.getElementById('banner-title').textContent='Could not load the calendar.';
+  document.getElementById('banner-message').textContent=(error?.message||'The calendar could not be loaded.')+' The previous calendar is retained. Use Refresh to try again.';
+  document.getElementById('connection').textContent='Calendar refresh failed. Previous records retained.';
+ };
+ google.script.run.withSuccessHandler(calendarData=>{
+  if(request!==journalRequest)return;
+  if(!calendarData||calendarData.monthKey!==key||!Array.isArray(calendarData.days)||!Array.isArray(calendarData.events)){
+   failed(Error('The server did not return the requested month.'));return;
+  }
+  journalLoading=false;document.body.classList.remove('calendar-data-loading');data=data||{};data.calendar=calendarData;
+  if(calendarData.source!=='google-calendar-and-support-notes'){
+   if(button){button.disabled=false;button.textContent='↻ Refresh';}
+   render();banner.hidden=false;
+   document.getElementById('banner-title').textContent='Support notes have not loaded.';
+   document.getElementById('banner-message').textContent='Google Calendar is connected, but this Apps Script deployment has the older calendar reader. Update GoogleCalendar.gs and Main.gs, then deploy a New version using the existing web app URL.';
+   return;
+  }
+  if(button){button.disabled=false;button.textContent='↻ Refresh';}
+  banner.hidden=true;setConnectedStatus(calendarData.loadedAt);render();
+ }).withFailureHandler(failed).SUPPORT_APP_calendarMonth(key);
+};
