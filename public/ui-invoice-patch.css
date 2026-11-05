@@ -1277,4 +1277,5 @@ body.menu-open:not(.submit-floating) #submit-shortcut {
   width: 100%;
   max-width: none;
   border: 0;
+  border-radius: 0;
 }
