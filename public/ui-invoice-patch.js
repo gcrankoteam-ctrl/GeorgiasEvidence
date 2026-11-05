@@ -3,6 +3,9 @@
 (function applyInvoiceInterface(){
   if(window.__invoiceInterfaceApplied)return;
   window.__invoiceInterfaceApplied=true;
+// Keep the two label lines inside the taller expanded submit action.
+const submitLabel = document.querySelector('#submit-shortcut .shell-submit-label');
+if (submitLabel) submitLabel.innerHTML = '<span class="shell-submit-word">Submit</span><span class="shell-submit-note">shift note</span>';
 // Start with the current Melbourne month, retaining a month the user chooses.
 if (typeof journalMonthKey !== 'undefined' && !journalMonthKey && typeof melbourneToday === 'function') {
   journalMonthKey = melbourneToday().slice(0, 7);
@@ -658,6 +661,49 @@ function addInvoiceHistoryAbn(register) {
   });
 }
 
+// Group each funding category without recalculating or replacing any values.
+function prepareFundingSummaryLayout() {
+  const panel = document.getElementById('plan-expenditure');
+  if (!panel || panel.querySelector('.funding-summary-grid')) return;
+  const groups = ['sheet-annual-balances', 'sheet-month-columns', 'sheet-expenditure-charts']
+    .map(name => panel.querySelector(':scope > .' + name));
+  if (groups.some(group => !group || group.children.length !== 2)) return;
+  const rows = groups.map(group => Array.from(group.children));
+  const grid = document.createElement('div');
+  grid.className = 'funding-summary-grid';
+  ['Core', 'Capacity Building'].forEach((name, index) => {
+    const category = document.createElement('section');
+    category.className = 'funding-category ' + (index ? 'funding-capacity' : 'funding-core');
+    const heading = document.createElement('h3');
+    heading.id = 'funding-category-' + index;
+    heading.className = 'funding-category-title';
+    heading.textContent = name;
+    category.setAttribute('aria-labelledby', heading.id);
+    rows[0][index].prepend(heading);
+    const label = rows[0][index].querySelector('.sheet-value-label');
+    if (label) label.textContent = 'Plan available';
+    groups.forEach((group, row) => {
+      const wrapper = document.createElement('div');
+      wrapper.className = group.className;
+      const section = rows[row][index];
+      if (row > 0) {
+        const oldHeading = section.querySelector('h3');
+        if (oldHeading) {
+          const subheading = document.createElement('h4');
+          subheading.textContent = row === 1 ? 'This month' : 'Plan expenditure';
+          oldHeading.replaceWith(subheading);
+        }
+      }
+      wrapper.append(section);
+      category.append(wrapper);
+    });
+    grid.append(category);
+  });
+  groups[0].before(grid);
+  groups.forEach(group => group.remove());
+}
+
+
 // The support field accepts plain text without suggestions. Provider goal
 // saving remains pending until the matching backend can be verified.
 function prepareInvoiceProviderForm() {
@@ -734,6 +780,7 @@ function prepareInvoiceSearchScope(register) {
         summary.textContent = summary.textContent.replace(/,\s*whole plan\b/gi, '');
       });
       const register=document.getElementById('invoice-register');
+      prepareFundingSummaryLayout();
       prepareInvoiceProviderForm();
       updateInvoiceStatus();
       if(!register)return result;

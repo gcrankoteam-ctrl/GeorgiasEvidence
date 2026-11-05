@@ -1268,14 +1268,189 @@ body #submit-shortcut:focus-visible { outline: 3px solid #ffffff; outline-offset
   }
 }
 
-/* Expand the top submit action to both edges of the open menu. */
+/* Keep the taller submit action on the green menu background. */
+body.menu-open {
+  --shell-submit-height: 124px;
+}
 body.menu-open #shell-submit-slot {
   left: 0;
   width: 100%;
+  height: var(--shell-submit-height);
+  justify-content: center;
+  background: transparent;
 }
 body.menu-open:not(.submit-floating) #submit-shortcut {
-  width: 100%;
-  max-width: none;
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  place-content: center;
+  column-gap: 4px;
+  row-gap: 0;
+  width: 104px;
+  height: 104px;
+  max-width: 100%;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+}
+body.menu-open:not(.submit-floating) #submit-shortcut .shell-submit-glyph {
+  grid-column: 1;
+  grid-row: 1;
+  width: 22px;
+  height: 26px;
+  font-size: 28px;
+}
+body.menu-open:not(.submit-floating) #submit-shortcut .shell-submit-label {
+  display: contents;
+}
+body.menu-open:not(.submit-floating) #submit-shortcut .shell-submit-label > span {
+  font-size: 16px;
+  line-height: 1.4;
+}
+body.menu-open:not(.submit-floating) #submit-shortcut .shell-submit-word {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+}
+body.menu-open:not(.submit-floating) #submit-shortcut .shell-submit-note {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+body.menu-open:not(.submit-floating) #submit-shortcut:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+body.menu-open:not(.submit-floating) #submit-shortcut:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+/* Reserve the taller row so the four navigation options never overlap it. */
+body.menu-open #nav {
+  top: calc(var(--shell-open-submit-top) + var(--shell-submit-height) + var(--shell-open-row-gap));
+}
+body.menu-open #app-workspace {
+  min-height: max(100dvh, calc(var(--shell-open-submit-top) + var(--shell-submit-height) + 4 * var(--shell-open-row-height) + 4 * var(--shell-open-row-gap) + 48px));
+}
+
+/* Read each funding category from its plan balance through monthly spending. */
+#app-main #plan-expenditure {
   border: 0;
   border-radius: 0;
+  background: transparent;
+  overflow: visible;
+  margin-bottom: 20px;
 }
+/* Use the available width without large gutters on finance pages. */
+#app-main:has(#invoice-register) {
+  padding: 24px clamp(12px, 2vw, 24px) 48px;
+}
+#app-main #plan-expenditure .sheet-dashboard-heading {
+  padding: 0 0 12px;
+}
+#app-main #plan-expenditure .funding-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+#app-main #plan-expenditure .funding-category {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #c8dadd;
+  border-radius: 12px;
+  background: #fff;
+}
+#app-main #plan-expenditure .funding-category > :is(.sheet-annual-balances, .sheet-month-columns, .sheet-expenditure-charts) {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+#app-main #plan-expenditure .funding-category .sheet-annual-balances > section {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 16px 20px;
+}
+#app-main #plan-expenditure .funding-core .sheet-annual-balances > section {
+  background: #edf7fa;
+}
+#app-main #plan-expenditure .funding-capacity .sheet-annual-balances > section {
+  background: #eff7f2;
+}
+#app-main #plan-expenditure .funding-category-title {
+  grid-column: 1 / -1;
+  margin: 0 0 8px;
+  color: var(--app-heading-ink);
+  font-size: 20px !important;
+  line-height: 1.3;
+}
+#app-main #plan-expenditure .funding-category .sheet-main-value {
+  text-align: left;
+  font-size: 32px !important;
+  line-height: 1.2;
+}
+#app-main #plan-expenditure .funding-capacity .sheet-main-value {
+  color: #093b45;
+}
+#app-main #plan-expenditure .funding-category .sheet-spent-caption {
+  margin-top: 4px;
+}
+#app-main #plan-expenditure .funding-category :is(.sheet-month-columns, .sheet-expenditure-charts) > section {
+  padding: 16px 20px;
+  border: 0;
+  border-top: 1px solid #d8e6e8;
+}
+#app-main #plan-expenditure .funding-category h4 {
+  grid-column: 1 / -1;
+  margin: 0 0 8px;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--app-heading-ink);
+}
+#app-main #plan-expenditure .funding-category .sheet-month-value {
+  font-size: 26px !important;
+}
+#app-main #plan-expenditure .funding-category .sheet-month-totals th {
+  padding-top: 6px !important;
+  font-size: 14px !important;
+}
+#app-main #plan-expenditure .funding-category .sheet-chart-key {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+#app-main #plan-expenditure .funding-category .sheet-category-details {
+  margin: 0;
+}
+@media (max-width: 800px) {
+  #app-main #plan-expenditure .funding-summary-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  #app-main #plan-expenditure .funding-category :is(.sheet-annual-balances, .sheet-month-columns, .sheet-expenditure-charts) > section {
+    padding: 14px;
+  }
+}
+
+/* Match the white outlined circle in compact and scrolling states. */
+#shell-submit-slot {
+  left: 0;
+  width: 100%;
+  justify-content: center;
+  background: transparent;
+}
+body #submit-shortcut,
+body:not(.menu-open) #submit-shortcut,
+body.submit-floating #submit-shortcut {
+  background: transparent;
+  color: #fff;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+body #submit-shortcut:hover,
+body:not(.menu-open) #submit-shortcut:hover,
+body.submit-floating #submit-shortcut:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+body.submit-floating #submit-shortcut { background: var(--shell-drawer); }
