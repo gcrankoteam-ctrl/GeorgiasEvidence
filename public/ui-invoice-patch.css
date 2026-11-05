@@ -996,7 +996,7 @@ body.submit-floating #submit-shortcut {
 }
 body #submit-shortcut .shell-submit-glyph {
   color: inherit;
-  font-size: 44px;
+  font-size: 56px;
   font-weight: 600;
 }
 body #submit-shortcut .shell-submit-label { font-size: 18px; font-weight: 750; }
