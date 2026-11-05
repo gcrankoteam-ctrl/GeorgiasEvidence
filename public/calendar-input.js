@@ -7,7 +7,7 @@ function calendarEntryType(value){
 function calendarChoiceGroups(type,model=data?.calendar||{}){
  const unique=values=>[...new Set(values.map(v=>String(v||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
  const people=unique(model.peopleNames?.length?model.peopleNames:['Georgia',...(model.workerNames||[]),...workerNames()]);
- const appointments=['Psychology','Speech pathology','Occupational therapy','Neurophysiotherapy','Physiotherapy'];
+ const appointments=unique(['Psychology','Speech pathology','Occupational therapy','Neurophysiotherapy','Physiotherapy',...(model.appointmentNames||[]),...(model.events||[]).filter(e=>/appointment/i.test(e.type||'')).map(e=>e.title)]).filter(name=>name.toLowerCase()!=='other');
  const activities=unique([...(model.activityNames||[]),...(model.events||[]).filter(e=>/activity|outing/i.test(e.type||'')).map(e=>e.title)]);
  if(type==='Activity')return [];
  if(type==='Appointment')return [{label:'Appointments',kind:'appointment',names:appointments}];
@@ -98,9 +98,17 @@ function saveCalendarInput(form,action,input,onSaved){
  if(exampleMode){form.querySelector('#direct-result').textContent='Example mode. Nothing was saved to Sheets.';return;}
  const status=form.querySelector('#direct-result'),fields=[...form.elements],disabledBefore=new Map(fields.map(field=>[field,field.disabled]));
  const restore=()=>{delete form.dataset.saving;fields.forEach(field=>field.disabled=disabledBefore.get(field));};
- const failed=error=>{restore();status.textContent=(error?.message||'The save could not be confirmed.')+' Your entry is retained.';};
+ // A busy lock rejects the request before writing. Retry that response only,
+ // with the same request identifier. A network failure may follow a save.
+ const delays=[2000,4000,8000,16000,30000,30000];let attempts=0;
+ const failed=error=>{
+  const message=String(error?.message||'The save could not be confirmed.');
+  const busy=/another (?:workbook )?update is running/i.test(message);
+  if(busy&&attempts<delays.length){status.textContent='The sheet is busy. Your entry is retained. Retrying the save.';setTimeout(send,delays[attempts++]);return;}
+  restore();status.textContent=message+' Your entry is retained.';
+ };
  form.dataset.saving='true';fields.forEach(field=>field.disabled=true);status.textContent='Saving…';
- try{google.script.run.withSuccessHandler(result=>{
+ const send=()=>{try{google.script.run.withSuccessHandler(result=>{
   restore();
   if(!result||typeof result.saved!=='boolean'){failed(Error('The server did not confirm the save. Refresh the calendar before retrying.'));return;}
   status.textContent=result.message||'The save was not confirmed.';
@@ -116,5 +124,7 @@ function saveCalendarInput(form,action,input,onSaved){
    document.querySelectorAll('.calendar-save-feedback').forEach(el=>el.textContent=calendarLastSaveMessage);
   }
   refresh();
- }).withFailureHandler(failed)[action](input);}catch(error){failed(error);}
+ }).withFailureHandler(failed)[action](input);}catch(error){failed(error);}};
+ send();
 }
+
