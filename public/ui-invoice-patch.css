@@ -1267,3 +1267,13 @@ body #submit-shortcut:focus-visible { outline: 3px solid #ffffff; outline-offset
     grid-row: 3;
   }
 }
+
+/* Expand the top submit action to both edges of the open menu. */
+body.menu-open #shell-submit-slot {
+  left: 0;
+  width: 100%;
+}
+body.menu-open:not(.submit-floating) #submit-shortcut {
+  width: 100%;
+  max-width: none;
+}
