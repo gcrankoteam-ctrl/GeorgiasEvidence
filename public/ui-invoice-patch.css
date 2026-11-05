@@ -718,17 +718,23 @@ body:not(.menu-open) #submit-shortcut:hover {
 
 /* Keep the provider disclosure compact while retaining its existing form. */
 #app-main .new-provider-email {
-  padding: 10px 14px;
+  width: min(100%, 640px);
+  box-sizing: border-box;
+  margin-top: 16px;
+  padding: 4px 12px;
+}
+#app-main .new-provider-email:not([open]) {
+  width: fit-content;
 }
 #app-main .new-provider-email > summary {
-  min-height: 28px;
-  gap: 10px;
-  font-size: 16px;
+  min-height: 36px;
+  gap: 8px;
+  font-size: 14px;
 }
 #app-main .new-provider-email > summary::after {
-  width: 24px;
-  height: 24px;
-  font-size: 18px;
+  width: 20px;
+  height: 20px;
+  font-size: 16px;
 }
 
 /* Flat surfaces. Keep selection indicators and coloured inset accents. */

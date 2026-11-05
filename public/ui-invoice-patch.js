@@ -20,7 +20,7 @@ if (typeof window.loadExamples === 'function') {
 // The existing button supplies its accessible name and teal icon colour.
 const supportIcon = document.querySelector('#nav [data-view="support"] .shell-nav-icon');
 if (supportIcon) {
-  supportIcon.innerHTML = '<svg viewBox="0 0 33 33" focusable="false" aria-hidden="true"><circle cx="7" cy="6" r="3.3"/><circle cx="21" cy="6" r="3.3"/><circle cx="14" cy="11" r="3.4"/><path d="M7.1 11.8H4.5a2.7 2.7 0 0 0-2.7 2.7v5h5M19.8 11.8h3.7a2.7 2.7 0 0 1 2.7 2.7v.3M17.8 16.5h-6.6a2.9 2.9 0 0 0-2.9 2.9v5h7.9"/><circle cx="23" cy="21.1" r="5.1"/><path d="m26.7 24.8 1.2 1.2m.3-.3 3.1 3.1-1.6 1.6-3.1-3.1z"/></svg>';
+  supportIcon.innerHTML = '<svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><circle cx="5.5" cy="5" r="2.5"/><circle cx="16" cy="5" r="2.5"/><circle cx="10.7" cy="9" r="2.5"/><path d="M5.5 9H3.7a2 2 0 0 0-2 2v4h3.8M15 9h2.8a2 2 0 0 1 2 2M13 13H8.4a2.2 2.2 0 0 0-2.2 2.2V19h5.3"/><circle cx="17" cy="16.5" r="3.8"/><path d="m19.8 19.3 3 3"/></svg>';
 }
 // Swap the two existing worker colours wherever the shared palette is used.
 // Keep the app's alternate names mapped to the same people.
@@ -53,16 +53,68 @@ if (typeof window.calendarLineStyle === 'function' && typeof window.calendarStat
       : style;
   };
 }
-// Remove the old explanatory sentence without changing email delivery.
-// The 2025 test routing remains pending until its backend can be verified.
+// A 2025 note uses the existing handover test path. The backend must be
+// configured with the matching owner-only routing before this UI is deployed.
+function is2025HandoverTest(form) {
+  return /^2025-\d{2}-\d{2}$/.test(String(form?.elements.namedItem('date')?.value || ''));
+}
 if (typeof window.syncNoteEmailCopy === 'function') {
   const originalSyncNoteEmailCopy = window.syncNoteEmailCopy;
+  const copyStates = new WeakMap();
   window.syncNoteEmailCopy = function() {
-    const result = originalSyncNoteEmailCopy.apply(this, arguments);
     const form = document.getElementById('note-form');
-    Array.from(form?.querySelectorAll('.note-form-help') || []).find(node =>
-      node.textContent.trim() === 'Handover email to the next scheduled worker is on for every shift note.')?.remove();
+    const test = is2025HandoverTest(form);
+    const copy = form?.elements.namedItem('emailCopy');
+    if (form && copy) {
+      if (test) {
+        if (!copyStates.has(form)) copyStates.set(form, {checked:copy.checked, disabled:copy.disabled});
+        copy.checked = false;
+        copy.disabled = true;
+      } else if (copyStates.has(form)) {
+        const previous = copyStates.get(form);
+        copy.checked = previous.checked;
+        copy.disabled = previous.disabled;
+        copyStates.delete(form);
+      }
+    }
+    const result = originalSyncNoteEmailCopy.apply(this, arguments);
+    if (form) {
+      let help = Array.from(form.querySelectorAll('.note-form-help')).find(node =>
+        node.dataset.handoverRouting === 'true' ||
+        node.textContent.trim() === 'Handover email to the next scheduled worker is on for every shift note.');
+      if (!test) help?.remove();
+      else {
+        if (!help) {
+          help = document.createElement('p');
+          help.className = 'note-form-help';
+          form.querySelector('.email-copy-field')?.before(help);
+        }
+        help.dataset.handoverRouting = 'true';
+        const message = '2025 test. This note will be saved and its handover sent only to Georgia. Add a handover message or something worth mentioning.';
+        if (help.textContent !== message) help.textContent = message;
+      }
+    }
     return result;
+  };
+}
+if (typeof window.noteFormIssues === 'function') {
+  const originalNoteFormIssues = window.noteFormIssues;
+  window.noteFormIssues = function(form, step) {
+    const issues = originalNoteFormIssues.apply(this, arguments);
+    if (is2025HandoverTest(form) && (step === undefined || step === 4) &&
+        !String(form.elements.namedItem('notes')?.value || '').trim() &&
+        !String(form.elements.namedItem('nextVisitor')?.value || '').trim()) {
+      issues.push({key:'notes', label:'Handover test message', step:4,
+        message:'Enter a handover message or something worth mentioning for the test.'});
+    }
+    return issues;
+  };
+}
+if (typeof window.saveNote === 'function') {
+  const originalSaveNote = window.saveNote;
+  window.saveNote = function(form) {
+    if (typeof window.syncNoteEmailCopy === 'function') window.syncNoteEmailCopy();
+    return originalSaveNote.apply(this, arguments);
   };
 }
 
