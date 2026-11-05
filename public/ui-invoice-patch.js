@@ -13,11 +13,29 @@ function invoiceMatchesStatus(invoice,filter){
  return !paid&&status===filter;
 }
 if(typeof window.invoiceMatchesStatus==='function')window.invoiceMatchesStatus=invoiceMatchesStatus;
+// Parse dates explicitly in Australian day/month order. Missing or invalid
+// dates remain visible for review instead of silently discarding an invoice.
+function invoiceDateKey(invoice){
+ const text=String(invoice.dateKey||invoice.date||'').trim();
+ let parts=text.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|T|\s)/),year,month,day;
+ if(parts){[,year,month,day]=parts;}
+ else if((parts=text.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/))){[,day,month,year]=parts;}
+ else if((parts=text.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/))){
+  day=parts[1];year=parts[3];month=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(parts[2].slice(0,3).toLowerCase())+1;
+ }
+ if(!year||!month||!day)return '';
+ const date=new Date(Date.UTC(Number(year),Number(month)-1,Number(day)));
+ if(date.getUTCFullYear()!==Number(year)||date.getUTCMonth()+1!==Number(month)||date.getUTCDate()!==Number(day))return '';
+ return String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+}
 // Distinct sheet rows remain distinct, even when their visible values match.
 // Suppress only a repeated copy of the same row with the same invoice fields.
+// Apply the date cutoff before lists and totals are calculated. This does not
+// change the workbook or the funding figures supplied by the workbook.
 function uniqueInvoiceDisplayRows(rows){
- const seen=new Set();
+ const seen=new Set(),today=melbourneToday();
  return (rows||[]).filter(invoice=>{
+  const date=invoiceDateKey(invoice);if(date&&date>today)return false;
   const row=Number(invoice.row);
   if(!Number.isInteger(row)||row<2)return true;
   const key=JSON.stringify([row,...['provider','invoice','date','amount','status','paid','claimId','claim','allocation','url','claimUrl','support','goals'].map(field=>invoice[field]??null)]);
@@ -149,4 +167,5 @@ function queuePanel(label,total,items,filter){
   const title=document.getElementById('title');
   if(title?.textContent.trim()==='Your day, at a glance.')title.textContent='';
 })();
+
 
