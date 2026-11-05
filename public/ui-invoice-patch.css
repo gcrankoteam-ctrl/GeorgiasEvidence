@@ -1276,4 +1276,5 @@ body.menu-open #shell-submit-slot {
 body.menu-open:not(.submit-floating) #submit-shortcut {
   width: 100%;
   max-width: none;
+  border: 0;
 }
