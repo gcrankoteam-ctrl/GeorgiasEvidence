@@ -63,7 +63,7 @@
   border-collapse: collapse;
 }
 #app-main .sheet-queue .queue-col-date { width: 6.75rem; }
-#app-main .sheet-queue .queue-col-provider { width: 22%; }
+#app-main .sheet-queue .queue-col-provider { width: 26%; }
 #app-main .sheet-queue .queue-col-amount { width: 6.5rem; }
 #app-main .sheet-queue .queue-col-claim { width: 6.75rem; }
 #app-main .sheet-queue .queue-col-paid { width: 3.75rem; }
@@ -1539,12 +1539,12 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
   #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="date"] { width: 9%; }
   #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="provider"] { width: 10%; }
   #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="abn"] { width: 11%; }
-  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="invoice"] { width: 13%; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="invoice"] { width: 11%; }
   #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="amount"] { width: 11%; }
   #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="support"] { width: 9%; }
   #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="allocation"] { width: 10%; }
   #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="claim"] { width: 7%; }
-  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="goals"] { width: 15%; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="goals"] { width: 17%; }
   #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="paid"] { width: 5%; padding-inline: 3px !important; }
   #app-main #content #invoice-register table.rows [data-invoice-column="amount"] { text-align: right; font-variant-numeric: tabular-nums; }
   #app-main #content #invoice-register table.rows [data-invoice-column="paid"] { text-align: center; }
