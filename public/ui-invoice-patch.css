@@ -1017,3 +1017,135 @@ body.submit-floating #submit-shortcut:hover { background: var(--shell-submit-hov
 #app-main #note-form .wizard-footer #save-note:hover:not(:disabled) { background: var(--shell-submit-hover) !important; }
 body #submit-shortcut:focus-visible { outline: 3px solid #ffffff; outline-offset: 4px; }
 #app-main #note-form .wizard-footer #save-note:focus-visible { outline: 3px solid var(--shell-submit-ink); outline-offset: 4px; }
+
+/* Give pasted portal claims one clear disclosure instead of stacked boxes. */
+#app-main #raw-ndis-claims {
+  padding: 0;
+  border: 1px solid #b6cdd3;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: none;
+}
+#app-main #raw-claims-bulk {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+}
+#app-main #raw-claims-bulk > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 60px;
+  box-sizing: border-box;
+  padding: 12px 18px;
+  list-style: none;
+  border-radius: 11px;
+  background: #eaf3f4;
+  color: #285764;
+  font-size: 16px;
+  font-weight: 700;
+}
+#app-main #raw-ndis-claims summary::-webkit-details-marker { display: none; }
+#app-main #raw-ndis-claims summary::marker { content: ''; }
+#app-main #raw-claims-bulk > summary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  margin: -4px 3px 0 0;
+}
+#app-main #raw-claims-bulk[open] > summary {
+  border-radius: 11px 11px 0 0;
+  border-bottom: 1px solid #cfdee2;
+}
+#app-main #raw-claims-bulk[open] > summary::after {
+  transform: rotate(225deg);
+  margin-top: 4px;
+}
+#app-main #raw-claims-bulk > summary:hover { background: #dfedef; }
+#app-main .raw-claims-heading { display: flex; align-items: center; gap: 12px; }
+#app-main .raw-claims-heading > svg {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  fill: none;
+  stroke: #397886;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#app-main #raw-claims-bulk > section { margin: 0; padding: 18px; }
+#app-main #raw-claims-paste {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 150px;
+  padding: 14px;
+  border: 1px solid #b6cdd3;
+  border-radius: 8px;
+  background: #fbfdfd;
+  color: #29434d;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+}
+#app-main #raw-claims-paste:focus-visible {
+  outline: 2px solid #397886;
+  outline-offset: 2px;
+}
+#app-main #raw-claims-bulk > section > button {
+  min-height: 42px;
+  margin: 12px 8px 0 0;
+  padding: 10px 16px;
+  border-radius: 7px;
+  font-size: 14px;
+}
+#app-main #raw-claims-save { background: #1b6b82; border-color: #1b6b82; color: #fff; }
+#app-main #raw-claims-save:disabled { background: #e4edef; border-color: #c9d9dd; color: #5b737b; opacity: 1; }
+#app-main #raw-claims-preview:not(:empty) { margin-top: 16px; }
+#app-main #raw-claims-bulk > #raw-claim-single {
+  margin: 0 18px 18px;
+  padding: 0;
+  border: 1px solid #cfdee2;
+  border-radius: 8px;
+  background: #f6fafb;
+}
+#app-main #raw-claim-single > summary {
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  font-size: 14px;
+  color: #285764;
+}
+#app-main #raw-claim-single > summary::after { content: '+'; float: right; font-size: 18px; line-height: 18px; }
+#app-main #raw-claim-single[open] > summary::after { content: '−'; }
+#app-main #raw-claim-single > form { margin: 0; padding: 4px 14px 14px; }
+#app-main #raw-claim-single .form-grid { gap: 14px; }
+
+/* Invoice titles remain complete and wrap within their existing column. */
+#app-main :is(.sheet-queue .queue-invoice, #invoice-register [data-invoice-column="invoice"]),
+#app-main :is(.sheet-queue, #invoice-register) :is(.invoice-file, .invoice-file-link) {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  max-height: none;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+}
+#app-main :is(.sheet-queue, #invoice-register) :is(.invoice-file, .invoice-file-link) {
+  display: block;
+  line-height: 1.5;
+}
+@media (max-width: 600px) {
+  #app-main #raw-claims-bulk > summary { padding: 12px; font-size: 15px; }
+  #app-main #raw-claims-bulk > section { padding: 14px 12px; }
+  #app-main #raw-claims-bulk > #raw-claim-single { margin: 0 12px 14px; }
+}

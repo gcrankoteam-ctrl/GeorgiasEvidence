@@ -393,8 +393,8 @@ function fundingHistoryGraphs(history) {
   const annualSeries = series.filter(([key]) => key !== 'rollover');
   return '<div class="funding-history-graphs">' + (history || []).map(category => {
     const years = category.years || [];
-    // Capacity Building keeps its negative balance as the white deficit
-    // segment in the annual bar. It has no rollover row or legend item.
+    // Keep the CB deficit in its annual bar and add only an empty rollover
+    // row for the latest year. No balance or rollover amount is invented.
     const isCapacityBuilding = /\bcapacity\s+building\b|\bcb\b/i.test(String(category.label || ''));
     const categorySeries = isCapacityBuilding ? annualSeries : series;
     const left = 200, width = 500, top = 22, barHeight = 36;
@@ -407,17 +407,18 @@ function fundingHistoryGraphs(history) {
     const scaleStep = Math.pow(10, Math.floor(Math.log10(largestBar)) - 1);
     const max = Math.ceil(largestBar / scaleStep) * scaleStep;
     let nextY = top;
-    const rows = years.map(year => {
+    const rows = years.map((year, yearIndex) => {
       const values = annualSeries
         .map(([key, label]) => ({key, label, value: amount(year, key)}))
         .filter(item => item.value > 0 && item.key !== 'remaining');
       const detailHeight = Math.ceil(values.length / 2) * 20;
       const rollover = rolloverAmount(year);
+      const emptyRollover = isCapacityBuilding && yearIndex === years.length - 1;
       const y = nextY;
       const rolloverY = y + barHeight + detailHeight + 18;
-      const bottom = rollover ? rolloverY + 26 : y + barHeight + detailHeight;
+      const bottom = rollover || emptyRollover ? rolloverY + 26 : y + barHeight + detailHeight;
       nextY = bottom + 28;
-      return {year, y, values, rollover, rolloverY, bottom};
+      return {year, y, values, rollover, emptyRollover, rolloverY, bottom};
     });
     const bottom = rows.length ? rows[rows.length - 1].bottom + 12 : top + barHeight;
     const height = bottom + 60;
@@ -426,7 +427,7 @@ function fundingHistoryGraphs(history) {
       const x = left + width * tick / 5;
       svg += `<line x1="${x}" x2="${x}" y1="12" y2="${bottom}" stroke="#d7e3e1"/><text x="${x}" y="${bottom + 23}" text-anchor="${tick === 5 ? 'end' : tick === 0 ? 'start' : 'middle'}" fill="#546d69" font-size="16">${esc(axisMoney(max * tick / 5))}</text>`;
     }
-    rows.forEach(({year, y, values, rollover, rolloverY}) => {
+    rows.forEach(({year, y, values, rollover, emptyRollover, rolloverY}) => {
       const match = String(year.year).match(/^(.*?)\s+Allocation\s+(.*)$/i);
       svg += `<g class="history-year-row"><text x="${left - 12}" y="${y + 14}" text-anchor="end" fill="#264540" font-size="18" font-weight="600">${esc(match ? match[1] : year.year)}</text>${match ? `<text x="${left - 12}" y="${y + 34}" text-anchor="end" fill="#67777a" font-size="16">Allocation ${esc(match[2])}</text>` : ''}`;
       let offset = 0;
@@ -447,6 +448,7 @@ function fundingHistoryGraphs(history) {
         const w = rollover / max * width, inside = w >= 110;
         svg += `<g class="history-rollover-row"><text x="${left - 12}" y="${rolloverY + 19}" text-anchor="end" fill="#264540" font-size="17">Rollover</text><rect data-series="rollover" x="${left}" y="${rolloverY}" width="${w}" height="26" fill="#27a59a"><title>${esc(year.year)}. Rollover ${esc(money(rollover))}.</title></rect><text x="${inside ? left + w / 2 : left + w + 8}" y="${rolloverY + 19}" text-anchor="${inside ? 'middle' : 'start'}" fill="#001c24" font-size="16" font-weight="600">${esc(money(rollover))}</text></g>`;
       }
+      if (emptyRollover) svg += `<g class="history-rollover-row history-rollover-empty"><text x="${left - 12}" y="${rolloverY + 19}" text-anchor="end" fill="#264540" font-size="17">Rollover</text></g>`;
       svg += '</g>';
     });
     svg += `<text x="${left + width / 2}" y="${height - 6}" text-anchor="middle" fill="#264540" font-size="17">Amount</text>`;
@@ -456,7 +458,7 @@ function fundingHistoryGraphs(history) {
 if (typeof window.fundingHistoryGraphs === 'function') window.fundingHistoryGraphs = fundingHistoryGraphs;
 
 // Keep claim entry collapsed, with manual entry nested under pasted rows.
-function rawClaimsPanel(){return `<section id="raw-ndis-claims" class="panel raw-claim-panel" aria-labelledby="raw-claims-label"><div class="raw-claim-options"><details id="raw-claims-bulk" class="raw-claim-section"><summary id="raw-claims-label">Raw NDIS Portal claims</summary><section><label class="form-field"><span class="sr-only">Paste rows from Raw NDIS Records</span><textarea id="raw-claims-paste" oninput="invalidateRawClaimsPreview()" rows="6" placeholder="Paste copied spreadsheet rows here"></textarea></label><button class="button secondary" type="button" onclick="previewRawClaims()">Preview rows</button><button id="raw-claims-save" class="button" type="button" onclick="saveRawClaims()" disabled>Save rows</button><div id="raw-claims-preview" style="overflow:auto" aria-live="polite"></div></section><details id="raw-claim-single" class="raw-claim-section"><summary>Manually input claim</summary><form id="raw-claim-form" onsubmit="saveRawClaim(event)"><div class="form-grid">${[['claimId','Claim ID','text'],['claimDate','Claim date','date'],['category','Support category','text'],['startDate','Support start date','date'],['endDate','Support end date','date'],['amount','Amount','number'],['status','NDIS status','text']].map(([key,label,type])=>`<label class="form-field"><span>${label}</span><input name="${key}" type="${type}" required ${type==='number'?'min="0.01" step="0.01"':''} ${key==='status'?'list="raw-claim-statuses"':''}></label>`).join('')}</div><datalist id="raw-claim-statuses"><option value="Paid"><option value="Pending"><option value="Rejected"></datalist><button class="button" type="submit">${exampleMode?'Test example claim':'Save raw claim'}</button><p id="raw-claim-result" role="status"></p></form></details></details></div></section>`;}
+function rawClaimsPanel(){return `<section id="raw-ndis-claims" class="panel raw-claim-panel" aria-labelledby="raw-claims-label"><div class="raw-claim-options"><details id="raw-claims-bulk" class="raw-claim-section"><summary id="raw-claims-label"><span class="raw-claims-heading"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Raw NDIS Portal claims</span></span></summary><section><label class="form-field"><span class="sr-only">Paste rows from Raw NDIS Records</span><textarea id="raw-claims-paste" oninput="invalidateRawClaimsPreview()" rows="6" placeholder="Paste copied spreadsheet rows here"></textarea></label><button class="button secondary" type="button" onclick="previewRawClaims()">Preview rows</button><button id="raw-claims-save" class="button" type="button" onclick="saveRawClaims()" disabled>Save rows</button><div id="raw-claims-preview" style="overflow:auto" aria-live="polite"></div></section><details id="raw-claim-single" class="raw-claim-section"><summary>Manually input claim</summary><form id="raw-claim-form" onsubmit="saveRawClaim(event)"><div class="form-grid">${[['claimId','Claim ID','text'],['claimDate','Claim date','date'],['category','Support category','text'],['startDate','Support start date','date'],['endDate','Support end date','date'],['amount','Amount','number'],['status','NDIS status','text']].map(([key,label,type])=>`<label class="form-field"><span>${label}</span><input name="${key}" type="${type}" required ${type==='number'?'min="0.01" step="0.01"':''} ${key==='status'?'list="raw-claim-statuses"':''}></label>`).join('')}</div><datalist id="raw-claim-statuses"><option value="Paid"><option value="Pending"><option value="Rejected"></datalist><button class="button" type="submit">${exampleMode?'Test example claim':'Save raw claim'}</button><p id="raw-claim-result" role="status"></p></form></details></details></div></section>`;}
 if (typeof window.rawClaimsPanel === 'function') window.rawClaimsPanel = rawClaimsPanel;
 
 // Save stays visible. Existing validation and save requests remain in charge.
@@ -628,10 +630,9 @@ function queuePanel(label,total,items,filter){
  </section>`;
 }
   if(typeof window.queuePanel==='function')window.queuePanel=queuePanel;
-// Add ABNs only to Invoice history, resolving each visible record by its
+// Add saved ABNs to monthly invoices and history, resolving each record by its
 // existing sheet row identity. Never infer an ABN from a provider's name.
 function addInvoiceHistoryAbn(register) {
-  if (!invoiceHistoryMode) return;
   const table = register.querySelector('table.rows');
   const header = table?.tHead?.rows[0];
   if (!header || header.querySelector('.invoice-abn')) return;
@@ -725,6 +726,10 @@ function prepareInvoiceSearchScope(register) {
     window.finances=function(){
       if (!invoiceHistoryMode) finYear = '';
       const result=originalFinances.apply(this,arguments);
+      // Keep claim entry directly above the existing email check controls.
+      const rawClaims = document.getElementById('raw-ndis-claims');
+      const emailCheck = document.querySelector('.invoice-check-action');
+      if (rawClaims && emailCheck) emailCheck.before(rawClaims);
       document.querySelectorAll('.sheet-category-details > summary').forEach(summary => {
         summary.textContent = summary.textContent.replace(/,\s*whole plan\b/gi, '');
       });
