@@ -1488,3 +1488,27 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
   font-weight: 700;
   line-height: 1.45;
 }
+
+
+/* The final paragraph is a plain text editor inside the existing disclosure. */
+#note-form textarea.generated-note-review {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 280px;
+  margin: 12px 0 0;
+  padding: 16px;
+  resize: vertical;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border: 1px solid #8bb8b2;
+  border-radius: 10px;
+  background: #fff;
+  color: #244a54;
+  font: inherit;
+  line-height: 1.6;
+}
+#note-form textarea.generated-note-review:focus-visible {
+  outline: 3px solid #34788f;
+  outline-offset: 3px;
+}

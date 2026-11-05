@@ -195,6 +195,8 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
   function renderShiftReview(form) {
     const host = form.querySelector('#note-review-content');
     if (!host) return;
+    // Once edited, keep the person's wording through navigation and retries.
+    if (form.elements.namedItem('reviewEdited')?.value === 'true') return;
     const draft = Object.fromEntries(new FormData(form));
     const schema = {...noteSentenceSchema, mood:'General mood', anxiety:'Anxiety',
       cognition:'Cognition', energy:'Energy', swallowing:'Swallowing', pain:'Pain'};
@@ -205,7 +207,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
         : String(draft[key] || '').replace(/\n+/g, ', ')), JSON.stringify(prose)];
     // Use the same paragraph generator and edited answer wording as the form.
     const paragraph = NDISPara_buildNote_(row, NDISPara_headerMap_(headers), 0, false);
-    if (host.textContent !== paragraph) host.textContent = paragraph;
+    if (host.value !== paragraph) host.value = paragraph;
   }
   window.updateWizard = function() {
     const result = originalUpdateWizard.apply(this, arguments);
@@ -250,7 +252,15 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     if (copyLabel) copyLabel.textContent = 'Send a copy of this shift note to me';
     const finish = form.querySelector('[data-step="4"]');
     finish.querySelector('textarea[name="notes"]').closest('.form-grid').insertAdjacentHTML('afterend',
-      '<details class="shift-review"><summary id="note-review-heading">Review / edit your shift note</summary><div id="note-review-content" class="generated-note-review"></div></details>');
+      '<details class="shift-review"><summary id="note-review-heading">Review / edit your shift note</summary><textarea id="note-review-content" class="generated-note-review" name="reviewNote" aria-label="Shift note paragraph" rows="14" maxlength="30000" required></textarea><input type="hidden" name="reviewEdited" value="false"></details>');
+    const review = form.elements.namedItem('reviewNote');
+    const reviewEdited = form.elements.namedItem('reviewEdited');
+    reviewEdited.value = noteDraft.reviewEdited === 'true' ? 'true' : 'false';
+    if (reviewEdited.value === 'true') review.value = String(noteDraft.reviewNote || '');
+    review.addEventListener('input', () => {
+      reviewEdited.value = 'true';
+      captureDraft();
+    });
     // Keep the copy choice immediately below the paragraph and its optional
     // email field beside that choice in document order.
     const emailField = finish.querySelector('.email-copy-field');
