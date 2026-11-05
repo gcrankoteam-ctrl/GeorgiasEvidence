@@ -1512,3 +1512,69 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
   outline: 3px solid #34788f;
   outline-offset: 3px;
 }
+
+/* Fit finance records to the available content width, including an open menu. */
+#app-main #content :is(#invoice-register, .sheet-queue, #support-needs, #raw-claims-preview) table {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0 !important;
+  max-width: 100%;
+  table-layout: fixed;
+}
+#app-main #content :is(#support-needs, #raw-claims-preview) :is(th, td) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+#app-main #content #invoice-register { container-type: inline-size; }
+@media (min-width: 801px) {
+  #app-main #content #invoice-register table.rows :is(th, td) {
+    padding: 10px 5px !important;
+  }
+  #app-main #content #invoice-register table.rows th,
+  #app-main #content #invoice-register table.rows th button {
+    overflow-wrap: normal !important;
+    word-break: normal;
+  }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="date"] { width: 9%; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="provider"] { width: 10%; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="abn"] { width: 11%; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="invoice"] { width: 13%; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="amount"] { width: 11%; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="support"] { width: 9%; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="allocation"] { width: 10%; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="claim"] { width: 7%; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="goals"] { width: 15%; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="paid"] { width: 5%; padding-inline: 3px !important; }
+  #app-main #content #invoice-register table.rows [data-invoice-column="amount"] { text-align: right; font-variant-numeric: tabular-nums; }
+  #app-main #content #invoice-register table.rows [data-invoice-column="paid"] { text-align: center; }
+}
+/* Use the existing labelled-record layout when ten columns no longer fit. */
+@container (max-width: 650px) {
+  #app-main #content #invoice-register table.rows,
+  #app-main #content #invoice-register table.rows :is(thead, tbody) { display: block; }
+  #app-main #content #invoice-register table.rows thead tr { display: flex; flex-wrap: wrap; gap: 4px; }
+  #app-main #content #invoice-register table.rows thead th { display: block; width: auto !important; padding: 6px !important; }
+  #app-main #content #invoice-register table.rows tbody tr { display: block; padding: 10px 0; border-bottom: 1px solid #dbe7ea; }
+  #app-main #content #invoice-register table.rows tbody td {
+    display: grid;
+    grid-template-columns: minmax(84px, 32%) minmax(0, 1fr);
+    gap: 10px;
+    width: auto !important;
+    padding: 6px !important;
+    border: 0;
+    text-align: left !important;
+  }
+  #app-main #content #invoice-register table.rows tbody td::before { content: var(--invoice-field-label); color: #36545f; font-weight: 650; }
+  #app-main #content #invoice-register [data-invoice-column="date"] { --invoice-field-label: 'Date'; }
+  #app-main #content #invoice-register [data-invoice-column="provider"] { --invoice-field-label: 'Provider'; }
+  #app-main #content #invoice-register [data-invoice-column="abn"] { --invoice-field-label: 'ABN'; }
+  #app-main #content #invoice-register [data-invoice-column="invoice"] { --invoice-field-label: 'Invoice'; }
+  #app-main #content #invoice-register [data-invoice-column="amount"] { --invoice-field-label: 'Amount'; }
+  #app-main #content #invoice-register [data-invoice-column="support"] { --invoice-field-label: 'Support'; }
+  #app-main #content #invoice-register [data-invoice-column="allocation"] { --invoice-field-label: 'Funding allocation'; }
+  #app-main #content #invoice-register [data-invoice-column="claim"] { --invoice-field-label: 'Claim'; }
+  #app-main #content #invoice-register [data-invoice-column="goals"] { --invoice-field-label: 'Goals'; }
+  #app-main #content #invoice-register [data-invoice-column="paid"] { --invoice-field-label: 'Paid'; }
+  #app-main #content #invoice-register table.rows td input { justify-self: start; margin: 0; }
+}

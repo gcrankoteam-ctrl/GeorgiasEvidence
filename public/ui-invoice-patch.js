@@ -419,19 +419,22 @@ function fundingHistoryGraphs(history) {
     // previously needed to stack annual funding and rollover together.
     const scaleStep = Math.pow(10, Math.floor(Math.log10(largestBar)) - 1);
     const max = Math.ceil(largestBar / scaleStep) * scaleStep;
+    // Allow padding around the 16px currency label, using a generous character width.
+    const labelFits = (value, barWidth) => barWidth >= money(value).length * 9 + 16;
     let nextY = top;
     const rows = years.map((year, yearIndex) => {
       const values = annualSeries
         .map(([key, label]) => ({key, label, value: amount(year, key)}))
-        .filter(item => item.value > 0 && item.key !== 'remaining');
+        .filter(item => item.value > 0 && !labelFits(item.value, item.value / max * width));
       const detailHeight = Math.ceil(values.length / 2) * 20;
       const rollover = rolloverAmount(year);
+      const rolloverInside = labelFits(rollover, rollover / max * width);
       const emptyRollover = isCapacityBuilding && yearIndex === years.length - 1;
       const y = nextY;
       const rolloverY = y + barHeight + detailHeight + 18;
-      const bottom = rollover || emptyRollover ? rolloverY + 26 : y + barHeight + detailHeight;
+      const bottom = rollover || emptyRollover ? rolloverY + 26 + (rollover && !rolloverInside ? 22 : 0) : y + barHeight + detailHeight;
       nextY = bottom + 28;
-      return {year, y, values, rollover, emptyRollover, rolloverY, bottom};
+      return {year, y, values, rollover, rolloverInside, emptyRollover, rolloverY, bottom};
     });
     const bottom = rows.length ? rows[rows.length - 1].bottom + 12 : top + barHeight;
     const height = bottom + 60;
@@ -440,7 +443,7 @@ function fundingHistoryGraphs(history) {
       const x = left + width * tick / 5;
       svg += `<line x1="${x}" x2="${x}" y1="12" y2="${bottom}" stroke="#d7e3e1"/><text x="${x}" y="${bottom + 23}" text-anchor="${tick === 5 ? 'end' : tick === 0 ? 'start' : 'middle'}" fill="#546d69" font-size="16">${esc(axisMoney(max * tick / 5))}</text>`;
     }
-    rows.forEach(({year, y, values, rollover, emptyRollover, rolloverY}) => {
+    rows.forEach(({year, y, values, rollover, rolloverInside, emptyRollover, rolloverY}) => {
       const match = String(year.year).match(/^(.*?)\s+Allocation\s+(.*)$/i);
       svg += `<g class="history-year-row"><text x="${left - 12}" y="${y + 14}" text-anchor="end" fill="#264540" font-size="18" font-weight="600">${esc(match ? match[1] : year.year)}</text>${match ? `<text x="${left - 12}" y="${y + 34}" text-anchor="end" fill="#67777a" font-size="16">Allocation ${esc(match[2])}</text>` : ''}`;
       let offset = 0;
@@ -449,17 +452,17 @@ function fundingHistoryGraphs(history) {
         if (!value) return;
         const w = value / max * width, x = left + offset / max * width;
         svg += `<rect data-series="${key}" x="${x}" y="${y}" width="${w}" height="${barHeight}" fill="${color}" ${key === 'deficit' ? 'stroke="#829b9b" stroke-width="1"' : ''}><title>${esc(year.year)}. ${label} ${esc(money(value))}.</title></rect>`;
-        if (w >= 110) {
-          svg += `<text x="${x + w / 2}" y="${y + 24}" text-anchor="middle" fill="${['deficit', 'remaining'].includes(key) ? '#001c24' : '#fff'}" font-size="16" font-weight="600">${esc(money(value))}</text>`;
+        if (labelFits(value, w)) {
+          svg += `<text data-series="${key}" data-label-placement="inside" x="${x + w / 2}" y="${y + 24}" text-anchor="middle" fill="${['deficit', 'remaining'].includes(key) ? '#001c24' : '#fff'}" font-size="16" font-weight="600">${esc(money(value))}</text>`;
         }
         offset += value;
       });
       values.forEach((item, index) => {
-        svg += `<text x="${left + (index % 2) * 250}" y="${y + barHeight + 22 + Math.floor(index / 2) * 20}" fill="#264540" font-size="16">${esc(item.label)} ${esc(money(item.value))}</text>`;
+        svg += `<text data-series="${item.key}" data-label-placement="below" x="${left + (index % 2) * 250}" y="${y + barHeight + 22 + Math.floor(index / 2) * 20}" fill="#264540" font-size="16">${esc(item.label)} ${esc(money(item.value))}</text>`;
       });
       if (rollover) {
-        const w = rollover / max * width, inside = w >= 110;
-        svg += `<g class="history-rollover-row"><text x="${left - 12}" y="${rolloverY + 19}" text-anchor="end" fill="#264540" font-size="17">Rollover</text><rect data-series="rollover" x="${left}" y="${rolloverY}" width="${w}" height="26" fill="#27a59a"><title>${esc(year.year)}. Rollover ${esc(money(rollover))}.</title></rect><text x="${inside ? left + w / 2 : left + w + 8}" y="${rolloverY + 19}" text-anchor="${inside ? 'middle' : 'start'}" fill="#001c24" font-size="16" font-weight="600">${esc(money(rollover))}</text></g>`;
+        const w = rollover / max * width, inside = rolloverInside;
+        svg += `<g class="history-rollover-row"><text x="${left - 12}" y="${rolloverY + 19}" text-anchor="end" fill="#264540" font-size="17">Rollover</text><rect data-series="rollover" x="${left}" y="${rolloverY}" width="${w}" height="26" fill="#27a59a"><title>${esc(year.year)}. Rollover ${esc(money(rollover))}.</title></rect><text data-series="rollover" data-label-placement="${inside ? 'inside' : 'below'}" x="${inside ? left + w / 2 : left}" y="${rolloverY + (inside ? 19 : 46)}" text-anchor="${inside ? 'middle' : 'start'}" fill="#001c24" font-size="16" font-weight="600">${esc(money(rollover))}</text></g>`;
       }
       if (emptyRollover) svg += `<g class="history-rollover-row history-rollover-empty"><text x="${left - 12}" y="${rolloverY + 19}" text-anchor="end" fill="#264540" font-size="17">Rollover</text></g>`;
       svg += '</g>';
