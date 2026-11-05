@@ -1149,3 +1149,121 @@ body #submit-shortcut:focus-visible { outline: 3px solid #ffffff; outline-offset
   #app-main #raw-claims-bulk > section { padding: 14px 12px; }
   #app-main #raw-claims-bulk > #raw-claim-single { margin: 0 12px 14px; }
 }
+
+/* One readable text size and full wrapping for every invoice table.
+   Covers To claim, To pay, Monthly Invoices and Invoice history. */
+#app-main #content :is(.sheet-queue, #invoice-register) {
+  --invoice-table-font-size: 13px;
+}
+#app-main #content :is(.sheet-queue, #invoice-register) table :is(th, td),
+#app-main #content :is(.sheet-queue, #invoice-register) table :is(th, td) :is(a, span, button, strong, small) {
+  font-size: var(--invoice-table-font-size) !important;
+  line-height: 1.5 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  max-height: none;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+}
+#app-main #content :is(.sheet-queue, #invoice-register) table :is(th, td) {
+  vertical-align: top !important;
+}
+#app-main #content :is(.sheet-queue, #invoice-register) table td::before {
+  font-size: var(--invoice-table-font-size) !important;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Keep the wrapped register headings readable with the ABN column present. */
+@media (min-width: 801px) {
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="date"] { width: 10%; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="provider"] { width: 10%; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="abn"] { width: 11%; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="invoice"] { width: 14%; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="amount"] { width: 8%; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="support"] { width: 8%; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="allocation"] { width: 10%; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="claim"] { width: 8%; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="goals"] { width: 16%; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="paid"] { width: 5%; }
+}
+
+/* Keep the two invoice actions together, with an unboxed provider disclosure. */
+#app-main #content .invoice-check-action {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+  gap: 12px 24px;
+}
+#app-main #content .invoice-check-action > #invoice-check-button {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+}
+#app-main #content .invoice-check-action > .new-provider-email {
+  grid-column: 2;
+  grid-row: 1;
+  width: min(100%, 640px);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#app-main #content .new-provider-email > summary {
+  width: fit-content;
+  max-width: 100%;
+  min-height: 52px;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 16px;
+}
+#app-main #content .new-provider-email > summary::after {
+  order: -1;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  background: transparent;
+  color: #176d82;
+  font-size: 32px;
+  font-weight: 400;
+}
+#app-main #content .new-provider-email > summary:hover::after {
+  background: #e2eff2;
+}
+#app-main #content .invoice-check-action > #invoice-check-result {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin: 0;
+}
+#app-main #content .invoice-check-action > #invoice-check-result:empty {
+  display: none;
+}
+@media (max-width: 700px) {
+  #app-main #content .invoice-check-action {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #app-main #content .invoice-check-action > #invoice-check-button {
+    justify-self: start;
+  }
+  #app-main #content .invoice-check-action > .new-provider-email {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  #app-main #content .invoice-check-action > #invoice-check-result {
+    grid-row: 3;
+  }
+}
