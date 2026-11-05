@@ -1268,57 +1268,62 @@ body #submit-shortcut:focus-visible { outline: 3px solid #ffffff; outline-offset
   }
 }
 
-/* Keep the taller submit action on the green menu background. */
+/* Match the submit action to the navigation cards, with a little extra height. */
 body.menu-open {
-  --shell-submit-height: 124px;
+  --shell-submit-height: 76px;
 }
 body.menu-open #shell-submit-slot {
-  left: 0;
-  width: 100%;
+  left: var(--shell-row-left);
+  width: var(--shell-open-row-width);
   height: var(--shell-submit-height);
   justify-content: center;
   background: transparent;
 }
 body.menu-open:not(.submit-floating) #submit-shortcut {
   display: grid;
-  grid-template-columns: auto auto;
+  grid-template-columns: 36px minmax(0, 1fr);
   grid-template-rows: auto auto;
-  place-content: center;
-  column-gap: 4px;
+  align-content: center;
+  align-items: center;
+  column-gap: 12px;
   row-gap: 0;
-  width: 104px;
-  height: 104px;
+  width: 100%;
+  height: var(--shell-submit-height);
   max-width: 100%;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  background: transparent;
-  color: #fff;
+  padding: 0 12px;
+  border: 2px solid var(--app-blue, var(--shell-line));
+  border-radius: 17px;
+  background: #e6eff8;
+  color: var(--shell-ink);
+  text-align: left;
 }
 body.menu-open:not(.submit-floating) #submit-shortcut .shell-submit-glyph {
   grid-column: 1;
   grid-row: 1;
-  width: 22px;
+  width: 36px;
   height: 26px;
-  font-size: 28px;
+  color: var(--shell-calendar-icon);
+  font-size: 36px;
 }
 body.menu-open:not(.submit-floating) #submit-shortcut .shell-submit-label {
   display: contents;
 }
 body.menu-open:not(.submit-floating) #submit-shortcut .shell-submit-label > span {
-  font-size: 16px;
-  line-height: 1.4;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.3;
 }
 body.menu-open:not(.submit-floating) #submit-shortcut .shell-submit-word {
   grid-column: 2;
   grid-row: 1;
-  align-self: center;
 }
 body.menu-open:not(.submit-floating) #submit-shortcut .shell-submit-note {
-  grid-column: 1 / -1;
+  grid-column: 2;
   grid-row: 2;
 }
 body.menu-open:not(.submit-floating) #submit-shortcut:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: #e6eff8;
+  border-color: #fff;
 }
 body.menu-open:not(.submit-floating) #submit-shortcut:focus-visible {
   outline: 3px solid #fff;
@@ -1432,25 +1437,28 @@ body.menu-open #app-workspace {
   }
 }
 
-/* Match the white outlined circle in compact and scrolling states. */
+/* Match the compact submit icon to the other menu icons. */
 #shell-submit-slot {
-  left: 0;
-  width: 100%;
+  left: var(--shell-row-left);
+  width: var(--shell-icon-size);
   justify-content: center;
   background: transparent;
 }
 body #submit-shortcut,
 body:not(.menu-open) #submit-shortcut,
 body.submit-floating #submit-shortcut {
-  background: transparent;
-  color: #fff;
-  border: 2px solid #fff;
-  border-radius: 50%;
+  background: #e6eff8;
+  color: var(--shell-calendar-icon);
+  border: 2px solid var(--app-blue, var(--shell-line));
+  border-radius: 14px;
 }
 body #submit-shortcut:hover,
 body:not(.menu-open) #submit-shortcut:hover,
 body.submit-floating #submit-shortcut:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: #e6eff8;
+  border-color: #fff;
+}
+body.submit-floating #submit-shortcut {
+  border-radius: 50%;
 }
 
-body.submit-floating #submit-shortcut { background: var(--shell-drawer); }
