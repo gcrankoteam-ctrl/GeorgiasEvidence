@@ -19409,32 +19409,10 @@ body.menu-open #nav .shell-nav-icon {
   line-height: 1.25 !important;
 }
 
-/* Match Fab's day-labelled shift card dimensions and bottom label alignment. */
-.calendar-day-timeline .calendar-shift-box:has(> .calendar-note-box .calendar-ordinary-day) {
-  height: 168px;
-  min-height: 168px;
-  box-sizing: border-box;
-}
-.calendar-shift-box > .calendar-note-box:has(.calendar-ordinary-day) {
-  margin-top: auto;
-}
-/* Ordinary day uses the same slim underline treatment as the other day labels. */
+/* Ordinary day shares the same card and label spacing as the other day labels. */
 .calendar-shift-box .calendar-note-box .calendar-ordinary-day {
-  display: block;
-  width: 100%;
   border: 0 !important;
   border-bottom: 2px solid #347fba !important;
-  border-radius: 0;
-  background: transparent;
-  color: #133f52;
-  padding: 4px 0 5px;
-  text-align: left;
-  font: inherit;
-  margin: 0;
-}
-
-.calendar-shift-box > .calendar-note-box {
-  margin-top: 3px;
 }
 
 /* Keep every calendar key label on a single line. */
@@ -19905,7 +19883,7 @@ function calendarDayLines(day){
  const button=line=>`<button class="calendar-event-button"${calendarIsPlannedAppointment(line,day.number)?' data-calendar-appointment="true"':''} style="${calendarLineStyle(line,day.number)}" onclick="selectCalendarDay(${Number(day.number)})"><span>${calendarLineMarkup(line,day.number)}</span></button>`;
  const noteBox=group=>`<div class="calendar-note-box">${group.lines.map(button).join('')}</div>`;
  const eventMarkup=item=>`<div class="calendar-appointment-entry">${button(item.line)}${(item.noteDetails||[]).map(note=>`<div class="calendar-event-note-detail" style="font-size:13px;line-height:1.35;white-space:pre-wrap;color:#133f52">${esc(note.text)}</div>`).join('')}</div>`;
- const shifts=layout.entries.filter(entry=>entry.kind==='shift').map(({item})=>`<section class="calendar-shift-box"><div class="calendar-shift-heading">${button(item.line)}</div>${item.noteGroups.map(noteBox).join('')}${calendarOrdinaryDay(day,item.title)&&!layout.dayLabels.some(line=>/^(good|mediocre|rough|worse|better)\s+day|worse mood/i.test(String(line)))?`<div class="calendar-note-box"><button type="button" class="calendar-event-button calendar-ordinary-day" onclick="selectCalendarDay(${Number(day.number)})">Ordinary day</button></div>`:''}${item.events.map(eventMarkup).join('')}</section>`).join('');
+ const shifts=layout.entries.filter(entry=>entry.kind==='shift').map(({item})=>`<section class="calendar-shift-box"><div class="calendar-shift-heading">${button(item.line)}</div>${item.noteGroups.map(noteBox).join('')}${calendarOrdinaryDay(day,item.title)&&!layout.dayLabels.some(line=>/^(good|mediocre|rough|worse|better)\s+day|worse mood/i.test(String(line)))?`<div class="calendar-note-box"><button type="button" class="calendar-event-button calendar-ordinary-day" onclick="selectCalendarDay(${Number(day.number)})"><span>Ordinary day</span></button></div>`:''}${item.events.map(eventMarkup).join('')}</section>`).join('');
  const labels=layout.dayLabels.length?`<div class="calendar-day-labels">${layout.dayNoteGroups.map(noteBox).join('')}</div>`:'';
  const outside=layout.entries.filter(entry=>entry.kind==='event').map(({item})=>`<div class="calendar-outside-shift">${eventMarkup(item)}</div>`).join('');
  return `<div class="calendar-day-timeline">${shifts}${labels}${outside}</div>`;
