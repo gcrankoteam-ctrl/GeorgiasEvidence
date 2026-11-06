@@ -19409,12 +19409,12 @@ body.menu-open #nav .shell-nav-icon {
   line-height: 1.25 !important;
 }
 
-/* Match the height and bottom label placement of shifts with existing day labels. */
+/* Keep Ordinary day cards as compact as other labelled shift cards. */
 .calendar-shift-box:has(> .calendar-note-box .calendar-ordinary-day) {
-  min-height:170px;
+  min-height: 0;
 }
 .calendar-shift-box > .calendar-note-box:has(.calendar-ordinary-day) {
-  margin-top: auto;
+  margin-top: 3px;
 }
 /* Ordinary day uses the same slim underline treatment as the other day labels. */
 .calendar-shift-box .calendar-note-box .calendar-ordinary-day {
