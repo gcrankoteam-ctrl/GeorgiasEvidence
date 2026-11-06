@@ -19402,6 +19402,13 @@ body.menu-open #nav .shell-nav-icon {
   font: inherit;
 }
 
+/* Match the height and bottom label placement of shifts with existing day labels. */
+.calendar-shift-box:has(> .calendar-note-box .calendar-ordinary-day) {
+  min-height:170px;
+}
+.calendar-shift-box > .calendar-note-box:has(.calendar-ordinary-day) {
+  margin-top:auto;
+}
 /* Ordinary day uses the same slim underline treatment as the other day labels. */
 .calendar-shift-box .calendar-note-box .calendar-ordinary-day{display:block;width:100%;border:0!important;border-bottom:3px solid #347fba!important;border-radius:0;background:transparent;color:#133f52;padding:4px 0 5px;text-align:left;font:inherit;}
 </style>
