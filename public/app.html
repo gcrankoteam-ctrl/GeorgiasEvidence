@@ -19421,10 +19421,23 @@ body.menu-open #nav .shell-nav-icon {
   overflow-wrap: normal !important;
   word-break: normal !important;
 }
-/* Smaller labels for Away, Cancelled and Missed notes in calendar dates. */
+/* Keep Away, Cancelled and Missed calendar notes within two lines.
+   Leave enough width beside the day number and preserve full text in day details. */
+#app-main .simple-calendar-scroll .calendar-date-row > .calendar-status-notes {
+  padding: 2px 4px 4px 30px !important;
+}
 #app-main .simple-calendar-scroll .calendar-date-row .calendar-status-note {
-  font-size: 11px !important;
-  line-height: 1.2 !important;
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  max-height: 2.3em;
+  overflow: hidden !important;
+  white-space: normal !important;
+  overflow-wrap: break-word !important;
+  word-break: normal !important;
+  font-size: 10px !important;
+  line-height: 1.15 !important;
 }
 </style>
 </head>
