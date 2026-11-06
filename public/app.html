@@ -19439,6 +19439,30 @@ body.menu-open #nav .shell-nav-icon {
   font-size: 12px !important;
   line-height: 1.15 !important;
 }
+/* Keep To claim and To pay next to each other without page-wide horizontal scrolling. */
+#claims-and-payments > .queue-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+  align-items: start;
+}
+#claims-and-payments .sheet-queue {
+  min-width: 0 !important;
+  max-width: 100%;
+}
+#claims-and-payments .sheet-queue .table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+@media (max-width: 700px) {
+  #claims-and-payments > .queue-grid {
+    gap: 8px !important;
+  }
+  #claims-and-payments .queue-title {
+    flex-wrap: wrap;
+  }
+}
 </style>
 </head>
 <body class="menu-open">
