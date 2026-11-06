@@ -19826,16 +19826,36 @@ function calendarDayLayout(day){
  shifts.forEach(shift=>shift.events.sort(compare));
  return {entries:[...shifts.map(item=>({kind:'shift',item})),...outside.map(item=>({kind:'event',item}))].sort((a,b)=>{if(a.kind!==b.kind)return a.kind==='shift'?-1:1;const at=a.kind==='shift'?(a.item.end??a.item.start??1440):(a.item.start??1440);const bt=b.kind==='shift'?(b.item.end??b.item.start??1440):(b.item.start??1440);return at-bt||compare(a.item,b.item);}),dayLabels,dayNoteGroups};
 }
+function calendarNoteDateKey(note){
+ const raw=String(note.day||note.dateKey||note.date||'').trim();
+ const iso=raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+ if(iso)return iso[1]+'-'+iso[2]+'-'+iso[3];
+ const au=raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+ if(au)return au[3]+'-'+au[2].padStart(2,'0')+'-'+au[1].padStart(2,'0');
+ const named=raw.match(/(?:\w+,?\s+)?(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
+ if(named){const month=journalMonths.findIndex(m=>m.toLowerCase().startsWith(named[2].slice(0,3).toLowerCase()));if(month>=0)return named[3]+'-'+String(month+1).padStart(2,'0')+'-'+named[1].padStart(2,'0');}
+ return '';
+}
+function calendarAvailableNotes(){
+ const combined=[...(data?.calendar?.supportNotes||[]),...(data?.notes||[]),...(monthSourceData?.notes||[])];
+ const records=new Map();
+ for(const note of combined){
+  const day=calendarNoteDateKey(note),worker=String(note.worker||'').trim().toLowerCase(),text=String(note.text||'').trim();
+  if(!day||!worker||!text)continue;
+  const key=day+'|'+worker+'|'+String(note.row||'');
+  if(!records.has(key))records.set(key,{...note,day,text});
+ }
+ return [...records.values()];
+}
 function calendarSavedShiftNotes(day, title){
  const key=calendarDateKey(Number(day.number));
  const normal=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
  const worker=normal(String(title||'').split(/[·•]/)[0]);
  if(!worker)return [];
- const notes=(data?.calendar?.supportNotes||[]).filter(note=>{
+ return calendarAvailableNotes().filter(note=>{
   const name=normal(note.worker);
-  return String(note.day||'').slice(0,10)===key&&name&&(worker===name||worker.startsWith(name+' ')||name.startsWith(worker+' '))&&String(note.text||'').trim();
+  return note.day===key&&(worker===name||worker.startsWith(name+' ')||name.startsWith(worker+' '));
  });
- return [...new Map(notes.map(note=>[String(note.row||note.worker),note])).values()];
 }
 function calendarDayLines(day){
  const layout=calendarDayLayout(day);
