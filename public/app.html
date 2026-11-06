@@ -19943,54 +19943,55 @@ function isMrPeaCancelledStatus(line,day){
  return /\bmr\.?\s*pea\b/i.test(String(line))&&/\bcancel(?:led|ed)\b/i.test(String(line)+' '+statusType);
 }
 function fitCalendarStatusNotes(){
- const notes=document.querySelectorAll('#app-main .simple-calendar-scroll .calendar-date-row .calendar-status-note');
+ const notes=[...document.querySelectorAll('#app-main .simple-calendar-scroll .calendar-date-row .calendar-status-note')].filter(note=>note.clientWidth>=10);
+ if(!notes.length)return;
+ // Match every status label to the size at which "Mr Pea Cancelled" fits on one line.
+ const reference=notes.find(note=>note.dataset.oneLineStatus==='mr-pea-cancelled')||notes[0];
+ const referenceStyle=getComputedStyle(reference);
+ const probe=document.createElement('span');
+ probe.textContent='Mr Pea Cancelled';
+ probe.style.position='fixed';
+ probe.style.visibility='hidden';
+ probe.style.pointerEvents='none';
+ probe.style.whiteSpace='nowrap';
+ probe.style.fontFamily=referenceStyle.fontFamily;
+ probe.style.fontWeight=referenceStyle.fontWeight;
+ probe.style.fontStyle=referenceStyle.fontStyle;
+ probe.style.letterSpacing=referenceStyle.letterSpacing;
+ document.body.appendChild(probe);
+ const maxWidth=Math.min(...notes.map(note=>note.clientWidth));
+ const fits=size=>{
+  probe.style.fontSize=size+'px';
+  return probe.getBoundingClientRect().width<=maxWidth+1;
+ };
+ let small=7,large=16;
+ if(fits(large))small=large;
+ else if(fits(small)){
+  for(let i=0;i<7;i++){
+   const middle=(small+large)/2;
+   if(fits(middle))small=middle;
+   else large=middle;
+  }
+ }
+ probe.remove();
+ const size=(Math.floor(small*4)/4)+'px';
  notes.forEach(note=>{
-  if(note.clientWidth<10)return;
-  const set=(property,value)=>note.style.setProperty(property,value,'important');
-  set('display','block');
-  set('-webkit-line-clamp','unset');
-  set('line-clamp','unset');
-  set('max-height','none');
-  set('overflow','visible');
+  note.style.setProperty('font-size',size,'important');
   if(note.dataset.oneLineStatus==='mr-pea-cancelled'){
-   // Keep the whole cancellation label on one line, at the largest size that fits.
-   set('white-space','nowrap');
-   set('overflow-wrap','normal');
-   set('word-break','normal');
-   const fitsOneLine=size=>{
-    set('font-size',size+'px');
-    return note.scrollWidth<=note.clientWidth+1;
-   };
-   let small=7, large=16;
-   if(fitsOneLine(large))small=large;
-   else if(fitsOneLine(small)){
-    for(let i=0;i<7;i++){
-     const middle=(small+large)/2;
-     if(fitsOneLine(middle))small=middle;
-     else large=middle;
-    }
-   }
-   set('font-size',(Math.floor(small*4)/4)+'px');
-   set('max-height','1.2em');
-   set('overflow','hidden');
-   return;
-  }
-  const fits=size=>{
-   set('font-size',size+'px');
-   const lineHeight=parseFloat(getComputedStyle(note).lineHeight);
-   return note.scrollHeight<=2*lineHeight+1.5;
-  };
-  let small=10.5, large=16;
-  if(fits(large))small=large;
-  else if(fits(small)){
-   for(let i=0;i<6;i++){
-    const middle=(small+large)/2;
-    if(fits(middle))small=middle;
-    else large=middle;
+   note.style.setProperty('display','block','important');
+   note.style.setProperty('white-space','nowrap','important');
+   note.style.setProperty('overflow-wrap','normal','important');
+   note.style.setProperty('word-break','normal','important');
+   note.style.setProperty('-webkit-line-clamp','unset','important');
+   note.style.setProperty('line-clamp','unset','important');
+   note.style.setProperty('max-height','1.2em','important');
+   note.style.setProperty('overflow','hidden','important');
+  }else{
+   // Other notes retain the existing two-line limit at this same font size.
+   for(const name of ['display','white-space','overflow-wrap','word-break','-webkit-line-clamp','line-clamp','max-height','overflow']){
+    note.style.removeProperty(name);
    }
   }
-  set('font-size',(Math.floor(small*2)/2)+'px');
-  for(const property of ['display','-webkit-line-clamp','line-clamp','max-height','overflow'])note.style.removeProperty(property);
  });
 }
 window.addEventListener('resize',()=>{
