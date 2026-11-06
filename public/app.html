@@ -19409,9 +19409,9 @@ body.menu-open #nav .shell-nav-icon {
   line-height: 1.25 !important;
 }
 
-/* Give shift cards one consistent minimum height, regardless of day label. */
-.calendar-day-timeline .calendar-shift-box {
-  min-height: 170px;
+/* Match Ordinary day card to Fab's compact Mediocre day card. */
+.calendar-day-timeline .calendar-shift-box:has(> .calendar-note-box .calendar-ordinary-day) {
+  min-height: 168px;
   box-sizing: border-box;
 }
 .calendar-shift-box > .calendar-note-box:has(.calendar-ordinary-day) {
