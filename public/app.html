@@ -19409,13 +19409,14 @@ body.menu-open #nav .shell-nav-icon {
   line-height: 1.25 !important;
 }
 
-/* Match Ordinary day card to Fab's compact Mediocre day card. */
+/* Match Fab's day-labelled shift card dimensions and bottom label alignment. */
 .calendar-day-timeline .calendar-shift-box:has(> .calendar-note-box .calendar-ordinary-day) {
+  height: 168px;
   min-height: 168px;
   box-sizing: border-box;
 }
 .calendar-shift-box > .calendar-note-box:has(.calendar-ordinary-day) {
-  margin-top: 3px;
+  margin-top: auto;
 }
 /* Ordinary day uses the same slim underline treatment as the other day labels. */
 .calendar-shift-box .calendar-note-box .calendar-ordinary-day {
