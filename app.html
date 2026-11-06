@@ -20171,6 +20171,12 @@ function saveNote(form){
  // Capture once before disabling inputs. Never rebuild an automatic retry
  // from disabled fields or generate a new identifier for the same note.
  const payload={id:submissionId,fields:Object.fromEntries(Object.entries(noteDraft).map(([key,value])=>[key,key==='tasks'?[value,noteDraft.taskDetails].filter(Boolean).join('. '):contextChoices[key]?String(value).replace(/\n+/g,', '):value]))};
+ // Freya's saved name needs the explicit email until the Apps Script worker directory is repaired.
+ // Keep her visible worker name and the existing submission ID and duplicate safeguards.
+ if(['freya','freya harvey'].includes(String(payload.fields.worker||'').trim().toLowerCase())){
+  payload.fields.workerOther='true';
+  payload.fields.email='freya.f.harvey@gmail.com';
+ }
  const b=document.getElementById('save-note'),result=document.getElementById('submit-result');
  const fieldStates=Array.from(form.elements,field=>({field,disabled:field.disabled}));
  const retryDelays=[2000,4000,8000];
