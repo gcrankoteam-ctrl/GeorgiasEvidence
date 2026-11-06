@@ -19945,7 +19945,7 @@ function isMrPeaCancelledStatus(line,day){
 function fitCalendarStatusNotes(){
  const notes=[...document.querySelectorAll('#app-main .simple-calendar-scroll .calendar-date-row .calendar-status-note')].filter(note=>note.clientWidth>=10);
  if(!notes.length)return;
- // Match every status label to the size at which "Mr Pea Cancelled" fits on one line.
+ // Match every status label to the size at which "Mr Pea Cancelled" fits on one line, capped below the 13px shift names.
  const reference=notes.find(note=>note.dataset.oneLineStatus==='mr-pea-cancelled')||notes[0];
  const referenceStyle=getComputedStyle(reference);
  const probe=document.createElement('span');
@@ -19964,7 +19964,7 @@ function fitCalendarStatusNotes(){
   probe.style.fontSize=size+'px';
   return probe.getBoundingClientRect().width<=maxWidth+1;
  };
- let small=7,large=16;
+ let small=7,large=12;
  if(fits(large))small=large;
  else if(fits(small)){
   for(let i=0;i<7;i++){
