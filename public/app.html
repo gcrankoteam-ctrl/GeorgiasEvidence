@@ -19908,10 +19908,12 @@ function calendarDayLines(day){
 }
 
 function calendarDisplayCancellation(line){
- return String(line)
-  .replace(/\bcancelled\s+and\s+did not happen\b/gi,'Cancelled')
-  .replace(/\bdid not happen\b/gi,'Cancelled')
-  .replace(/\bcancelled\s+(?:and|\/)\s+cancelled\b/gi,'Cancelled');
+ const text=String(line).trim()
+  .replace(/\bcancelled\s+and\s+did not happen\b/gi,'cancelled')
+  .replace(/\bdid not happen\b/gi,'cancelled')
+  .replace(/\bcanceled\b/gi,'cancelled')
+  .replace(/\bcancelled\s+(?:and|\/)\s+cancelled\b/gi,'cancelled');
+ return text.replace(/(\S)\s*(?:[·•:]\s*|\s*-\s*|\s+)cancelled\b/gi,'$1 - cancelled');
 }
 function calendarLineMarkup(line,day){
  const parts=String(line).split(/\s*[·•]\s*/);
