@@ -19822,12 +19822,23 @@ function calendarDayLayout(day){
  shifts.forEach(shift=>shift.events.sort(compare));
  return {entries:[...shifts.map(item=>({kind:'shift',item})),...outside.map(item=>({kind:'event',item}))].sort((a,b)=>{if(a.kind!==b.kind)return a.kind==='shift'?-1:1;const at=a.kind==='shift'?(a.item.end??a.item.start??1440):(a.item.start??1440);const bt=b.kind==='shift'?(b.item.end??b.item.start??1440):(b.item.start??1440);return at-bt||compare(a.item,b.item);}),dayLabels,dayNoteGroups};
 }
+function calendarSavedShiftNotes(day, title){
+ const key=calendarDateKey(Number(day.number));
+ const normal=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ const worker=normal(String(title||'').split(/[·•]/)[0]);
+ if(!worker)return [];
+ const notes=(data?.calendar?.supportNotes||[]).filter(note=>{
+  const name=normal(note.worker);
+  return String(note.day||'').slice(0,10)===key&&name&&(worker===name||worker.startsWith(name+' ')||name.startsWith(worker+' '))&&String(note.text||'').trim();
+ });
+ return [...new Map(notes.map(note=>[String(note.row||note.worker),note])).values()];
+}
 function calendarDayLines(day){
  const layout=calendarDayLayout(day);
  const button=line=>`<button class="calendar-event-button"${calendarIsPlannedAppointment(line,day.number)?' data-calendar-appointment="true"':''} style="${calendarLineStyle(line,day.number)}" onclick="selectCalendarDay(${Number(day.number)})"><span>${calendarLineMarkup(line,day.number)}</span></button>`;
  const noteBox=group=>`<div class="calendar-note-box">${group.lines.map(button).join('')}</div>`;
  const eventMarkup=item=>`<div class="calendar-appointment-entry">${button(item.line)}${(item.noteDetails||[]).map(note=>`<div class="calendar-event-note-detail" style="font-size:13px;line-height:1.35;white-space:pre-wrap;color:#133f52">${esc(note.text)}</div>`).join('')}</div>`;
- const shifts=layout.entries.filter(entry=>entry.kind==='shift').map(({item})=>`<section class="calendar-shift-box"><div class="calendar-shift-heading">${button(item.line)}</div>${item.noteGroups.map(noteBox).join('')}${item.events.map(eventMarkup).join('')}</section>`).join('');
+ const shifts=layout.entries.filter(entry=>entry.kind==='shift').map(({item})=>`<section class="calendar-shift-box"><div class="calendar-shift-heading">${button(item.line)}</div>${item.noteGroups.map(noteBox).join('')}${calendarSavedShiftNotes(day,item.title).map(note=>`<button type="button" class="calendar-event-button" style="font-size:12px;line-height:1.4;text-align:left;white-space:normal;overflow-wrap:anywhere;color:#133f52;padding:4px 7px" onclick="selectCalendarDay(${Number(day.number)})" title="Read ${esc(note.worker)}'s shift note">${esc(String(note.text).trim().slice(0,135))}${String(note.text).trim().length>135?'…':''}</button>`).join('')}${item.events.map(eventMarkup).join('')}</section>`).join('');
  const labels=layout.dayLabels.length?`<div class="calendar-day-labels">${layout.dayNoteGroups.map(noteBox).join('')}</div>`:'';
  const outside=layout.entries.filter(entry=>entry.kind==='event').map(({item})=>`<div class="calendar-outside-shift">${eventMarkup(item)}</div>`).join('');
  return `<div class="calendar-day-timeline">${shifts}${labels}${outside}</div>`;
