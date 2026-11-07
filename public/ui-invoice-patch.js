@@ -286,11 +286,28 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
 // Keep the month beneath the page heading and Day beside Search notes.
 // Reuse the existing noteDay state, records and filtering handlers.
 if (typeof window.notes === 'function') {
+function formatShiftNoteDate(value) {
+  const raw = String(value || '').trim();
+  const local = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(raw);
+  const iso = /^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/.exec(raw);
+  if (!local && !iso) return raw;
+  const [year, month, day] = (local ? [local[3], local[2], local[1]] : iso.slice(1, 4)).map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return raw;
+  const weekdays = ['Sun', 'Mon', 'Tues', 'Wed', 'Thurs', 'Fri', 'Sat'];
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return weekdays[date.getUTCDay()] + ', ' + day + ' ' + months[month - 1];
+}
   const originalNotes = window.notes;
   let retainedNoteDay = null;
   window.notes = function() {
     if (retainedNoteDay !== null) noteDay = retainedNoteDay;
     const result = originalNotes.apply(this, arguments);
+    document.querySelectorAll('.note-item small, .note-layout .reader .panel-head .muted').forEach(label => {
+      const parts = label.textContent.split(' · ');
+      parts[0] = formatShiftNoteDate(parts[0]);
+      label.textContent = parts.join(' · ');
+    });
     const search = document.getElementById('note-search');
     const toolbar = search?.closest('.toolbar');
     const evidence = toolbar?.querySelector('[aria-controls="evidence-filter-menu"]')?.closest('.note-multi-filter');
