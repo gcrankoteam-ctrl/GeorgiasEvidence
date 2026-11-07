@@ -62,7 +62,18 @@ export function createHandler({ env = {}, readFile = url => Deno.readFile(url), 
         const html = new TextDecoder().decode(bytes);
         const links = '<link rel="stylesheet" href="/ui-invoice-patch.css">' +
           '<script src="/ui-invoice-patch.js" defer></script>';
-        body = html.includes('src="/ui-invoice-patch.js"') ? html : html.replace(/<\/head>/i, links + '</head>');
+        const reminder = new URL(request.url).searchParams;
+        let page = html;
+        if (reminder.get('view') === 'shift') {
+          const prepare = `<script>document.addEventListener('DOMContentLoaded',function(){
+            const params=new URLSearchParams(location.search),day=params.get('date')||'',worker=(params.get('worker')||'').trim(),minutes=Number(params.get('minutes'));
+            if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(day)||!worker||worker.length>100)return;
+            noteDraft.date=day;noteDraft.worker=worker;
+            if(Number.isInteger(minutes)&&minutes>0&&minutes<=1440)noteDraft.hours=String(minutes/60);
+          },{once:true});</script>`;
+          page = html.replace('</head>', prepare + '</head>');
+        }
+        body = page.includes('src="/ui-invoice-patch.js"') ? page : page.replace(/<\/head>/i, links + '</head>');
       }
       return new Response(request.method === 'HEAD' ? null : body, {
         headers: { ...securityHeaders, 'Content-Type': asset[1] }
