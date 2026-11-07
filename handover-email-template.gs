@@ -26,7 +26,7 @@ function SUPPORT_APP_formatHandoverEmail_(nextName, submittedBy, practicalNote, 
     paragraphs.push(practical);
   }
   if (written) {
-    paragraphs.push(worker + ' wrote in their notes:');
+    paragraphs.push(practical ? 'They also wrote in their notes:' : worker + ' wrote in their notes:');
     paragraphs.push(written);
   }
   if (noteUrl) paragraphs.push('View shift note: ' + noteUrl);
@@ -42,7 +42,7 @@ function SUPPORT_APP_formatHandoverEmail_(nextName, submittedBy, practicalNote, 
   };
   var htmlParts = [htmlParagraph(intro)];
   if (practical) htmlParts.push(htmlParagraph(worker + ' wanted to mention to you:'), htmlParagraph(practical));
-  if (written) htmlParts.push(htmlParagraph(worker + ' wrote in their notes:'), htmlParagraph(written));
+  if (written) htmlParts.push(htmlParagraph(practical ? 'They also wrote in their notes:' : worker + ' wrote in their notes:'), htmlParagraph(written));
   if (noteUrl) htmlParts.push('<p><a href="' + esc(noteUrl) + '" style="color:#146a87">View shift note</a></p>');
 
   return {
