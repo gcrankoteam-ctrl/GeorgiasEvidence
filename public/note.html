@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Shift note · Georgia's Support Evidence</title>
+<style>
+:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#153f4b;background:#f2f7f7}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:clamp(18px,4vw,46px);display:grid;place-items:start center}
+main{width:min(100%,740px);background:#fff;border:1px solid #c8dadd;padding:clamp(22px,5vw,42px)}
+h1{font-size:clamp(24px,4vw,32px);line-height:1.2;margin:0 0 12px}
+h2{font-size:18px;line-height:1.3;margin:24px 0 8px}
+p{line-height:1.55}
+#status{color:#516d76}
+#note-body,#noteworthy{white-space:pre-wrap;overflow-wrap:break-word;line-height:1.6}
+#note-body{background:#f5f9f9;border-left:3px solid #347f86;padding:16px 18px}
+#metadata{color:#516d76}
+nav{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:22px}
+a,button{font:inherit;border:1px solid #397c86;padding:10px 16px;text-decoration:none;cursor:pointer;color:#215966;background:#fff;border-radius:6px}
+a.primary{background:#277486;color:#fff}
+a:focus-visible,button:focus-visible{outline:3px solid #246bba;outline-offset:3px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Shift note</h1>
+<p id="status" role="status">Checking your sign-in.</p>
+<article id="note" hidden aria-label="Saved shift note">
+<p id="metadata"></p>
+<h2>Shift notes</h2>
+<div id="note-body"></div>
+<section id="noteworthy-section" hidden>
+<h2>Something worth noting about this day</h2>
+<p id="noteworthy"></p>
+</section>
+</article>
+<nav aria-label="Note actions">
+<a id="signin" class="primary" hidden>Sign in to view note</a>
+<a id="full-app" hidden>Open in Support Evidence</a>
+<button type="button" id="signout" hidden>Sign out</button>
+</nav>
+</main>
+<script type="module">
+import { session, accessToken, signOut } from '/auth.js';
+const params=new URLSearchParams(location.search);
+const row=Number(params.get('noteRow'));
+const valid=Number.isSafeInteger(row)&&row>=2;
+const status=document.getElementById('status');
+const signin=document.getElementById('signin');
+const fullApp=document.getElementById('full-app');
+const signout=document.getElementById('signout');
+if(valid){
+ signin.href='/signin?view=note&noteRow='+row;
+ fullApp.href='/app.html?noteRow='+row;
+}else{
+ status.textContent='This note link is invalid. Request a new link.';
+}
+function requireSignIn(message){
+ status.textContent=message||'Sign in to view this private shift note.';
+ signin.hidden=false;
+}
+function showNote(note){
+ document.getElementById('note').hidden=false;
+ document.getElementById('metadata').textContent=[note.worker,note.date,note.hours?String(note.hours)+' hrs':''].filter(Boolean).join(' · ');
+ document.getElementById('note-body').textContent=String(note.text||'The generated shift note is not available yet.');
+ const noteworthy=String(note.worthNoting||'').trim();
+ document.getElementById('noteworthy-section').hidden=!noteworthy;
+ document.getElementById('noteworthy').textContent=noteworthy;
+ status.textContent='Private note. This page is read only.';
+ fullApp.hidden=false;
+ signout.hidden=false;
+}
+async function load(){
+ if(!valid)return;
+ if(!session()){requireSignIn();return;}
+ try{
+  const token=await accessToken();
+  const response=await fetch('/api/rpc',{
+   method:'POST',
+   headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+   body:JSON.stringify({action:'SUPPORT_APP_data',args:['','']}),
+   cache:'no-store'
+  });
+  let body;
+  try{body=await response.json();}catch{throw Error('Could not read the saved notes.');}
+  if(!response.ok){
+   if(response.status===401||response.status===403){requireSignIn('Please sign in with an approved account.');return;}
+   throw Error(body?.error||'Could not load the note.');
+  }
+  const notes=body?.result?.notes;
+  if(!Array.isArray(notes))throw Error('The note list could not be loaded.');
+  const note=notes.find(item=>Number(item?.row)===row);
+  if(!note){
+   status.textContent='This note could not be found. It may not have finished processing.';
+   fullApp.hidden=false;
+   signout.hidden=false;
+   return;
+  }
+  showNote(note);
+ }catch(error){
+  if(/sign in|session expired/i.test(String(error?.message||''))){requireSignIn('Your session has expired. Sign in again.');return;}
+  status.textContent=String(error?.message||'Could not load the note.');
+  fullApp.hidden=false;
+  signout.hidden=false;
+ }
+}
+signout.addEventListener('click',()=>signOut());
+await load();
+</script>
+</body>
+</html>
