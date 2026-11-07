@@ -63,9 +63,21 @@ function requireSignIn(message){
  status.textContent=message||'Sign in to view this private shift note.';
  signin.hidden=false;
 }
+function formatShiftNoteDate(value) {
+  const raw = String(value || '').trim();
+  const local = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(raw);
+  const iso = /^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/.exec(raw);
+  if (!local && !iso) return raw;
+  const [year, month, day] = (local ? [local[3], local[2], local[1]] : iso.slice(1, 4)).map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return raw;
+  const weekdays = ['Sun', 'Mon', 'Tues', 'Wed', 'Thurs', 'Fri', 'Sat'];
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return weekdays[date.getUTCDay()] + ', ' + day + ' ' + months[month - 1];
+}
 function showNote(note){
  document.getElementById('note').hidden=false;
- document.getElementById('metadata').textContent=[note.worker,note.date,note.hours?String(note.hours)+' hrs':''].filter(Boolean).join(' · ');
+ document.getElementById('metadata').textContent=[note.worker,formatShiftNoteDate(note.date),note.hours?String(note.hours)+' hrs':''].filter(Boolean).join(' · ');
  document.getElementById('note-body').textContent=String(note.text||'The generated shift note is not available yet.');
  const noteworthy=String(note.worthNoting||'').trim();
  document.getElementById('noteworthy-section').hidden=!noteworthy;
