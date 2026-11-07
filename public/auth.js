@@ -1,14 +1,24 @@
+function reminderParams(params){
+ if(params.get('view')!=='shift')return '';
+ const date=params.get('date')||'',worker=(params.get('worker')||'').trim(),minutes=Number(params.get('minutes'));
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!worker||worker.length>100)return '';
+ const result=new URLSearchParams({view:'shift',date,worker});
+ if(Number.isInteger(minutes)&&minutes>0&&minutes<=1440)result.set('minutes',String(minutes));
+ return '?'+result;
+}
 const key='georgia-support-session';
 let config;
 // Preserve only a valid note row through sign-in. Never accept a redirect URL.
 export function noteDestination(search=location.search){
  const params=new URLSearchParams(search);
+ const shift=reminderParams(params);if(shift)return '/app.html'+shift+'#submit';
  const row=Number(params.get('noteRow'));
  const suffix=Number.isSafeInteger(row)&&row>=2?'?noteRow='+row:'';
  return params.get('view')==='note'&&suffix?'/note.html'+suffix:'/app.html'+suffix;
 }
 export function signInDestination(search=location.search){
  const params=new URLSearchParams(search);
+ const shift=reminderParams(params);if(shift)return '/signin'+shift;
  const row=Number(params.get('noteRow'));
  const suffix=Number.isSafeInteger(row)&&row>=2?'noteRow='+row:'';
  return '/signin'+(params.get('view')==='note'&&suffix?'?view=note&'+suffix:suffix?'?'+suffix:'');
