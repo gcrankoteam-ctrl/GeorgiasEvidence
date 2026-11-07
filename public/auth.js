@@ -2,10 +2,17 @@ const key='georgia-support-session';
 let config;
 // Preserve only a valid note row through sign-in. Never accept a redirect URL.
 export function noteDestination(search=location.search){
- const row=Number(new URLSearchParams(search).get('noteRow'));
- return '/app.html'+(Number.isSafeInteger(row)&&row>=2?'?noteRow='+row:'');
+ const params=new URLSearchParams(search);
+ const row=Number(params.get('noteRow'));
+ const suffix=Number.isSafeInteger(row)&&row>=2?'?noteRow='+row:'';
+ return params.get('view')==='note'&&suffix?'/note.html'+suffix:'/app.html'+suffix;
 }
-export function signInDestination(search=location.search){return '/signin'+noteDestination(search).slice('/app.html'.length);}
+export function signInDestination(search=location.search){
+ const params=new URLSearchParams(search);
+ const row=Number(params.get('noteRow'));
+ const suffix=Number.isSafeInteger(row)&&row>=2?'noteRow='+row:'';
+ return '/signin'+(params.get('view')==='note'&&suffix?'?view=note&'+suffix:suffix?'?'+suffix:'');
+}
 async function requestJSON(url,options={},service='The sign-in service'){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
  try{
