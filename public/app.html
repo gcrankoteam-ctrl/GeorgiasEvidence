@@ -19585,50 +19585,6 @@ body.menu-open #nav .shell-nav-icon {
   }
 }
 
-/* Arrange the top summary groups in one row on wider screens. */
-@media (min-width: 900px) {
-  #plan-expenditure {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: stretch;
-  }
-  #plan-expenditure .sheet-dashboard-heading,
-  #plan-expenditure .sheet-expenditure-charts {
-    grid-column: 1 / -1;
-  }
-  #plan-expenditure .sheet-annual-balances,
-  #plan-expenditure .sheet-month-columns {
-    min-width: 0;
-  }
-  #plan-expenditure .sheet-annual-balances > section {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: flex-start;
-    gap: 2px;
-  }
-  #plan-expenditure .sheet-month-columns > section {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: center;
-    gap: 1px;
-  }
-  #plan-expenditure .sheet-month-columns .sheet-month-value {
-    align-self: flex-start;
-  }
-  #plan-expenditure .sheet-month-columns h3 {
-    font-size: 14px !important;
-  }
-  #plan-expenditure .sheet-value-label,
-  #plan-expenditure .sheet-spent-caption,
-  #plan-expenditure .sheet-month-totals th {
-    font-size: 12px !important;
-  }
-  #plan-expenditure .sheet-month-totals td {
-    font-size: 16px !important;
-  }
-}
 #plan-expenditure .sheet-expenditure-charts > section {
   padding: 5px 12px;
 }
@@ -19644,6 +19600,56 @@ body.menu-open #nav .shell-nav-icon {
 }
 #plan-expenditure .sheet-category-details summary {
   margin-top: 2px;
+}
+
+/* Retain the original two wide cards and compact their rows vertically. */
+#plan-expenditure .sheet-annual-balances .sheet-value-label {
+  grid-column: 1;
+  grid-row: 1;
+}
+#plan-expenditure .sheet-annual-balances .sheet-spent-caption {
+  grid-column: 1;
+  grid-row: 2;
+}
+#plan-expenditure .sheet-annual-balances .sheet-main-value {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+#plan-expenditure .sheet-annual-balances > section,
+#plan-expenditure .sheet-month-columns > section {
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+@media (min-width: 700px) {
+  #plan-expenditure .sheet-month-totals {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+    column-gap: 7px;
+    align-items: baseline;
+  }
+  #plan-expenditure .sheet-month-totals thead,
+  #plan-expenditure .sheet-month-totals tbody,
+  #plan-expenditure .sheet-month-totals tr {
+    display: contents;
+  }
+  #plan-expenditure .sheet-month-totals th,
+  #plan-expenditure .sheet-month-totals td {
+    grid-row: 1;
+  }
+  #plan-expenditure .sheet-month-totals th:first-child { grid-column: 1; }
+  #plan-expenditure .sheet-month-totals td:first-child { grid-column: 2; }
+  #plan-expenditure .sheet-month-totals th:last-child { grid-column: 3; }
+  #plan-expenditure .sheet-month-totals td:last-child { grid-column: 4; }
+  #plan-expenditure .sheet-month-totals th {
+    font-size: 13px !important;
+  }
+}
+@media (max-width: 450px) {
+  #plan-expenditure .sheet-annual-balances .sheet-main-value {
+    grid-column: 1;
+    grid-row: 3;
+  }
 }
 </style>
 </head>
