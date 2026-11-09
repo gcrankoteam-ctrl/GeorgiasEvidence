@@ -37,7 +37,9 @@ export function createHandler({ env = {}, readFile = url => Deno.readFile(url), 
     SUPABASE_URL: String(env.SUPABASE_URL || '').trim().replace(/\/rest\/v1\/?$/, '').replace(/\/$/, ''),
     SUPABASE_ANON_KEY: String(env.SUPABASE_ANON_KEY || '').trim(),
     APPS_SCRIPT_URL: String(env.APPS_SCRIPT_URL || '').trim(),
-    BRIDGE_SECRET: env.BRIDGE_SECRET || ''
+    BRIDGE_SECRET: env.BRIDGE_SECRET || '',
+    SUPABASE_CACHE_KEY: env.SUPABASE_CACHE_KEY || '',
+    SUPPORT_CACHE_ENABLED: env.SUPPORT_CACHE_ENABLED || ''
   };
   return async request => {
     const { pathname } = new URL(request.url);
@@ -85,8 +87,9 @@ export function createHandler({ env = {}, readFile = url => Deno.readFile(url), 
 }
 
 if (import.meta.main) {
-  const env = Object.fromEntries(['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'APPS_SCRIPT_URL', 'BRIDGE_SECRET']
+  const env = Object.fromEntries(['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'APPS_SCRIPT_URL', 'BRIDGE_SECRET', 'SUPABASE_CACHE_KEY', 'SUPPORT_CACHE_ENABLED']
     .map(name => [name, Deno.env.get(name) || '']));
   Deno.serve(createHandler({ env }));
 }
+
 

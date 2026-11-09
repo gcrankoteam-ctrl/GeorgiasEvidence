@@ -1,0 +1,49 @@
+--- Main.gs
++++ Main.gs
+@@ -51,10 +51,10 @@
+ function BUTTON_REFRESH_CURRENT_INVOICE_QUEUES() { SUPPORT_WEB_requireOwnerOrBridge_(); return NDIA_APP.BUTTON_REFRESH_CURRENT_INVOICE_QUEUES(); }
+ 
+-function RUN_CHECK_FOR_NEW_INVOICES_BUTTON() { SUPPORT_WEB_requireOwnerOrBridge_(); return NDIA_APP.RUN_CHECK_FOR_NEW_INVOICES_BUTTON(); }
++function RUN_CHECK_FOR_NEW_INVOICES_BUTTON() { SUPPORT_WEB_requireOwnerOrBridge_(); try{return NDIA_APP.RUN_CHECK_FOR_NEW_INVOICES_BUTTON();}finally{if(typeof SUPPORT_CACHE_afterWork_==='function')SUPPORT_CACHE_afterWork_();} }
+-function PROJECT_onEdit(e) { SUPPORT_WEB_requireOwnerOrBridge_(); return NDIA_APP.PROJECT_onEdit(e); }
++function PROJECT_onEdit(e) { SUPPORT_WEB_requireOwnerOrBridge_(); try{return NDIA_APP.PROJECT_onEdit(e);}finally{if(typeof SUPPORT_CACHE_onEdit==='function')SUPPORT_CACHE_onEdit(e);} }
+ function PROCESS_PENDING_INVOICE_PAYMENTS() { SUPPORT_WEB_requireOwnerOrBridge_(); return NDIA_APP.PROCESS_PENDING_INVOICE_PAYMENTS(); }
+-function PROJECT_onFormSubmit(e) { SUPPORT_WEB_requireOwnerOrBridge_(); return NDIA_APP.PROJECT_onFormSubmit(e); }
++function PROJECT_onFormSubmit(e) { SUPPORT_WEB_requireOwnerOrBridge_(); try{return NDIA_APP.PROJECT_onFormSubmit(e);}finally{if(typeof SUPPORT_CACHE_afterWork_==='function')SUPPORT_CACHE_afterWork_();} }
+-function DAILY_NDIS_INVOICE_CHECK() { SUPPORT_WEB_requireOwnerOrBridge_(); return NDIA_APP.DAILY_NDIS_INVOICE_CHECK(); }
++function DAILY_NDIS_INVOICE_CHECK() { SUPPORT_WEB_requireOwnerOrBridge_(); try{return NDIA_APP.DAILY_NDIS_INVOICE_CHECK();}finally{if(typeof SUPPORT_CACHE_afterWork_==='function')SUPPORT_CACHE_afterWork_();} }
+-function CONTINUE_NDIS_INVOICE_IMPORT() { SUPPORT_WEB_requireOwnerOrBridge_(); return NDIA_APP.CONTINUE_NDIS_INVOICE_IMPORT(); }
++function CONTINUE_NDIS_INVOICE_IMPORT() { SUPPORT_WEB_requireOwnerOrBridge_(); try{return NDIA_APP.CONTINUE_NDIS_INVOICE_IMPORT();}finally{if(typeof SUPPORT_CACHE_afterWork_==='function')SUPPORT_CACHE_afterWork_();} }
+ function CALENDAR_AND_SUPPORT_REFRESH() { SUPPORT_WEB_requireOwnerOrBridge_(); return NDIA_APP.CALENDAR_AND_SUPPORT_REFRESH(); }
+ function CS4_POLL() { SUPPORT_WEB_requireOwnerOrBridge_(); return NDIA_APP.CS4_POLL(); }
+@@ -12215,4 +12215,4 @@
+ function SCHEDULE_AUTO_POLL_(){return NDIA_APP.SCHEDULE_AUTO_POLL();}
+ function SCHEDULE_AUTO_EDIT_(e){return NDIA_APP.SCHEDULE_AUTO_EDIT(e);}
+-function SCHEDULE_AUTO_CHANGE_(e){return NDIA_APP.SCHEDULE_AUTO_CHANGE(e);}
++function SCHEDULE_AUTO_CHANGE_(e){try{return NDIA_APP.SCHEDULE_AUTO_CHANGE(e);}finally{if(typeof SUPPORT_CACHE_onChange==='function')SUPPORT_CACHE_onChange(e);}}
+ function INSTALL_SCHEDULE_AUTO_SYNC(){SUPPORT_WEB_requireOwnerOrBridge_();return NDIA_APP.INSTALL_SCHEDULE_AUTO_SYNC();}
+--- SupportBackend.gs..gs
++++ SupportBackend.gs..gs
+@@ -769,4 +769,5 @@
+   // Rebuild the schedule view first. Its existing change queue handles Calendar sync and later calendar rendering.
+   NDIA_APP.SC5_REBUILD();
++ if(typeof SUPPORT_CACHE_afterWork_==='function')SUPPORT_CACHE_afterWork_();
+  if(properties.getProperty('SUPPORT_WEB_CALENDAR_PENDING')===version)properties.deleteProperty('SUPPORT_WEB_CALENDAR_PENDING');
+  else SUPPORT_APP_queueCalendarRefresh_();
+--- WebBridge.gs
++++ WebBridge.gs
+@@ -48,4 +48,5 @@
+     SUPPORT_WEB_REQUEST_={email:request.email};
+     const result=actions[request.action].apply(null,request.args);
++    if(['SUPPORT_APP_submit','SUPPORT_APP_calendarEventSave','SUPPORT_APP_calendarNoteSave','SUPPORT_APP_calendarSave','SUPPORT_APP_checkForInvoices','SUPPORT_APP_addInvoiceSender','SUPPORT_APP_saveRawClaim','SUPPORT_APP_setInvoicePaid'].includes(request.action)&&typeof SUPPORT_CACHE_afterWork_==='function')SUPPORT_CACHE_afterWork_();
+     return output({ok:true,result:result===undefined?null:result});
+   } catch(error) {
+--- CalendarAutoImport.gs
++++ CalendarAutoImport.gs
+@@ -4,5 +4,5 @@
+ 
+ function SCHEDULE_AUTO_IMPORT_() {
+-  return NDIA_APP.SCHEDULE_AUTO_IMPORT();
++  try{return NDIA_APP.SCHEDULE_AUTO_IMPORT();}finally{if(typeof SUPPORT_CACHE_afterWork_==='function')SUPPORT_CACHE_afterWork_();}
+ }
+ 
