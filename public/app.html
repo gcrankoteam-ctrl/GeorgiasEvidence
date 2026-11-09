@@ -19512,6 +19512,51 @@ body.menu-open #nav .shell-nav-icon {
   text-align: center;
   padding: 20px;
 }
+
+/* Compact the funding cards at the top of Finances without shrinking their text. */
+#plan-expenditure .sheet-dashboard-heading {
+  padding: 5px 14px;
+  row-gap: 2px;
+}
+#plan-expenditure .sheet-annual-balances > section,
+#plan-expenditure .sheet-month-columns > section {
+  min-height: 0;
+  padding: 6px 14px;
+  row-gap: 2px;
+}
+#plan-expenditure .sheet-annual-balances .sheet-value-label,
+#plan-expenditure .sheet-spent-caption,
+#plan-expenditure .sheet-month-columns .sheet-value-label {
+  margin: 0 !important;
+  line-height: 1.2;
+}
+#plan-expenditure .sheet-main-value,
+#plan-expenditure .sheet-month-value {
+  margin: 0;
+  line-height: 1.1;
+}
+#plan-expenditure .sheet-month-columns h3 {
+  margin: 0 0 2px;
+  line-height: 1.2;
+}
+#plan-expenditure .sheet-month-progress {
+  height: 6px;
+  margin: 2px 0;
+}
+#plan-expenditure .sheet-month-totals {
+  margin: 0 !important;
+  border-spacing: 0;
+}
+#plan-expenditure .sheet-month-totals th,
+#plan-expenditure .sheet-month-totals td {
+  padding: 1px 0 !important;
+  line-height: 1.2;
+}
+@media (max-width: 450px) {
+  #plan-expenditure .sheet-annual-balances > section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 </style>
 </head>
 <body class="menu-open">
