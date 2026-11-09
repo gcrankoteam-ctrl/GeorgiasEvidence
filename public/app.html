@@ -19651,6 +19651,97 @@ body.menu-open #nav .shell-nav-icon {
     grid-row: 3;
   }
 }
+
+/* Keep the wide funding cards while reducing their desktop height. */
+@media (min-width: 900px) {
+  #plan-expenditure .sheet-annual-balances > section {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  #plan-expenditure .sheet-annual-balances .sheet-value-label {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 13px !important;
+  }
+  #plan-expenditure .sheet-annual-balances .sheet-main-value {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 22px !important;
+  }
+  #plan-expenditure .sheet-annual-balances .sheet-spent-caption {
+    grid-column: 3;
+    grid-row: 1;
+    font-size: 12px !important;
+    text-align: right;
+  }
+  #plan-expenditure .sheet-month-columns > section {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  #plan-expenditure .sheet-month-columns h3 {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 14px !important;
+  }
+  #plan-expenditure .sheet-month-columns .sheet-value-label {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 13px !important;
+  }
+  #plan-expenditure .sheet-month-columns .sheet-month-value {
+    grid-column: 3;
+    grid-row: 1;
+    font-size: 22px !important;
+  }
+  #plan-expenditure .sheet-month-progress {
+    height: 4px;
+    margin: 1px 0;
+  }
+  #plan-expenditure .sheet-expenditure-charts > section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 2px 8px;
+    padding: 3px 12px;
+  }
+  #plan-expenditure .sheet-expenditure-charts h3 {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 15px !important;
+    margin: 0;
+  }
+  #plan-expenditure .sheet-category-details {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+  }
+  #plan-expenditure .sheet-category-details summary {
+    font-size: 12px !important;
+    margin: 0;
+  }
+  #plan-expenditure .sheet-category-details[open] {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+  #plan-expenditure .sheet-year-progress {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    height: 8px;
+  }
+  #plan-expenditure .sheet-chart-key {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin: 0;
+  }
+  #plan-expenditure .sheet-chart-key span {
+    font-size: 12px !important;
+    line-height: 1.15;
+  }
+}
 </style>
 </head>
 <body class="menu-open">
