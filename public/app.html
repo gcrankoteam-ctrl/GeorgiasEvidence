@@ -19513,44 +19513,71 @@ body.menu-open #nav .shell-nav-icon {
   padding: 20px;
 }
 
-/* Compact the funding cards at the top of Finances without shrinking their text. */
+/* Compact funding cards, keeping all figures visible. */
 #plan-expenditure .sheet-dashboard-heading {
-  padding: 5px 14px;
-  row-gap: 2px;
+  padding: 4px 12px;
+  row-gap: 0;
 }
 #plan-expenditure .sheet-annual-balances > section,
 #plan-expenditure .sheet-month-columns > section {
   min-height: 0;
-  padding: 6px 14px;
-  row-gap: 2px;
+  min-width: 0;
+  padding: 4px 12px;
+  column-gap: 8px;
+  row-gap: 1px;
+}
+#plan-expenditure .sheet-annual-balances > section {
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 #plan-expenditure .sheet-annual-balances .sheet-value-label,
 #plan-expenditure .sheet-spent-caption,
 #plan-expenditure .sheet-month-columns .sheet-value-label {
   margin: 0 !important;
-  line-height: 1.2;
+  line-height: 1.15;
 }
-#plan-expenditure .sheet-main-value,
-#plan-expenditure .sheet-month-value {
+#plan-expenditure .sheet-main-value {
+  font-size: 24px !important;
   margin: 0;
-  line-height: 1.1;
+  line-height: 1.05;
+}
+#plan-expenditure .sheet-month-columns > section {
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 #plan-expenditure .sheet-month-columns h3 {
-  margin: 0 0 2px;
-  line-height: 1.2;
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+  line-height: 1.15;
+}
+#plan-expenditure .sheet-month-columns .sheet-value-label {
+  grid-column: 1;
+  grid-row: 2;
+}
+#plan-expenditure .sheet-month-value {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  font-size: 23px !important;
+  margin: 0;
+  line-height: 1.05;
 }
 #plan-expenditure .sheet-month-progress {
-  height: 6px;
+  grid-column: 1 / -1;
+  height: 5px;
   margin: 2px 0;
 }
 #plan-expenditure .sheet-month-totals {
+  grid-column: 1 / -1;
   margin: 0 !important;
   border-spacing: 0;
 }
 #plan-expenditure .sheet-month-totals th,
 #plan-expenditure .sheet-month-totals td {
-  padding: 1px 0 !important;
-  line-height: 1.2;
+  padding: 0 !important;
+  line-height: 1.15;
+}
+#plan-expenditure .sheet-month-totals td {
+  font-size: 18px !important;
 }
 @media (max-width: 450px) {
   #plan-expenditure .sheet-annual-balances > section {
