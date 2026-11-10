@@ -19758,7 +19758,7 @@ body.menu-open #nav .shell-nav-icon {
 <button type="button" id="sidebar-toggle" class="shell-menu-toggle"
         aria-label="Close menu" aria-controls="app-sidebar" aria-expanded="true"
         title="Close menu" onclick="toggleSidebar()">
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path id="menu-toggle-lines" d="M6 6l12 12M18 6L6 18"/></svg>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path id="menu-toggle-lines" d="M2 2l20 20M22 2L2 22"/></svg>
 </button>
 <a class="shell-skip-link" href="#app-main">Skip to page content</a>
 
@@ -20801,7 +20801,7 @@ function setSidebar(collapsed){
   button.setAttribute('aria-expanded',String(!collapsed));
   button.setAttribute('aria-label',collapsed?'Open menu':'Close menu');
   button.title=collapsed?'Open menu':'Close menu';
-  document.getElementById('menu-toggle-lines').setAttribute('d',collapsed?'M4 6h16M4 12h16M4 18h16':'M6 6l12 12M18 6L6 18');
+  document.getElementById('menu-toggle-lines').setAttribute('d',collapsed?'M2 6h20M2 12h20M2 18h20':'M2 2l20 20M22 2L2 22');
   // The icons stay in document space. Keep them in view after either toggle;
   // restoring an earlier scroll position on collapse could hide the whole rail.
   if(wasOpen!==!collapsed)window.scrollTo({top:0,behavior:'instant'});
