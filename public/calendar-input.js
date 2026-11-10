@@ -16,7 +16,7 @@ function calendarChoiceGroups(type,model=data?.calendar||{}){
 }
 function calendarCoverShifts(events,replacement){
  const normal=value=>String(value||'').replace(/\s+MISSING NOTES?!?$/i,'').trim().toLowerCase();
- return (events||[]).filter(e=>e.id&&/regular|support|additional|changed|shift/i.test(e.type||'')&&!/appointment|activity|outing|away|cancel|missed/i.test(e.type||'')&&normal(e.title)!==normal(replacement)).sort((a,b)=>a.day.localeCompare(b.day)||String(a.time||'').localeCompare(String(b.time||'')));
+ return (events||[]).filter(e=>e.id&&/regular|support|additional|changed|shift|away/i.test(e.type||'')&&!/appointment|activity|outing|cancel|missed/i.test(e.type||'')&&normal(e.title)!==normal(replacement)).sort((a,b)=>a.day.localeCompare(b.day)||String(a.time||'').localeCompare(String(b.time||'')));
 }
 function calendarCoverSelection(shifts,day,current){const matching=(shifts||[]).filter(shift=>shift.day===day);return matching.some(shift=>shift.id===current)?current:matching.length===1?matching[0].id:'';}
 function calendarCoverAutoFill(shift){return {day:shift.day,until:shift.until||shift.day,allDay:shift.allDay===true,time:shift.allDay?'':shift.time||'',hours:shift.allDay?'':shift.hours??'',coverEventId:shift.id,coverEtag:shift.etag||''};}
