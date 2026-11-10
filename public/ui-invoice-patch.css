@@ -1923,3 +1923,29 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
   letter-spacing: normal;
   text-transform: none;
 }
+
+/* Both queues share the title, deposit and table tracks when side by side. */
+@container (min-width: 1200px) {
+  #app-main #claims-and-payments .queue-grid { align-items: stretch; row-gap: 0; }
+  #app-main #claims-and-payments .queue-grid > .sheet-queue {
+    display: grid;
+    grid-row: 1 / span 5;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+  #app-main #claims-and-payments .sheet-queue > .queue-title { grid-row: 1; }
+  #app-main #claims-and-payments .sheet-queue > :is(.expected-deposits, .muted) { grid-row: 2; }
+  #app-main #claims-and-payments .sheet-queue > .table-wrap { grid-row: 3; }
+  #app-main #claims-and-payments .sheet-queue > .queue-sync-warning { grid-row: 4; }
+  #app-main #claims-and-payments .sheet-queue > .queue-footer { grid-row: 5; }
+  #app-main #content #claims-and-payments :is(#queue-pay, #queue-claim) .sheet-queue-table thead th {
+    padding: 8px 5px !important;
+    font-size: 12px !important;
+    line-height: 1.5 !important;
+  }
+  #app-main #content #claims-and-payments :is(#queue-pay, #queue-claim) td.queue-empty {
+    padding: 10px 5px !important;
+    font-size: 12px !important;
+  }
+}
