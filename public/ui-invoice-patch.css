@@ -1949,3 +1949,15 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
     font-size: 12px !important;
   }
 }
+
+#app-main #queue-pay .queue-title > :is(.expected-deposits, .muted) {
+  flex: 1 0 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  color: white;
+  overflow-wrap: anywhere;
+}
+#app-main #queue-pay .queue-title .expected-deposit-line { margin: 0; }
+#app-main #queue-pay .queue-title .expected-deposit-line + .expected-deposit-line { margin-top: 4px; }
+#app-main #queue-pay .queue-title .expected-deposits :is(strong, span) { color: inherit !important; }
