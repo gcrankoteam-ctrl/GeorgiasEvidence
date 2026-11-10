@@ -1,3 +1,12 @@
+const calendarSavedRefreshTimers=[];
+function calendarRefreshAfterSavedChange(month){
+ calendarSavedRefreshTimers.splice(0).forEach(clearTimeout);
+ for(const delay of [60000,120000,240000])calendarSavedRefreshTimers.push(setTimeout(()=>{
+  if(exampleMode||view!=='calendar'||journalLoading||data?.calendar?.monthKey!==month)return;
+  if(document.getElementById('calendar-entry')?.open||document.getElementById('calendar-input-panel')?.open)return;
+  loadGoogleCalendarMonth(month);
+ },delay));
+}
 const calendarEventDrafts=new Map();
 const calendarEventLabels={Appointment:'Appointment',Activity:'Activity',Additional:'Additional Shift',Changed:'Shift Time Change',Away:'Away',Cancelled:'Cancelled/Missed'};
 function calendarEntryType(value){
@@ -139,6 +148,7 @@ function saveCalendarInput(form,action,input,onSaved){
    const panel=document.getElementById('calendar-input-panel');if(panel)panel.open=false;
    const host=document.getElementById('calendar-inline-host');if(host?.contains(form))host.replaceChildren();
    document.querySelectorAll('.calendar-save-feedback').forEach(el=>el.textContent=calendarLastSaveMessage);
+   calendarRefreshAfterSavedChange(data?.calendar?.monthKey||'');
   }
   refresh();
  }).withFailureHandler(failed)[action](input);}catch(error){failed(error);}};
