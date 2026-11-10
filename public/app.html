@@ -19187,8 +19187,8 @@ body.submit-floating #submit-shortcut:hover {
   z-index: 9998;
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
+  width: 72px;
+  height: 72px;
   margin: 0;
   padding: 12px;
   border: 2px solid #c3e2e5;
@@ -19199,11 +19199,11 @@ body.submit-floating #submit-shortcut:hover {
   box-shadow: 0 3px 12px #082d3740;
 }
 body.menu-open #sidebar-toggle {
-  left: calc(var(--shell-app-left) + var(--shell-open-width) - 76px);
+  left: calc(var(--shell-app-left) + var(--shell-open-width) - 92px);
 }
 #sidebar-toggle svg {
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -19273,14 +19273,18 @@ body.menu-open #nav .shell-nav-icon {
     --shell-fab-size: 56px;
   }
   #sidebar-toggle {
-    left: 16px;
+    left: 8px;
     top: 20px;
-    width: 48px;
-    height: 48px;
-    padding: 8px;
+    width: 64px;
+    height: 64px;
+    padding: 12px;
   }
   body.menu-open #sidebar-toggle {
-    left: calc(var(--shell-open-width) - 64px);
+    left: calc(var(--shell-open-width) - 80px);
+  }
+    #sidebar-toggle svg {
+    width: 32px;
+    height: 32px;
   }
   #nav .shell-nav-link,
   #submit-shortcut {
