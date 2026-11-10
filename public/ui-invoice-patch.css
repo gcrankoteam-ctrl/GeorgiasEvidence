@@ -1879,3 +1879,25 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
 #app-main #content #claims-and-payments #queue-pay table :is(th,td) { padding: 8px 5px !important; overflow-wrap: anywhere; white-space: normal !important; }
 #app-main #content #claims-and-payments #queue-pay :is(.invoice-file,.invoice-file-link) { white-space: normal !important; overflow-wrap: anywhere !important; text-overflow: clip; }
 #app-main #claims-and-payments #queue-pay .queue-paid-control { width: 30px; min-height: 36px; max-width: 100%; }
+
+/* Daily tracker category colours, shared by the key and the grid. */
+.journal-panel [style*="--journal-color:#4b806b"] { --journal-color: #376d53 !important; }
+.journal-panel .paper-key-square[style*="#4b806b"] { background-color: #376d53 !important; }
+.journal-panel [style*="--journal-color:#8a9aa1"] { --journal-color: #6f9060 !important; }
+.journal-panel .paper-key-square[style*="#8a9aa1"] { background-color: #6f9060 !important; }
+.journal-panel [style*="--journal-color:#166c84"] { --journal-color: #237d7e !important; }
+.journal-panel .paper-key-square[style*="#166c84"] { background-color: #237d7e !important; }
+.journal-panel [style*="--journal-color:#6d92ad"] { --journal-color: #348b9e !important; }
+.journal-panel .paper-key-square[style*="#6d92ad"] { background-color: #348b9e !important; }
+.journal-panel [style*="--journal-color:#8aa884"] { --journal-color: #4688ae !important; }
+.journal-panel .paper-key-square[style*="#8aa884"] { background-color: #4688ae !important; }
+.journal-panel [style*="--journal-color:#36596b"] { --journal-color: #446f9f !important; }
+.journal-panel .paper-key-square[style*="#36596b"] { background-color: #446f9f !important; }
+.journal-panel [style*="--journal-color:#56778a"] { --journal-color: #565f99 !important; }
+.journal-panel .paper-key-square[style*="#56778a"] { background-color: #565f99 !important; }
+.journal-panel [style*="--journal-color:#b2c2ab"] { --journal-color: #746799 !important; }
+.journal-panel .paper-key-square[style*="#b2c2ab"] { background-color: #746799 !important; }
+.journal-panel [style*="--journal-color:#397e80"] { --journal-color: #896990 !important; }
+.journal-panel .paper-key-square[style*="#397e80"] { background-color: #896990 !important; }
+.journal-panel [style*="--journal-color:#91afb0"] { --journal-color: #986b83 !important; }
+.journal-panel .paper-key-square[style*="#91afb0"] { background-color: #986b83 !important; }
