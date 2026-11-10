@@ -66,6 +66,7 @@
 #app-main .sheet-queue .queue-col-provider { width: 26%; }
 #app-main .sheet-queue .queue-col-amount { width: 6.5rem; }
 #app-main .sheet-queue .queue-col-claim { width: 6.75rem; }
+#app-main .sheet-queue .queue-col-claim-date { width: 6.75rem; }
 #app-main .sheet-queue .queue-col-paid { width: 3.75rem; }
 #app-main .sheet-queue :is(th, td) {
   width: auto !important;
@@ -223,6 +224,7 @@
   #app-main .sheet-queue .queue-invoice::before { content: 'Invoice'; }
   #app-main .sheet-queue .queue-amount::before { content: 'Amount'; }
   #app-main .sheet-queue .queue-claim::before { content: 'Claim ID'; }
+  #app-main .sheet-queue .queue-claim-date::before { content: 'Claim date'; }
   #app-main .sheet-queue .queue-paid::before { content: 'Paid'; }
 }
 
@@ -1859,3 +1861,5 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
   min-height: 46px;
   margin: 0;
 }
+
+#app-main .sheet-queue .expected-deposits table{display:table;width:100%}#app-main .sheet-queue .expected-deposits thead{position:static;width:auto;height:auto;overflow:visible;clip-path:none;display:table-header-group}#app-main .sheet-queue .expected-deposits tbody{display:table-row-group}#app-main .sheet-queue .expected-deposits tr{display:table-row;padding:0}#app-main .sheet-queue .expected-deposits :is(td,th){display:table-cell;padding:8px!important}#app-main .sheet-queue .expected-deposits td::before{display:none}
