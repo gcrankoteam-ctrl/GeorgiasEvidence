@@ -1897,8 +1897,8 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
 .journal-panel .paper-key-square[style*="#56778a"] { background-color: #F49A69 !important; }
 .journal-panel [style*="--journal-color:#b2c2ab"] { --journal-color: #929AB2 !important; }
 .journal-panel .paper-key-square[style*="#b2c2ab"] { background-color: #929AB2 !important; }
-.journal-panel [style*="--journal-color:#397e80"] { --journal-color: #493049 !important; }
-.journal-panel .paper-key-square[style*="#397e80"] { background-color: #493049 !important; }
+.journal-panel [style*="--journal-color:#397e80"] { --journal-color: #C2CFC8 !important; }
+.journal-panel .paper-key-square[style*="#397e80"] { background-color: #C2CFC8 !important; }
 .journal-panel [style*="--journal-color:#91afb0"] { --journal-color: #b8aabc !important; }
 .journal-panel .paper-key-square[style*="#91afb0"] { background-color: #b8aabc !important; }
 
