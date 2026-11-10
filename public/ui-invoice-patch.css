@@ -1950,8 +1950,16 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
   }
 }
 
+#app-main #queue-pay .queue-title {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+}
+#app-main #queue-pay .queue-title > h3 { grid-area: 1 / 1; }
+#app-main #queue-pay .queue-title > .queue-totals { grid-area: 1 / 3; justify-self: end; }
 #app-main #queue-pay .queue-title > :is(.expected-deposits, .muted) {
-  flex: 1 0 100%;
+  grid-area: 1 / 2;
   min-width: 0;
   margin: 0;
   padding: 0;
