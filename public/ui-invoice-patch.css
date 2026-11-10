@@ -1901,3 +1901,18 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
 .journal-panel .paper-key-square[style*="#397e80"] { background-color: #493049 !important; }
 .journal-panel [style*="--journal-color:#91afb0"] { --journal-color: #b8aabc !important; }
 .journal-panel .paper-key-square[style*="#91afb0"] { background-color: #b8aabc !important; }
+
+/* Group day ratings, symptoms, and activities in the daily tracker legend. */
+#app-main .journal-panel .journal-heading-key { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px 4px; }
+#app-main .journal-heading-key .journal-key-group { display: contents; }
+#app-main .journal-heading-key .paper-key-row:has(.paper-key-square[style*="#4b806b"]) { grid-row: 1; grid-column: 1; }
+#app-main .journal-heading-key .paper-key-row:has(.paper-key-square[style*="#8cadc4"]) { grid-row: 1; grid-column: 2; }
+#app-main .journal-heading-key .paper-key-row:has(.paper-key-square[style*="#8a9aa1"]) { grid-row: 1; grid-column: 3; }
+#app-main .journal-heading-key .paper-key-row:has(.paper-key-square[style*="#56778a"]) { grid-row: 2; grid-column: 1; }
+#app-main .journal-heading-key .paper-key-row:has(.paper-key-square[style*="#b2c2ab"]) { grid-row: 2; grid-column: 2; }
+#app-main .journal-heading-key .paper-key-row:has(.paper-key-square[style*="#397e80"]) { grid-row: 2; grid-column: 3; }
+#app-main .journal-heading-key .paper-key-row:has(.paper-key-square[style*="#36596b"]) { grid-row: 2; grid-column: 4; }
+#app-main .journal-heading-key .paper-key-row:has(.paper-key-square[style*="#6d92ad"]) { grid-row: 3; grid-column: 1; }
+#app-main .journal-heading-key .paper-key-row:has(.paper-key-square[style*="#8aa884"]) { grid-row: 3; grid-column: 2; }
+#app-main .journal-heading-key .paper-key-row:has(.paper-key-square[style*="#166c84"]) { grid-row: 3; grid-column: 3; }
+#app-main .journal-heading-key .paper-key-row:has(.paper-key-square[style*="#91afb0"]) { grid-row: 3; grid-column: 4; }
