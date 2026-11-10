@@ -20032,6 +20032,7 @@ function loadGoogleCalendarMonth(key){
 function journalDayName(day,monthKey){const key=String(monthKey||''),number=Number(day.number);if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(key)||!Number.isInteger(number)||number<1||number>31)return day.weekday||'';const date=new Date(key+'-'+String(number).padStart(2,'0')+'T12:00:00Z');return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][date.getUTCDay()]||day.weekday||'';}
 function journalOrdinaryMoodMarks(journal,notes){
  const month=String(journal.monthKey||''),marks=(journal.days||[]).map(()=>false);
+ if(Array.isArray(journal.ordinaryMoodMarks)&&journal.ordinaryMoodMarks.length===(journal.days||[]).length)return journal.ordinaryMoodMarks.map((mark,index)=>mark===true&&!journal.days[index].future);
  for(const note of notes){
   const values=note.wellbeing&&typeof note.wellbeing==='object'?note.wellbeing:note;
   if(String(values.mood??'').trim().toLowerCase()!=='usual')continue;
