@@ -251,8 +251,8 @@ body.menu-open #sidebar-toggle {
   inset: -2px;
 }
 #sidebar-toggle svg {
-  width: 16px;
-  height: 16px;
+  width: 40px;
+  height: 40px;
 }
 @media (max-width: 699px) {
   #sidebar-toggle { top: 22px; }
