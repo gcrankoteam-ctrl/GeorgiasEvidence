@@ -1916,3 +1916,10 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
 #app-main .journal-heading-key .paper-key-row:has(.paper-key-square[style*="#8aa884"]) { grid-row: 3; grid-column: 2; }
 #app-main .journal-heading-key .paper-key-row:has(.paper-key-square[style*="#166c84"]) { grid-row: 3; grid-column: 3; }
 #app-main .journal-heading-key .paper-key-row:has(.paper-key-square[style*="#91afb0"]) { grid-row: 3; grid-column: 4; }
+
+#app-main .journal-panel .journal-heading-key .paper-key-row,
+#app-main .journal-panel .journal-heading-key .paper-key-row > span:last-child {
+  font: normal 400 12px/1.4 Arial, sans-serif !important;
+  letter-spacing: normal;
+  text-transform: none;
+}
