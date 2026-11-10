@@ -1863,3 +1863,11 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
 }
 
 #app-main .sheet-queue .expected-deposits table{display:table;width:100%}#app-main .sheet-queue .expected-deposits thead{position:static;width:auto;height:auto;overflow:visible;clip-path:none;display:table-header-group}#app-main .sheet-queue .expected-deposits tbody{display:table-row-group}#app-main .sheet-queue .expected-deposits tr{display:table-row;padding:0}#app-main .sheet-queue .expected-deposits :is(td,th){display:table-cell;padding:8px!important}#app-main .sheet-queue .expected-deposits td::before{display:none}
+
+/* Give invoice filenames more room in To pay. */
+@container (min-width: 621px) {
+  #app-main #claims-and-payments #queue-pay .table-wrap { overflow-x: auto; }
+  #app-main #claims-and-payments #queue-pay table.sheet-queue-table { min-width: 68rem !important; }
+  #app-main #claims-and-payments #queue-pay .queue-col-invoice { width: 18rem; }
+  #app-main #claims-and-payments #queue-pay .queue-col-provider { width: 12rem; }
+}
