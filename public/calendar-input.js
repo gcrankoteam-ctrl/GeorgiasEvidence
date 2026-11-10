@@ -14,8 +14,9 @@ function calendarChoiceGroups(type,model=data?.calendar||{}){
  if(type==='Cancelled')return [{label:'People',kind:'person',names:people},{label:'Appointments',kind:'appointment',names:appointments},{label:'Activities',kind:'activity',names:activities}];
  return [{label:'People',kind:'person',names:people}];
 }
+function calendarCoverPerson(value){return String(value||'').replace(/\s+MISSING NOTES?!?$/i,'').replace(/^away(?:\s*[-:]\s*|\s+)/i,'').replace(/\s*(?:[-:(]\s*)?\baway\)?\s*$/i,'').trim();}
 function calendarCoverShifts(events,replacement){
- const normal=value=>String(value||'').replace(/\s+MISSING NOTES?!?$/i,'').trim().toLowerCase();
+ const normal=value=>calendarCoverPerson(value).toLowerCase();
  return (events||[]).filter(e=>e.id&&/regular|support|additional|changed|shift|away/i.test(e.type||'')&&!/appointment|activity|outing|cancel|missed/i.test(e.type||'')&&normal(e.title)!==normal(replacement)).sort((a,b)=>a.day.localeCompare(b.day)||String(a.time||'').localeCompare(String(b.time||'')));
 }
 function calendarCoverOnDay(shift,day){return /away/i.test(shift.type||'')?day>=shift.day&&day<=(shift.until||shift.day):shift.day===day;}
@@ -25,7 +26,7 @@ function calendarCoverTimes(shift,day,events=[],roster=[]){
  if(!/away/i.test(shift.type||''))return shift;
  const original={time:shift.originalTime,hours:shift.originalHours};
  if(valid(original))return original;
- const normal=value=>String(value||'').replace(/\s+MISSING NOTES?!?$/i,'').replace(/^away\s*[-:]\s*/i,'').replace(/\s*[-:(]\s*away\s*\)?$/i,'').trim().toLowerCase();
+ const normal=value=>calendarCoverPerson(value).toLowerCase();
  const matches=events.filter(e=>e.id!==shift.id&&e.day===day&&/regular|support|additional|changed|shift/i.test(e.type||'')&&!/away|appointment|activity|outing|cancel|missed/i.test(e.type||'')&&normal(e.title)===normal(shift.title)&&valid(e));
  const times=[...new Map(matches.map(e=>[e.time+'|'+Number(e.hours),e])).values()];
  if(times.length===1)return times[0];
@@ -43,11 +44,11 @@ function calendarEventDateField(name,label,value){
 function calendarCoverLabel(shift){
  const date=new Date(shift.day+'T12:00:00Z');
  const weekday=new Intl.DateTimeFormat('en-AU',{weekday:'long',timeZone:'UTC'}).format(date);
- return String(shift.title||'').replace(/\s+MISSING NOTES?!?$/i,'').trim()+' - '+weekday+(/away/i.test(shift.type||'')?' (Away)':'');
+ return calendarCoverPerson(shift.title)+' - '+weekday+(/away/i.test(shift.type||'')?' (Away)':'');
 }
 function calendarCoverOptions(shifts){
  const repeated=shifts.some((e,i)=>shifts.slice(0,i).some(other=>calendarCoverLabel(other)===calendarCoverLabel(e)));
- const option=e=>{const colour=workerColour(String(e.title||'').replace(/\s+MISSING NOTES?!?$/i,'').trim());return `<option value="${esc(e.id)}" style="background-color:${esc(colour[0])};color:${esc(colour[1])}">${esc(calendarCoverLabel(e))}</option>`;};
+ const option=e=>{const colour=workerColour(calendarCoverPerson(e.title));return `<option value="${esc(e.id)}" style="background-color:${esc(colour[0])};color:${esc(colour[1])}">${esc(calendarCoverLabel(e))}</option>`;};
  if(!repeated)return shifts.map(option).join('');
  const groups=new Map();for(const shift of shifts){const week=Math.ceil(Number(shift.day.slice(8))/7);if(!groups.has(week))groups.set(week,[]);groups.get(week).push(shift);}
  return [...groups].map(([week,events])=>`<optgroup label="Week ${week}">${events.map(option).join('')}</optgroup>`).join('');
