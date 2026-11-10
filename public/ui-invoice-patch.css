@@ -1867,7 +1867,7 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
 /* Give invoice filenames more room in To pay. */
 @container (min-width: 621px) {
   #app-main #claims-and-payments #queue-pay .table-wrap { overflow-x: auto; }
-  #app-main #claims-and-payments #queue-pay table.sheet-queue-table { min-width: 68rem !important; }
-  #app-main #claims-and-payments #queue-pay .queue-col-invoice { width: 18rem; }
+  #app-main #claims-and-payments #queue-pay table.sheet-queue-table { min-width: 63rem !important; }
+  #app-main #claims-and-payments #queue-pay .queue-col-invoice { width: 13rem; }
   #app-main #claims-and-payments #queue-pay .queue-col-provider { width: 12rem; }
 }
