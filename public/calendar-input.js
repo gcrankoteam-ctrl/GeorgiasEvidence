@@ -126,11 +126,19 @@ function saveCalendarInput(form,action,input,onSaved){
  const restore=()=>{delete form.dataset.saving;fields.forEach(field=>field.disabled=disabledBefore.get(field));};
  // A busy lock rejects the request before writing. Retry that response only,
  // with the same request identifier. A network failure may follow a save.
- const delays=[2000,4000,8000,16000,30000,30000];let attempts=0;
+ const retryUntil=Date.now()+10*60*1000;
+ let retryDelay=5000;
  const failed=error=>{
   const message=String(error?.message||'The save could not be confirmed.');
   const busy=/another (?:workbook )?update is running/i.test(message);
-  if(busy&&attempts<delays.length){status.textContent='The sheet is busy. Your entry is retained. Retrying the save.';setTimeout(send,delays[attempts++]);return;}
+  if(busy && form.isConnected && Date.now()+retryDelay<=retryUntil){
+   const seconds=retryDelay/1000;
+   status.textContent='Waiting for the sheet. Keep this form open. Trying again in '+seconds+' seconds.';
+   setTimeout(()=>{if(form.isConnected)send();},retryDelay);
+   retryDelay=Math.min(30000,retryDelay*2);
+   return;
+  }
+  if(busy){restore();status.textContent='The sheet is still busy. Your entry is in this form. Press Save to try again.';return;}
   restore();status.textContent=message+' Your entry is retained.';
  };
  form.dataset.saving='true';fields.forEach(field=>field.disabled=true);status.textContent='Saving…';
