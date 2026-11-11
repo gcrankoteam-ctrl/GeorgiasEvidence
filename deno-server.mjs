@@ -42,6 +42,34 @@ export function createHandler({ env = {}, readFile = url => Deno.readFile(url), 
     SUPABASE_CACHE_KEY: env.SUPABASE_CACHE_KEY || '',
     SUPPORT_CACHE_ENABLED: env.SUPPORT_CACHE_ENABLED || ''
   };
+  const prepared = new Map();
+  async function prepareAsset(asset, shiftView) {
+    const bytes = await readFile(new URL('./public/' + asset[0], import.meta.url));
+    let body = bytes;
+    // Load presentation updates without copying private workbook identifiers
+    // out of the existing app file. Keep API and authentication paths intact.
+    if (asset[0] === 'app.html') {
+      const html = new TextDecoder().decode(bytes);
+      const links = '<link rel="stylesheet" href="/ui-invoice-patch.css">' +
+        '<script src="/ui-invoice-patch.js" defer></script>';
+      let page = html;
+      if (shiftView) {
+        const prepare = `<script>document.addEventListener('DOMContentLoaded',function(){
+          const params=new URLSearchParams(location.search),day=params.get('date')||'',worker=(params.get('worker')||'').trim(),minutes=Number(params.get('minutes'));
+          if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(day)||!worker||worker.length>100)return;
+          noteDraft.date=day;noteDraft.worker=worker;
+          if(Number.isInteger(minutes)&&minutes>0&&minutes<=1440)noteDraft.hours=String(minutes/60);
+        },{once:true});</script>`;
+        page = html.replace('</head>', prepare + '</head>');
+      }
+      page = page.replace(/<\/head>/i, '<script src="/wellbeing-report.js" defer></script></head>');
+      body = page.includes('src="/ui-invoice-patch.js"') ? page : page.replace(/<\/head>/i, links + '</head>');
+    }
+    const bytesToHash = typeof body === 'string' ? new TextEncoder().encode(body) : body;
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytesToHash));
+    const hash = Array.from(digest, byte => byte.toString(16).padStart(2,'0')).join('');
+    return {body,etag:'W/"'+hash+'"'};
+  }
   return async request => {
     const { pathname } = new URL(request.url);
     if (pathname.startsWith('/api/')) {
@@ -57,31 +85,19 @@ export function createHandler({ env = {}, readFile = url => Deno.readFile(url), 
     const asset = assets.get(pathname);
     if (!asset) return new Response('Not found.', { status: 404, headers: securityHeaders });
     try {
-      const bytes = await readFile(new URL('./public/' + asset[0], import.meta.url));
-      let body = bytes;
-      // Load presentation updates without copying private workbook identifiers
-      // out of the existing app file. Keep API and authentication paths intact.
-      if (asset[0] === 'app.html' && request.method === 'GET') {
-        const html = new TextDecoder().decode(bytes);
-        const links = '<link rel="stylesheet" href="/ui-invoice-patch.css">' +
-          '<script src="/ui-invoice-patch.js" defer></script>';
-        const reminder = new URL(request.url).searchParams;
-        let page = html;
-        if (reminder.get('view') === 'shift') {
-          const prepare = `<script>document.addEventListener('DOMContentLoaded',function(){
-            const params=new URLSearchParams(location.search),day=params.get('date')||'',worker=(params.get('worker')||'').trim(),minutes=Number(params.get('minutes'));
-            if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(day)||!worker||worker.length>100)return;
-            noteDraft.date=day;noteDraft.worker=worker;
-            if(Number.isInteger(minutes)&&minutes>0&&minutes<=1440)noteDraft.hours=String(minutes/60);
-          },{once:true});</script>`;
-          page = html.replace('</head>', prepare + '</head>');
-        }
-        page = page.replace(/<\/head>/i, '<script src="/wellbeing-report.js" defer></script></head>');
-        body = page.includes('src="/ui-invoice-patch.js"') ? page : page.replace(/<\/head>/i, links + '</head>');
+      const shiftView = asset[0] === 'app.html' && new URL(request.url).searchParams.get('view') === 'shift';
+      const key = asset[0] + (shiftView ? ':shift' : '');
+      let file = prepared.get(key);
+      if (!file) {
+        file = prepareAsset(asset, shiftView);
+        prepared.set(key, file);
+        file.catch(() => prepared.delete(key));
       }
-      return new Response(request.method === 'HEAD' ? null : body, {
-        headers: { ...securityHeaders, 'Content-Type': asset[1] }
-      });
+      const {body,etag} = await file;
+      const headers = {...securityHeaders, 'Content-Type': asset[1], ETag: etag, 'Cache-Control': 'private, no-cache'};
+      const supplied = (request.headers.get('If-None-Match') || '').split(',').map(tag => tag.trim().replace(/^W\//, ''));
+      if (supplied.includes('*') || supplied.includes(etag.slice(2))) return new Response(null, {status:304,headers});
+      return new Response(request.method === 'HEAD' ? null : body, {headers});
     } catch {
       return new Response('Not found.', { status: 404, headers: securityHeaders });
     }
