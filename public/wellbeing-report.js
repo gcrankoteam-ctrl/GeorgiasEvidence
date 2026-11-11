@@ -31,7 +31,7 @@
     content.insertAdjacentHTML('beforeend', `<section class="panel journal-panel" id="wellbeing-report" style="margin-top:22px"><div class="panel-head journal-heading"><div><h2 class="journal-title">Wellbeing by Month</h2></div></div>
       <p class="muted">Shifts noted worse than usual.</p>
       <div style="display:flex;gap:18px;flex-wrap:wrap">${legend}</div>
-      <div style="overflow-x:auto;background:var(--paper);border-radius:6px" tabindex="0" role="region" aria-label="Wellbeing graph, August 2026 to August 2027"><svg viewBox="0 0 950 390" role="img" aria-label="Energy, Mood and Pain by month" style="display:block;width:100%;min-width:720px;font-size:16px;font-family:inherit;fill:var(--ink)"><desc>${measures.map(({name,values})=>name+': '+values.map((v,i)=>months[i]+' '+v+'%').join(', ')).join('. ')}</desc>${grid}${labels}${lines}</svg></div><p class="muted"><small>Percentages include shifts marked as a challenge. Ratings cover 11 August to 11 November 2026.</small></p></section>`);
+      <div style="overflow-x:auto;background:var(--paper);border-radius:6px" tabindex="0" role="region" aria-label="Wellbeing graph, August 2026 to August 2027"><svg viewBox="0 0 950 390" role="img" aria-label="Energy, Mood and Pain by month" style="display:block;width:100%;min-width:720px;font-size:16px;font-family:inherit;fill:var(--ink)"><desc>${measures.map(({name,values})=>name+': '+values.map((v,i)=>months[i]+' '+v+'%').join(', ')).join('. ')}</desc>${grid}${labels}${lines}</svg></div><p class="muted"><small>Ratings cover 11 August to 11 November 2026.</small></p></section>`);
     return result;
   };
 })();
