@@ -14,7 +14,7 @@
      try{body=await response.json();}catch{throw Error('The server did not confirm the request. Refresh the calendar before retrying a save.');}
      if(!response.ok)throw Error(body.error||'The request could not be confirmed.');
      if(!body||!Object.prototype.hasOwnProperty.call(body,'result'))throw Error('The server did not confirm the request. Refresh the calendar before retrying a save.');
-     return body.result;
+     return body;
    })()]);}finally{clearTimeout(timer);}
  }
  async function requestWithBusyRetry(action,args) {
@@ -31,7 +31,13 @@
  function runner(success,failure){return new Proxy({}, {get(_,name){
    if(name==='withSuccessHandler')return fn=>runner(fn,failure);
    if(name==='withFailureHandler')return fn=>runner(success,fn);
-   return (...args)=>{requestWithBusyRetry(String(name),args).then(result=>{if(success)success(result);}).catch(error=>{if(failure)failure(error);else if(window.SUPPORT_APP_showError)window.SUPPORT_APP_showError(error.message);
+   return (...args)=>{requestWithBusyRetry(String(name),args).then(body=>{
+     if(success)success(body.result);
+     if(name==='SUPPORT_APP_data' && ['Supabase cache','Google Sheets'].includes(body.dashboardSource)){
+       const label=document.getElementById('connection');
+       if(label && /^connected\b/i.test(label.textContent))label.textContent+=' · '+body.dashboardSource;
+     }
+   }).catch(error=>{if(failure)failure(error);else if(window.SUPPORT_APP_showError)window.SUPPORT_APP_showError(error.message);
      if(name==='SUPPORT_APP_data'){
        const label=document.getElementById('connection');
        if(label && /failed/i.test(label.textContent)){
