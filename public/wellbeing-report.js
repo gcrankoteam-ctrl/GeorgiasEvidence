@@ -16,16 +16,24 @@
        <text x="13%" y="${y(value)}%" text-anchor="end" dominant-baseline="middle">${value}%</text>`
     ).join('');
     const labels = months.map((month,i) => `<text class="${i % 3 ? 'wellbeing-minor-month' : ''}" x="${x(i)}%" y="96%" text-anchor="middle">${month}</text>`).join('');
+    const dashes = ['none', '13 6', '2 5', '12 5 2 5', '6 4', '18 4 4 4'];
+    const shapes = [
+      '<circle r="6"/>', '<rect x="-6" y="-6" width="12" height="12"/>',
+      '<path d="M0 -7L7 6H-7Z"/>', '<path d="M0 -8L7 0 0 8 -7 0Z"/>',
+      '<path d="M-7 -6H7L0 7Z"/>', '<path d="M-7 -2H-2V-7H2V-2H7V2H2V7H-2V2H-7Z"/>'
+    ];
+    const marker = (i, xPos, yPos, title = '') =>
+      `<svg x="${xPos}" y="${yPos}" width="1" height="1" overflow="visible"><g fill="${colors[i]}" stroke="white" stroke-width="1.3">${title ? '<title>'+title+'</title>' : ''}${shapes[i]}</g></svg>`;
     const series = report.map((values,i) => {
       let curve = `M ${x(0)} ${y(values[0])}`;
       for (let j = 1; j < values.length; j++) {
         const mid = (x(j-1) + x(j)) / 2;
         curve += ` C ${mid} ${y(values[j-1])}, ${mid} ${y(values[j])}, ${x(j)} ${y(values[j])}`;
       }
-      const dots = values.map((v,j) => `<circle cx="${x(j)}%" cy="${y(v)}%" r="6" fill="${colors[i]}"><title>${names[i]}, ${months[j]}, ${Number(v)}%</title></circle>`).join('');
-      return `<g data-measure="${i}"><svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${curve}" fill="none" stroke="${colors[i]}" stroke-width="4.5" vector-effect="non-scaling-stroke"/></svg>${dots}</g>`;
+      const dots = values.map((v,j) => marker(i, x(j)+'%', y(v)+'%', names[i]+', '+months[j]+', '+Number(v)+'%')).join('');
+      return `<g data-measure="${i}"><svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${curve}" fill="none" stroke="${colors[i]}" stroke-width="4.5" stroke-dasharray="${dashes[i]}" vector-effect="non-scaling-stroke"/></svg>${dots}</g>`;
     }).join('');
-    const legend = names.map((name,i) => `<label style="display:inline-flex;align-items:center;gap:5px;min-height:48px;font-size:18px;cursor:pointer"><input type="checkbox" checked data-line="${i}" style="accent-color:${colors[i]}"><span aria-hidden="true" style="background:${colors[i]};width:19px;height:4px;border-radius:2px"></span>${name}</label>`).join('');
+    const legend = names.map((name,i) => `<label style="display:inline-flex;align-items:center;gap:5px;min-height:48px;font-size:18px;cursor:pointer"><input type="checkbox" checked data-line="${i}" style="accent-color:${colors[i]}"><svg aria-hidden="true" width="54" height="22"><path d="M1 11H53" stroke="${colors[i]}" stroke-width="4" stroke-dasharray="${dashes[i]}"/>${marker(i,27,11)}</svg>${name}</label>`).join('');
     const rows = report.map((values,i) => `<tr><th scope="row">${names[i]}</th>${months.map((_,j)=>'<td>'+(Number.isFinite(values[j]) ? values[j]+'%' : '')+'</td>').join('')}</tr>`).join('');
     content.insertAdjacentHTML('beforeend', `<section class="panel" id="wellbeing-report" style="margin-top:22px">
       <h2 style="text-align:center">Wellbeing</h2>
