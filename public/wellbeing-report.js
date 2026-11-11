@@ -8,14 +8,14 @@
     if (!Array.isArray(report) || report.length !== 6) return result;
     const names = ['General mood','Anxiety','Energy','Cognition','Swallowing','Pain'];
     const colors = ['#56778a','#166c84','#b2c2ab','#6d92ad','#397e80','#36596b'];
-    const months = ['Aug', 'Sep', 'Oct', 'Nov'];
-    const x = month => 15 + month * 26;
+    const months = ['Aug 26', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan 27', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug 27'];
+    const x = month => 15 + month * 78 / (months.length - 1);
     const y = value => 8 + (100 - value) * 0.78;
     const grid = [0,10,20,30,40,50,60,70,80,90,100].map(value =>
       `<line x1="13%" x2="96%" y1="${y(value)}%" y2="${y(value)}%" stroke="var(--line)"/>
        <text x="12%" y="${y(value)}%" text-anchor="end" dominant-baseline="middle">${value}%</text>`
     ).join('');
-    const labels = months.map((month,i) => `<text x="${x(i)}%" y="96%" text-anchor="middle">${month}</text>`).join('');
+    const labels = months.map((month,i) => `<text class="${i % 3 ? 'wellbeing-minor-month' : ''}" x="${x(i)}%" y="96%" text-anchor="middle">${month}</text>`).join('');
     const series = report.map((values,i) => {
       let curve = `M ${x(0)} ${y(values[0])}`;
       for (let j = 1; j < values.length; j++) {
@@ -26,10 +26,11 @@
       return `<g data-measure="${i}"><svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${curve}" fill="none" stroke="${colors[i]}" stroke-width="3.5" vector-effect="non-scaling-stroke"/></svg>${dots}</g>`;
     }).join('');
     const legend = names.map((name,i) => `<label style="display:inline-flex;align-items:center;gap:5px;min-height:44px;cursor:pointer"><input type="checkbox" checked data-line="${i}" style="accent-color:${colors[i]}"><span aria-hidden="true" style="background:${colors[i]};width:19px;height:4px;border-radius:2px"></span>${name}</label>`).join('');
-    const rows = report.map((values,i) => `<tr><th scope="row">${names[i]}</th>${values.map(v=>'<td>'+Number(v)+'%</td>').join('')}</tr>`).join('');
+    const rows = report.map((values,i) => `<tr><th scope="row">${names[i]}</th>${months.map((_,j)=>'<td>'+(Number.isFinite(values[j]) ? values[j]+'%' : '')+'</td>').join('')}</tr>`).join('');
     content.insertAdjacentHTML('beforeend', `<section class="panel" id="wellbeing-report" style="margin-top:22px">
       <h2 style="text-align:center">Wellbeing</h2>
-      <p style="text-align:center">11 August to 11 November 2026. Percentage of rated shifts marked as a challenge or worse than usual.</p>
+      <p style="text-align:center">August 2026 to August 2027. Ratings cover 11 August to 11 November 2026. Percentage of rated shifts marked as a challenge or worse than usual.</p>
+      <style>#wellbeing-report{container-type:inline-size}@container (max-width:680px){#wellbeing-report .wellbeing-minor-month{display:none}}</style>
       <svg role="img" aria-label="Monthly wellbeing percentages. Use the legend to select lines or open the table for exact values." style="display:block;width:100%;height:clamp(340px,46vw,520px);overflow:visible;font:16px sans-serif;fill:var(--ink)">${grid}${labels}${series}</svg>
       <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:0 16px">${legend}</div>
       <details><summary>View percentages</summary><div style="overflow-x:auto"><table><thead><tr><th>Measure</th>${months.map(m=>'<th scope="col">'+m+'</th>').join('')}</tr></thead><tbody>${rows}</tbody></table></div></details>
