@@ -18,7 +18,11 @@
     const labels = months.map((month,i) => `<text class="${i % 3 ? 'wellbeing-minor-month' : ''}" x="${x(i)}%" y="96%" text-anchor="middle">${month.toUpperCase()}</text>`).join('');
     const series = report.map((values,i) => {
       if (!values.length) return '';
-      const edge = values.map((v,j) => (j ? 'L' : 'M') + x(j) + ' ' + y(v)).join(' ');
+      let edge = 'M' + x(0) + ' ' + y(values[0]);
+      for (let j = 1; j < values.length; j++) {
+        const mid = (x(j - 1) + x(j)) / 2;
+        edge += ' C' + mid + ' ' + y(values[j - 1]) + ' ' + mid + ' ' + y(values[j]) + ' ' + x(j) + ' ' + y(values[j]);
+      }
       const area = edge + ' L' + x(values.length-1) + ' ' + y(0) + ' L' + x(0) + ' ' + y(0) + ' Z';
       return `<g data-measure="${i}"><svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${area}" fill="${colors[i]}" fill-opacity=".20"/><path d="${edge}" fill="none" stroke="${colors[i]}" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></g>`;
     }).join('');
