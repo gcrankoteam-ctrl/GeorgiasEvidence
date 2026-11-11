@@ -19,6 +19,7 @@ const assets = new Map([
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
   ['/signin.html', ['signin.html', 'text/html; charset=utf-8']],
   ['/app.html', ['app.html', 'text/html; charset=utf-8']],
+  ['/wellbeing-report.js', ['wellbeing-report.js', 'text/javascript; charset=utf-8']],
   ['/auth.js', ['auth.js', 'text/javascript; charset=utf-8']],
   ['/bridge.js', ['bridge.js', 'text/javascript; charset=utf-8']],
   ['/calendar-input.js', ['calendar-input.js', 'text/javascript; charset=utf-8']],
@@ -75,6 +76,7 @@ export function createHandler({ env = {}, readFile = url => Deno.readFile(url), 
           },{once:true});</script>`;
           page = html.replace('</head>', prepare + '</head>');
         }
+        page = page.replace(/<\/head>/i, '<script src="/wellbeing-report.js" defer></script></head>');
         body = page.includes('src="/ui-invoice-patch.js"') ? page : page.replace(/<\/head>/i, links + '</head>');
       }
       return new Response(request.method === 'HEAD' ? null : body, {
