@@ -20867,7 +20867,7 @@ function initialiseSupportApp(){
   go(initialView);
   try{document.getElementById('date').textContent=new Date().toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',timeZone:'Australia/Melbourne'});}catch(dateError){document.getElementById('date').textContent='Today';}
   setSidebar(false);
-  if(window.google&&window.google.script&&window.google.script.run){if(initialView==='submit')connectSubmit();}else loadExamples();
+  if(!(window.google&&window.google.script&&window.google.script.run))loadExamples();
   if(window.google&&window.google.script&&window.google.script.url){google.script.url.getLocation(function(loc){var row=Number(loc&&loc.parameter&&loc.parameter.noteRow);if(Number.isSafeInteger(row)&&row>=2){query='';worker='';noteDay='';supportCategory='';noteCategories=[];evidenceSupports=[];noteWorkers=[];notesAllMonths=true;selected=row;go('notes');}});}
  }catch(error){if(window.SUPPORT_APP_showError)window.SUPPORT_APP_showError(error.message);}
 }
@@ -21648,8 +21648,20 @@ function syncGeneratedAnswers(){
   noteDraft['prose_'+key]=editor.value;
  });
 }
-new MutationObserver(()=>syncGeneratedAnswers()).observe(document.body,{childList:true,subtree:true});
-document.addEventListener('input',event=>{if(event.target.closest('#note-form'))syncGeneratedAnswers();});
+// Form input already updates the draft and its generated sentences.
+const sentenceFields = sentenceEditorKeys.map(key=>'textarea[name="'+key+'"]').join(',');
+new MutationObserver(records=>{
+ const form=document.getElementById('note-form');
+ if(!form)return;
+ for(const record of records){
+  for(const node of record.addedNodes){
+   if(node.nodeType===1 && (node===form || form.contains(node) && (node.matches(sentenceFields)||node.querySelector(sentenceFields)) || node.contains(form))){
+    syncGeneratedAnswers();
+    return;
+   }
+  }
+ }
+}).observe(document.getElementById('content'),{childList:true,subtree:true});
 syncGeneratedAnswers();
 
 </script><script>(function(){if(typeof window.calendarLineMarkup!=="function")return;const originalCalendarLineMarkup=window.calendarLineMarkup;window.calendarLineMarkup=function(line,day){const value=String(line||"").replace(/^Rebecca(?=$|\s*[·•])/i,"Rebecca - Psychology");return originalCalendarLineMarkup(value,day);};})();</script>
