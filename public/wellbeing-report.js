@@ -6,8 +6,11 @@
     const result = renderSupport.apply(this, arguments);
     const report = data?.wellbeingReport;
     if (!Array.isArray(report) || report.length !== 6) return result;
-    const names = ['Mood','Anxiety','Energy','Cognition','Swallowing','Pain'];
-    const colors = ['#56778a','#166c84','#b2c2ab','#6d92ad','#397e80','#36596b'];
+    const measures = [
+      {name:'Energy', values:report[2], color:'#b2c2ab'},
+      {name:'Mood', values:report[0], color:'#56778a'},
+      {name:'Pain', values:report[5], color:'#36596b'}
+    ];
     const months = ['Aug 26', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan 27', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug 27'];
     const localDate = new Intl.DateTimeFormat('en-CA', {timeZone:'Australia/Melbourne',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
     const part = name => Number(localDate.find(item => item.type === name).value);
@@ -16,7 +19,7 @@
     const markerPosition = 100 * (part('day') - 0.5) / new Date(Date.UTC(year,month,0)).getUTCDate();
     const marker = (index, header) => index === currentMonth
       ? `<span aria-hidden="true" class="wb-today" style="left:${markerPosition}%">${header ? '<b>Today</b>' : ''}</span>` : '';
-    const timelineRows = report.map((values,i) => `<tr style="--measure:${colors[i]}"><th scope="row">${names[i]}</th>${months.map((_,j) => {
+    const timelineRows = measures.map(({name,values,color}) => `<tr style="--measure:${color}"><th scope="row">${name}</th>${months.map((_,j) => {
       const value = values[j];
       return `<td>${Number.isFinite(value) ? '<span class="wb-value">'+value+'%</span><span class="wb-track" aria-hidden="true"><span class="wb-bar" style="width:'+value+'%"></span></span>' : ''}${marker(j,false)}</td>`;
     }).join('')}</tr>`).join('');
