@@ -7,7 +7,7 @@
     const report = data?.wellbeingReport;
     if (!Array.isArray(report) || report.length !== 6) return result;
     const names = ['General mood','Anxiety','Energy','Cognition','Swallowing','Pain'];
-    const colors = ['#56778a','#166c84','#b2c2ab','#6d92ad','#397e80','#36596b'];
+    const colors = ['#134d71','#b74634','#916000','#79469a','#007c69','#343a40'];
     const months = ['Aug 26', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan 27', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug 27'];
     const x = month => 15 + month * 78 / (months.length - 1);
     const y = value => 8 + (100 - value) * 0.78;
@@ -39,15 +39,21 @@
       <h2 style="text-align:center">Wellbeing</h2>
       <p style="text-align:center">August 2026 to August 2027. Ratings cover 11 August to 11 November 2026. Percentage of rated shifts marked as a challenge or worse than usual.</p>
       <style>#wellbeing-report{container-type:inline-size}@container (max-width:800px){#wellbeing-report .wellbeing-minor-month{display:none}}</style>
+      <label style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap">Focus on <select data-focus style="min-height:44px;font:inherit"><option value="">All selected measures</option>${names.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')}</select></label>
       <svg role="img" aria-label="Monthly wellbeing percentages. Use the legend to select lines or open the table for exact values." style="display:block;width:100%;height:clamp(420px,64vw,720px);overflow:visible;font:18px sans-serif;fill:var(--ink)">${grid}${labels}${series}</svg>
       <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:0 16px">${legend}</div>
       <details><summary>View percentages</summary><div style="overflow-x:auto"><table><thead><tr><th>Measure</th>${months.map(m=>'<th scope="col">'+m+'</th>').join('')}</tr></thead><tbody>${rows}</tbody></table></div></details>
     </section>`);
     const panel = content.querySelector('#wellbeing-report');
     panel.addEventListener('change', event => {
-      if (!event.target.matches('input[data-line]')) return;
-      const line = panel.querySelector('[data-measure="' + event.target.dataset.line + '"]');
-      line.style.display = event.target.checked ? '' : 'none';
+      if (!event.target.matches('[data-focus],input[data-line]')) return;
+      const focus = panel.querySelector('[data-focus]');
+      if (event.target.matches('input[data-line]')) focus.value = '';
+      for (const checkbox of panel.querySelectorAll('input[data-line]')) {
+        const index = checkbox.dataset.line;
+        const visible = focus.value === '' ? checkbox.checked : focus.value === index;
+        panel.querySelector('[data-measure="' + index + '"]').style.display = visible ? '' : 'none';
+      }
     });
     return result;
   };
