@@ -6,7 +6,7 @@
     const result = renderSupport.apply(this, arguments);
     const report = data?.wellbeingReport;
     if (!Array.isArray(report) || report.length !== 6) return result;
-    const names = ['General mood','Anxiety','Energy','Cognition','Swallowing','Pain'];
+    const names = ['Mood','Anxiety','Energy','Cognition','Swallowing','Pain'];
     const colors = ['#56778a','#166c84','#b2c2ab','#6d92ad','#397e80','#36596b'];
     const months = ['Aug 26', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan 27', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug 27'];
     const localDate = new Intl.DateTimeFormat('en-CA', {timeZone:'Australia/Melbourne',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
@@ -18,7 +18,7 @@
       ? `<span aria-hidden="true" class="wb-today" style="left:${markerPosition}%">${header ? '<b>Today</b>' : ''}</span>` : '';
     const timelineRows = report.map((values,i) => `<tr style="--measure:${colors[i]}"><th scope="row">${names[i]}</th>${months.map((_,j) => {
       const value = values[j];
-      return `<td>${Number.isFinite(value) ? '<span class="wb-value">'+value+'%</span>' : ''}${marker(j,false)}</td>`;
+      return `<td>${Number.isFinite(value) ? '<span class="wb-bar" aria-hidden="true" style="width:'+value+'%"></span><span class="wb-value">'+value+'%</span>' : ''}${marker(j,false)}</td>`;
     }).join('')}</tr>`).join('');
     content.insertAdjacentHTML('beforeend', `<section class="panel journal-panel" id="wellbeing-report" style="margin-top:22px">
       <div class="panel-head journal-heading"><div><h2 class="journal-title">Wellbeing report</h2></div></div>
@@ -31,6 +31,7 @@
         #wellbeing-report .wb-year tbody th{border-left:6px solid var(--measure)}
         #wellbeing-report .wb-year td{background:color-mix(in srgb,var(--measure) 13%,white)}
         #wellbeing-report .wb-year thead th{padding-top:26px}
+        #wellbeing-report .wb-bar{position:absolute;left:0;top:16%;bottom:16%;background:var(--measure);opacity:.55;border-radius:2px;pointer-events:none}
         #wellbeing-report .wb-value{font-weight:600;color:var(--ink);position:relative;z-index:1;background:white;border-radius:4px;padding:1px 3px}
         #wellbeing-report .wb-today{position:absolute;inset-block:0;border-left:2px solid var(--app-heading-ink,#195568);pointer-events:none}
         #wellbeing-report .wb-today b{position:absolute;top:0;left:0;transform:translateX(-50%);font-size:12px;color:var(--app-heading-ink,#195568);background:white}
