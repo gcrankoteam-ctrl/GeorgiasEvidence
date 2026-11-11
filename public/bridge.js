@@ -17,10 +17,28 @@
      return body.result;
    })()]);}finally{clearTimeout(timer);}
  }
+ async function requestWithBusyRetry(action,args) {
+   for(let attempt=0;;attempt++) {
+     try { return await request(action,args); }
+     catch(error) {
+       if(action!=='SUPPORT_APP_data'||!String(error.message).startsWith('SUPPORT_MONTH_BUSY:')||attempt>=2)throw error;
+       const label=document.getElementById('connection');
+       if(label)label.textContent='Spreadsheet busy. Retrying.';
+       await new Promise(resolve=>setTimeout(resolve,3000*(attempt+1)));
+     }
+   }
+ }
  function runner(success,failure){return new Proxy({}, {get(_,name){
    if(name==='withSuccessHandler')return fn=>runner(fn,failure);
    if(name==='withFailureHandler')return fn=>runner(success,fn);
-   return (...args)=>{request(String(name),args).then(result=>{if(success)success(result);}).catch(error=>{if(failure)failure(error);else if(window.SUPPORT_APP_showError)window.SUPPORT_APP_showError(error.message);});};
+   return (...args)=>{requestWithBusyRetry(String(name),args).then(result=>{if(success)success(result);}).catch(error=>{if(failure)failure(error);else if(window.SUPPORT_APP_showError)window.SUPPORT_APP_showError(error.message);
+     if(name==='SUPPORT_APP_data'){
+       const label=document.getElementById('connection');
+       if(label && /failed/i.test(label.textContent)){
+         const message=String(error.message||'Could not load records.');
+         label.textContent=message.startsWith('SUPPORT_MONTH_BUSY:')?'Spreadsheet still busy. Try Refresh.':message;
+       }
+     }});};
  }});}
  window.google={script:{run:runner(),url:{getLocation(callback){callback({parameter:Object.fromEntries(new URLSearchParams(location.search))});}}}};
  auth.then(a=>{if(!a.session())location.replace(a.signInDestination());});
