@@ -35,7 +35,7 @@
      if(success)success(body.result);
      if(name==='SUPPORT_APP_data' && ['Supabase cache','Google Sheets'].includes(body.dashboardSource)){
        const label=document.getElementById('connection');
-       if(label && /^connected\b/i.test(label.textContent))label.textContent+=' · '+body.dashboardSource;
+       if(label)label.textContent='Connected · '+body.dashboardSource;
      }
    }).catch(error=>{if(failure)failure(error);else if(window.SUPPORT_APP_showError)window.SUPPORT_APP_showError(error.message);
      if(name==='SUPPORT_APP_data'){
