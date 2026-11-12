@@ -40,7 +40,8 @@ export function createHandler({ env = {}, readFile = url => Deno.readFile(url), 
     APPS_SCRIPT_URL: String(env.APPS_SCRIPT_URL || '').trim(),
     BRIDGE_SECRET: env.BRIDGE_SECRET || '',
     SUPABASE_CACHE_KEY: env.SUPABASE_CACHE_KEY || '',
-    SUPPORT_CACHE_ENABLED: env.SUPPORT_CACHE_ENABLED || ''
+    SUPPORT_CACHE_ENABLED: env.SUPPORT_CACHE_ENABLED || '',
+    SUPPORT_QUEUE_ENABLED: env.SUPPORT_QUEUE_ENABLED || ''
   };
   const prepared = new Map();
   async function prepareAsset(asset, shiftView) {
