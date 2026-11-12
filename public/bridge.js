@@ -12,19 +12,33 @@
      const response=await fetch('/api/rpc',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action,args}),signal:controller.signal});
      let body;
      try{body=await response.json();}catch{throw Error('The server did not confirm the request. Refresh the calendar before retrying a save.');}
-     if(!response.ok)throw Error(body.error||'The request could not be confirmed.');
+     if (!response.ok) {
+       const error = new Error(body.error || 'The request could not be confirmed.');
+       error.status = response.status;
+       const retryAfter = response.headers.get('Retry-After');
+       if (retryAfter !== null) {
+         error.retryAfterMs = /^\d+$/.test(retryAfter)
+           ? Number(retryAfter) * 1000
+           : Date.parse(retryAfter) - Date.now();
+       }
+       throw error;
+     }
      if(!body||!Object.prototype.hasOwnProperty.call(body,'result'))throw Error('The server did not confirm the request. Refresh the calendar before retrying a save.');
      return body;
    })()]);}finally{clearTimeout(timer);}
  }
  async function requestWithBusyRetry(action,args) {
+   const reads = ['SUPPORT_APP_data','SUPPORT_APP_calendarMonth','SUPPORT_APP_journal','SUPPORT_APP_submitInit'];
    for(let attempt=0;;attempt++) {
      try { return await request(action,args); }
      catch(error) {
-       if(action!=='SUPPORT_APP_data'||!String(error.message).startsWith('SUPPORT_MONTH_BUSY:')||attempt>=2)throw error;
+       const busy = String(error.message).startsWith('SUPPORT_MONTH_BUSY:');
+       if (!reads.includes(action) || attempt >= 2 || !(busy || [429,503].includes(error.status))) throw error;
+       const delay = Math.max(3000 * 2 ** attempt, error.retryAfterMs || 0);
+       if (delay > 15000) throw error;
        const label=document.getElementById('connection');
-       if(label)label.textContent='Spreadsheet busy. Retrying.';
-       await new Promise(resolve=>setTimeout(resolve,3000*(attempt+1)));
+       if(label)label.textContent='Retrying connection.';
+       await new Promise(resolve=>setTimeout(resolve,delay + Math.random() * 500));
      }
    }
  }
