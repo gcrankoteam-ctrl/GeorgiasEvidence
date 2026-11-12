@@ -1,4 +1,4 @@
-import { handle } from './lib/api-core.mjs';
+import { handle, drainQueue } from './lib/api-core.mjs';
 
 const securityHeaders = {
   'Cache-Control': 'no-store',
@@ -105,8 +105,16 @@ export function createHandler({ env = {}, readFile = url => Deno.readFile(url), 
 }
 
 if (import.meta.main) {
-  const env = Object.fromEntries(['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'APPS_SCRIPT_URL', 'BRIDGE_SECRET', 'SUPABASE_CACHE_KEY', 'SUPPORT_CACHE_ENABLED']
+  const env = Object.fromEntries(['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'APPS_SCRIPT_URL', 'BRIDGE_SECRET', 'SUPABASE_CACHE_KEY', 'SUPPORT_CACHE_ENABLED','SUPPORT_QUEUE_ENABLED']
     .map(name => [name, Deno.env.get(name) || '']));
+  if (env.SUPABASE_CACHE_KEY && env.SUPPORT_QUEUE_ENABLED !== '0') {
+    try {
+      Deno.cron('Forward queued support submissions', '0 */3 * * *', () => drainQueue(env));
+    } catch (error) {
+      env.SUPPORT_QUEUE_ENABLED = '0';
+      console.error('Queue worker registration failed', error.name);
+    }
+  }
   Deno.serve(createHandler({ env }));
 }
 
