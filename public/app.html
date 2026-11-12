@@ -19985,26 +19985,15 @@ function loadAppMonth(key){
   data=applyAppMonth(source,key);journalLoading=false;render();return;
  }
  if(!window.google?.script?.run){journalMonthKey=previous;journalLoading=false;supportMonthControl();return;}
- let attempts=0;
- function attemptMonthLoad(){
+ google.script.run.withSuccessHandler(result=>{
   if(request!==journalRequest)return;
-  attempts++;
-  google.script.run.withSuccessHandler(result=>{
-   if(request!==journalRequest)return;
-   monthSourceData=result;data=applyAppMonth(result,key);journalLoading=false;noteDay='';selected=null;render();
-  }).withFailureHandler(error=>{
-   if(request!==journalRequest)return;
-   const message=String(error.message||'Try again.');
-   if(message.startsWith('SUPPORT_MONTH_BUSY:')&&attempts<4){
-    const status=document.getElementById('support-load-status');
-    if(status){status.hidden=false;status.textContent='Standby caller, days load so very slowly...';}
-    setTimeout(attemptMonthLoad,attempts*3000);return;
-   }
-   journalMonthKey=previous;journalLoading=false;supportMonthControl();
-   alert(message.startsWith('SUPPORT_MONTH_BUSY:')?'The spreadsheet is still busy. Your calendar has not changed. Please try again shortly.':'Could not load that month. '+message);
-  }).SUPPORT_APP_data(financeToken,key);
- }
- attemptMonthLoad();
+  monthSourceData=result;data=applyAppMonth(result,key);journalLoading=false;noteDay='';selected=null;render();
+ }).withFailureHandler(error=>{
+  if(request!==journalRequest)return;
+  const message=String(error.message||'Try again.');
+  journalMonthKey=previous;journalLoading=false;supportMonthControl();
+  alert(message.startsWith('SUPPORT_MONTH_BUSY:')?'The spreadsheet is still busy. Your calendar has not changed. Please try again shortly.':'Could not load that month. '+message);
+ }).SUPPORT_APP_data(financeToken,key);
 }
 
 
