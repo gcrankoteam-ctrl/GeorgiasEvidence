@@ -59,7 +59,8 @@ function SUPPORT_CACHE_VERIFY_RECORDS(){
   const selectors=()=>[['Support and Funding','B5'],['Support and Funding','E5'],['Plan Expenditure','F12']].map(([name,cell])=>JSON.stringify([ss.getSheetByName(name).getRange(cell).getValue(),ss.getSheetByName(name).getRange(cell).getFormula()]));
   const before=digest(),selected=selectors();
   SUPPORT_CACHE_REFRESH();
-  const report={sourceNotesUnchanged:before[0]===digest()[0],sourceClaimsUnchanged:before[1]===digest()[1],selectorsRestored:JSON.stringify(selected)===JSON.stringify(selectors()),lastPublished:PropertiesService.getScriptProperties().getProperty('SUPPORT_CACHE_LAST_SUCCESS')||''};
+  const after=digest();
+  const report={sourceNotesUnchanged:before[0]===after[0],sourceClaimsUnchanged:before[1]===after[1],selectorsRestored:JSON.stringify(selected)===JSON.stringify(selectors()),lastPublished:PropertiesService.getScriptProperties().getProperty('SUPPORT_CACHE_LAST_SUCCESS')||''};
   if(!report.sourceNotesUnchanged||!report.sourceClaimsUnchanged||!report.selectorsRestored||!report.lastPublished)throw Error('Source comparison needs review. Live loading was not changed.');
   Logger.log(JSON.stringify(report));return report;
 }
