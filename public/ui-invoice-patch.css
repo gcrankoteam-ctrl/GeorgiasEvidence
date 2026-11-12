@@ -1926,7 +1926,11 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
 
 /* Both queues share the title, deposit and table tracks when side by side. */
 @media (min-width: 801px) {
-  #app-main #claims-and-payments .queue-grid { align-items: stretch; row-gap: 0 !important; }
+  #app-main #claims-and-payments > .queue-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    align-items: stretch;
+    row-gap: 0 !important;
+  }
   #app-main #claims-and-payments .queue-grid > .sheet-queue {
     display: grid;
     grid-row: 1 / span 5;
