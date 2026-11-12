@@ -20,7 +20,7 @@ function scenario({email='georgia.cranko@gmail.com',cached=null,bridgeError=fals
    const signature=Array.from(new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(envelope.payload))),b=>b.toString(16).padStart(2,'0')).join('');
    assert.equal(signature,envelope.signature);
    if(bridgeError)return Response.json({ok:false,error:'Finance session expired.'});
-   return Response.json({ok:true,result:input.action==='SUPPORT_APP_financeKeepAlive'?{expiresIn:900}:input.action==='SUPPORT_APP_data'?result(Boolean(input.args[0])):{saved:true,row:123}});
+   return Response.json({ok:true,result:input.action==='SUPPORT_APP_financeUnlock'?{token:'accepted'}:input.action==='SUPPORT_APP_financeKeepAlive'?{expiresIn:900}:input.action==='SUPPORT_APP_data'?result(Boolean(input.args[0])):{saved:true,row:123}});
   }
   throw Error('Unexpected test URL');
  };
@@ -104,4 +104,20 @@ test('a completed save invalidates snapshots built during that save', async () =
   await handle(request('SUPPORT_APP_submit',[{id:'retained'}]),env,s.fetcher);
   const order = s.calls.map(c=>c.url.split('/').pop());
   assert.deepEqual(order.slice(-3), ['support_cache_invalidate','script.test','support_cache_invalidate']);
+});
+
+test('unlock reads prepared finances only after password acceptance', async () => {
+  for (const [fixture, status, hit, reads] of [
+    [{cached:result(true)}, 200, true, 1],
+    [{}, 200, false, 1],
+    [{bridgeError:true}, 502, false, 0],
+    [{email:'hannahgwarnesmith@gmail.com'}, 403, false, 0]
+  ]) {
+    const s = scenario(fixture);
+    const response = await handle(request('SUPPORT_APP_financeUnlock', ['proof', false, '2026-11']), env, s.fetcher);
+    assert.equal(response.status, status);
+    assert.equal(Boolean((await response.json()).result?.dashboard?.financeUnlocked), hit);
+    assert.equal(s.calls.filter(call => call.url.endsWith('/support_cache_read')).length, reads);
+    assert.equal(s.calls.filter(call => call.url === env.APPS_SCRIPT_URL).length, status === 403 ? 0 : 1);
+  }
 });
