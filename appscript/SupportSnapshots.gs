@@ -110,7 +110,9 @@ function SUPPORT_CACHE_REFRESH(){
       SUPPORT_CACHE_publish_('finance:'+month,generation,result);
       if(month===selectedKey)SUPPORT_CACHE_publish_('finance:selected',generation,result);
       SUPPORT_CACHE_publish_('calendar:'+month,generation,result.calendar);
-      SUPPORT_CACHE_publish_('journal:'+month,generation,result.journal);
+      if(month!==selectedKey || SUPPORT_CACHE_canonical_(result.journal)!==SUPPORT_CACHE_canonical_(selected.journal)){
+        SUPPORT_CACHE_publish_('journal:'+month,generation,result.journal);
+      }
       if(month!==selectedKey){
         const support=SUPPORT_APP_data_('',month);
         if(support.financeUnlocked!==false)throw Error('Support snapshot validation failed.');
