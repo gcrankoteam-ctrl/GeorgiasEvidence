@@ -9,7 +9,13 @@
      if(!a.session()){location.replace(a.signInDestination());throw Error('Please sign in.');}
      const token=await a.accessToken();
      if(controller.signal.aborted)throw Error('The connection timed out. Refresh before retrying a save.');
-     const response=await fetch('/api/rpc',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action,args}),signal:controller.signal});
+     const send = token => fetch('/api/rpc',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action,args}),signal:controller.signal});
+     let response = await send(token);
+     // A 401 from this endpoint is returned before the action is dispatched.
+     if (response.status === 401) {
+       const renewed = await a.accessToken(token);
+       response = await send(renewed);
+     }
      let body;
      try{body=await response.json();}catch{throw Error('The server did not confirm the request. Refresh the calendar before retrying a save.');}
      if (!response.ok) {
