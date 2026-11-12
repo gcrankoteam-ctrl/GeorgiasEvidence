@@ -64,6 +64,17 @@ function SUPPORT_CACHE_VERIFY_RECORDS(){
   if(!report.sourceNotesUnchanged||!report.sourceClaimsUnchanged||!report.selectorsRestored||!report.lastPublished)throw Error('Source comparison needs review. Live loading was not changed.');
   Logger.log(JSON.stringify(report));return report;
 }
+function SUPPORT_CACHE_timed_(operation,type,work){
+  const start=Date.now();
+  let status='failed';
+  try{
+    const result=work();
+    status='ok';
+    return result;
+  }finally{
+    Logger.log(operation+' '+type+' '+status+' '+(Date.now()-start)+' ms');
+  }
+}
 function SUPPORT_CACHE_publish_(key,generation,payload){
   const text=JSON.stringify(payload),hash=Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,text,Utilities.Charset.UTF_8));
   // Snapshots expire at Melbourne midnight or in three hours, whichever is first.
@@ -71,9 +82,14 @@ function SUPPORT_CACHE_publish_(key,generation,payload){
   const tomorrow=new Date(Utilities.parseDate(today+' 12:00',zone,'yyyy-MM-dd HH:mm').getTime()+86400000);
   const midnight=Utilities.parseDate(Utilities.formatDate(tomorrow,zone,'yyyy-MM-dd')+' 00:00',zone,'yyyy-MM-dd HH:mm');
   const expiry=new Date(Math.min(Date.now()+3*3600000,midnight.getTime()));
-  if(!SUPPORT_CACHE_rpc_('support_cache_publish',{p_key:key,p_generation:generation,p_payload:payload,p_hash:hash,p_expires:expiry.toISOString()}))throw Error('Sheets changed while preparing records. Refresh will retry.');
-  const rows=SUPPORT_CACHE_rpc_('support_cache_read',{p_key:key});
-  if(!rows[0]||SUPPORT_CACHE_canonical_(rows[0].payload)!==SUPPORT_CACHE_canonical_(JSON.parse(text)))throw Error('Prepared record comparison failed.');
+  const type=key.split(':')[0];
+  SUPPORT_CACHE_timed_('write',type,()=>{
+    if(!SUPPORT_CACHE_rpc_('support_cache_publish',{p_key:key,p_generation:generation,p_payload:payload,p_hash:hash,p_expires:expiry.toISOString()}))throw Error('Sheets changed while preparing records. Refresh will retry.');
+  });
+  SUPPORT_CACHE_timed_('verify',type,()=>{
+    const rows=SUPPORT_CACHE_rpc_('support_cache_read',{p_key:key});
+    if(!rows[0]||SUPPORT_CACHE_canonical_(rows[0].payload)!==SUPPORT_CACHE_canonical_(JSON.parse(text)))throw Error('Prepared record comparison failed.');
+  });
 }
 function SUPPORT_CACHE_REFRESH(){
   ScriptApp.getProjectTriggers().filter(t=>t.getHandlerFunction()==='SUPPORT_CACHE_REFRESH').forEach(t=>ScriptApp.deleteTrigger(t));
@@ -90,9 +106,9 @@ function SUPPORT_CACHE_REFRESH(){
   let token='';
   try{
     SUPPORT_WEB_REQUEST_={email:'georgia.cranko@gmail.com'};
-    const generation=SUPPORT_CACHE_rpc_('support_cache_generation',{});
+    const generation=SUPPORT_CACHE_timed_('generation','cache',()=>SUPPORT_CACHE_rpc_('support_cache_generation',{}));
     const current=Utilities.formatDate(new Date(),'Australia/Melbourne','yyyy-MM');
-    const selected=SUPPORT_APP_data_('','');
+    const selected=SUPPORT_CACHE_timed_('read','support',()=>SUPPORT_APP_data_('',''));
     if(selected.financeUnlocked!==false)throw Error('Support snapshot unexpectedly contains unlocked finances.');
     SUPPORT_CACHE_publish_('support:selected',generation,selected);
     const selectedKey=selected.selectedMonth||selected.journal.monthKey;
@@ -105,7 +121,7 @@ function SUPPORT_CACHE_REFRESH(){
     CacheService.getUserCache().put('SUPPORT_APP_FINANCE_TOKEN_'+token,p.getProperty('SUPPORT_APP_FINANCE_EPOCH')||'unlocked',300);
     const months=[...new Set([selectedKey,current])];
     for(const month of months){
-      const result=SUPPORT_APP_data_(token,month);
+      const result=SUPPORT_CACHE_timed_('read','finance',()=>SUPPORT_APP_data_(token,month));
       if(!result.financeUnlocked||result.selectedMonth!==month)throw Error('Finance snapshot validation failed.');
       SUPPORT_CACHE_publish_('finance:'+month,generation,result);
       if(month===selectedKey)SUPPORT_CACHE_publish_('finance:selected',generation,result);
@@ -114,12 +130,12 @@ function SUPPORT_CACHE_REFRESH(){
         SUPPORT_CACHE_publish_('journal:'+month,generation,result.journal);
       }
       if(month!==selectedKey){
-        const support=SUPPORT_APP_data_('',month);
+        const support=SUPPORT_CACHE_timed_('read','support',()=>SUPPORT_APP_data_('',month));
         if(support.financeUnlocked!==false)throw Error('Support snapshot validation failed.');
         SUPPORT_CACHE_publish_('support:'+month,generation,support);
       }
     }
-    SUPPORT_CACHE_publish_('init',generation,SUPPORT_APP_submitInit_());
+    SUPPORT_CACHE_publish_('init',generation,SUPPORT_CACHE_timed_('read','init',()=>SUPPORT_APP_submitInit_()));
     p.deleteProperty('SUPPORT_CACHE_PENDING');p.setProperty('SUPPORT_CACHE_LAST_SUCCESS',new Date().toISOString());
     Logger.log('Prepared app records published and verified.');
   }catch(error){
