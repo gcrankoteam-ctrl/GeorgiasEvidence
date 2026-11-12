@@ -1978,9 +1978,16 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
 #app-main #queue-pay .queue-title .expected-deposit-line + .expected-deposit-line { margin-top: 4px; }
 #app-main #queue-pay .queue-title .expected-deposits :is(strong, span) { color: inherit !important; }
 
-#app-main #content #queue-claim .sheet-queue-table td.claim-support-details {
-  grid-column: 1 / -1;
-  white-space: normal !important;
+#app-main #queue-claim .sheet-queue-table col { width: auto; }
+#app-main #queue-claim .sheet-queue-table .queue-col-support { width: 21%; }
+#app-main #content #claims-and-payments #queue-claim .sheet-queue-table :is(th,td):not(.queue-empty) {
+  padding-inline: 5px !important;
   overflow-wrap: anywhere;
-  text-align: left;
+  white-space: normal !important;
+}
+@container (max-width: 620px) {
+  #app-main #queue-claim .queue-abn::before { content: 'ABN'; }
+  #app-main #queue-claim .queue-allocation::before { content: 'Funding allocation'; }
+  #app-main #queue-claim .queue-support::before { content: 'Support description'; }
+  #app-main #queue-claim .queue-support { grid-column: 1 / -1; }
 }
