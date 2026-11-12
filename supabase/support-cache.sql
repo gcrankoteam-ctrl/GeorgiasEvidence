@@ -39,9 +39,11 @@ $$;
 create or replace function public.support_cache_read(p_key text)
 returns table(payload jsonb,published_at timestamptz,generation bigint)
 language sql security invoker set search_path = '' as $$
-  select s.payload,s.published_at,s.generation from public.support_app_snapshots s
-  join public.support_cache_state c on c.id=true and c.generation=s.generation
-  where s.cache_key=p_key and s.expires_at>clock_timestamp();
+  select s.payload,s.published_at,c.generation
+  from public.support_cache_state c
+  left join public.support_app_snapshots s
+    on s.cache_key=p_key and s.generation=c.generation and s.expires_at>clock_timestamp()
+  where c.id=true;
 $$;
 revoke all on function public.support_cache_invalidate(),public.support_cache_generation(),public.support_cache_publish(text,bigint,jsonb,text,timestamptz),public.support_cache_read(text) from public,anon,authenticated;
 grant execute on function public.support_cache_invalidate(),public.support_cache_generation(),public.support_cache_publish(text,bigint,jsonb,text,timestamptz),public.support_cache_read(text) to service_role;
