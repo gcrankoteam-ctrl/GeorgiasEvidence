@@ -123,3 +123,33 @@ test('unlock reads prepared finances only after password acceptance', async () =
     assert.equal(s.calls.filter(call => call.url === env.APPS_SCRIPT_URL).length, status === 403 ? 0 : 1);
   }
 });
+
+test('only identical in flight cacheable reads share a Sheets call', async () => {
+  const s = scenario();
+  const worker = scenario({email:'hannahgwarnesmith@gmail.com'});
+  const fetcher = async (url, options) => {
+    if (url.endsWith('/auth/v1/user') && options.headers.Authorization === 'Bearer worker') {
+      return worker.fetcher(url, options);
+    }
+    if (url === env.APPS_SCRIPT_URL) await new Promise(resolve => setTimeout(resolve, 30));
+    return s.fetcher(url, options);
+  };
+  const read = (action, args, workerSession = false) => {
+    const req = request(action, args);
+    if (workerSession) req.headers.set('Authorization', 'Bearer worker');
+    return handle(req, env, fetcher);
+  };
+  const group = [];
+  for (const action of ['SUPPORT_APP_calendarMonth','SUPPORT_APP_journal','SUPPORT_APP_submitInit']) {
+    const args = action === 'SUPPORT_APP_submitInit' ? [] : ['2026-11'];
+    group.push(read(action, args), read(action, args));
+  }
+  group.push(read('SUPPORT_APP_calendarMonth',['2026-10']));
+  group.push(read('SUPPORT_APP_calendarMonth',['2026-11'],true));
+  group.push(read('SUPPORT_APP_submit',[{id:'fixture'}]), read('SUPPORT_APP_submit',[{id:'fixture'}]));
+  assert.ok((await Promise.all(group)).every(response => response.ok));
+  const bridgeCalls = () => s.calls.filter(call => call.url === env.APPS_SCRIPT_URL);
+  assert.equal(bridgeCalls().length, 7);
+  await read('SUPPORT_APP_calendarMonth',['2026-11']);
+  assert.equal(bridgeCalls().length, 8);
+});
