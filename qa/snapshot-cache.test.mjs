@@ -61,6 +61,8 @@ test('storage outage falls back to live reads',async()=>{
  const s=scenario({cacheError:true});
  assert.equal((await handle(request('SUPPORT_APP_data',['','2026-11']),env,s.fetcher)).status,200);
  assert.ok(s.calls.some(c=>c.url==='https://script.test'));
+ assert.equal(s.calls.some(c=>c.url.includes('/support_cache_state?')),false);
+ assert.equal(s.calls.some(c=>c.url.endsWith('/support_cache_publish')),false);
 });
 test('source writes invalidate prepared records before the signed save, retaining submission ID',async()=>{
  const s=scenario(),payload={id:'same-submission-id',fields:{worker:'Hannah'}};
