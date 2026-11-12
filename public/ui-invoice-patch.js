@@ -635,6 +635,11 @@ if(window.google?.script?.run){
  }});
  window.google.script.run=observe();
 }
+function invoiceAbn(invoice) {
+  const raw = String(invoice?.abn ?? invoice?.ABN ?? '').trim();
+  const digits = raw.replace(/\s/g, '');
+  return /^\d{11}$/.test(digits) ? digits.replace(/^(\d{2})(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4') : raw;
+}
 function queuePanel(label,total,items,filter){
  const source=queueHistorySource(),loaded=source!==null;
  // Reuse Invoice history's duplicate handling and status rules.
@@ -659,7 +664,8 @@ function queuePanel(label,total,items,filter){
   const file=String(n.invoice||'Invoice'),url=invoice?.url||'';
   const fileLabel=`<span class="invoice-file" title="${esc(file)}">${esc(file)}</span>`;
   const invoiceMarkup=/^https:[/][/]/i.test(url)?`<a class="invoice-file-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(file)}">${fileLabel}</a>`:fileLabel;
-  return `<tr role="row"><td role="cell" class="queue-date" title="${esc(n.date)}">${esc(n.date)}</td><td role="cell" class="queue-provider" title="${esc(n.provider)}">${esc(n.provider)}</td><td role="cell" class="queue-invoice">${invoiceMarkup}</td><td role="cell" class="queue-amount" title="${esc(n.amount)}">${esc(String(n.amount??'').trim()||'Not recorded')}</td>${pay?`<td role="cell" class="queue-claim-date" title="${esc(invoice.claimDate||'Not recorded')}">${esc(invoice.claimDate||'Not recorded')}</td><td role="cell" class="queue-claim" title="${esc(claim)}">${invoice.claimId&&/^https:[/][/]/i.test(invoice.claimUrl||'')?`<a href="${esc(invoice.claimUrl)}" target="_blank" rel="noopener noreferrer">${esc(invoice.claimId)}</a>`:esc(claim)}</td><td role="cell" class="queue-paid"><label class="queue-paid-control"><input class="invoice-paid-checkbox" type="checkbox" aria-label="Mark ${esc(n.provider)} invoice ${esc(n.invoice)} as paid" ${invoice?.paid?'checked':''} ${editable?'':'disabled'} ${editable?`onchange="setInvoicePaid(${row},this)"`:''}></label></td>`:''}</tr>`;
+  const details = pay ? '' : `<tr role="row"><td role="cell" colspan="${columns.length}" class="claim-support-details"><div><strong>ABN</strong> ${esc(invoiceAbn(n)||'Not recorded')}</div><div><strong>Funding allocation</strong> ${esc(n.allocation||'Not recorded')}</div><div><strong>Support description</strong> ${esc(n.support||'Not recorded')}</div></td></tr>`;
+  return `<tr role="row"><td role="cell" class="queue-date" title="${esc(n.date)}">${esc(n.date)}</td><td role="cell" class="queue-provider" title="${esc(n.provider)}">${esc(n.provider)}</td><td role="cell" class="queue-invoice">${invoiceMarkup}</td><td role="cell" class="queue-amount" title="${esc(n.amount)}">${esc(String(n.amount??'').trim()||'Not recorded')}</td>${pay?`<td role="cell" class="queue-claim-date" title="${esc(invoice.claimDate||'Not recorded')}">${esc(invoice.claimDate||'Not recorded')}</td><td role="cell" class="queue-claim" title="${esc(claim)}">${invoice.claimId&&/^https:[/][/]/i.test(invoice.claimUrl||'')?`<a href="${esc(invoice.claimUrl)}" target="_blank" rel="noopener noreferrer">${esc(invoice.claimId)}</a>`:esc(claim)}</td><td role="cell" class="queue-paid"><label class="queue-paid-control"><input class="invoice-paid-checkbox" type="checkbox" aria-label="Mark ${esc(n.provider)} invoice ${esc(n.invoice)} as paid" ${invoice?.paid?'checked':''} ${editable?'':'disabled'} ${editable?`onchange="setInvoicePaid(${row},this)"`:''}></label></td>`:''}</tr>${details}`;
  }).join('')||`<tr role="row"><td role="cell" class="queue-empty" colspan="${columns.length}">${loaded?'No items in this queue.':'Invoice history has not loaded. Refresh from sheet to try again.'}</td></tr>`}</tbody></table></div>
  </section>`;
 }
@@ -681,9 +687,7 @@ function addInvoiceHistoryAbn(register) {
     const paid = row.querySelector('input[onchange]');
     const match = paid?.getAttribute('onchange')?.match(/^setInvoicePaid\((\d+),/);
     const invoice = match ? source.find(record => Number(record.row) === Number(match[1])) : null;
-    const raw = String(invoice?.abn ?? invoice?.ABN ?? '').trim();
-    const digits = raw.replace(/\s/g, '');
-    const value = /^\d{11}$/.test(digits) ? digits.replace(/^(\d{2})(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4') : raw;
+    const value = invoiceAbn(invoice);
     const field = document.createElement('td');
     field.className = 'invoice-abn';
     field.textContent = value || 'Not recorded';

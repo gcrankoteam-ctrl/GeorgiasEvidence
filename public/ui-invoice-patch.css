@@ -1977,3 +1977,10 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
 #app-main #queue-pay .queue-title .expected-deposit-line { margin: 0; }
 #app-main #queue-pay .queue-title .expected-deposit-line + .expected-deposit-line { margin-top: 4px; }
 #app-main #queue-pay .queue-title .expected-deposits :is(strong, span) { color: inherit !important; }
+
+#app-main #content #queue-claim .sheet-queue-table td.claim-support-details {
+  grid-column: 1 / -1;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
