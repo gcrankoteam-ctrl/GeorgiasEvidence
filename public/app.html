@@ -20731,14 +20731,14 @@ function saveNote(form){
   result.textContent=message+' Your draft is retained. Retrying uses the same submission identifier to prevent duplicates.';
  }
  function succeed(response){
-  if(!response||response.saved!==true){
+  if(!response||(response.saved!==true && response.queued!==true)){
    fail({message:response?.message||'The server did not confirm that your note was saved.'});return;
   }
   restore();
   noteDraft={};sentenceEditorState.manual={};sentenceEditorState.stamp=new Date().toISOString();
   formDirty=false;submissionId='';wizardStep=0;nextVisitorRequest++;submitView();
   const saved=document.getElementById('submit-result');
-  saved.hidden=false;saved.className='form-message success';saved.textContent='Your shift note has been submitted.';
+  saved.hidden=false;saved.className='form-message success';saved.textContent=response.queued ? 'Your shift note is queued for Sheets.' : 'Your shift note has been submitted.';
   document.getElementById('note-form').prepend(saved);
   saved.setAttribute('tabindex','-1');saved.focus({preventScroll:true});saved.scrollIntoView({behavior:'auto',block:'start'});
  }
