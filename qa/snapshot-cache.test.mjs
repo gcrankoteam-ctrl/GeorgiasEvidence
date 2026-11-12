@@ -83,3 +83,25 @@ test('selected workbook month and explicit month have separate keys',()=>{
  assert.equal(cacheKey('SUPPORT_APP_data',['','2026-11']),'support:2026-11');
  assert.equal(cacheKey('SUPPORT_APP_data',['','invalid']),null);
 });
+test('auth outages and rate limits do not expire sessions', async () => {
+  for (const [upstream, expected] of [[401,401],[403,401],[429,503],[503,503]]) {
+    const response = await handle(request('SUPPORT_APP_data', []), env,
+      async () => new Response(null, {status: upstream}));
+    assert.equal(response.status, expected);
+  }
+});
+test('a miss carrying a generation skips the separate state request', async () => {
+  const s = scenario();
+  const fetcher = (url, options) => url.endsWith('/support_cache_read')
+    ? Promise.resolve(Response.json([{payload:null,generation:12}]))
+    : s.fetcher(url, options);
+  assert.equal((await handle(request('SUPPORT_APP_data',['','2026-11']),env,fetcher)).status,200);
+  assert.ok(!s.calls.some(c => c.url.includes('/support_cache_state?')));
+  assert.equal(JSON.parse(s.calls.find(c=>c.url.endsWith('/support_cache_publish')).options.body).p_generation,12);
+});
+test('a completed save invalidates snapshots built during that save', async () => {
+  const s = scenario();
+  await handle(request('SUPPORT_APP_submit',[{id:'retained'}]),env,s.fetcher);
+  const order = s.calls.map(c=>c.url.split('/').pop());
+  assert.deepEqual(order.slice(-3), ['support_cache_invalidate','script.test','support_cache_invalidate']);
+});
