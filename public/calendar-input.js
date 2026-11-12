@@ -146,7 +146,7 @@ function saveCalendarInput(form,action,input,onSaved){
   restore();
   if(!result||typeof result.saved!=='boolean'){failed(Error('The server did not confirm the save. Refresh the calendar before retrying.'));return;}
   status.textContent=result.message||'The save was not confirmed.';
-  if(!result.saved)return;
+  if(!result.saved && !result.queued)return;
   if(onSaved)onSaved();
   if(action==='SUPPORT_APP_calendarEventSave'){
    calendarLastSaveMessage=result.message||'Event saved. Calendar displays may take a few minutes to refresh.';
