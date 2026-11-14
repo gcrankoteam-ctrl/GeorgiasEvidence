@@ -134,7 +134,7 @@ function legacyCalendarSaveRequest(input){
 }
 function calendarActionUnavailable(error){
  const message=String(error?.message||error||'');
- return /(?:unsupported|unknown|not found|not defined|no such)\\s+(?:action|function)|(?:SUPPORT_APP_calendarEventSave).*?(?:unsupported|unknown|not found|not defined)/i.test(message);
+ return /(?:unsupported|unknown|not found|not defined|no such)\s+(?:action|function)|(?:SUPPORT_APP_calendarEventSave).*?(?:unsupported|unknown|not found|not defined)/i.test(message);
 }
 function saveCalendarInput(form,action,input,onSaved){
  if(form.dataset.saving==='true')return;
