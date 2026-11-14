@@ -20264,7 +20264,30 @@ function calendarLineStyle(line,day){const d=(data?.calendar?.days||[]).find(d=>
 let calendarSelectedDay=0;
 function calendarStatusLine(line,day){const d=(data?.calendar?.days||[]).find(d=>Number(d.number)===Number(day));const meta=d?.lineMetadata?.[line];return /away|missed|cancel/i.test(String(meta?.type||''))||/\b(?:away|missed|cancelled|canceled)\b|\bdid not happen\b|\bnot needed\b/i.test(String(line||''));}
 
-function calendarVisibleLine(line,day){return !(calendarDateKey(Number(day))==='2026-10-26'&&/^georgia\s*[·•]\s*2\s*h(?:ours?)?\s*$/i.test(String(line).trim()));}
+function calendarAwayWorker(value){
+ return String(value||'').replace(/\\baway\\b/gi,'').replace(/\\bMISSING NOTES?\\b/gi,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+}
+function calendarAwaySuppressed(line,day){
+ const date=calendarDateKey(Number(day));
+ // Keep the historical roster and notes intact.
+ if(date<melbourneToday())return false;
+ const dayData=(data?.calendar?.days||[]).find(d=>Number(d.number)===Number(day));
+ const meta=dayData?.lineMetadata?.[line]||{};
+ const type=String(meta.type||'').toLowerCase();
+ if(/away|appointment|activity|outing|cancel|missed/.test(type))return false;
+ if(meta.isShift===false)return false;
+ if(meta.isShift!==true&&!/regular|support|additional|changed|shift/.test(type))return false;
+ const person=calendarAwayWorker(meta.title||String(line).split(/[·•]/)[0]);
+ if(!person)return false;
+ // The away record is inclusive of its final day.
+ return (data?.calendar?.labels||[]).some(entry=>String(entry.type||'').toLowerCase()==='away'
+   &&date>=String(entry.day||'')&&date<=String(entry.until||entry.day||'')
+   &&calendarAwayWorker(entry.title)===person);
+}
+function calendarVisibleLine(line,day){
+ if(calendarAwaySuppressed(line,day))return false;
+ return !(calendarDateKey(Number(day))==='2026-10-26'&&/^georgia\\s*[·•]\\s*2\\s*h(?:ours?)?\\s*$/i.test(String(line).trim()));
+}
 function selectCalendarDay(day){calendarSelectedDay=Number(day);calendar();let dialog=document.getElementById('calendar-day-detail');if(!dialog){dialog=document.createElement('dialog');dialog.id='calendar-day-detail';document.body.appendChild(dialog);}const selected=(data?.calendar.days||[]).find(d=>Number(d.number)===calendarSelectedDay);const chosen=selected?{...selected,today:calendarDateKey(Number(selected.number))===melbourneToday(),lines:[...new Set((selected.lines||[]).map(l=>String(l).trim()).filter(l=>l&&calendarVisibleLine(l,selected.number)))]}:null;dialog.innerHTML='<div style="display:flex;justify-content:flex-end"><button class="textbutton" onclick="this.closest(\'dialog\').close()">Close</button></div>'+calendarDayPanel(chosen);dialog.showModal();}
 function calendarSupportNotes(day){const notes=(data?.calendar?.supportNotes||[]).filter(n=>n.day===calendarDateKey(Number(day.number)));return `<details class="panel calendar-support-notes" style="margin-top:16px" open><summary>Support notes (${notes.length})</summary>${notes.length?notes.map(n=>`<article style="margin-top:12px"><h3>${esc(n.worker)} · ${esc(n.hours)} hours</h3>${data.calendar.canEditNotes?`<button class="button secondary" onclick="openSupportNoteInput(${Number(n.row)})">Edit note</button>`:''}<p style="white-space:pre-wrap">${esc(n.text||'No generated note recorded.')}</p></article>`).join(''):'<p>No support notes recorded for this date.</p>'}</details>`;}
 function calendarDayPanel(day){if(!day)return '<section class="panel calendar-agenda"><h2>No date selected</h2><p>Select a date to see its events.</p></section>';return `<section class="panel calendar-agenda"><div class="panel-head"><div><h2>${esc(new Intl.DateTimeFormat('en-AU',{weekday:'long',timeZone:'UTC'}).format(new Date(calendarDateKey(Number(day.number))+'T12:00:00Z')))}, ${esc(day.number)} ${esc(data.calendar.month)}</h2>${day.today?'<span class="tag">Today</span>':''}</div></div><div class="calendar-agenda-events">${day.lines.length?day.lines.map(l=>`<article class="calendar-agenda-event"${calendarIsPlannedAppointment(l,day.number)?' data-calendar-appointment="true"':''} style="${calendarLineStyle(l,day.number)}">${calendarLabels(l,Number(day.number))}<p>${calendarLineMarkup(l,day.number)}</p></article>`).join(''):'<p class="muted">No events recorded for this day.</p>'}</div>${calendarEventInputs(day)}${calendarSupportNotes(day)}<div class="calendar-day-actions"><button class="button" onclick="openGoogleCalendarInput(calendarDateKey(${Number(day.number)}))">Add event</button><button class="button secondary" onclick="openCalendarEntry(calendarDateKey(${Number(day.number)}))">Shift changes</button><button class="button secondary" onclick="document.getElementById('calendar-day-detail')?.querySelector('.calendar-support-notes')?.scrollIntoView({behavior:'smooth'})">Read support notes</button></div></section>`;}
