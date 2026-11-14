@@ -119,6 +119,23 @@ function openSupportNoteInput(row){
  const dialog=calendarInputDialog('Edit support note',`<p>${esc(note.worker)} · ${esc(note.day)}. Previous values are kept in the private edit history. Updating these fields does not regenerate the paragraph or send email.</p><form class="form-grid"><label class="form-field"><span>Support hours</span><input name="hours" type="number" min="0" max="24" step="any" required value="${esc(note.hours)}"></label><label class="form-field"><span>Outing</span><input name="outing" maxlength="2000" value="${esc(note.outing)}"></label><label class="form-field"><span>Appointment supported</span><input name="appointment" maxlength="2000" value="${esc(note.appointment)}"></label>${fields.map(([key,label])=>{const options=[...new Set([...choices,note[key]||''])];return `<label class="form-field"><span>${label}</span><select name="${key}">${options.map(value=>`<option value="${esc(value)}" ${note[key]===value?'selected':''}>${esc(value||'Not recorded')}</option>`).join('')}</select></label>`;}).join('')}<label class="form-field"><span>Pain location</span><input name="painLocation" maxlength="2000" value="${esc(note.painLocation)}"></label><label class="form-field wide"><span>Support note text</span><textarea name="text" maxlength="20000" rows="9">${esc(note.text)}</textarea></label><p class="wide" role="status" id="direct-result"></p><button class="button" type="submit">Save note changes</button></form>`);
  const form=dialog.querySelector('form');form.onsubmit=e=>{e.preventDefault();if(!form.reportValidity())return;saveCalendarInput(form,'SUPPORT_APP_calendarNoteSave',{...Object.fromEntries(new FormData(form)),row:note.row,version:note.version});};
 }
+// Older Apps Script deployments expose calendarSave rather than calendarEventSave.
+// Only retry through that path when the newer action is explicitly missing.
+// Reuse the same identifier so a failed response cannot create a second event.
+function legacyCalendarSaveRequest(input){
+ if(input.id||input.etag)return null; // Legacy action cannot safely edit existing events.
+ return {id:input.requestId,fields:{
+  type:input.type,title:input.title,date:input.day,until:input.until,
+  allDay:input.allDay,time:input.time,hours:input.hours,
+  support:input.support,details:input.description||'',
+  originalDate:input.originalDate,originalPerson:input.originalPerson,
+  originalEventType:input.originalEventType
+ }};
+}
+function calendarActionUnavailable(error){
+ const message=String(error?.message||error||'');
+ return /(?:unsupported|unknown|not found|not defined|no such)\\s+(?:action|function)|(?:SUPPORT_APP_calendarEventSave).*?(?:unsupported|unknown|not found|not defined)/i.test(message);
+}
 function saveCalendarInput(form,action,input,onSaved){
  if(form.dataset.saving==='true')return;
  if(exampleMode){form.querySelector('#direct-result').textContent='Example mode. Nothing was saved to Sheets.';return;}
@@ -142,7 +159,7 @@ function saveCalendarInput(form,action,input,onSaved){
   restore();status.textContent=message+' Your entry is retained.';
  };
  form.dataset.saving='true';fields.forEach(field=>field.disabled=true);status.textContent='Saving…';
- const send=()=>{try{google.script.run.withSuccessHandler(result=>{
+ const send=(useLegacy=false)=>{try{google.script.run.withSuccessHandler(result=>{
   restore();
   if(!result||typeof result.saved!=='boolean'){failed(Error('The server did not confirm the save. Refresh the calendar before retrying.'));return;}
   status.textContent=result.message||'The save was not confirmed.';
@@ -159,7 +176,11 @@ function saveCalendarInput(form,action,input,onSaved){
    calendarRefreshAfterSavedChange(data?.calendar?.monthKey||'');
   }
   refresh();
- }).withFailureHandler(failed)[action](input);}catch(error){failed(error);}};
+ }).withFailureHandler(error=>{
+  const legacy=action==='SUPPORT_APP_calendarEventSave'&&!useLegacy&&calendarActionUnavailable(error)?legacyCalendarSaveRequest(input):null;
+  if(legacy){send(true);return;}
+  failed(error);
+ })[useLegacy?'SUPPORT_APP_calendarSave':action](useLegacy?legacyCalendarSaveRequest(input):input);}catch(error){failed(error);}};
  send();
 }
 
