@@ -136,7 +136,7 @@ function calendarActionUnavailable(error){
  const message=String(error?.message||error||'');
  // Apps Script deployments use several different missing-function messages.
  // Do not retry validation, permissions, timeout, or ambiguous network failures.
- return /(?:unknown|unsupported|invalid)\\s+(?:(?:backend|rpc)\\s+)?action\\b|(?:function|action)\\s+(?:not found|not defined|does not exist|is not a function)\\b|(?:not found|not defined)\\s*:?\\s*SUPPORT_APP_calendarEventSave\\b|SUPPORT_APP_calendarEventSave\\s+(?:is not defined|is not a function|not found|not defined)/i.test(message);
+ return /(?:unknown|unsupported|invalid)\s+(?:(?:backend|rpc)\s+)?action\b|(?:function|action)\s+(?:not found|not defined|does not exist|is not a function)\b|(?:not found|not defined)\s*:?\s*SUPPORT_APP_calendarEventSave\b|SUPPORT_APP_calendarEventSave\s+(?:is not defined|is not a function|not found|not defined)/i.test(message);
 }
 function saveCalendarInput(form,action,input,onSaved){
  if(form.dataset.saving==='true')return;
