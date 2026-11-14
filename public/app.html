@@ -20517,6 +20517,32 @@ function superseded(){if(requestedToken===financeToken)return false;fullDataLoad
 google.script.run.withSuccessHandler(d=>{if(!superseded())applyDashboardResult(d);}).withFailureHandler(e=>{if(superseded())return;fullDataLoading=false;b.disabled=false;b.textContent='↻ Refresh';const busy=String(e.message||'').startsWith('SUPPORT_MONTH_BUSY:'),status=document.getElementById('support-load-status');if(busy&&financeToken&&(view==='finances'||view==='invoicehistory')&&!data?.financeUnlocked){content.innerHTML='<p class="form-message" role="status">Sheets is busy. Select Refresh to load your financial claims.</p>';}if(status){status.hidden=!(busy&&view==='support');status.textContent=busy&&view==='support'?'Standby caller, days load so very slowly...':'';}document.getElementById('banner').hidden=busy;document.getElementById('banner-title').textContent=busy?'':'Could not refresh your records.';document.getElementById('banner-message').textContent=busy?'':(e.message||'Try again or open the original workbook.');document.getElementById('connection').textContent=data?'Refresh failed. Previous records retained.':'Connection failed';}).SUPPORT_APP_data(financeToken,journalMonthKey);}
 
 var isSubmitting=false;let noteDraft={},formDirty=false,submissionId='',wizardStep=0;
+// Drafts are kept on this browser only. Never send an unfinished note to Sheets.
+const shiftNoteDraftKey='support-shift-note-draft-v1';
+function persistShiftNoteDraft(){
+ try{
+  localStorage.setItem(shiftNoteDraftKey,JSON.stringify({fields:noteDraft,submissionId,wizardStep,savedAt:Date.now()}));
+ }catch(error){console.warn('Could not save shift note draft on this device.',error);}
+}
+function restoreShiftNoteDraft(){
+ try{
+  const raw=localStorage.getItem(shiftNoteDraftKey);
+  if(!raw)return;
+  const saved=JSON.parse(raw);
+  if(!saved||!saved.fields||typeof saved.fields!=='object'||Array.isArray(saved.fields))return;
+  noteDraft=saved.fields;
+  formDirty=true;
+  submissionId=typeof saved.submissionId==='string'?saved.submissionId:'';
+  wizardStep=Number.isInteger(saved.wizardStep)?Math.max(0,Math.min(4,saved.wizardStep)):0;
+ }catch(error){console.warn('Could not restore shift note draft.',error);}
+}
+function discardShiftNoteDraft(){
+ if(isSubmitting||!confirm('Discard this unfinished shift note?'))return;
+ try{localStorage.removeItem(shiftNoteDraftKey);}catch(error){}
+ noteDraft={};formDirty=false;submissionId='';wizardStep=0;
+ submitView();
+}
+restoreShiftNoteDraft();
 const noteFields=[
  ['worker','Your name','text',true],['date','Date support was provided','date',true],['hours','How many hours of support did you provide?','number',true],
  ['tasks','What did you support Georgia to do?','textarea',true],['goals','Which silly NDIS goals could this support be seen as directly aiding and abetting?','textarea'],
@@ -20624,7 +20650,7 @@ const taskChoices=['Cleaning and tidying','Laundry','Changed sheets','Food prepa
 function taskChips(){const icons=['M4 20l5-10 5 3-6 8zM11 11l7-9M4 17l6 3','M3 3h18v18H3zM3 8h18M6 5h1M10 5h1M17 14a5 5 0 11-10 0 5 5 0 0110 0','M3 5v16M21 12v9M3 17h18M3 12h18v5M6 8h5v4H6zM13 8h5v4h-5z','M5 3v7M2 3v4c0 4 6 4 6 0V3M5 11v10M16 3v18M16 3c-5 5-5 10 0 10','M5 4h14v17H5zM9 2h6v4H9zM8 10h2M12 10h4M8 15h2M12 15h4','M8 12c-3 0-5 3-4 6s4 3 8 1c4 2 7 2 8-1s-1-6-4-6M6 8a2 2 0 110-4 2 2 0 010 4M11 6a2 2 0 110-4 2 2 0 010 4M16 7a2 2 0 110-4 2 2 0 010 4M20 11a2 2 0 110-4 2 2 0 010 4','M3 4h18v12H9l-6 5zM7 8h10M7 12h7','M8 12a4 4 0 100-8 4 4 0 000 8M16 12a4 4 0 100-8M2 21v-3a6 6 0 0112 0v3M17 14a5 5 0 015 5v2','M8 6V3h8v3M3 6h18v15H3zM3 12h18M10 12v3h4v-3','M12 21S2 15 2 9a5 5 0 0110-3 5 5 0 0110 3c0 6-10 12-10 12z'];return `<div class="task-cards" role="group" aria-label="Support tasks">${taskChoices.map((t,i)=>`<label class="task-card" data-task="${i}" data-selected="${String(noteDraft.tasks||'').split(', ').includes(t)}"><input class="choice-native" type="checkbox" ${String(noteDraft.tasks||'').split(', ').includes(t)?'checked':''} ${i===0&&!String(noteDraft.tasks||'').trim()?'required':''} onchange="toggleTask(${i})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[i]}"/></svg><span>${esc(t==='Professional participation'?'Professional participation':t==='Dog walking'?'Myra Care':t==='Social activity'?'Socialising':t==='Changed sheets'?'Sheet change':t)}</span><span class="task-check" aria-hidden="true">✓</span></label>`).join('')}</div>`;}
 
 function relaxEditingRequirements(){const form=document.getElementById('note-form');if(!form)return;for(const field of form.elements){field.required=field.name==='notes';if(field.setCustomValidity)field.setCustomValidity('');}}
-function captureDraft(){relaxEditingRequirements();const form=document.getElementById('note-form');if(!form)return;for(const field of form.elements){if(field.validationMessage==='Hang on, fill this out'&&String(field.value||'').trim())field.setCustomValidity('');}const values=new FormData(form);noteDraft=Object.fromEntries(values.entries());noteDraft.handover=true;noteDraft.emailCopy=values.has('emailCopy');formDirty=true;syncGeneratedAnswers();}
+function captureDraft(){relaxEditingRequirements();const form=document.getElementById('note-form');if(!form)return;for(const field of form.elements){if(field.validationMessage==='Hang on, fill this out'&&String(field.value||'').trim())field.setCustomValidity('');}const values=new FormData(form);noteDraft=Object.fromEntries(values.entries());noteDraft.handover=true;noteDraft.emailCopy=values.has('emailCopy');formDirty=true;persistShiftNoteDraft();syncGeneratedAnswers();}
 function toggleTask(index){const form=document.getElementById('note-form'),field=form.elements.namedItem('tasks'),task=taskChoices[index];let items=field.value.split(', ').map(x=>x.trim()).filter(Boolean);if(items.includes(task))items=items.filter(x=>x!==task);else items.push(task);field.value=items.join(', ');const proxy=form.querySelector('[data-task="0"] input');if(proxy){proxy.required=!items.length;proxy.setCustomValidity('');}captureDraft();revealNextContext('tasks');document.querySelectorAll('[data-task]').forEach(b=>b.setAttribute('data-selected',String(items.includes(taskChoices[Number(b.dataset.task)]))));}
 function syncWellbeingDetails(){const form=document.getElementById('note-form');if(!form)return;for(const [key,id] of [['pain','worse-pain-detail'],['mood','worse-mood-detail']]){const container=document.getElementById(id);if(!container)continue;const worse=/worse/i.test(form.elements.namedItem(key)?.value||'');container.hidden=!worse;const field=container.querySelector('input');if(field){field.disabled=!worse;if(!worse)field.value='';}}}
 function clearWellbeing(key){document.querySelectorAll(`input[name="${key}"]`).forEach(i=>i.checked=false);captureDraft();}
@@ -20632,7 +20658,7 @@ function shiftStep(step){
  if(isSubmitting)return;
  const form=document.getElementById('note-form');if(!form)return;
  if(step>wizardStep&&!validateNoteQuestions(form,wizardStep))return;
- captureDraft();wizardStep=Math.max(0,Math.min(4,step));updateWizard();
+ captureDraft();wizardStep=Math.max(0,Math.min(4,step));persistShiftNoteDraft();updateWizard();
  const heading=form.querySelector('[data-step="'+wizardStep+'"] .wizard-intro h2')||form.querySelector('[data-step="'+wizardStep+'"] legend');
  if(heading){heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true});heading.scrollIntoView({behavior:'smooth',block:'start'});}
 }
@@ -20662,7 +20688,7 @@ function submitView(){content.innerHTML=`<form id="note-form" novalidate><ol cla
 <fieldset class="form-section" data-step="1"><legend>Out and about</legend><div class="wizard-intro"><h2>Any outings or appointments?</h2><p>Leave these blank if they were not part of the shift.</p></div><div class="form-grid">${['outing','appointment','details'].map(noteField).join('')}</div></fieldset>
 <fieldset class="form-section" data-step="3"><legend>Wellbeing</legend><div class="wizard-intro"><h2>How was it compared with usual?</h2><p>Choose only what you can report. Unselected answers stay unrecorded.</p></div><div class="form-grid">${['mood','anxiety','cognition','energy','swallowing','pain'].map(noteField).join('')}</div><div class="form-grid"><div id="worse-pain-detail" ${/worse/i.test(noteDraft.pain||'')?'':'hidden'}>${noteField('painLocation')}</div><div id="worse-mood-detail" ${/worse/i.test(noteDraft.mood||'')?'':'hidden'}>${noteField('moodReason')}</div></div><div class="wellbeing-evidence">${noteField('observed')}</div></fieldset>
 <fieldset class="form-section" data-step="4"><legend>Finish</legend><div class="form-grid">${noteField('notes')}</div><details class="next-visitor-box"><summary id="next-visitor-heading">Write a little message or heads up for the next person</summary><div class="panel-head"><h3>Write a little message or heads up for the next person</h3><p id="next-visitor-name" class="note-form-help" aria-live="polite"></p></div><div id="submission-handovers" hidden></div>${noteField('nextVisitor')}</details><p class="note-form-help">Handover email to the next scheduled worker is on for every shift note.</p><div class="form-grid email-copy-field">${noteField('email')}</div><label class="consent"><input type="checkbox" name="emailCopy" onchange="syncNoteEmailCopy();captureDraft()" ${noteDraft.emailCopy?'checked':''}><span>Email a copy</span></label></fieldset>
-<div id="submit-result" role="status" hidden></div><div class="wizard-footer"><button type="button" class="button secondary" id="wizard-back" onclick="shiftStep(wizardStep-1)">Back</button><span class="step-count" id="step-count" hidden aria-hidden="true"></span><button type="button" class="button next" id="wizard-next" onclick="shiftStep(wizardStep+1)">Continue</button><button class="button next" id="save-note" type="submit" ${isSubmitting?'disabled':''}>${isSubmitting?'Saving note':'Submit shift note'}</button></div>${exampleMode?'<p class="note-form-help">Example mode. Submitting does not save to Sheets.</p>':!window.google?.script?.run?'<p class="note-form-help">Submission is available in your Apps Script app.</p>':''}</form>`;
+<div id="submit-result" role="status" hidden></div><p class="note-form-help">Unsubmitted drafts are saved on this browser. They are not sent to Sheets until submitted.</p><button type="button" class="textbutton" onclick="discardShiftNoteDraft()">Discard saved draft</button><div class="wizard-footer"><button type="button" class="button secondary" id="wizard-back" onclick="shiftStep(wizardStep-1)">Back</button><span class="step-count" id="step-count" hidden aria-hidden="true"></span><button type="button" class="button next" id="wizard-next" onclick="shiftStep(wizardStep+1)">Continue</button><button class="button next" id="save-note" type="submit" ${isSubmitting?'disabled':''}>${isSubmitting?'Saving note':'Submit shift note'}</button></div>${exampleMode?'<p class="note-form-help">Example mode. Submitting does not save to Sheets.</p>':!window.google?.script?.run?'<p class="note-form-help">Submission is available in your Apps Script app.</p>':''}</form>`;
 const form=document.getElementById('note-form');form.addEventListener('invalid',event=>{if(event.target.validity.valueMissing)event.target.setCustomValidity('Hang on, fill this out');},true);form.onchange=()=>captureDraft();form.oninput=e=>{if(e.target.name==='pain'||e.target.name==='mood')syncWellbeingDetails();captureDraft();if(contextChoices[e.target.name])refreshContextState(e.target.name);};form.onfocusout=e=>{if(e.target.name==='tasks'||contextChoices[e.target.name])revealNextContext(e.target.name);};form.onsubmit=e=>{e.preventDefault();if(wizardStep<4){shiftStep(wizardStep+1);return;}saveNote(form);};syncWellbeingDetails();updateWizard();relaxEditingRequirements();}
 
 function missingNoteQuestions(form){const needed=[['worker','Your name',0],['date','Date support was provided',0],['hours','Support hours',0],['tasks','What did you help with?',0],['assistance','Highest level of assistance',0],['goals','Goal category',2],['difficulties','Disability-related difficulty',2],['enabled','Enabled',2],['risk','Risks without support',2],['later','Concerns',2],['notes','Something worth noting about this day?',4]];if(String(form.elements.namedItem('outing')?.value||'').split(', ').includes('Appointment'))needed.push(['appointment','Which appointment?',1]);return needed.filter(([key])=>!String(form.elements.namedItem(key)?.value||'').trim());}
@@ -20716,6 +20742,7 @@ function saveNote(form){
  noteDraft=Object.fromEntries(values.entries());
  noteDraft.handover=true;noteDraft.emailCopy=values.has('emailCopy');
  if(!submissionId)submissionId=crypto.randomUUID();
+ persistShiftNoteDraft();
  // Capture once before disabling inputs. Never rebuild an automatic retry
  // from disabled fields or generate a new identifier for the same note.
  const payload={id:submissionId,fields:Object.fromEntries(Object.entries(noteDraft).map(([key,value])=>[key,key==='tasks'?[value,noteDraft.taskDetails].filter(Boolean).join('. '):contextChoices[key]?String(value).replace(/\n+/g,', '):value]))};
@@ -20764,7 +20791,9 @@ function saveNote(form){
   }
   restore();
   noteDraft={};sentenceEditorState.manual={};sentenceEditorState.stamp=new Date().toISOString();
-  formDirty=false;submissionId='';wizardStep=0;nextVisitorRequest++;submitView();
+  formDirty=false;submissionId='';wizardStep=0;nextVisitorRequest++;
+  try{localStorage.removeItem(shiftNoteDraftKey);}catch(error){}
+  submitView();
   const saved=document.getElementById('submit-result');
   saved.hidden=false;saved.className='form-message success';saved.textContent=response.queued ? 'Your shift note is queued for Sheets.' : 'Your shift note has been submitted.';
   document.getElementById('note-form').prepend(saved);
