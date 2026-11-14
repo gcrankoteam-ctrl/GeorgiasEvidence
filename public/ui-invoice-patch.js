@@ -523,14 +523,22 @@ if (typeof window.saveRawClaims === 'function') {
   };
 }
 
-// Match the register's explicit workflow status. An unclaimed invoice must
-// not also appear in To pay. These predicates never update a sheet record.
-function invoiceMatchesStatus(invoice,filter){
+// Every unpaid invoice belongs in exactly one active queue.
+// A matched raw claim (claim ID or explicit matched status) moves it to To pay.
+// Missing or incorrect invoice details do not remove it from To claim.
+// Paid invoices leave both queues, but remain in invoice history.
+// This only determines the display queue, never changes Sheet records.
+function invoiceQueueStage(invoice){
  const status=String(invoice.status||'').trim().toLowerCase();
- const paid=invoice.paid===true||status==='paid';
+ const paid=invoice.paid===true||String(invoice.paid).toLowerCase()==='true'||status==='paid';
+ if(paid)return 'paid';
+ const hasMatchedClaim=Boolean(String(invoice.claimId||'').trim())||
+  status==='to be paid'||status==='claimed';
+ return hasMatchedClaim?'to be paid':'to be claimed';
+}
+function invoiceMatchesStatus(invoice,filter){
  if(filter==='all')return true;
- if(filter==='paid')return paid;
- return !paid&&status===filter;
+ return invoiceQueueStage(invoice)===filter;
 }
 if(typeof window.invoiceMatchesStatus==='function')window.invoiceMatchesStatus=invoiceMatchesStatus;
 // Parse dates explicitly in Australian day/month order. Missing or invalid
