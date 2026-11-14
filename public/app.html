@@ -20265,7 +20265,7 @@ let calendarSelectedDay=0;
 function calendarStatusLine(line,day){const d=(data?.calendar?.days||[]).find(d=>Number(d.number)===Number(day));const meta=d?.lineMetadata?.[line];return /away|missed|cancel/i.test(String(meta?.type||''))||/\b(?:away|missed|cancelled|canceled)\b|\bdid not happen\b|\bnot needed\b/i.test(String(line||''));}
 
 function calendarAwayWorker(value){
- return String(value||'').replace(/\\baway\\b/gi,'').replace(/\\bMISSING NOTES?\\b/gi,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ return String(value||'').replace(/\baway\b/gi,'').replace(/\bMISSING NOTES?\b/gi,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 }
 function calendarAwaySuppressed(line,day){
  const date=calendarDateKey(Number(day));
@@ -20286,7 +20286,7 @@ function calendarAwaySuppressed(line,day){
 }
 function calendarVisibleLine(line,day){
  if(calendarAwaySuppressed(line,day))return false;
- return !(calendarDateKey(Number(day))==='2026-10-26'&&/^georgia\\s*[·•]\\s*2\\s*h(?:ours?)?\\s*$/i.test(String(line).trim()));
+ return !(calendarDateKey(Number(day))==='2026-10-26'&&/^georgia\s*[·•]\s*2\s*h(?:ours?)?\s*$/i.test(String(line).trim()));
 }
 function selectCalendarDay(day){calendarSelectedDay=Number(day);calendar();let dialog=document.getElementById('calendar-day-detail');if(!dialog){dialog=document.createElement('dialog');dialog.id='calendar-day-detail';document.body.appendChild(dialog);}const selected=(data?.calendar.days||[]).find(d=>Number(d.number)===calendarSelectedDay);const chosen=selected?{...selected,today:calendarDateKey(Number(selected.number))===melbourneToday(),lines:[...new Set((selected.lines||[]).map(l=>String(l).trim()).filter(l=>l&&calendarVisibleLine(l,selected.number)))]}:null;dialog.innerHTML='<div style="display:flex;justify-content:flex-end"><button class="textbutton" onclick="this.closest(\'dialog\').close()">Close</button></div>'+calendarDayPanel(chosen);dialog.showModal();}
 function calendarSupportNotes(day){const notes=(data?.calendar?.supportNotes||[]).filter(n=>n.day===calendarDateKey(Number(day.number)));return `<details class="panel calendar-support-notes" style="margin-top:16px" open><summary>Support notes (${notes.length})</summary>${notes.length?notes.map(n=>`<article style="margin-top:12px"><h3>${esc(n.worker)} · ${esc(n.hours)} hours</h3>${data.calendar.canEditNotes?`<button class="button secondary" onclick="openSupportNoteInput(${Number(n.row)})">Edit note</button>`:''}<p style="white-space:pre-wrap">${esc(n.text||'No generated note recorded.')}</p></article>`).join(''):'<p>No support notes recorded for this date.</p>'}</details>`;}
