@@ -74,9 +74,17 @@ function calendarCoverOptions(shifts){
  const groups=new Map();for(const shift of shifts){const week=Math.ceil(Number(shift.day.slice(8))/7);if(!groups.has(week))groups.set(week,[]);groups.get(week).push(shift);}
  return [...groups].map(([week,events])=>`<optgroup label="Week ${week}">${events.map(option).join('')}</optgroup>`).join('');
 }
+function calendarSupportNoteForEvent(event,notes){
+ const type=String(event.type||'').toLowerCase();
+ if(!/regular|support|additional|changed|shift/.test(type))return [];
+ const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ const name=normalize(event.title);
+ return (notes||[]).filter(note=>name&&normalize(note.worker)===name);
+}
 function calendarEventInputs(day){
  const date=calendarDateKey(Number(day.number));
  const events=(data?.calendar?.events||[]).filter(e=>date>=e.day&&date<=String(e.until||e.day));
+ const supportNotes=(data?.calendar?.supportNotes||[]).filter(n=>n.day===date);
  const label=(name,value)=>String(value??'').trim()?'<div class="calendar-event-detail-row"><dt>'+esc(name)+'</dt><dd>'+esc(String(value))+'</dd></div>':'';
  const formatDate=value=>{
   if(!/^\d{4}-\d{2}-\d{2}$/.test(String(value||'')))return String(value||'');
@@ -86,10 +94,13 @@ function calendarEventInputs(day){
   const type=calendarEventLabels[calendarEntryType(e.type)]||e.type||'Event';
   const time=e.allDay?'All day':[String(e.time||'').trim(),Number(e.hours)>0?Number(e.hours)+' '+(Number(e.hours)===1?'hour':'hours'):''].filter(Boolean).join(', ');
   const period=e.until&&e.until!==e.day?formatDate(e.day)+' to '+formatDate(e.until):formatDate(e.day);
-  const rows=label('Type',type)+label('Date',period)+label('Time',time)+label('Support',e.support)+label('Original shift date',e.originalDate?formatDate(e.originalDate):'')+label('Original worker',e.originalPerson)+label('Details',e.description||e.details);
-  return '<details class="calendar-event-detail-card"><summary><span class="calendar-event-detail-heading">'+esc(e.title||'Untitled event')+'</span><span class="calendar-event-detail-meta">'+esc(type)+' · '+esc(time||period)+'</span></summary><dl class="calendar-event-detail-list">'+rows+'</dl>'+(e.canEdit?'<button type="button" class="button secondary" onclick="openGoogleCalendarInput(\'\','+JSON.stringify(String(e.id||''))+')">Edit event</button>':'')+'</details>';
+  const rows=label('Type',type)+label('Date',period)+label('Time',time)+label('Support',e.support)+label('Original shift date',e.originalDate?formatDate(e.originalDate):'')+label('Original worker',e.originalPerson);
+  const description=String(e.description||e.details||'').trim();
+  const notes=calendarSupportNoteForEvent(e,supportNotes);
+  const noteMarkup=notes.map(n=>'<section class="calendar-event-note"><p>'+esc(n.text||'No note text recorded.')+'</p>'+(data.calendar.canEditNotes?'<button type="button" class="button secondary" onclick="openSupportNoteInput('+Number(n.row)+')">Edit note</button>':'')+'</section>').join('');
+  return '<article class="calendar-event-detail-card"><h4 class="calendar-event-detail-heading">'+esc(e.title||'Untitled event')+'</h4><p class="calendar-event-detail-meta">'+esc(type)+' · '+esc(time||period)+'</p><dl class="calendar-event-detail-list">'+rows+'</dl>'+(description?'<div class="calendar-event-note"><h5>Details and notes</h5><p>'+esc(description)+'</p></div>':'')+(noteMarkup?'<div class="calendar-event-note"><h5>Shift notes</h5>'+noteMarkup+'</div>':'')+(e.canEdit?'<button type="button" class="button secondary" onclick="openGoogleCalendarInput(\'\','+JSON.stringify(String(e.id||''))+')">Edit event</button>':'')+'</article>';
  };
- return '<section class="panel calendar-event-details-panel" style="margin-top:16px"><h3>Event details ('+events.length+')</h3>'+(events.length?events.map(display).join(''):'<p class="muted">No saved event details for this day.</p>')+'</section>';
+ return '<section class="panel calendar-event-details-panel" style="margin-top:16px"><h3>Events ('+events.length+')</h3>'+(events.length?events.map(display).join(''):'<p class="muted">No saved events for this day.</p>')+'</section>';
 }
 function calendarInputDialog(title,body){
  document.getElementById('calendar-day-detail')?.close();
