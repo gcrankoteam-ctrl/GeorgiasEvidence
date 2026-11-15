@@ -8,6 +8,18 @@ function calendarRefreshAfterSavedChange(month){
  },delay));
 }
 const calendarEventDrafts=new Map();
+const calendarDraftStorageKey='support-calendar-event-drafts-v1';
+function persistCalendarEventDrafts(){
+ try{localStorage.setItem(calendarDraftStorageKey,JSON.stringify([...calendarEventDrafts]));}
+ catch(error){console.warn('Calendar draft could not be stored on this device.',error);}
+}
+try{
+ const saved=JSON.parse(localStorage.getItem(calendarDraftStorageKey)||'[]');
+ if(Array.isArray(saved))for(const item of saved){
+  if(Array.isArray(item)&&item.length===2&&typeof item[0]==='string'&&item[1]&&typeof item[1]==='object'&&!Array.isArray(item[1])&&typeof item[1].requestId==='string')calendarEventDrafts.set(item[0],item[1]);
+ }
+}catch(error){console.warn('Calendar drafts could not be restored.',error);}
+
 const calendarEventLabels={Appointment:'Appointment',Activity:'Activity',Additional:'Additional Shift',Changed:'Shift Time Change',Away:'Away',Cancelled:'Cancelled/Missed'};
 function calendarEntryType(value){
  const aliases={'Additional Shift':'Additional','Additional shift':'Additional','Shift Time Change':'Changed','Changed shift':'Changed',Regular:'Additional',Support:'Additional',Missed:'Cancelled','Cancelled/Missed':'Cancelled','Non NDIS appointment':'Appointment',Outing:'Activity',Other:'Activity'};
@@ -78,14 +90,14 @@ function openGoogleCalendarInput(day,id,options={}){
  const draftKey=id||'new',cached=calendarEventDrafts.get(draftKey);
  const draft=cached?{...cached}:item?{...item,sourceType:item.type,requestId:crypto.randomUUID()}:{day:day||melbourneToday(),until:day||melbourneToday(),title:'',type:'Appointment',allDay:false,time:'09:00',hours:1,description:'',requestId:crypto.randomUUID()};
  if(day&&!id){draft.day=day;draft.until=day;}
- draft.type=calendarEntryType(draft.type);calendarEventDrafts.set(draftKey,draft);
+ draft.type=calendarEntryType(draft.type);calendarEventDrafts.set(draftKey,draft);persistCalendarEventDrafts();
  const body=`<form id="${options.inline?'calendar-event-form':'direct-event-form'}" class="form-grid calendar-event-form"><label class="form-field wide"><span>Event label</span><select name="type">${Object.entries(calendarEventLabels).map(([value,label])=>`<option value="${value}" ${draft.type===value?'selected':''}>${label}</option>`).join('')}</select></label>${calendarEventDateField('day','Date',draft.day)}<label class="consent wide" data-field="covering"><input name="covering" type="checkbox" ${draft.covering?'checked':''}><span>Covering another person's shift</span></label><label class="form-field"><span data-field="title-label">Name</span><div class="event-name-control"><span class="event-name-badge" aria-hidden="true">?</span><select name="title" required></select><input name="titleText" type="text" maxlength="200" hidden disabled></div></label><label class="form-field wide" data-field="new-person" hidden><span>Name</span><input name="newPerson" type="text" maxlength="200" value="${esc(draft.newPerson||draft.title||'')}" placeholder="Name" disabled></label><label class="form-field wide" data-field="new-appointment" hidden><span>New appointment name</span><input name="newAppointment" maxlength="200" value="${esc(draft.title||'')}" disabled></label><label class="consent wide"><input name="allDay" type="checkbox" ${draft.allDay?'checked':''}><span>All day</span></label><label class="form-field wide" data-field="cover-shift"><span>Shift being covered</span><select name="coverEventId"><option value="">Choose the original shift</option></select></label>${calendarEventDateField('until','Until, inclusive',draft.until||draft.day)}<label class="form-field" data-field="time"><span>Start time</span><input name="time" type="time" step="900" value="${esc(draft.time||'09:00')}"></label><label class="form-field" data-field="hours"><span>Hours</span><input name="hours" type="number" min="0.25" max="24" step="0.25" value="${esc(draft.hours||'')}"></label><label class="form-field wide" data-field="support"><span>During a support shift?</span><select name="support"><option value="">Not recorded</option><option ${draft.support==='Supported'?'selected':''}>Supported</option><option ${draft.support==='Unsupported'?'selected':''}>Unsupported</option></select></label>${calendarEventDateField('originalDate','Original shift date',draft.originalDate||draft.day)}<details class="calendar-event-details wide"><summary>Add details</summary><label class="form-field"><span class="sr-only">Details</span><textarea name="description" maxlength="12000">${esc(draft.description||'')}</textarea></label></details><p class="wide" role="status" id="direct-result"></p><button class="button" type="submit">Save event</button></form>`;
  let host;
  if(options.inline&&document.getElementById('calendar-inline-host')){document.getElementById('calendar-day-detail')?.close();document.getElementById('calendar-input-panel').open=true;host=document.getElementById('calendar-inline-host');host.innerHTML='<h2>Add event or time away</h2>'+body;}
  else host=calendarInputDialog(item?'Edit calendar event':'Add calendar event',body);
  const form=host.querySelector('form'),field=name=>form.elements.namedItem(name),section=name=>form.querySelector('[data-field="'+name+'"]');
  const title=()=>field('type').value==='Activity'?field('titleText').value:calendarChoiceValue(field('title').value).title==='__new_person__'?field('newPerson').value:calendarChoiceValue(field('title').value).title==='__new__'?field('newAppointment').value:calendarChoiceValue(field('title').value).title;
- const remember=()=>{const values=Object.fromEntries(new FormData(form));calendarEventDrafts.set(draftKey,{...draft,...values,title:title(),allDay:field('allDay').checked,covering:field('covering').checked,coverEventId:field('coverEventId').value,requestId:draft.requestId});};
+ const remember=()=>{const values=Object.fromEntries(new FormData(form));calendarEventDrafts.set(draftKey,{...draft,...values,title:title(),allDay:field('allDay').checked,covering:field('covering').checked,coverEventId:field('coverEventId').value,requestId:draft.requestId});persistCalendarEventDrafts();};
  const paintName=()=>{const name=title(),colour=!String(name||'').trim()||field('type').value==='Activity'?['#ffffff','#345763']:workerColour(name);form.querySelector('.event-name-control').style.setProperty('--event-name-bg',colour[0]);form.querySelector('.event-name-control').style.setProperty('--event-name-ink',colour[1]);form.querySelector('.event-name-badge').textContent=workerInitials(name)||'?';};
  const updateTitle=initial=>{const type=field('type').value,previous=initial?draft.title:title(),groups=calendarChoiceGroups(type),activity=type==='Activity';section('title-label').textContent=type==='Appointment'?'Appointment':activity?'Activity':'Person or event';field('title').hidden=activity;field('title').disabled=activity;field('title').required=!activity;field('titleText').hidden=!activity;field('titleText').disabled=!activity;field('titleText').required=activity;
   field('titleText').value=activity?previous||'':field('titleText').value;
@@ -107,7 +119,7 @@ function openGoogleCalendarInput(day,id,options={}){
   const canonicalType=field('type').value,sourceType=item?.type==='Missed'&&canonicalType==='Cancelled'?'Missed':canonicalType;
   values.title=title();values.type=sourceType;values.allDay=field('allDay').checked;values.covering=canonicalType==='Additional'&&field('covering').checked;values.coverEventId=values.covering?cover?.id||'':'';values.coverEtag=values.covering?draft.coverEtag||'':'';values.originalPerson=draft.originalPerson||item?.title||values.title;values.originalEventType=canonicalType==='Cancelled'?(choice.kind==='appointment'?'Appointment':choice.kind==='activity'?'Activity':''):'';
   if(!values.allDay)values.until=values.day;
-  saveCalendarInput(form,'SUPPORT_APP_calendarEventSave',{...values,id:draft.id||'',etag:draft.etag||'',scheduleVersion:draft.scheduleVersion||'',requestId:draft.requestId},()=>calendarEventDrafts.delete(draftKey));
+  saveCalendarInput(form,'SUPPORT_APP_calendarEventSave',{...values,id:draft.id||'',etag:draft.etag||'',scheduleVersion:draft.scheduleVersion||'',requestId:draft.requestId},()=>{calendarEventDrafts.delete(draftKey);persistCalendarEventDrafts();});
  };
 }
 
