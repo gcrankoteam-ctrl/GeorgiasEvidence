@@ -105,3 +105,9 @@ test('finance refresh skips spreadsheet month rebuild only for already selected 
   assert.match(app,/fastSelectedMonth&&d\?\.journal\?\.monthKey!==requestedMonth/);
   assert.match(app,/refresh\(true,true\);return;/);
 });
+
+test('a busy finance response offers an explicit non-mutating retry',()=>{
+ assert.match(app,/Google Sheets is busy\. Your Finances password was accepted/);
+ assert.match(app,/onclick="refresh\(true\)">Retry loading Finances/);
+ assert.match(app,/This does not submit or change any claims/);
+});
