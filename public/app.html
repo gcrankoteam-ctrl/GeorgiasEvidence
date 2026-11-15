@@ -20396,7 +20396,40 @@ function addInvoiceSender(event){
  google.script.run.withSuccessHandler(response=>{button.disabled=false;result.textContent=response.message;data.invoiceSenders=response.providers;if(monthSourceData)monthSourceData.invoiceSenders=response.providers;document.getElementById('invoice-sender-form').reset();}).withFailureHandler(error=>{button.disabled=false;result.textContent=error.message||'Could not save the sender. Your entry is retained.';}).SUPPORT_APP_addInvoiceSender(financeToken,{name,email,budget,support,abn});
 }
 
-function checkForInvoices(){const result=document.getElementById('invoice-check-result');if(exampleMode){result.textContent='Example mode. No email or invoice import was run.';return;}if(!window.google?.script?.run){result.textContent='Open your Apps Script app to check for invoices.';return;}const button=document.getElementById('invoice-check-button');button.disabled=true;result.textContent='Checking for invoices.';google.script.run.withSuccessHandler(response=>{button.disabled=false;result.textContent=response.message;refresh();}).withFailureHandler(error=>{button.disabled=false;result.textContent=error.message||'Could not check for invoices.';}).SUPPORT_APP_checkForInvoices(financeToken);}
+function checkForInvoices(){
+ const result=document.getElementById('invoice-check-result');
+ const button=document.getElementById('invoice-check-button');
+ if(!result||!button)return;
+ result.hidden=false;
+ if(exampleMode){result.textContent='Example mode. No email or invoice import was run.';return;}
+ if(!data?.financeUnlocked||!financeToken){result.textContent='Unlock finances before checking email for invoices.';return;}
+ if(!window.google?.script?.run){result.textContent='Invoice checking is unavailable. Sign in again and reload the app.';return;}
+ if(button.disabled)return;
+ button.disabled=true;
+ result.textContent='Checking Gmail for invoices. Waiting for the importer to respond.';
+ const finish=()=>{button.disabled=false;};
+ try {
+  google.script.run.withSuccessHandler(response=>{
+   finish();
+   const message=typeof response?.message==='string'&&response.message.trim()
+     ?response.message.trim():'The importer returned no confirmation. The invoice check could not be verified.';
+   result.textContent=message;
+   if(!response||response.error||response.ok===false||response.success===false){
+    if(response?.error)result.textContent=String(response.error);
+    return;
+   }
+   // Only refresh after an acknowledged importer result. The status
+   // observer preserves the message when the finance view re-renders.
+   refresh();
+  }).withFailureHandler(error=>{
+   finish();
+   result.textContent=String(error?.message||'The invoice check failed. Nothing has been confirmed.');
+  }).SUPPORT_APP_checkForInvoices(financeToken);
+ }catch(error){
+  finish();
+  result.textContent=String(error?.message||'Could not start the invoice check.');
+ }
+}
 
 
 function invoiceActions(n){return `<div class="invoice-links">${/^https:[/][/]/i.test(n.url||'')?`<a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">PDF</a>`:'<span class="muted">No PDF linked</span>'}${/^https:[/][/]/i.test(n.claimUrl||'')?`<a href="${esc(n.claimUrl)}" target="_blank" rel="noopener noreferrer">Claim ${esc(n.claimId)}</a>`:n.claimId?`<span>Claim ${esc(n.claimId)}</span>`:'<span class="muted">No claim linked</span>'}</div>${n.goals?`<p class="invoice-goals">${esc(n.goals)}</p>`:'<p class="muted">No goals recorded</p>'}`;}
