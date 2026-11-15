@@ -57,3 +57,13 @@ test('a Supabase cache failure does not prevent an acknowledged Sheets save',asy
   assert.deepEqual((await response.json()).result,{saved:true});
   assert.ok(calls.includes(env.APPS_SCRIPT_URL));
 });
+
+test('invoices with no valid amount are excluded from active queues',()=>{
+  const ui=readFileSync(new URL('public/ui-invoice-patch.js',root),'utf8');
+  assert.match(ui,/invoiceAmountCents\(invoice\.amount\)!==null&&invoiceMatchesStatus\(invoice,filter\)/);
+});
+test('queued submissions are only acknowledged as saved when the bridge confirms it',()=>{
+  const backend=readFileSync(new URL('lib/api-core.mjs',root),'utf8');
+  assert.match(backend,/saved=result\?\.saved===true/);
+  assert.match(backend,/saved:false,queued:true/);
+});
