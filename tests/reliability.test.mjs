@@ -98,3 +98,10 @@ test('finance snapshot is never returned if the password proof fails',async()=>{
   assert.doesNotMatch(content,/private invoice/);
   assert.doesNotMatch(content,/dashboard/);
 });
+
+test('finance refresh skips spreadsheet month rebuild only for already selected month',()=>{
+  assert.match(app,/monthSourceData\?\.journal\?\.monthKey===requestedMonth/);
+  assert.match(app,/SUPPORT_APP_data\(financeToken,fastSelectedMonth\?'':requestedMonth\)/);
+  assert.match(app,/fastSelectedMonth&&d\?\.journal\?\.monthKey!==requestedMonth/);
+  assert.match(app,/refresh\(true,true\);return;/);
+});
