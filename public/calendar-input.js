@@ -101,7 +101,7 @@ function calendarAwayAboveEvents(day){
  if(!away.length)return '';
  return '<section class="calendar-away-list" aria-label="Time away">'+away.map(e=>{
   const description=String(e.description||e.details||'').trim();
-  return '<article class="calendar-away-card"><p class="calendar-away-name">'+esc(e.title||'Away')+' away</p><p class="calendar-away-range">'+esc(calendarAwayDateRange(e))+'</p>'+(description?'<p class="calendar-away-description">'+esc(description)+'</p>':'')+'</article>';
+  return '<article class="calendar-away-card"><p class="calendar-away-name">'+esc(/\baway\b/i.test(String(e.title||''))?String(e.title):String(e.title||'').trim()?String(e.title)+' away':'Away')+'</p><p class="calendar-away-range">'+esc(calendarAwayDateRange(e))+'</p>'+(description?'<p class="calendar-away-description">'+esc(description)+'</p>':'')+'</article>';
  }).join('')+'</section>';
 }
 function calendarEventInputs(day){
