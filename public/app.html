@@ -20418,9 +20418,9 @@ function checkForInvoices(){
     if(response?.error)result.textContent=String(response.error);
     return;
    }
-   // Only refresh after an acknowledged importer result. The status
-   // observer preserves the message when the finance view re-renders.
-   refresh();
+   // Import completion is independent of loading the full financial
+   // dashboard. Leave existing records usable and refresh only on request.
+   result.textContent=message+' Select Refresh to load the updated To claim queue.';
   }).withFailureHandler(error=>{
    finish();
    result.textContent=String(error?.message||'The invoice check failed. Nothing has been confirmed.');
