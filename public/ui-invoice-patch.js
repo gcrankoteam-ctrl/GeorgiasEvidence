@@ -651,7 +651,7 @@ function invoiceAbn(invoice) {
 function queuePanel(label,total,items,filter){
  const source=queueHistorySource(),loaded=source!==null;
  // Reuse Invoice history's duplicate handling and status rules.
- const rows=loaded?uniqueInvoiceDisplayRows(source).filter(invoice=>invoiceMatchesStatus(invoice,filter)):[];
+ const rows=loaded?uniqueInvoiceDisplayRows(source).filter(invoice=>invoiceAmountCents(invoice.amount)!==null&&invoiceMatchesStatus(invoice,filter)):[];
  const pay=filter==='to be paid',kind=pay?'pay':'claim';
  const amounts=rows.map(item=>invoiceAmountCents(item.amount));
  const complete=amounts.every(amount=>amount!==null);
