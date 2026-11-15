@@ -91,10 +91,11 @@ function calendarEventInputs(day){
   return new Intl.DateTimeFormat('en-AU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(value+'T12:00:00Z'));
  };
  const display=e=>{
-  const type=calendarEventLabels[calendarEntryType(e.type)]||e.type||'Event';
+  const rawType=String(e.type||'').trim();
+  const type=/^(regular|support|regular shift|support shift)$/i.test(rawType)?'Regular Shift':calendarEventLabels[calendarEntryType(rawType)]||rawType||'Event';
   const time=e.allDay?'All day':[String(e.time||'').trim(),Number(e.hours)>0?Number(e.hours)+' '+(Number(e.hours)===1?'hour':'hours'):''].filter(Boolean).join(', ');
   const period=e.until&&e.until!==e.day?formatDate(e.day)+' to '+formatDate(e.until):formatDate(e.day);
-  const rows=label('Type',type)+label('Date',period)+label('Time',time)+label('Support',e.support)+label('Original shift date',e.originalDate?formatDate(e.originalDate):'')+label('Original worker',e.originalPerson);
+  const rows=label('Type',type)+label('Date',period)+label('Time',time)+label('Support',e.support);
   const description=String(e.description||e.details||'').trim();
   const notes=calendarSupportNoteForEvent(e,supportNotes);
   const noteMarkup=notes.map(n=>'<section class="calendar-event-note"><p>'+esc(n.text||'No note text recorded.')+'</p>'+(data.calendar.canEditNotes?'<button type="button" class="button secondary" onclick="openSupportNoteInput('+Number(n.row)+')">Edit note</button>':'')+'</section>').join('');
