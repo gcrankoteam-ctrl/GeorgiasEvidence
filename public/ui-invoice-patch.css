@@ -2055,3 +2055,13 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
 .calendar-away-list .calendar-detail-away { border-color: #727d92; }
 .calendar-event-details-panel .calendar-detail-missed { border-color: #a1845a; }
 .calendar-event-details-panel .calendar-detail-cancelled { border-color: #a16e7a; }
+
+/* Detail borders match the labels and the pale-blue regular shift card. */
+.calendar-event-details-panel .calendar-detail-supported-activity { border-color: #a84b8f; }
+.calendar-event-details-panel .calendar-detail-other-activity { border-color: #000000; }
+.calendar-event-details-panel .calendar-detail-funded-appointment { border-color: #082a66; }
+.calendar-event-details-panel .calendar-detail-nonfunded-appointment { border-color: #b8bec8; }
+.calendar-event-details-panel .calendar-detail-shift {
+ border-color: #c8d9dc;
+ background: #f1f6f6;
+}
