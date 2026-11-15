@@ -67,3 +67,34 @@ test('queued submissions are only acknowledged as saved when the bridge confirms
   assert.match(backend,/saved=result\?\.saved===true/);
   assert.match(backend,/saved:false,queued:true/);
 });
+
+test('finance snapshot is never returned if the password proof fails',async()=>{
+  const env={
+    SUPABASE_URL:'https://example.supabase.co',
+    SUPABASE_ANON_KEY:'anon',
+    SUPABASE_CACHE_KEY:'cache',
+    SUPPORT_CACHE_ENABLED:'1',
+    APPS_SCRIPT_URL:'https://example.org/bridge',
+    BRIDGE_SECRET:'a'.repeat(40)
+  };
+  const fetcher=async url=>{
+    if(url.endsWith('/auth/v1/user'))return Response.json({
+      email:'georgia.cranko@gmail.com',email_confirmed_at:'2026-11-01T00:00:00Z'
+    });
+    if(url.includes('support_cache_read'))return Response.json([{generation:1,payload:{
+      financeUnlocked:true,journal:{monthKey:'2026-11'},support:{},
+      calendar:{},notes:[],invoices:[{invoice:'private invoice'}]
+    }}]);
+    if(url===env.APPS_SCRIPT_URL)return Response.json({ok:false,error:'Incorrect password'});
+    return new Response('Unexpected request',{status:500});
+  };
+  const request=new Request('https://app.example/api/rpc',{
+    method:'POST',headers:{Origin:'https://app.example',Authorization:'Bearer test'},
+    body:JSON.stringify({action:'SUPPORT_APP_financeUnlock',args:['incorrect',false,'2026-11']})
+  });
+  const response=await handle(request,env,fetcher);
+  assert.equal(response.status,502);
+  const content=await response.text();
+  assert.doesNotMatch(content,/private invoice/);
+  assert.doesNotMatch(content,/dashboard/);
+});
