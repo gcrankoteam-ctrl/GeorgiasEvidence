@@ -165,7 +165,11 @@ function saveCalendarInput(form,action,input,onSaved){
   restore();
   if(!result||typeof result.saved!=='boolean'){failed(Error('The server did not confirm the save. Refresh the calendar before retrying.'));return;}
   status.textContent=result.message||'The save was not confirmed.';
-  if(!result.saved && !result.queued)return;
+  if(result.queued===true && result.saved!==true){
+   status.textContent='Waiting for Google Sheets to confirm this queued change. Your form is retained. Refresh the calendar to check before submitting again.';
+   return;
+  }
+  if(result.saved!==true)return;
   if(onSaved)onSaved();
   if(action==='SUPPORT_APP_calendarEventSave'){
    calendarLastSaveMessage=result.message||'Event saved. Calendar displays may take a few minutes to refresh.';
