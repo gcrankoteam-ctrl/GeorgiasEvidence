@@ -76,8 +76,20 @@ function calendarCoverOptions(shifts){
 }
 function calendarEventInputs(day){
  const date=calendarDateKey(Number(day.number));
- const events=(data?.calendar?.events||[]).filter(e=>date>=e.day&&date<=e.until);
- return `<details class="panel" style="margin-top:16px"><summary>Calendar events (${events.length})</summary>${events.map(e=>`<article style="margin-top:12px"><strong>${esc(e.title)}</strong><p>${e.allDay?'All day':esc(e.time)}</p>${e.canEdit?`<button class="button secondary" onclick="openGoogleCalendarInput('',${esc(JSON.stringify(e.id))})">Edit event</button>`:''}</article>`).join('')}</details>`;
+ const events=(data?.calendar?.events||[]).filter(e=>date>=e.day&&date<=String(e.until||e.day));
+ const label=(name,value)=>String(value??'').trim()?'<div class="calendar-event-detail-row"><dt>'+esc(name)+'</dt><dd>'+esc(String(value))+'</dd></div>':'';
+ const formatDate=value=>{
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(value||'')))return String(value||'');
+  return new Intl.DateTimeFormat('en-AU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(value+'T12:00:00Z'));
+ };
+ const display=e=>{
+  const type=calendarEventLabels[calendarEntryType(e.type)]||e.type||'Event';
+  const time=e.allDay?'All day':[String(e.time||'').trim(),Number(e.hours)>0?Number(e.hours)+' '+(Number(e.hours)===1?'hour':'hours'):''].filter(Boolean).join(', ');
+  const period=e.until&&e.until!==e.day?formatDate(e.day)+' to '+formatDate(e.until):formatDate(e.day);
+  const rows=label('Type',type)+label('Date',period)+label('Time',time)+label('Support',e.support)+label('Original shift date',e.originalDate?formatDate(e.originalDate):'')+label('Original worker',e.originalPerson)+label('Details',e.description||e.details);
+  return '<details class="calendar-event-detail-card"><summary><span class="calendar-event-detail-heading">'+esc(e.title||'Untitled event')+'</span><span class="calendar-event-detail-meta">'+esc(type)+' · '+esc(time||period)+'</span></summary><dl class="calendar-event-detail-list">'+rows+'</dl>'+(e.canEdit?'<button type="button" class="button secondary" onclick="openGoogleCalendarInput(\'\','+JSON.stringify(String(e.id||''))+')">Edit event</button>':'')+'</details>';
+ };
+ return '<section class="panel calendar-event-details-panel" style="margin-top:16px"><h3>Event details ('+events.length+')</h3>'+(events.length?events.map(display).join(''):'<p class="muted">No saved event details for this day.</p>')+'</section>';
 }
 function calendarInputDialog(title,body){
  document.getElementById('calendar-day-detail')?.close();
