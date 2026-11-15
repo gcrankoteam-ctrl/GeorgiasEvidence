@@ -2026,3 +2026,20 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
 @media (max-width: 520px) {
   .calendar-event-detail-row { grid-template-columns: 1fr; gap: 3px; }
 }
+
+.calendar-away-list { margin: 12px 0 16px; }
+.calendar-away-card {
+ padding: 12px 16px;
+ border: 1px solid var(--line, #d5dfdf);
+ border-radius: 12px;
+ background: var(--surface, #fff);
+}
+.calendar-away-card + .calendar-away-card { margin-top: 10px; }
+.calendar-away-card p { margin: 0; }
+.calendar-away-card .calendar-away-name { font-weight: 600; }
+.calendar-away-card .calendar-away-range { margin-top: 4px; }
+.calendar-away-card .calendar-away-description {
+ margin-top: 8px;
+ white-space: pre-wrap;
+ overflow-wrap: anywhere;
+}
