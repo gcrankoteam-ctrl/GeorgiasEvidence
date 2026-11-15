@@ -100,8 +100,12 @@ function calendarAwayAboveEvents(day){
  const away=calendarAwayEvents(day);
  if(!away.length)return '';
  return '<section class="calendar-away-list" aria-label="Time away">'+away.map(e=>{
-  const description=String(e.description||e.details||'').trim();
-  return '<article class="calendar-away-card"><p class="calendar-away-name">'+esc(/\baway\b/i.test(String(e.title||''))?String(e.title):String(e.title||'').trim()?String(e.title)+' away':'Away')+'</p><p class="calendar-away-range">'+esc(calendarAwayDateRange(e))+'</p>'+(description?'<p class="calendar-away-description">'+esc(description)+'</p>':'')+'</article>';
+  // Calendar descriptions may start with the automatic event type ("Away").
+  // Display the real note underneath the range, not the duplicated type label.
+  const rawDescription=String(e.description||e.details||e.notes||'').trim();
+  const description=rawDescription.replace(/^away(?:\s+|\s*[:\-]\s*)/i,'').trim();
+  const actualNote=description && !/^(?:away|no notes?|none)$/i.test(description)?description:'';
+  return '<article class="calendar-away-card"><p class="calendar-away-name">'+esc(/\baway\b/i.test(String(e.title||''))?String(e.title):String(e.title||'').trim()?String(e.title)+' away':'Away')+'</p><p class="calendar-away-range">'+esc(calendarAwayDateRange(e))+'</p>'+(actualNote?'<p class="calendar-away-description">'+esc(actualNote)+'</p>':'<p class="calendar-away-description calendar-away-empty">No notes recorded.</p>')+'</article>';
  }).join('')+'</section>';
 }
 function calendarEventInputs(day){
