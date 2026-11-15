@@ -2043,3 +2043,15 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
  white-space: pre-wrap;
  overflow-wrap: anywhere;
 }
+
+/* Use the same hues as calendar event labels for details borders. */
+.calendar-event-details-panel .calendar-event-detail-card,
+.calendar-away-list .calendar-away-card { border-width: 2px; border-style: solid; }
+.calendar-event-details-panel .calendar-detail-appointment { border-color: #846297; }
+.calendar-event-details-panel .calendar-detail-activity { border-color: #638167; }
+.calendar-event-details-panel .calendar-detail-additional,
+.calendar-event-details-panel .calendar-detail-shift,
+.calendar-event-details-panel .calendar-detail-changed { border-color: #4e7e9e; }
+.calendar-away-list .calendar-detail-away { border-color: #727d92; }
+.calendar-event-details-panel .calendar-detail-missed { border-color: #a1845a; }
+.calendar-event-details-panel .calendar-detail-cancelled { border-color: #a16e7a; }
