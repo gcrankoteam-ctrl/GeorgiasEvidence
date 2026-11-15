@@ -1995,3 +1995,34 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
   #app-main #queue-claim .queue-support::before { content: 'Support description'; }
   #app-main #queue-claim .queue-support { grid-column: 1 / -1; }
 }
+
+/* Calendar event detail cards use the same clear, readable layout as shift notes. */
+.calendar-event-details-panel .calendar-event-detail-card {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line, #d5dfdf);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+}
+.calendar-event-detail-card > summary {
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 16px;
+}
+.calendar-event-detail-heading { font-weight: 600; }
+.calendar-event-detail-meta { font-size: 14px; opacity: .75; }
+.calendar-event-detail-list { margin: 14px 0; }
+.calendar-event-detail-row {
+  display: grid;
+  grid-template-columns: minmax(100px, 140px) minmax(0,1fr);
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line, #e5ebeb);
+}
+.calendar-event-detail-row dt { opacity: .75; }
+.calendar-event-detail-row dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  .calendar-event-detail-row { grid-template-columns: 1fr; gap: 3px; }
+}
