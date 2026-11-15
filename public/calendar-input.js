@@ -81,9 +81,32 @@ function calendarSupportNoteForEvent(event,notes){
  const name=normalize(event.title);
  return (notes||[]).filter(note=>name&&normalize(note.worker)===name);
 }
+function calendarAwayEvents(day){
+ const date=calendarDateKey(Number(day.number));
+ return (data?.calendar?.events||[]).filter(e=>/away/i.test(String(e.type||''))&&date>=e.day&&date<=String(e.until||e.day));
+}
+function calendarAwayDateRange(event){
+ const fmt=value=>{
+  const date=new Date(String(value||'')+'T12:00:00Z');
+  if(!Number.isFinite(date.getTime()))return String(value||'');
+  const weekday=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][date.getUTCDay()];
+  const shortened=weekday==='Thursday'?'Thurs':weekday;
+  const day=date.getUTCDate(),month=new Intl.DateTimeFormat('en-AU',{month:'short',timeZone:'UTC'}).format(date);
+  return shortened+', '+day+' '+month;
+ };
+ return fmt(event.day)+' to '+fmt(event.until||event.day);
+}
+function calendarAwayAboveEvents(day){
+ const away=calendarAwayEvents(day);
+ if(!away.length)return '';
+ return '<section class="calendar-away-list" aria-label="Time away">'+away.map(e=>{
+  const description=String(e.description||e.details||'').trim();
+  return '<article class="calendar-away-card"><p class="calendar-away-name">'+esc(e.title||'Away')+' away</p><p class="calendar-away-range">'+esc(calendarAwayDateRange(e))+'</p>'+(description?'<p class="calendar-away-description">'+esc(description)+'</p>':'')+'</article>';
+ }).join('')+'</section>';
+}
 function calendarEventInputs(day){
  const date=calendarDateKey(Number(day.number));
- const events=(data?.calendar?.events||[]).filter(e=>date>=e.day&&date<=String(e.until||e.day));
+ const events=(data?.calendar?.events||[]).filter(e=>date>=e.day&&date<=String(e.until||e.day)&&!/away/i.test(String(e.type||'')));
  const supportNotes=(data?.calendar?.supportNotes||[]).filter(n=>n.day===date);
  const label=(name,value)=>String(value??'').trim()?'<div class="calendar-event-detail-row"><dt>'+esc(name)+'</dt><dd>'+esc(String(value))+'</dd></div>':'';
  const formatDate=value=>{
