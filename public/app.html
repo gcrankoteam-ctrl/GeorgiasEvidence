@@ -20789,6 +20789,13 @@ function saveNote(form){
   if(!response||(response.saved!==true && response.queued!==true)){
    fail({message:response?.message||'The server did not confirm that your note was saved.'});return;
   }
+  if(response.queued===true && response.saved!==true){
+   restore();
+   persistShiftNoteDraft();
+   result.hidden=false;result.className='form-message';
+   result.textContent='Your note is queued, but Google Sheets has not confirmed it. Your draft and submission identifier are retained. Check that the note appears before submitting again.';
+   return;
+  }
   restore();
   noteDraft={};sentenceEditorState.manual={};sentenceEditorState.stamp=new Date().toISOString();
   formDirty=false;submissionId='';wizardStep=0;nextVisitorRequest++;
