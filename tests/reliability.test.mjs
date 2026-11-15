@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {handle} from '../lib/api-core.mjs';
+
+const root = new URL('../', import.meta.url);
+const calendar = readFileSync(new URL('public/calendar-input.js',root),'utf8');
+const app = readFileSync(new URL('public/app.html',root),'utf8');
+
+test('calendar drafts survive refresh with stable identifiers',()=>{
+  assert.match(calendar,/calendarDraftStorageKey/);
+  assert.match(calendar,/localStorage\.setItem\(calendarDraftStorageKey/);
+  assert.match(calendar,/localStorage\.getItem\(calendarDraftStorageKey/);
+  assert.match(calendar,/requestId:draft\.requestId/);
+});
+test('queued calendar saves cannot clear the form',()=>{
+  const gate=calendar.indexOf('if(result.queued===true && result.saved!==true)');
+  const confirmed=calendar.indexOf('if(result.saved!==true)return;',gate);
+  const cleanup=calendar.indexOf('if(onSaved)onSaved();',confirmed);
+  assert.ok(gate>=0&&confirmed>gate&&cleanup>confirmed);
+});
+test('queued shift notes keep their draft and submission identifier',()=>{
+  const gate=app.indexOf('if(response.queued===true && response.saved!==true)');
+  assert.ok(gate>=0);
+  const portion=app.slice(gate,gate+470);
+  assert.match(portion,/persistShiftNoteDraft\(\)/);
+  assert.match(portion,/return;/);
+  assert.ok(app.indexOf("submissionId='';wizardStep=0",gate)>gate);
+});
+test('a Supabase cache failure does not prevent an acknowledged Sheets save',async()=>{
+  const env={
+    SUPABASE_URL:'https://example.supabase.co',
+    SUPABASE_ANON_KEY:'anon',
+    SUPABASE_CACHE_KEY:'cache',
+    SUPPORT_CACHE_ENABLED:'1',
+    APPS_SCRIPT_URL:'https://example.org/bridge',
+    BRIDGE_SECRET:'a'.repeat(40),
+    SUPPORT_QUEUE_ENABLED:'0'
+  };
+  const calls=[];
+  const fetcher=async(url)=>{
+    calls.push(url);
+    if(url.endsWith('/auth/v1/user'))
+      return new Response(JSON.stringify({email:'georgia.cranko@gmail.com',email_confirmed_at:'2026-11-01T00:00:00Z'}),{status:200});
+    if(url.includes('/rest/v1/rpc/support_cache_'))
+      return new Response('{}',{status:503});
+    if(url===env.APPS_SCRIPT_URL)
+      return Response.json({ok:true,result:{saved:true}});
+    return new Response('unexpected URL',{status:500});
+  };
+  const request=new Request('https://app.example/api/rpc',{
+    method:'POST',headers:{Origin:'https://app.example',Authorization:'Bearer test','Content-Type':'application/json'},
+    body:JSON.stringify({action:'SUPPORT_APP_calendarEventSave',args:[{requestId:'00000000-0000-4000-8000-000000000001'}]})
+  });
+  const response=await handle(request,env,fetcher);
+  assert.equal(response.status,200);
+  assert.deepEqual((await response.json()).result,{saved:true});
+  assert.ok(calls.includes(env.APPS_SCRIPT_URL));
+});
