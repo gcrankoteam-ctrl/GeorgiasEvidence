@@ -254,13 +254,15 @@ function calendarDetailTextBlocks(description,notes,labels){
  return blocks.map(item=>item.value);
 }
 function calendarDetailLabelColor(day,label){
+ // Match the existing Ordinary day legend blue, even if a stale line style exists.
+ if(String(label||'').trim().toLowerCase()==='ordinary day')return '#347fba';
  const entry=day?.lineStyles?.[label]||day?.lineStyles?.[String(label).trim()];
  const colour=String(entry?.color||'');
  if(/^#[a-f0-9]{6}$/i.test(colour))return colour;
  const lower=String(label||'').toLowerCase();
  if(/rough day|pain|swallowing risk/.test(lower))return '#d32f2f';
  if(/mediocre|worse day|worse mood/.test(lower))return '#ff8800';
- if(/good day|ordinary day/.test(lower))return '#387c3b';
+ if(/good day/.test(lower))return '#387c3b';
  if(/social|outing|walk|errands|grocer/.test(lower))return '#9a5fa8';
  return '#133f52';
 }
