@@ -81,10 +81,18 @@ function calendarSupportNoteForEvent(event,notes){
  const name=normalize(event.title);
  return (notes||[]).filter(note=>name&&normalize(note.worker)===name);
 }
-function calendarAwayEvents(day){
- const date=calendarDateKey(Number(day.number));
- return (data?.calendar?.events||[]).filter(e=>/away/i.test(String(e.type||''))&&date>=e.day&&date<=String(e.until||e.day));
+function calendarStatusKind(event){
+ const type=String(event.type||'').trim().toLowerCase();
+ if(/away/.test(type))return 'away';
+ if(/missed/.test(type))return 'missed';
+ if(/cancelled|canceled/.test(type))return 'cancelled';
+ return '';
 }
+function calendarStatusEvents(day){
+ const date=calendarDateKey(Number(day.number));
+ return (data?.calendar?.events||[]).filter(e=>calendarStatusKind(e)&&date>=String(e.day||'')&&date<=String(e.until||e.day||''));
+}
+function calendarAwayEvents(day){return calendarStatusEvents(day).filter(e=>calendarStatusKind(e)==='away');}
 function calendarAwayDateRange(event){
  const fmt=value=>{
   const date=new Date(String(value||'')+'T12:00:00Z');
@@ -94,23 +102,27 @@ function calendarAwayDateRange(event){
   const day=date.getUTCDate(),month=new Intl.DateTimeFormat('en-AU',{month:'short',timeZone:'UTC'}).format(date);
   return shortened+', '+day+' '+month;
  };
- return fmt(event.day)+' to '+fmt(event.until||event.day);
+ const start=fmt(event.day),end=fmt(event.until||event.day);
+ return String(event.until||event.day)===String(event.day)?start:start+' to '+end;
 }
 function calendarAwayAboveEvents(day){
- const away=calendarAwayEvents(day);
- if(!away.length)return '';
- return '<section class="calendar-away-list" aria-label="Time away">'+away.map(e=>{
-  // Calendar descriptions may start with the automatic event type ("Away").
-  // Display the real note underneath the range, not the duplicated type label.
-  const rawDescription=String(e.description||e.details||e.notes||'').trim();
-  const description=rawDescription.replace(/^away(?:\s+|\s*[:\-]\s*)/i,'').trim();
-  const actualNote=description && !/^(?:away|no notes?|none)$/i.test(description)?description:'';
-  return '<article class="calendar-away-card calendar-detail-away"><p class="calendar-away-name">'+esc(/\baway\b/i.test(String(e.title||''))?String(e.title):String(e.title||'').trim()?String(e.title)+' away':'Away')+'</p><p class="calendar-away-range">'+esc(calendarAwayDateRange(e))+'</p>'+(actualNote?'<p class="calendar-away-description">'+esc(actualNote)+'</p>':'<p class="calendar-away-description calendar-away-empty">No notes recorded.</p>')+'</article>';
+ const entries=calendarStatusEvents(day);
+ if(!entries.length)return '';
+ return '<section class="calendar-away-list" aria-label="Absences and cancellations">'+entries.map(e=>{
+  const kind=calendarStatusKind(e),status=kind==='away'?'away':kind==='missed'?'missed':'cancelled';
+  const name=String(e.title||'').trim();
+  const title=new RegExp('\\b'+status+'\\b','i').test(name)?name:(name?name+' '+status:status[0].toUpperCase()+status.slice(1));
+  const raw=String(e.description||e.details||e.notes||'').trim();
+  const withoutType=raw.replace(/^(?:away|missed|cancelled|canceled)(?:\\s*[:\\-]\\s*|\\s+)?/i,'').trim();
+  const cleaned=withoutType.replace(/^Website label:\\s*(?:Away|Missed|Cancelled(?:\\/Missed)?)\\s*$/gim,'').trim();
+  const note=/^(?:away|missed|cancelled|canceled|no notes?|none)$/i.test(cleaned)?'':cleaned;
+  return '<article class="calendar-away-card calendar-detail-'+kind+'"><p class="calendar-away-name">'+esc(title)+'</p><p class="calendar-away-range">'+esc(calendarAwayDateRange(e))+'</p>'+(note?'<p class="calendar-away-description">'+esc(note)+'</p>':'')+'</article>';
  }).join('')+'</section>';
 }
+
 function calendarEventInputs(day){
  const date=calendarDateKey(Number(day.number));
- const events=(data?.calendar?.events||[]).filter(e=>date>=e.day&&date<=String(e.until||e.day)&&!/away/i.test(String(e.type||'')));
+ const events=(data?.calendar?.events||[]).filter(e=>date>=e.day&&date<=String(e.until||e.day)&&!calendarStatusKind(e));
  const supportNotes=(data?.calendar?.supportNotes||[]).filter(n=>n.day===date);
  const label=(name,value)=>String(value??'').trim()?'<div class="calendar-event-detail-row"><dt>'+esc(name)+'</dt><dd>'+esc(String(value))+'</dd></div>':'';
  const formatDate=value=>{
@@ -125,7 +137,7 @@ function calendarEventInputs(day){
   const rows=label('Type',type)+label('Date',period)+label('Time',time)+label('Support',e.support);
   const description=String(e.description||e.details||'').trim();
   const notes=calendarSupportNoteForEvent(e,supportNotes);
-  const noteMarkup=notes.map(n=>'<section class="calendar-event-note"><p>'+esc(n.text||'No note text recorded.')+'</p>'+(data.calendar.canEditNotes?'<button type="button" class="button secondary" onclick="openSupportNoteInput('+Number(n.row)+')">Edit note</button>':'')+'</section>').join('');
+  const noteMarkup=notes.map(n=>'<section class="calendar-event-note"><p>'+esc(n.text||'')+'</p>'+(data.calendar.canEditNotes?'<button type="button" class="button secondary" onclick="openSupportNoteInput('+Number(n.row)+')">Edit note</button>':'')+'</section>').join('');
   const supported=String(e.support||'').trim().toLowerCase()==='supported';
   const rebeccaAppointment=/\brebecca\b/i.test(String(e.title||''))&&/^(appointment|other|non ndis appointment)$/i.test(rawType);
   const borderType=/^appointment$/i.test(rawType)||rebeccaAppointment?(supported||rebeccaAppointment?'funded-appointment':'nonfunded-appointment'):/^activity$/i.test(rawType)?(supported?'supported-activity':'other-activity'):/^(regular|support|regular shift|support shift)$/i.test(rawType)?'shift':/^(additional|additional shift)$/i.test(rawType)?'additional':/^(changed|shift time change)$/i.test(rawType)?'changed':/^(cancelled|missed)$/i.test(rawType)?rawType.toLowerCase():'shift';
