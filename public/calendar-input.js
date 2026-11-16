@@ -113,8 +113,8 @@ function calendarAwayAboveEvents(day){
   const name=String(e.title||'').trim();
   const title=new RegExp('\\b'+status+'\\b','i').test(name)?name:(name?name+' '+status:status[0].toUpperCase()+status.slice(1));
   const raw=String(e.description||e.details||e.notes||'').trim();
-  const withoutType=raw.replace(/^(?:away|missed|cancelled|canceled)(?:\\s*[:\\-]\\s*|\\s+)?/i,'').trim();
-  const cleaned=withoutType.replace(/^Website label:\\s*(?:Away|Missed|Cancelled(?:\\/Missed)?)\\s*$/gim,'').trim();
+  const withoutType=raw.replace(/^(?:away|missed|cancelled|canceled)(?:\s*[:\-]\s*|\s+)?/i,'').trim();
+  const cleaned=withoutType.replace(/^Website label:\s*(?:Away|Missed|Cancelled(?:\/Missed)?)\\s*$/gim,'').trim();
   const note=/^(?:away|missed|cancelled|canceled|no notes?|none)$/i.test(cleaned)?'':cleaned;
   return '<article class="calendar-away-card calendar-detail-'+kind+'"><p class="calendar-away-name">'+esc(title)+'</p><p class="calendar-away-range">'+esc(calendarAwayDateRange(e))+'</p>'+(note?'<p class="calendar-away-description">'+esc(note)+'</p>':'')+'</article>';
  }).join('')+'</section>';
