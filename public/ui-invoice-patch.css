@@ -2068,3 +2068,21 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
 
 .calendar-away-list .calendar-detail-missed { border-color: #a1845a; }
 .calendar-away-list .calendar-detail-cancelled { border-color: #a16e7a; }
+
+/* Shift wellbeing labels sit above the note and retain the calendar colours. */
+.calendar-detail-notes .calendar-shift-wellbeing-label {
+  display: table;
+  width: fit-content;
+  max-width: 100%;
+  margin: 8px 0;
+  padding: 1px 0 4px;
+  color: #133f52;
+  border-bottom: 2px solid var(--calendar-label-color, #133f52);
+  overflow-wrap: anywhere;
+}
+.calendar-detail-notes .calendar-detail-note-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 12px 0;
+}
+.calendar-detail-notes > h5 { margin-bottom: 10px; }
