@@ -217,9 +217,8 @@ function calendarAwayAboveEvents(day){
 }
 
 function calendarEventInputs(day){
- const date=calendarDateKey(Number(day.number));
- const events=(data?.calendar?.events||[]).filter(e=>date>=e.day&&date<=String(e.until||e.day)&&!calendarStatusKind(e));
- const supportNotes=(data?.calendar?.supportNotes||[]).filter(n=>n.day===date);
+ const model=calendarDayDisplayModel(day);
+ const events=model.events;
  const label=(name,value)=>String(value??'').trim()?'<div class="calendar-event-detail-row"><dt>'+esc(name)+'</dt><dd>'+esc(String(value))+'</dd></div>':'';
  const formatDate=value=>{
   if(!/^\d{4}-\d{2}-\d{2}$/.test(String(value||'')))return String(value||'');
@@ -227,20 +226,35 @@ function calendarEventInputs(day){
  };
  const display=e=>{
   const rawType=String(e.type||'').trim();
-  const type=/^(regular|support|regular shift|support shift)$/i.test(rawType)?'Regular Shift':calendarEventLabels[calendarEntryType(rawType)]||rawType||'Event';
+  const isShift=model.shifts.includes(e);
+  const type=isShift&&/^(regular|support|regular shift|support shift|other)$/i.test(rawType)?'Regular Shift':calendarEventLabels[calendarEntryType(rawType)]||rawType||'Event';
   const time=e.allDay?'All day':[String(e.time||'').trim(),Number(e.hours)>0?Number(e.hours)+' '+(Number(e.hours)===1?'hour':'hours'):''].filter(Boolean).join(', ');
   const period=e.until&&e.until!==e.day?formatDate(e.day)+' to '+formatDate(e.until):formatDate(e.day);
   const rows=label('Type',type)+label('Date',period)+label('Time',time)+label('Support',e.support);
   const description=String(e.description||e.details||'').trim();
-  const notes=calendarSupportNoteForEvent(e,supportNotes);
-  const labels=[...new Set(calendarShiftLabels(day,e))];
-  const described=new Set();
-  const noteMarkup=notes.filter(n=>String(n.text||'').trim()).filter(n=>{const key=String(n.row||'')+'|'+String(n.text||'').trim();if(described.has(key))return false;described.add(key);return true;}).map(n=>'<section class="calendar-event-note"><p>'+esc(n.text)+'</p>'+(data.calendar.canEditNotes?'<button type="button" class="button secondary" onclick="openSupportNoteInput('+Number(n.row)+')">Edit note</button>':'')+'</section>').join('');
-  const detailTexts=[description,...labels].filter(Boolean);
-  const detailsMarkup=[...new Set(detailTexts)].map(t=>'<p>'+esc(t)+'</p>').join('');
+  const notes=model.notesByEvent.get(e)||[];
+  const labels=model.labelsByEvent.get(e)||[];
+  // Normalize the displayed paragraphs so a note repeated in an event
+  // description is not rendered again under Shift notes.
+  const canonical=text=>String(text||'').trim().replace(/\s+/g,' ').toLowerCase();
+  const displayed=new Set();
+  const detailTexts=[description,...labels].filter(text=>{
+   const key=canonical(text);
+   if(!key||displayed.has(key))return false;
+   displayed.add(key);return true;
+  });
+  const detailsMarkup=detailTexts.map(t=>'<p>'+esc(t)+'</p>').join('');
+  const seenNoteText=new Set();
+  const noteMarkup=notes.filter(n=>{
+    const key=canonical(n.text);
+    if(!key||displayed.has(key)||seenNoteText.has(key))return false;
+    seenNoteText.add(key);
+    return true;
+  }).map(n=>'<section class="calendar-event-note"><p>'+esc(n.text)+'</p>'+
+   (data.calendar.canEditNotes?'<button type="button" class="button secondary" onclick="openSupportNoteInput('+Number(n.row)+')">Edit note</button>':'')+'</section>').join('');
   const supported=String(e.support||'').trim().toLowerCase()==='supported';
   const rebeccaAppointment=/\brebecca\b/i.test(String(e.title||''))&&/^(appointment|other|non ndis appointment)$/i.test(rawType);
-  const borderType=/^appointment$/i.test(rawType)||rebeccaAppointment?(supported||rebeccaAppointment?'funded-appointment':'nonfunded-appointment'):/^activity$/i.test(rawType)?(supported?'supported-activity':'other-activity'):/^(regular|support|regular shift|support shift)$/i.test(rawType)?'shift':/^(additional|additional shift)$/i.test(rawType)?'additional':/^(changed|shift time change)$/i.test(rawType)?'changed':/^(cancelled|missed)$/i.test(rawType)?rawType.toLowerCase():'shift';
+  const borderType=/^appointment$/i.test(rawType)||rebeccaAppointment?(supported||rebeccaAppointment?'funded-appointment':'nonfunded-appointment'):/^activity$/i.test(rawType)?(supported?'supported-activity':'other-activity'):isShift&&/^(regular|support|regular shift|support shift|other)$/i.test(rawType)?'shift':/^(additional|additional shift)$/i.test(rawType)?'additional':/^(changed|shift time change)$/i.test(rawType)?'changed':/^(cancelled|missed)$/i.test(rawType)?rawType.toLowerCase():'shift';
   return '<article class="calendar-event-detail-card calendar-detail-'+borderType+'"><h4 class="calendar-event-detail-heading">'+esc(e.title||'Untitled event')+'</h4><p class="calendar-event-detail-meta">'+esc(type)+' · '+esc(time||period)+'</p><dl class="calendar-event-detail-list">'+rows+'</dl>'+(detailsMarkup?'<div class="calendar-event-note"><h5>Details and notes</h5>'+detailsMarkup+'</div>':'')+(noteMarkup?'<div class="calendar-event-note"><h5>Shift notes</h5>'+noteMarkup+'</div>':'')+(e.canEdit?'<button type="button" class="button secondary" onclick="openGoogleCalendarInput(\'\','+JSON.stringify(String(e.id||''))+')">Edit event</button>':'')+'</article>';
  };
  return events.length?'<section class="panel calendar-event-details-panel" style="margin-top:16px"><h3>Events ('+events.length+')</h3>'+events.map(display).join('')+'</section>':'';
