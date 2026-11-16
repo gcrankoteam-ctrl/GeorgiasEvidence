@@ -174,6 +174,19 @@ function calendarDayDisplayModel(day){
    }
   }else unassignedLabels.push(label);
  }
+ // Ordinary day belongs with the other wellbeing labels inside its shift.
+ // Every wellbeing answer must explicitly be Usual; blanks never qualify.
+ const wellbeingKeys=['mood','swallowing','anxiety','energy','cognition','pain'];
+ for(const shift of shifts){
+  const shiftNotes=notesByEvent.get(shift)||[];
+  if(!shiftNotes.length||!shiftNotes.every(note=>{
+   const answers=note.wellbeing&&typeof note.wellbeing==='object'?note.wellbeing:note;
+   return wellbeingKeys.every(key=>String(answers[key]??'').trim().toLowerCase()==='usual');
+  }))continue;
+  const labels=labelsByEvent.get(shift);
+  if(!labels.some(label=>String(label).trim().toLowerCase()==='ordinary day'))labels.unshift('Ordinary day');
+  assignedLabels.add('Ordinary day');
+ }
  return {events,shifts,notesByEvent,labelsByEvent,unassignedNotes,
   assignedLabels,unassignedLabels};
 }
@@ -247,7 +260,7 @@ function calendarDetailLabelColor(day,label){
  const lower=String(label||'').toLowerCase();
  if(/rough day|pain|swallowing risk/.test(lower))return '#d32f2f';
  if(/mediocre|worse day|worse mood/.test(lower))return '#ff8800';
- if(/good day/.test(lower))return '#387c3b';
+ if(/good day|ordinary day/.test(lower))return '#387c3b';
  if(/social|outing|walk|errands|grocer/.test(lower))return '#9a5fa8';
  return '#133f52';
 }
@@ -297,8 +310,9 @@ function calendarEventInputs(day){
   const detailsMarkup=labelMarkup+textMarkup+editButtons;
   const supported=String(e.support||'').trim().toLowerCase()==='supported';
   const rebeccaAppointment=/\brebecca\b/i.test(String(e.title||''))&&/^(appointment|other|non ndis appointment)$/i.test(rawType);
+  const displayTitle=String(e.title||'Untitled event').trim().replace(/^Rebecca(?:\s*-\s*Psychology)?$/i,'Rebecca - Psychology');
   const borderType=/^appointment$/i.test(rawType)||rebeccaAppointment?(supported||rebeccaAppointment?'funded-appointment':'nonfunded-appointment'):/^activity$/i.test(rawType)?(supported?'supported-activity':'other-activity'):isShift&&/^(regular|support|regular shift|support shift|other)$/i.test(rawType)?'shift':/^(additional|additional shift)$/i.test(rawType)?'additional':/^(changed|shift time change)$/i.test(rawType)?'changed':/^(cancelled|missed)$/i.test(rawType)?rawType.toLowerCase():'shift';
-  return '<article class="calendar-event-detail-card calendar-detail-'+borderType+'"><h4 class="calendar-event-detail-heading">'+esc(e.title||'Untitled event')+'</h4><p class="calendar-event-detail-meta">'+esc(activityHeading||type)+' · '+esc(time||period)+'</p>'+(rows?'<dl class="calendar-event-detail-list">'+rows+'</dl>':'')+(detailsMarkup?'<div class="calendar-event-note calendar-detail-notes"><h5>Details and notes</h5>'+detailsMarkup+'</div>':'')+(e.canEdit?'<button type="button" class="button secondary" onclick="openGoogleCalendarInput(\'\','+JSON.stringify(String(e.id||''))+')">Edit event</button>':'')+'</article>';
+  return '<article class="calendar-event-detail-card calendar-detail-'+borderType+'"><h4 class="calendar-event-detail-heading">'+esc(displayTitle)+'</h4><p class="calendar-event-detail-meta">'+esc(activityHeading||type)+' · '+esc(time||period)+'</p>'+(rows?'<dl class="calendar-event-detail-list">'+rows+'</dl>':'')+(detailsMarkup?'<div class="calendar-event-note calendar-detail-notes"><h5>Details and notes</h5>'+detailsMarkup+'</div>':'')+(e.canEdit?'<button type="button" class="button secondary" onclick="openGoogleCalendarInput(\'\','+JSON.stringify(String(e.id||''))+')">Edit event</button>':'')+'</article>';
  };
  return events.length?'<section class="panel calendar-event-details-panel" style="margin-top:16px"><h3>Events ('+events.length+')</h3>'+events.map(display).join('')+'</section>':'';
 }
