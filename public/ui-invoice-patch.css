@@ -2065,3 +2065,6 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
  border-color: #c8d9dc;
  background: #edf6ef;
 }
+
+.calendar-away-list .calendar-detail-missed { border-color: #a1845a; }
+.calendar-away-list .calendar-detail-cancelled { border-color: #a16e7a; }
