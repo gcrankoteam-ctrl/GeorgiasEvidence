@@ -135,8 +135,11 @@ function calendarDayDisplayModel(day){
   return null;
  };
  for(const note of rawNotes){
-  const noteKey=[calendarWorkerKey(note.worker),String(note.text||'').trim(),
-   String(note.hours||'')].join('|');
+  // A distinct Sheet row is a distinct note, even when the wording matches.
+  // Only collapse the same row repeated in the calendar response.
+  const noteKey=note.row!=null?'row:'+String(note.row):
+   ['unidentified',calendarWorkerKey(note.worker),String(note.text||'').trim(),
+    String(note.hours||'')].join('|');
   if(seenNotes.has(noteKey))continue;
   seenNotes.add(noteKey);
   const owner=findShift(note.worker,note.hours);
