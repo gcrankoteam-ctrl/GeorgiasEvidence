@@ -111,11 +111,14 @@ function calendarAwayAboveEvents(day){
  return '<section class="calendar-away-list" aria-label="Absences and cancellations">'+entries.map(e=>{
   const kind=calendarStatusKind(e),status=kind==='away'?'away':kind==='missed'?'missed':'cancelled';
   const name=String(e.title||'').trim();
-  const title=new RegExp('\\b'+status+'\\b','i').test(name)?name:(name?name+' '+status:status[0].toUpperCase()+status.slice(1));
-  const raw=String(e.description||e.details||e.notes||'').trim();
-  const withoutType=raw.replace(/^(?:away|missed|cancelled|canceled)(?:\s*[:\-]\s*|\s+)?/i,'').trim();
-  const cleaned=withoutType.replace(/^Website label:\s*(?:Away|Missed|Cancelled(?:\/Missed)?)\\s*$/gim,'').trim();
-  const note=/^(?:away|missed|cancelled|canceled|no notes?|none)$/i.test(cleaned)?'':cleaned;
+  const title=/(?:^|\s)(?:away|missed|cancelled|canceled)(?:$|\s)/i.test(name)?name:(name?name+' '+status:status[0].toUpperCase()+status.slice(1));
+  // The Google Calendar description can contain generated labels or metadata
+  // without a human note. Keep only real, nonempty detail lines.
+  const raw=String(e.description||e.details||e.notes||'');
+  const note=raw.split(/\r?\n/).map(line=>line.trim())
+   .filter(line=>line&&!/^(?:away|missed|cancelled|canceled|no notes?|none|website label:\s*(?:away|missed|cancelled(?:\/missed)?))$/i.test(line))
+   .map(line=>line.replace(/^(?:away|missed|cancelled|canceled)\s*[:\-]\s*/i,'').trim())
+   .filter(Boolean).join('\n');
   return '<article class="calendar-away-card calendar-detail-'+kind+'"><p class="calendar-away-name">'+esc(title)+'</p><p class="calendar-away-range">'+esc(calendarAwayDateRange(e))+'</p>'+(note?'<p class="calendar-away-description">'+esc(note)+'</p>':'')+'</article>';
  }).join('')+'</section>';
 }
@@ -143,7 +146,7 @@ function calendarEventInputs(day){
   const borderType=/^appointment$/i.test(rawType)||rebeccaAppointment?(supported||rebeccaAppointment?'funded-appointment':'nonfunded-appointment'):/^activity$/i.test(rawType)?(supported?'supported-activity':'other-activity'):/^(regular|support|regular shift|support shift)$/i.test(rawType)?'shift':/^(additional|additional shift)$/i.test(rawType)?'additional':/^(changed|shift time change)$/i.test(rawType)?'changed':/^(cancelled|missed)$/i.test(rawType)?rawType.toLowerCase():'shift';
   return '<article class="calendar-event-detail-card calendar-detail-'+borderType+'"><h4 class="calendar-event-detail-heading">'+esc(e.title||'Untitled event')+'</h4><p class="calendar-event-detail-meta">'+esc(type)+' · '+esc(time||period)+'</p><dl class="calendar-event-detail-list">'+rows+'</dl>'+(description?'<div class="calendar-event-note"><h5>Details and notes</h5><p>'+esc(description)+'</p></div>':'')+(noteMarkup?'<div class="calendar-event-note"><h5>Shift notes</h5>'+noteMarkup+'</div>':'')+(e.canEdit?'<button type="button" class="button secondary" onclick="openGoogleCalendarInput(\'\','+JSON.stringify(String(e.id||''))+')">Edit event</button>':'')+'</article>';
  };
- return '<section class="panel calendar-event-details-panel" style="margin-top:16px"><h3>Events ('+events.length+')</h3>'+(events.length?events.map(display).join(''):'<p class="muted">No saved events for this day.</p>')+'</section>';
+ return events.length?'<section class="panel calendar-event-details-panel" style="margin-top:16px"><h3>Events ('+events.length+')</h3>'+events.map(display).join('')+'</section>':'';
 }
 function calendarInputDialog(title,body){
  document.getElementById('calendar-day-detail')?.close();
