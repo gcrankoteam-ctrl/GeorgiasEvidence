@@ -219,6 +219,38 @@ function calendarAwayAboveEvents(day){
  }).join('')+'</section>';
 }
 
+function calendarDetailNoteKey(value){
+ return String(value||'').toLowerCase().replace(/\u00a0/g,' ')
+  .replace(/\s+/g,' ').trim().replace(/[.!?]+$/,'');
+}
+function calendarDetailTextBlocks(description,notes,labels){
+ const labelKeys=new Set((labels||[]).map(calendarDetailNoteKey));
+ const clean=value=>String(value||'').split(/\r?\n/)
+  .filter(line=>!labelKeys.has(calendarDetailNoteKey(line))
+   && !/^(?:shift notes|details and notes)$/i.test(line.trim()))
+  .join('\n').trim();
+ const blocks=[];
+ for(const raw of [description,...(notes||[]).map(n=>n.text)]){
+  const value=clean(raw),key=calendarDetailNoteKey(value);
+  if(!key)continue;
+  if(blocks.some(item=>item.key===key||(key.length>=40&&item.key.includes(key))))continue;
+  for(let i=blocks.length-1;i>=0;i--)
+   if(blocks[i].key.length>=40&&key.includes(blocks[i].key))blocks.splice(i,1);
+  blocks.push({key,value});
+ }
+ return blocks.map(item=>item.value);
+}
+function calendarDetailLabelColor(day,label){
+ const entry=day?.lineStyles?.[label]||day?.lineStyles?.[String(label).trim()];
+ const colour=String(entry?.color||'');
+ if(/^#[a-f0-9]{6}$/i.test(colour))return colour;
+ const lower=String(label||'').toLowerCase();
+ if(/rough day|pain|swallowing risk/.test(lower))return '#d32f2f';
+ if(/mediocre|worse day|worse mood/.test(lower))return '#ff8800';
+ if(/good day/.test(lower))return '#387c3b';
+ if(/social|outing|walk|errands|grocer/.test(lower))return '#9a5fa8';
+ return '#133f52';
+}
 function calendarEventInputs(day){
  const model=calendarDayDisplayModel(day);
  const events=model.events;
@@ -233,32 +265,24 @@ function calendarEventInputs(day){
   const type=isShift&&/^(regular|support|regular shift|support shift|other)$/i.test(rawType)?'Regular Shift':calendarEventLabels[calendarEntryType(rawType)]||rawType||'Event';
   const time=e.allDay?'All day':[String(e.time||'').trim(),Number(e.hours)>0?Number(e.hours)+' '+(Number(e.hours)===1?'hour':'hours'):''].filter(Boolean).join(', ');
   const period=e.until&&e.until!==e.day?formatDate(e.day)+' to '+formatDate(e.until):formatDate(e.day);
-  const rows=label('Type',type)+label('Date',period)+label('Time',time)+label('Support',e.support);
+  const rows=isShift?label('Support',e.support):label('Type',type)+label('Date',period)+label('Time',time)+label('Support',e.support);
   const description=String(e.description||e.details||'').trim();
   const notes=model.notesByEvent.get(e)||[];
-  const labels=model.labelsByEvent.get(e)||[];
-  // Normalize the displayed paragraphs so a note repeated in an event
-  // description is not rendered again under Shift notes.
-  const canonical=text=>String(text||'').trim().replace(/\s+/g,' ').toLowerCase();
-  const displayed=new Set();
-  const detailTexts=[description,...labels].filter(text=>{
-   const key=canonical(text);
-   if(!key||displayed.has(key))return false;
-   displayed.add(key);return true;
-  });
-  const detailsMarkup=detailTexts.map(t=>'<p>'+esc(t)+'</p>').join('');
-  const seenNoteText=new Set();
-  const noteMarkup=notes.filter(n=>{
-    const key=canonical(n.text);
-    if(!key||displayed.has(key)||seenNoteText.has(key))return false;
-    seenNoteText.add(key);
-    return true;
-  }).map(n=>'<section class="calendar-event-note"><p>'+esc(n.text)+'</p>'+
-   (data.calendar.canEditNotes?'<button type="button" class="button secondary" onclick="openSupportNoteInput('+Number(n.row)+')">Edit note</button>':'')+'</section>').join('');
+  const labels=[...new Set(model.labelsByEvent.get(e)||[])];
+  const labelMarkup=labels.map(value=>'<p class="calendar-shift-wellbeing-label" style="--calendar-label-color:'+
+   calendarDetailLabelColor(day,value)+'">'+esc(value)+'</p>').join('');
+  const textMarkup=calendarDetailTextBlocks(description,notes,labels)
+   .map(text=>'<p class="calendar-detail-note-text">'+esc(text)+'</p>').join('');
+  const editButtons=data?.calendar?.canEditNotes?
+   [...new Set(notes.filter(n=>String(n.text||'').trim()).map(n=>Number(n.row))
+    .filter(row=>Number.isInteger(row)&&row>=2))]
+   .map(row=>'<button type="button" class="button secondary" onclick="openSupportNoteInput('+row+')">Edit shift note</button>')
+   .join(''):'';
+  const detailsMarkup=labelMarkup+textMarkup+editButtons;
   const supported=String(e.support||'').trim().toLowerCase()==='supported';
   const rebeccaAppointment=/\brebecca\b/i.test(String(e.title||''))&&/^(appointment|other|non ndis appointment)$/i.test(rawType);
   const borderType=/^appointment$/i.test(rawType)||rebeccaAppointment?(supported||rebeccaAppointment?'funded-appointment':'nonfunded-appointment'):/^activity$/i.test(rawType)?(supported?'supported-activity':'other-activity'):isShift&&/^(regular|support|regular shift|support shift|other)$/i.test(rawType)?'shift':/^(additional|additional shift)$/i.test(rawType)?'additional':/^(changed|shift time change)$/i.test(rawType)?'changed':/^(cancelled|missed)$/i.test(rawType)?rawType.toLowerCase():'shift';
-  return '<article class="calendar-event-detail-card calendar-detail-'+borderType+'"><h4 class="calendar-event-detail-heading">'+esc(e.title||'Untitled event')+'</h4><p class="calendar-event-detail-meta">'+esc(type)+' · '+esc(time||period)+'</p><dl class="calendar-event-detail-list">'+rows+'</dl>'+(detailsMarkup?'<div class="calendar-event-note"><h5>Details and notes</h5>'+detailsMarkup+'</div>':'')+(noteMarkup?'<div class="calendar-event-note"><h5>Shift notes</h5>'+noteMarkup+'</div>':'')+(e.canEdit?'<button type="button" class="button secondary" onclick="openGoogleCalendarInput(\'\','+JSON.stringify(String(e.id||''))+')">Edit event</button>':'')+'</article>';
+  return '<article class="calendar-event-detail-card calendar-detail-'+borderType+'"><h4 class="calendar-event-detail-heading">'+esc(e.title||'Untitled event')+'</h4><p class="calendar-event-detail-meta">'+esc(type)+' · '+esc(time||period)+'</p>'+(rows?'<dl class="calendar-event-detail-list">'+rows+'</dl>':'')+(detailsMarkup?'<div class="calendar-event-note calendar-detail-notes"><h5>Details and notes</h5>'+detailsMarkup+'</div>':'')+(e.canEdit?'<button type="button" class="button secondary" onclick="openGoogleCalendarInput(\'\','+JSON.stringify(String(e.id||''))+')">Edit event</button>':'')+'</article>';
  };
  return events.length?'<section class="panel calendar-event-details-panel" style="margin-top:16px"><h3>Events ('+events.length+')</h3>'+events.map(display).join('')+'</section>':'';
 }
