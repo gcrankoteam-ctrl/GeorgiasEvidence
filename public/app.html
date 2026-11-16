@@ -20305,21 +20305,21 @@ function calendarVisibleLine(line,day){
 }
 function selectCalendarDay(day){calendarSelectedDay=Number(day);calendar();let dialog=document.getElementById('calendar-day-detail');if(!dialog){dialog=document.createElement('dialog');dialog.id='calendar-day-detail';document.body.appendChild(dialog);}const selected=(data?.calendar.days||[]).find(d=>Number(d.number)===calendarSelectedDay);const chosen=selected?{...selected,today:calendarDateKey(Number(selected.number))===melbourneToday(),lines:calendarUniqueDisplayLines([...new Set((selected.lines||[]).map(l=>String(l).trim()).filter(l=>l&&calendarVisibleLine(l,selected.number)))],selected.number)}:null;dialog.innerHTML='<div style="display:flex;justify-content:flex-end"><button class="textbutton" onclick="this.closest(\'dialog\').close()">Close</button></div>'+calendarDayPanel(chosen);dialog.showModal();}
 function calendarSupportNotes(day){
- const date=calendarDateKey(Number(day.number));
- const events=(data?.calendar?.events||[]).filter(e=>date>=e.day&&date<=String(e.until||e.day));
- const notes=(data?.calendar?.supportNotes||[]).filter(n=>n.day===date&&!events.some(e=>calendarSupportNoteForEvent(e,[n]).length));
+ const model=calendarDayDisplayModel(day);
+ const notes=model.unassignedNotes.filter(n=>String(n.text||'').trim());
  if(!notes.length)return '';
- return '<details class="panel calendar-support-notes" style="margin-top:16px"><summary>Other support notes ('+notes.length+')</summary>'+notes.map(n=>'<article style="margin-top:12px"><h3>'+esc(n.worker)+' · '+esc(n.hours)+' hours</h3>'+(data.calendar.canEditNotes?'<button class="button secondary" onclick="openSupportNoteInput('+Number(n.row)+')">Edit note</button>':'')+'<p style="white-space:pre-wrap">'+esc(n.text||'No generated note recorded.')+'</p></article>').join('')+'</details>';
+ return '<details class="panel calendar-support-notes" style="margin-top:16px"><summary>Other support notes ('+notes.length+')</summary>'+
+ notes.map(n=>'<article style="margin-top:12px"><h3>'+esc(n.worker)+' · '+esc(n.hours)+' hours</h3>'+
+ (data.calendar.canEditNotes?'<button class="button secondary" onclick="openSupportNoteInput('+Number(n.row)+')">Edit note</button>':'')+
+ '<p style="white-space:pre-wrap">'+esc(n.text)+'</p></article>').join('')+'</details>';
 }
 function calendarDayPanel(day){
  if(!day)return '<section class="panel calendar-agenda"><h2>No date selected</h2><p>Select a date to see its events.</p></section>';
  const date=calendarDateKey(Number(day.number));
- const events=(data?.calendar?.events||[]).filter(e=>date>=e.day&&date<=String(e.until||e.day));
+ const model=calendarDayDisplayModel(day);
+ const events=model.events;
  const statusEvents=calendarStatusEvents(day);
- const assignedShiftLabels=new Set();
- for(const event of events){
-  for(const label of calendarShiftLabels(day,event))assignedShiftLabels.add(String(label).trim());
- }
+ const assignedShiftLabels=model.assignedLabels;
 
  // The expandable event details are the single event list. Only retain
  // calendar day lines that have no corresponding event object.
