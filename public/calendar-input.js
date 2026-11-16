@@ -74,30 +74,105 @@ function calendarCoverOptions(shifts){
  const groups=new Map();for(const shift of shifts){const week=Math.ceil(Number(shift.day.slice(8))/7);if(!groups.has(week))groups.set(week,[]);groups.get(week).push(shift);}
  return [...groups].map(([week,events])=>`<optgroup label="Week ${week}">${events.map(option).join('')}</optgroup>`).join('');
 }
-function calendarSupportNoteForEvent(event,notes){
- const type=String(event.type||'').toLowerCase();
- if(!/regular|support|additional|changed|shift/.test(type))return [];
- const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
- const name=normalize(event.title);
- const matches=(notes||[]).filter(note=>name&&normalize(note.worker)===name);
- if(!matches.length)return [];
- // Assign a worker's notes only once when the calendar contains multiple
- // versions of the same shift. Prefer an exact date and time match.
- const all=(data?.calendar?.events||[]).filter(item=>
-  item!==event&&/regular|support|additional|changed|shift/i.test(String(item.type||''))&&
-  normalize(item.title)===name&&String(item.day||'')===String(event.day||''));
- const candidates=[event,...all];
- const first=candidates.slice().sort((a,b)=>{
-  const rank=item=>/regular|support/i.test(String(item.type||''))?0:1;
-  return rank(a)-rank(b)||String(a.id||'').localeCompare(String(b.id||''));
- })[0];
- if(first!==event)return [];
- const seen=new Set();
- return matches.filter(note=>{
-  const key=String(note.row||'')+'|'+String(note.text||'').trim();
-  if(seen.has(key))return false;
-  seen.add(key);return true;
+// One day-level source of truth for event, label and note placement.
+// Use actual shift identity rather than requiring exactly one raw calendar row.
+function calendarWorkerKey(value){
+ const raw=String(value||'').replace(/\bMISSING NOTES?!?\b/gi,'').trim()
+  .toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ return raw==='elana'?'ela':raw==='craig'?'mr pea':raw;
+}
+function calendarWorkerMatch(a,b){
+ const x=calendarWorkerKey(a),y=calendarWorkerKey(b);
+ return Boolean(x&&y&&(x===y||x.startsWith(y+' ')||y.startsWith(x+' ')));
+}
+function calendarDayDisplayModel(day){
+ const date=calendarDateKey(Number(day.number));
+ const rawNotes=(data?.calendar?.supportNotes||[]).filter(n=>String(n.day||'')===date);
+ const rawEvents=(data?.calendar?.events||[]).filter(e=>
+  !calendarStatusKind(e)&&date>=String(e.day||'')&&date<=String(e.until||e.day||''));
+ const metadata=Object.values(day.lineMetadata||{});
+ const isShift=event=>{
+  const type=String(event.type||'').toLowerCase();
+  if(/appointment|activity|outing|away|cancelled|canceled|missed/.test(type))return false;
+  if(/regular|support|additional|changed|shift/.test(type))return true;
+  const linked=metadata.filter(m=>String(m.eventId||'')===String(event.id||''));
+  if(linked.some(m=>m.isShift===true||/regular|support|additional|changed|shift/i.test(String(m.type||''))))return true;
+  if(linked.some(m=>m.isShift===false||/appointment|activity|outing/i.test(String(m.type||''))))return false;
+  return rawNotes.some(n=>calendarWorkerMatch(n.worker,event.title));
+ };
+ const duplicateKey=(event,index)=>{
+  if(!isShift(event))return 'event:'+String(event.id||index);
+  const time=String(event.time||'').trim();
+  const hours=Number(event.hours);
+  // Unknown times may be separate shifts, so do not merge them by name.
+  if(!time||!Number.isFinite(hours)||hours<=0)return 'shift-id:'+String(event.id||index);
+  return ['shift',calendarWorkerKey(event.title),event.day,time,hours.toFixed(2)].join('|');
+ };
+ const rank=event=>{
+  const type=String(event.type||'').toLowerCase();
+  const primary=/regular|support/.test(type)?3:/additional|changed|shift/.test(type)?2:1;
+  return primary*100+Number(Boolean(event.canEdit))*10+
+   Number(Boolean(String(event.description||event.details||'').trim()));
+ };
+ const byKey=new Map();
+ rawEvents.forEach((event,index)=>{
+  const key=duplicateKey(event,index),current=byKey.get(key);
+  if(!current||rank(event)>rank(current))byKey.set(key,event);
  });
+ const events=[...byKey.values()];
+ const shifts=events.filter(isShift);
+ const notesByEvent=new Map(shifts.map(e=>[e,[]]));
+ const labelsByEvent=new Map(shifts.map(e=>[e,[]]));
+ const noteOwners=new Map(),unassignedNotes=[],seenNotes=new Set();
+ const findShift=(worker,hours)=>{
+  const possible=shifts.filter(e=>calendarWorkerMatch(e.title,worker));
+  if(possible.length===1)return possible[0];
+  const duration=Number(hours);
+  if(possible.length>1&&Number.isFinite(duration)&&duration>0){
+   const timed=possible.filter(e=>Number.isFinite(Number(e.hours))&&Math.abs(Number(e.hours)-duration)<0.05);
+   if(timed.length===1)return timed[0];
+  }
+  return null;
+ };
+ for(const note of rawNotes){
+  const noteKey=[calendarWorkerKey(note.worker),String(note.text||'').trim(),
+   String(note.hours||'')].join('|');
+  if(seenNotes.has(noteKey))continue;
+  seenNotes.add(noteKey);
+  const owner=findShift(note.worker,note.hours);
+  if(owner){notesByEvent.get(owner).push(note);noteOwners.set(note,owner);}
+  else unassignedNotes.push(note);
+ }
+ const assignedLabels=new Set(),unassignedLabels=[];
+ for(const label of [...new Set(day.supportLabels||[])]){
+  const sources=day.supportLabelSources?.[label]||[];
+  const targets=new Set();
+  if(sources.length){
+   for(const source of sources){
+    // Prefer the actual note row, then a unique worker match.
+    let match=null;
+    if(source.row!=null){
+     const note=rawNotes.find(n=>String(n.row)===String(source.row));
+     if(note)match=noteOwners.get(note)||findShift(note.worker,note.hours);
+    }
+    if(!match)match=findShift(source.worker,null);
+    if(match)targets.add(match);
+   }
+  }else{
+   const linked=[...new Set(noteOwners.values())];
+   if(rawNotes.length===1&&linked.length===1)targets.add(linked[0]);
+   else if(shifts.length===1)targets.add(shifts[0]);
+  }
+  if(targets.size){
+   assignedLabels.add(String(label).trim());
+   for(const event of targets){
+    const list=labelsByEvent.get(event);
+    if(list&&!list.includes(label))list.push(label);
+   }
+  }else unassignedLabels.push(label);
+ }
+ return {events,shifts,notesByEvent,labelsByEvent,unassignedNotes,
+  assignedLabels,unassignedLabels};
 }
 function calendarStatusKind(event){
  const type=String(event.type||'').trim().toLowerCase();
@@ -141,24 +216,6 @@ function calendarAwayAboveEvents(day){
  }).join('')+'</section>';
 }
 
-function calendarShiftLabels(day,event){
- const date=calendarDateKey(Number(day.number));
- const shiftType=value=>/regular|support|additional|changed|shift/i.test(String(value||''));
- if(!shiftType(event.type))return [];
- const normalize=value=>String(value||'').toLowerCase().replace(/\bmissing notes?\b/g,'').replace(/[^a-z0-9]+/g,' ').trim();
- const worker=normalize(event.title);
- if(!worker)return [];
- const shifts=(data?.calendar?.events||[]).filter(e=>shiftType(e.type)&&date>=String(e.day||'')&&date<=String(e.until||e.day||''));
- const candidates=[...new Set(day.supportLabels||[])];
- return candidates.filter(label=>{
-  const sources=day.supportLabelSources?.[label]||[];
-  if(sources.length){
-   return sources.some(source=>normalize(source.worker)===worker)
-    &&shifts.filter(e=>normalize(e.title)===worker).length===1;
-  }
-  return shifts.length===1&&shifts[0]===event;
- });
-}
 function calendarEventInputs(day){
  const date=calendarDateKey(Number(day.number));
  const events=(data?.calendar?.events||[]).filter(e=>date>=e.day&&date<=String(e.until||e.day)&&!calendarStatusKind(e));
