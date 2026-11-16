@@ -302,6 +302,20 @@ function calendarEventInputs(day){
  };
  return events.length?'<section class="panel calendar-event-details-panel" style="margin-top:16px"><h3>Events ('+events.length+')</h3>'+events.map(display).join('')+'</section>':'';
 }
+// Clicking the backdrop dismisses calendar popups, but not an active save.
+// Using the dialog bounds avoids closing on clicks in its internal padding.
+function calendarBackdropClick(event){
+ const dialog=event.target;
+ if(!dialog || !['calendar-day-detail','calendar-entry'].includes(dialog.id) || !dialog.open)return;
+ const bounds=dialog.getBoundingClientRect();
+ const outside=event.clientX<bounds.left||event.clientX>bounds.right||
+  event.clientY<bounds.top||event.clientY>bounds.bottom;
+ if(!outside)return;
+ if(dialog.id==='calendar-entry'&&dialog.querySelector('form[data-saving="true"]'))return;
+ dialog.close();
+}
+document.addEventListener('click',calendarBackdropClick);
+
 function calendarInputDialog(title,body){
  document.getElementById('calendar-day-detail')?.close();
  const dialog=document.getElementById('calendar-entry');
