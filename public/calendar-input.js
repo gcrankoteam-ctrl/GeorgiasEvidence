@@ -79,7 +79,25 @@ function calendarSupportNoteForEvent(event,notes){
  if(!/regular|support|additional|changed|shift/.test(type))return [];
  const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
  const name=normalize(event.title);
- return (notes||[]).filter(note=>name&&normalize(note.worker)===name);
+ const matches=(notes||[]).filter(note=>name&&normalize(note.worker)===name);
+ if(!matches.length)return [];
+ // Assign a worker's notes only once when the calendar contains multiple
+ // versions of the same shift. Prefer an exact date and time match.
+ const all=(data?.calendar?.events||[]).filter(item=>
+  item!==event&&/regular|support|additional|changed|shift/i.test(String(item.type||''))&&
+  normalize(item.title)===name&&String(item.day||'')===String(event.day||''));
+ const candidates=[event,...all];
+ const first=candidates.slice().sort((a,b)=>{
+  const rank=item=>/regular|support/i.test(String(item.type||''))?0:1;
+  return rank(a)-rank(b)||String(a.id||'').localeCompare(String(b.id||''));
+ })[0];
+ if(first!==event)return [];
+ const seen=new Set();
+ return matches.filter(note=>{
+  const key=String(note.row||'')+'|'+String(note.text||'').trim();
+  if(seen.has(key))return false;
+  seen.add(key);return true;
+ });
 }
 function calendarStatusKind(event){
  const type=String(event.type||'').trim().toLowerCase();
