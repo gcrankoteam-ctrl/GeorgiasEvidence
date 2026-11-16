@@ -20315,7 +20315,7 @@ function calendarDayPanel(day){
  if(!day)return '<section class="panel calendar-agenda"><h2>No date selected</h2><p>Select a date to see its events.</p></section>';
  const date=calendarDateKey(Number(day.number));
  const events=(data?.calendar?.events||[]).filter(e=>date>=e.day&&date<=String(e.until||e.day));
- const awayEvents=calendarAwayEvents(day);
+ const statusEvents=calendarStatusEvents(day);
  // The expandable event details are the single event list. Only retain
  // calendar day lines that have no corresponding event object.
  const extraLines=day.lines.filter(line=>{
@@ -20323,8 +20323,9 @@ function calendarDayPanel(day){
   const metaId=String(meta.id||meta.eventId||meta.googleEventId||'');
   const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
   const lineText=normalize(line),title=normalize(meta.title||String(line).split(/[·•]/)[0]);
-  if(awayEvents.some(event=>{
+  if(statusEvents.some(event=>{
    const eventTitle=normalize(event.title);
+   if(metaId&&[event.id,event.eventId,event.googleEventId].some(id=>String(id||'')===metaId))return true;
    return eventTitle&&(title===eventTitle||lineText===eventTitle||lineText.startsWith(eventTitle+' ')||title.startsWith(eventTitle+' '));
   }))return false;
   return !events.some(event=>{
