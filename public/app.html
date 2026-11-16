@@ -20155,7 +20155,11 @@ function calendarMergeNoteEvents(events,shifts,labels,day,matchingName){
  return labels.filter(label=>!hidden.has(label));
 }
 function calendarDayLayout(day){
- const notes=new Set(day.supportLabels||[]),shifts=[],events=[];let labels=[];
+ // Wellbeing and pain labels belong to shift notes, not separate events.
+ // Attach source-identified labels to their worker, or to the only shift
+ // on the day. Leave ambiguous labels separate rather than guessing.
+ const wellbeingLabel=line=>/^(?:good|mediocre|rough|better|worse)\s+day\b|\b(?:headache|pain|worse mood|swallowing risk)\b/i.test(String(line||''));
+ const notes=new Set([...(day.supportLabels||[]),...(day.regularLines||[]).filter(wellbeingLabel)]),shifts=[],events=[];let labels=[];
  const normal=value=>{const key=String(value||'').replace(/\bMISSING NOTE\b/gi,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();return key==='elana'?'ela':key==='craig'?'mr pea':key;};
  const matchingName=(title,name)=>name&&(' '+normal(title)+' ').includes(' '+normal(name)+' ');
  for(const line of day.regularLines){
