@@ -20316,9 +20316,15 @@ function calendarDayPanel(day){
  const date=calendarDateKey(Number(day.number));
  const events=(data?.calendar?.events||[]).filter(e=>date>=e.day&&date<=String(e.until||e.day));
  const statusEvents=calendarStatusEvents(day);
+ const assignedShiftLabels=new Set();
+ for(const event of events){
+  for(const label of calendarShiftLabels(day,event))assignedShiftLabels.add(String(label).trim());
+ }
+
  // The expandable event details are the single event list. Only retain
  // calendar day lines that have no corresponding event object.
  const extraLines=day.lines.filter(line=>{
+  if(assignedShiftLabels.has(String(line).trim()))return false;
   const meta=(data?.calendar?.days||[]).find(d=>Number(d.number)===Number(day.number))?.lineMetadata?.[line]||{};
   const metaId=String(meta.id||meta.eventId||meta.googleEventId||'');
   const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
