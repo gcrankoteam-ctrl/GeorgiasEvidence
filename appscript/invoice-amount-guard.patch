@@ -1,0 +1,50 @@
+diff --git a/Main.gs b/Main.gs
+--- a/Main.gs
++++ b/Main.gs
+@@ -9933,8 +9933,13 @@
+                 bodyAmount
+               );
+ 
++              if (!INV_hasValidInvoiceAmount_(metadata.amount)) {
++                result.skippedNoAmount = (result.skippedNoAmount || 0) + 1;
++                return;
++              }
++
+               const providerFolder = INV_getOrCreateProviderFolder_(folder, provider);
+               const file = INV_saveInvoicePdf_(providerFolder, bytes, originalName, hash);
+ 
+               const url = file.getUrl();
+               const safeUrl = url.replace(/"/g, '""');
+@@ -10020,8 +10025,13 @@
+               bodyAmount
+             );
+ 
++            if (!INV_hasValidInvoiceAmount_(metadata.amount)) {
++              result.skippedNoAmount = (result.skippedNoAmount || 0) + 1;
++              return;
++            }
++
+             const providerFolder = INV_getOrCreateProviderFolder_(folder, provider);
+             const file = INV_saveInvoicePdf_(providerFolder, bytes, originalName, hash);
+ 
+             const url = file.getUrl();
+             const safeUrl = url.replace(/"/g, '""');
+@@ -10413,10 +10423,17 @@
+ }
+ 
+ 
+ function INV_isInvoiceAttachmentForSender_(attachment, sender) {
+   if (!INV_isInvoiceAttachment_(attachment)) return false;
+-  return true;
++  // This document is not an invoice even when its sender is an approved provider.
++  const filename = String(attachment.getName() || '');
++  if (/private[\s_-]*hospital[\s_-]*list/i.test(filename)) return false;
++  return true;
++}
++
++function INV_hasValidInvoiceAmount_(value) {
++  return typeof value === 'number' && isFinite(value) && value > 0;
+ }
+ 
+ 
+ // ============================================================
