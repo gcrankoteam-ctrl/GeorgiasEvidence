@@ -46,11 +46,12 @@ function SUPPORT_WEEKLY_buildEmail_(data) {
     'Well done for getting through the week, and for having no outstanding shift notes. 🩵';
   var secondary = hasNotes ?
     'Also, a more important reminder that Georgia appreciates everything you do, including taking the time to write these silly notes. 🩵' : '';
+  var signinLabel = hasNotes ? 'Sign In' : "Sign in to check in with Georgia's existence.";
   var signin = 'https://georgias.supportevidence.deno.net/signin?view=support';
   var left = '<p style="margin:0 0 20px">' + SUPPORT_WEEKLY_escape_(greeting) + '</p>' +
     '<p style="margin:0 0 22px">' + SUPPORT_WEEKLY_escape_(lead) + '</p>' +
     (secondary ? '<p style="margin:0 0 24px">' + SUPPORT_WEEKLY_escape_(secondary) + '</p>' : '') +
-    '<p style="margin:0 0 28px"><a href="' + signin + '" style="display:inline-block;background:#168496;color:#fff;text-decoration:none;padding:12px 18px;border-radius:7px;font-weight:600">Sign in to check in with Georgia&#39;s existence.</a></p>';
+    '<p style="margin:0 0 28px"><a href="' + signin + '" style="display:inline-block;background:#168496;color:#fff;text-decoration:none;padding:12px 18px;border-radius:7px;font-weight:600">' + SUPPORT_WEEKLY_escape_(signinLabel) + '</a></p>';
   var notePlain = [];
   data.notes.forEach(function (note) {
     if (!note || !note.dateLabel || !note.timeLabel) throw new Error('Note requires date and time.');
@@ -96,7 +97,7 @@ function SUPPORT_WEEKLY_buildEmail_(data) {
     '<td valign="top" width="36%" style="background:#EEF6F8;border:1px solid #BDD4DC;' +
     'padding:12px;color:#16465A;font-size:14px">' + right + '</td></tr></table></div>';
   var plain = greeting + '\n\n' + lead + (secondary ? '\n\n' + secondary : '') +
-    '\n\nSign in to check in with Georgia\'s existence.\n' + signin +
+    '\n\n' + signinLabel + '\n' + signin +
     (notePlain.length ? '\n\n' + notePlain.join('\n\n') : '') +
     '\n\nUpcoming Week\n' + (eventPlain.length ? eventPlain.join('\n\n') : 'No upcoming events listed.');
   return {subject:subject, htmlBody:html, body:plain};
