@@ -19799,6 +19799,48 @@ body.menu-open #nav .shell-nav-icon {
 @media (max-width: 700px) {
   #content .support-grid { grid-template-columns: repeat(4, minmax(155px, 1fr)) !important; }
 }
+
+#app-main #content .support-at-a-glance {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin: 0 0 14px;
+}
+#app-main #content .support-at-a-glance > * { min-width: 0; margin: 0; }
+#app-main #content .support-at-a-glance .funding-awareness { padding: 12px; }
+#app-main #content .support-at-a-glance .monthly-only {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
+  gap: 8px;
+}
+#app-main #content .support-at-a-glance .weekly-hours-above { text-align: center; }
+#app-main #content .support-overview-card {
+  border: 1px solid #c8dadd;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #f7fbfc;
+}
+#app-main #content .support-overview-card > .support-card {
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 0;
+}
+#app-main #content .support-card-breakdown { padding: 4px 10px 8px; }
+#app-main #content .story-grid .panel { padding: 10px 12px; }
+#app-main #content .story-grid h2 { font-size: 16px; }
+#app-main #content .support-records { margin-top: 14px; }
+@media (min-width: 1160px) {
+  #app-main #content .support-at-a-glance.has-funding {
+    grid-template-columns: minmax(0, 1fr) minmax(450px, .95fr);
+  }
+  #app-main #content .support-records {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+}
+@media (max-width: 500px) {
+  #app-main #content .support-at-a-glance .monthly-only { grid-template-columns: 1fr; }
+}
 </style>
 </head>
 <body class="menu-open">
@@ -19904,7 +19946,7 @@ function ordinalDate(day){const n=Number(day),last=n%100;return n+(last>=11&&las
 function ordinalDateHtml(day){return ordinalDate(day).replace(/(st|nd|rd|th)$/,'<sup>$1</sup>');}
 function weeklyFundingTable(f){const w=f.weekly;if(!w)return '';const core=f.categories.find(c=>c.label==='Core')?.budget,cb=f.categories.find(c=>c.label==='Capacity Building')?.budget;const money=v=>Number(v).toLocaleString('en-AU',{style:'currency',currency:'AUD',maximumFractionDigits:0});const amount=(v,b,future)=>future&&v===0?'Upcoming':money(v)+(b>0?'<small>'+Math.round(v/b*100)+'% of monthly budget</small>':'');return `<div class="weekly-funding"><div class="table-wrap"><table class="rows"><thead><tr><th>Week</th><th>Core</th><th>CB</th><th>Hours</th></tr></thead><tbody>${w.weeks.map(r=>`<tr><th scope="row">${ordinalDate(r.start)} to ${ordinalDate(r.end)}</th><td>${amount(r.core,core,r.future)}</td><td>${amount(r.cb,cb,r.future)}</td><td>${w.hoursUnavailable?'Unavailable':r.future&&r.hours===0?'Upcoming':Number(r.hours.toFixed(1))}</td></tr>`).join('')}</tbody></table></div><p class="awareness-caption">Spending follows invoice dates. Hours follow support dates.</p></div>`;}
 function fundingHoursColumn(weeks,unavailable){const total=weeks.reduce((sum,w)=>sum+(Number(w.hours)||0),0);return `<div class="awareness-card hours-middle"><h3>Hours</h3><div class="awareness-amount">${unavailable?'Unavailable':Number(total.toFixed(1))}</div><p>recorded this month</p><p class="hours-alignment">All support</p><div class="card-weekly">${weeks.map(w=>`<div class="card-week weekly-bar-row"><div class="weekly-bar-heading"><span>${ordinalDateHtml(w.start)} to ${ordinalDateHtml(w.end)}</span><span>${unavailable?'Unavailable':w.future&&w.hours===0?'Upcoming':Number(w.hours.toFixed(1))+' hrs'}</span></div><div class="hours-bar-spacer" aria-hidden="true"></div></div>`).join('')}</div></div>`;}
-function fundingAwarenessPanel(){const f=data?.fundingAwareness;if(!f)return '';const weeks=f.weekly?.weeks||[];return `<section class="funding-awareness"><div class="panel-head"><div><h2>Monthly funding</h2>${exampleMode?'<p>Example figures</p>':''}</div></div><div class="awareness-cards monthly-only">${f.categories.filter(c=>['Core','Capacity Building'].includes(c.label)).map(c=>{const budget=c.budget>0;const field=c.label==='Core'?'core':'cb';return `<div class="awareness-card"><div class="funding-card-title"><h3>${esc(c.label)}</h3><span>${budget&&c.spent!==null?Math.round(c.spent/c.budget*100)+'% spent':''}</span></div>${budget&&c.spent!==null?`<div class="monthly-funding-progress"><div class="monthly-funding-track" role="progressbar" aria-label="${esc(c.label)} monthly budget spent" aria-valuenow="${Math.max(0,Math.min(100,c.spent/c.budget*100))}" aria-valuemin="0" aria-valuemax="100" title="${Math.round(c.spent/c.budget*100)}% of monthly budget spent"><span style="width:${Math.max(0,Math.min(100,c.spent/c.budget*100))}%"></span></div></div>`:''}<details class="funding-week-details"><summary>Weekly spending and hours</summary><div class="card-weekly">${weeks.map(w=>{const allocation=budget?c.budget/weeks.length:null;const spent=w[field];const used=allocation?Math.max(0,Math.min(100,spent/allocation*100)):0;const available=allocation===null?null:Math.max(0,allocation-spent);const over=allocation!==null&&spent>allocation;return `<div class="card-week weekly-bar-row"><div class="weekly-bar-heading"><span>${ordinalDateHtml(w.start)} to ${ordinalDateHtml(w.end)}</span><span class="weekly-hours-above">${w.future?'':(field==='core'&&f.weekly?.hoursUnavailable)||(w[field+'Hours']===null||w[field+'Hours']===undefined)?(field==='cb'?'Appointment duration needs checking':'Hours unavailable'):Number(Number(w[field+'Hours']||0).toFixed(1))+' hrs'}</span><span>${w.future&&spent===0?'Upcoming':spent==null?'Not recorded':allocation>0?Math.round(spent/allocation*100)+'%':'Unavailable'}</span></div>${allocation!==null?`<div class="weekly-budget-bar ${over?'weekly-over':''}" role="progressbar" aria-label="${esc(c.label)} dates ${ordinalDate(w.start)} to ${ordinalDate(w.end)}, ${Math.round(spent/allocation*100)} percent of weekly allocation spent" aria-valuenow="${used}" aria-valuemin="0" aria-valuemax="100"><span class="weekly-budget-fill" style="width:${used}%"></span></div>`:'<p>Monthly budget not recorded</p>'}</div>`;}).join('')}</div></details></div>`;}).join('')}</div><details class="funding-explanation"><summary>How weekly spending is calculated</summary><p class="awareness-caption funding-allocation-note">Weekly percentages use this year’s allocation. Unspent Core funding from previous years is excluded. Missing Hireup shifts and invoices covering multiple weeks can affect the totals.</p></details></section>`;}
+function fundingAwarenessPanel(){const f=data?.fundingAwareness;if(!f)return '';const weeks=f.weekly?.weeks||[];return `<section class="funding-awareness"><div class="panel-head"><div><h2>Monthly funding</h2>${exampleMode?'<p>Example figures</p>':''}</div></div><div class="awareness-cards monthly-only">${f.categories.filter(c=>['Core','Capacity Building'].includes(c.label)).map(c=>{const budget=c.budget>0;const field=c.label==='Core'?'core':'cb';return `<div class="awareness-card"><div class="funding-card-title"><h3>${esc(c.label)}</h3><span>${budget&&c.spent!==null?Math.round(c.spent/c.budget*100)+'% spent':''}</span></div>${budget&&c.spent!==null?`<div class="monthly-funding-progress"><div class="monthly-funding-track" role="progressbar" aria-label="${esc(c.label)} monthly budget spent" aria-valuenow="${Math.max(0,Math.min(100,c.spent/c.budget*100))}" aria-valuemin="0" aria-valuemax="100" title="${Math.round(c.spent/c.budget*100)}% of monthly budget spent"><span style="width:${Math.max(0,Math.min(100,c.spent/c.budget*100))}%"></span></div></div>`:''}<div class="funding-week-details"><div class="card-weekly">${weeks.map(w=>{const allocation=budget?c.budget/weeks.length:null;const spent=w[field];const used=allocation?Math.max(0,Math.min(100,spent/allocation*100)):0;const available=allocation===null?null:Math.max(0,allocation-spent);const over=allocation!==null&&spent>allocation;return `<div class="card-week weekly-bar-row"><div class="weekly-bar-heading"><span>${ordinalDateHtml(w.start)} to ${ordinalDateHtml(w.end)}</span><span class="weekly-hours-above">${w.future?'':(field==='core'&&f.weekly?.hoursUnavailable)||(w[field+'Hours']===null||w[field+'Hours']===undefined)?(field==='cb'?'Appointment duration needs checking':'Hours unavailable'):Number(Number(w[field+'Hours']||0).toFixed(1))+' hrs'}</span><span>${w.future&&spent===0?'Upcoming':spent==null?'Not recorded':allocation>0?Math.round(spent/allocation*100)+'%':'Unavailable'}</span></div>${allocation!==null?`<div class="weekly-budget-bar ${over?'weekly-over':''}" role="progressbar" aria-label="${esc(c.label)} dates ${ordinalDate(w.start)} to ${ordinalDate(w.end)}, ${Math.round(spent/allocation*100)} percent of weekly allocation spent" aria-valuenow="${used}" aria-valuemin="0" aria-valuemax="100"><span class="weekly-budget-fill" style="width:${used}%"></span></div>`:'<p>Monthly budget not recorded</p>'}</div>`;}).join('')}</div></div></div>`;}).join('')}</div><details class="funding-explanation"><summary>How weekly spending is calculated</summary><p class="awareness-caption funding-allocation-note">Weekly percentages use this year’s allocation. Unspent Core funding from previous years is excluded. Missing Hireup shifts and invoices covering multiple weeks can affect the totals.</p></details></section>`;}
 function sortedWorthNoting(text){
  const value=String(text||''),pattern=/^([^\n]+?)\s·\s(\d{1,2})\s([A-Za-z]+)(?:\s(\d{4}))?\s*$/gm,matches=[...value.matchAll(pattern)];
  if(!matches.length)return value;
@@ -19974,14 +20016,19 @@ function supportCardMarkup(m,i){
  const countText=data?countTotal+(countTotal===1?' shift':' shifts'):'';
  const hoursText=value(m.hours).replace(/\bhr\b/g,'hrs');
  const totalText=data?hoursText+' of support':'';
- return '<article class="support-overview-card"><button class="card action support-card" onclick="categoryNotes('+i+')"><span class="support-card-heading">'+esc(m.label)+'</span><span class="support-card-body"><span class="support-metric">'+esc(countText)+'</span><span class="support-total">'+esc(totalText)+'</span>'+(data&&!fullDataLoading&&!journalLoading?'<span class="muted support-related">View shift notes</span>':'')+'</span></button>'+(data&&detailMarkup?'<details class="support-card-breakdown"><summary>Breakdown</summary><div class="support-detail">'+detailMarkup+'</div></details>':'')+'</article>';
+ return '<article class="support-overview-card"><button class="card action support-card" onclick="categoryNotes('+i+')"><span class="support-card-heading">'+esc(m.label)+'</span><span class="support-card-body"><span class="support-metric">'+esc(countText)+'</span><span class="support-total">'+esc(totalText)+'</span>'+(data&&!fullDataLoading&&!journalLoading?'<span class="muted support-related">View shift notes</span>':'')+'</span></button>'+(data&&detailMarkup?'<div class="support-card-breakdown"><div class="support-detail">'+detailMarkup+'</div></div>':'')+'</article>';
 }
 function support(){
  const names=['Domestic support','Community access','Appointment attendance','Emotional and social connection'];
  const metrics=data?.support?.metrics||names.map(label=>({label}));
  const cards=metrics.map((m,i)=>supportCardMarkup(m,i)).join('');
- const stories=['Support continuity','Goals','Risks'].map((name,i)=>{const story=data?.support?.stories?.[i];return story?'<details class="panel"><summary>'+name+'</summary><p>'+esc(story)+'</p></details>':'';}).join('');
- content.innerHTML=fundingAwarenessPanel()+'<div class="support-grid">'+cards+'</div>'+(stories?'<div class="story-grid">'+stories+'</div>':'')+'<div class="support-visuals"><div class="support-graph-column">'+functionalityChart()+'<div class="panel" style="margin-top:22px"><div class="panel-head"><h2>Things worth noting</h2>'+link('support','Open support tracking')+'</div>'+worthNotingEntries()+'</div></div><div id="journal-container">'+journalView()+'</div></div>';
+ const stories=['Support continuity','Goals','Risks'].map((name,i)=>{const story=data?.support?.stories?.[i];return story?'<section class="panel"><h2>'+name+'</h2><p>'+esc(story)+'</p></section>':'';}).join('');
+ const funding=fundingAwarenessPanel();
+ content.innerHTML='<div class="support-visuals support-at-a-glance'+(funding?' has-funding':'')+'">'+functionalityChart()+funding+'</div>'+
+   '<div class="support-grid">'+cards+'</div>'+
+   (stories?'<div class="story-grid">'+stories+'</div>':'')+
+   '<div class="support-visuals support-records"><div id="journal-container">'+journalView()+'</div>'+
+   '<section class="panel support-notable"><div class="panel-head"><h2>Things worth noting</h2></div>'+worthNotingEntries()+'</section></div>';
 }
 
 
