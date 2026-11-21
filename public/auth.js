@@ -21,6 +21,7 @@ let config;
 export function noteDestination(search=location.search){
  const params=new URLSearchParams(search);
  const shift=reminderParams(params);if(shift)return '/app.html'+shift+'#submit';
+ if(params.get('view')==='support')return '/app.html#support';
  const row=Number(params.get('noteRow'));
  const suffix=Number.isSafeInteger(row)&&row>=2?'?noteRow='+row:'';
  return params.get('view')==='note'&&suffix?'/note.html'+suffix:'/app.html'+suffix;
@@ -28,6 +29,7 @@ export function noteDestination(search=location.search){
 export function signInDestination(search=location.search){
  const params=new URLSearchParams(search);
  const shift=reminderParams(params);if(shift)return '/signin'+shift;
+ if(params.get('view')==='support')return '/signin?view=support';
  const row=Number(params.get('noteRow'));
  const suffix=Number.isSafeInteger(row)&&row>=2?'noteRow='+row:'';
  return '/signin'+(params.get('view')==='note'&&suffix?'?view=note&'+suffix:suffix?'?'+suffix:'');
