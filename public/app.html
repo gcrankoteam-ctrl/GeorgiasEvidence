@@ -19958,9 +19958,13 @@ body.menu-open #nav .shell-nav-icon {
 #app-main #support-funding-header { min-width: 0; }
 #app-main #support-funding-header[hidden] { display: none; }
 #app-main #support-funding-header .funding-awareness { margin: 0; }
+#app-main > .intro > div:has(> #title):has(> #refresh) > #support-month-control {
+  display: inline-block;
+  vertical-align: middle;
+}
 #app-main > .intro > div:has(> #title) > #refresh {
   vertical-align: middle;
-  margin: 8px 0 0 8px;
+  margin: 12px 0 0 8px;
 }
 @media (max-width: 780px) {
   #app-main > .intro:has(> #support-funding-header:not([hidden])) {
