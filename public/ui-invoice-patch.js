@@ -563,6 +563,7 @@ function invoiceDateKey(invoice){
 function uniqueInvoiceDisplayRows(rows){
  const seen=new Set(),today=melbourneToday();
  return (rows||[]).filter(invoice=>{
+  if (invoiceAmountCents(invoice.amount)===null && !invoice.paid && !invoice.claimId && /^(?:private[\s_.-]*)?hospital[\s_.-]*list(?:[\s_.-]*\d+)?(?:\.pdf)?$/i.test(String(invoice.invoice||'').trim())) return false;
   const date=invoiceDateKey(invoice);if(date&&date>today)return false;
   const row=Number(invoice.row);
   if(!Number.isInteger(row)||row<2)return true;

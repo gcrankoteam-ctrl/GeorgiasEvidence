@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'),vm=require('node:vm');
+let saved={},locked=false,sends=0,fail=false,available=true;
+const sheet={getRange:()=>({getValue:()=> 'stamp'}),getParent:()=>({getId:()=> 'fixture'}),getSheetId:()=>1};
+const ctx=vm.createContext({PropertiesService:{getScriptProperties:()=>({getProperty:k=>saved[k],setProperty:(k,v)=>saved[k]=v})},CS4_digest_:()=> 'test',LockService:{getUserLock:()=>{throw Error('Calendar holds user lock');},getScriptLock:()=>({tryLock:()=>{locked=available;return available;},releaseLock:()=>{locked=false;}})},Logger:{log(){}},MailApp:{sendEmail(){assert.equal(locked,false);assert.equal(JSON.parse(saved.NDIA_EMAIL_test).state,'sending');sends++;if(fail)throw Error('Response lost');}}});
+vm.runInContext("function EMAIL_sendOnce_(kind,sheet,row,payload) {\n  const p=PropertiesService.getScriptProperties();\n  const stamp=String(sheet.getRange(row,1).getValue()||'');\n  const key='NDIA_EMAIL_'+CS4_digest_([kind,sheet.getParent().getId(),sheet.getSheetId(),row,stamp].join('|'));\n  const lock=LockService.getScriptLock();\n  if(!lock.tryLock(10000))throw new Error('Email claim is busy. No email was sent.');\n  try {\n    const previous=p.getProperty(key);\n    if(previous){let state='';try{state=JSON.parse(previous).state||'';}catch(error){}if(state==='sending'||state==='check_delivery')throw Error('Email delivery needs verification. No duplicate email was sent.');Logger.log('Email already sent. Duplicate skipped.');return false;}\n    p.setProperty(key,JSON.stringify({state:'sending',at:Date.now()}));\n  }finally{lock.releaseLock();}\n  try {MailApp.sendEmail(payload);p.setProperty(key,JSON.stringify({state:'sent',at:Date.now()}));return true;}\n  catch(error){p.setProperty(key,JSON.stringify({state:'check_delivery',at:Date.now()}));throw error;}\n}",ctx);
+assert.equal(ctx.EMAIL_sendOnce_('handover',sheet,2,{}),true);
+assert.equal(ctx.EMAIL_sendOnce_('handover',sheet,2,{}),false);
+assert.equal(sends,1);
+for(const state of ['sending','check_delivery']){saved.NDIA_EMAIL_test=JSON.stringify({state});assert.throws(()=>ctx.EMAIL_sendOnce_('handover',sheet,2,{}));assert.equal(sends,1);}
+saved={};fail=true;assert.throws(()=>ctx.EMAIL_sendOnce_('handover',sheet,2,{}));assert.equal(JSON.parse(saved.NDIA_EMAIL_test).state,'check_delivery');
+assert.throws(()=>ctx.EMAIL_sendOnce_('handover',sheet,2,{}));assert.equal(sends,2);
+saved={};available=false;assert.throws(()=>ctx.EMAIL_sendOnce_('handover',sheet,2,{}));assert.equal(Object.keys(saved).length,0);assert.equal(sends,2);
+console.log('Email lock, duplicate, ambiguous delivery and busy claim fixtures passed. No real emails sent.');
