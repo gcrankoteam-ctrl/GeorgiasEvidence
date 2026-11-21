@@ -19900,6 +19900,43 @@ body.menu-open #nav .shell-nav-icon {
   box-shadow: none;
 }
 #app-main #content .story-grid p { font-size: 14px; }
+
+#app-main #content .support-at-a-glance,
+#app-main #content .support-records,
+#app-main #content .support-grid,
+#app-main #content .story-grid { gap: 12px; }
+#app-main #content .support-grid,
+#app-main #content .story-grid { margin-top: 12px; }
+#app-main #content .support-at-a-glance .functionality-legend {
+  margin-block: 6px 10px;
+  padding-top: 6px;
+}
+#app-main #content .support-notable,
+#app-main #content .support-records .journal-panel { padding: 12px 14px; }
+#app-main #content .support-notable {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+#app-main #content .support-notable > .panel-head { margin-bottom: 8px; }
+#app-main #content .support-note-list {
+  min-height: 0;
+  max-height: 36rem;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding-inline: 2px 6px;
+}
+#app-main #content .support-note-list .worth-note { padding-block: 8px; }
+#app-main #content .support-grid .support-card-body { gap: 2px; }
+#app-main #content .support-card-breakdown .support-detail { padding-top: 2px; }
+#app-main #content .story-grid { align-items: start; }
+@media (min-width: 1160px) {
+  #app-main #content .support-notable {
+    contain: size;
+    align-self: stretch;
+  }
+  #app-main #content .support-note-list { max-height: none; }
+}
 </style>
 </head>
 <body class="menu-open">
@@ -20084,7 +20121,7 @@ function support(){
  const stories=['Support continuity','Goals','Risks'].map((name,i)=>{const story=data?.support?.stories?.[i];return story?'<section class="panel"><h2>'+name+'</h2><p>'+esc(story)+'</p></section>':'';}).join('');
  const funding=fundingAwarenessPanel();
  content.innerHTML='<div class="support-visuals support-at-a-glance">'+funding+functionalityChart()+'</div>'+
-   '<div class="support-visuals support-records"><section class="panel support-notable"><div class="panel-head"><h2>Things worth noting</h2></div>'+worthNotingEntries()+'</section>'+
+   '<div class="support-visuals support-records"><section class="panel support-notable"><div class="panel-head"><h2 id="support-notes-title">Things worth noting</h2></div><div class="support-note-list" role="region" aria-labelledby="support-notes-title" tabindex="0">'+worthNotingEntries()+'</div></section>'+
    '<div id="journal-container">'+journalView()+'</div></div>'+
    '<div class="support-grid">'+cards+'</div>'+
    (stories?'<div class="story-grid">'+stories+'</div>':'');
