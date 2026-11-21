@@ -19858,7 +19858,7 @@ body.menu-open #nav .shell-nav-icon {
 #app-main #content .support-records { margin-top: 14px; }
 @media (min-width: 1160px) {
   #app-main #content .support-records {
-    grid-template-columns: minmax(0, 1.25fr) minmax(380px, 1fr);
+    grid-template-columns: minmax(0, 57fr) minmax(410px, 43fr);
   }
 }
 #app-main #support-funding-header .funding-category > summary {
@@ -20063,6 +20063,25 @@ body.menu-open #nav .shell-nav-icon {
 #app-main #content .support-chart-column .functionality-legend {
   margin-block: 6px;
   gap: 5px 14px;
+}
+
+@media (min-width: 1160px) {
+  #app-main #content .support-chart-column > :is(.functionality-chart, .support-notable) {
+    width: 100%;
+  }
+  #app-main #content .support-chart-column .functionality-scroll svg {
+    width: 100% !important;
+    max-width: 100%;
+  }
+}
+@media (max-width: 1159px) {
+  #app-main #content .support-at-a-glance.support-records {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #app-main #content .support-at-a-glance.support-records > #journal-container {
+    width: min(100%, 650px);
+    justify-self: center;
+  }
 }
 </style>
 </head>
