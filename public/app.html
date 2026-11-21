@@ -20019,6 +20019,11 @@ body.menu-open #nav .shell-nav-icon {
     grid-column: 1 / -1;
   }
 }
+
+#app-main #content .journal-panel .paper-category-key .paper-key-row > .paper-key-fatigue {
+  white-space: nowrap;
+  font-size: 11px !important;
+}
 </style>
 </head>
 <body class="menu-open">
@@ -20328,7 +20333,7 @@ const colours=['#4b806b','#8a9aa1','#166c84','#6d92ad','#8aa884','#36596b','#567
 // Group the longer labels below the short labels. Keep the original index so
 // moving a key item never changes its colour or the tracker column it describes.
 const keyItems=journal.rows.map((row,i)=>{const label=/^appointments?$/i.test(String(row.label).trim())?'Appt':/^swallowing(?:\s+risk)?$/i.test(String(row.label).trim())?'swallow risk':/^increased\s+fatigue$/i.test(String(row.label).trim())?'Worse fatigue':String(row.label).trim();return {label,colour:row.trackerColour||colours[i%colours.length],twoLine:/\s/.test(label)&&! /^(good|rough) day$/i.test(label)};});
-const keyGroup=twoLine=>`<div class="journal-key-group${twoLine?' journal-key-bottom':''}" role="presentation">${keyItems.filter(item=>item.twoLine===twoLine).map(item=>`<div class="paper-key-row" role="listitem"><span class="paper-key-square" aria-hidden="true" style="background:${item.colour}"></span><span>${esc(item.label)}</span></div>`).join('')}</div>`;
+const keyGroup=twoLine=>`<div class="journal-key-group${twoLine?' journal-key-bottom':''}" role="presentation">${keyItems.filter(item=>item.twoLine===twoLine).map(item=>`<div class="paper-key-row" role="listitem"><span class="paper-key-square" aria-hidden="true" style="background:${item.colour}"></span><span${/^worse fatigue$/i.test(item.label)?' class="paper-key-fatigue"':''}>${esc(item.label)}</span></div>`).join('')}</div>`;
 const trackerKey=`<div class="paper-category-key journal-heading-key" role="list" aria-label="Tracker key">${keyGroup(false)}${keyGroup(true)}</div>`;
 return `<div class="panel journal-panel"><div class="panel-head journal-heading"><div><h2 class="journal-title">Monthly tracker</h2></div>${trackerKey}</div><div class="paper-journal-layout"><div class="journal-scroll"><table class="journal-table journal-transposed"><caption class="journal-caption">Domestic support, community access and wellbeing tracker for ${esc(journal.month)}</caption><thead><tr><th scope="col" class="journal-name journal-day-name">Day</th>${journal.rows.map((row,i)=>`<th scope="col" class="journal-category" style="--journal-color:${row.trackerColour||colours[i%colours.length]}"><span class="row-key"></span><span class="journal-short-code" title="${esc(row.label)}">${row.trackerCode||String(i+1)}</span><span class="sr-only">${esc(row.label)}</span></th>`).join('')}</tr></thead><tbody>${journal.days.map((d,j)=>`<tr class="${d.future?'journal-future':''} ${d.today?'journal-today':''} ${journalFocus===String(d.number)?'journal-focus':''}"><th scope="row" class="journal-name journal-day-name"><span class="journal-weekday">${esc(journalDayName(d,journal.monthKey))}</span><button type="button" class="journal-date" ${d.future?'disabled':''} aria-label="Read notes for ${d.number} ${esc(journal.month)}" onclick="journalNotes(${Number(d.number)})">${d.number}</button></th>${journal.rows.map((row,i)=>`<td style="--journal-color:${row.trackerColour||colours[i%colours.length]}"><button class="journal-cell ${row.marks[j]&&!d.future?'marked':''}" type="button" ${d.future?'disabled':''} aria-label="${esc(row.label)}, ${d.number} ${esc(journal.month)}. ${d.future?'Future date':row.marks[j]?'Mark recorded':'No mark recorded'}. ${d.future?'':'Open day notes.'}" onclick="journalNotes(${Number(d.number)})"><span aria-hidden="true">${row.marks[j]&&!d.future?'●':'·'}</span></button></td>`).join('')}</tr>`).join('')}</tbody></table></div></div>${link('support','Original tracker')}</div>`;}
 
