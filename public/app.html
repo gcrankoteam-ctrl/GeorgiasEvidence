@@ -19858,7 +19858,7 @@ body.menu-open #nav .shell-nav-icon {
 #app-main #content .support-records { margin-top: 14px; }
 @media (min-width: 1160px) {
   #app-main #content .support-records {
-    grid-template-columns: minmax(0, 1.65fr) minmax(380px, 1fr);
+    grid-template-columns: minmax(0, 1.25fr) minmax(380px, 1fr);
   }
 }
 #app-main #support-funding-header .funding-category > summary {
@@ -19930,13 +19930,6 @@ body.menu-open #nav .shell-nav-icon {
 #app-main #content .support-grid .support-card-body { gap: 2px; }
 #app-main #content .support-card-breakdown .support-detail { padding-top: 2px; }
 #app-main #content .story-grid { align-items: start; }
-@media (min-width: 1160px) {
-  #app-main #content .support-notable {
-    contain: size;
-    align-self: stretch;
-  }
-  #app-main #content .support-note-list { max-height: none; }
-}
 
 #app-main #support-funding-header .funding-category .monthly-funding-progress {
   grid-column: 1 / -1;
@@ -20233,9 +20226,9 @@ function support(){
  fundingHeader.innerHTML=funding;
  fundingHeader.hidden=!funding;
  document.getElementById('title').parentElement.appendChild(document.getElementById('refresh'));
- content.innerHTML='<div class="support-visuals support-at-a-glance">'+functionalityChart()+'</div>'+
-   '<div class="support-visuals support-records"><section class="panel support-notable"><div class="panel-head"><h2 id="support-notes-title">Things worth noting</h2></div><div class="support-note-list" role="region" aria-labelledby="support-notes-title" tabindex="0">'+worthNotingEntries()+'</div></section>'+
+ content.innerHTML='<div class="support-visuals support-at-a-glance support-records">'+functionalityChart()+
    '<div id="journal-container">'+journalView()+'</div></div>'+
+   '<section class="panel support-notable"><div class="panel-head"><h2 id="support-notes-title">Things worth noting</h2></div><div class="support-note-list" role="region" aria-labelledby="support-notes-title" tabindex="0">'+worthNotingEntries()+'</div></section>'+
    '<div class="support-grid">'+cards+'</div>'+
    (stories?'<div class="story-grid">'+stories+'</div>':'');
 }
