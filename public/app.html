@@ -19972,6 +19972,29 @@ body.menu-open #nav .shell-nav-icon {
   vertical-align: middle;
   margin: 12px 0 0 8px;
 }
+@media (min-width: 781px) {
+  #app-main > .intro:has(> #support-funding-header:not([hidden])) > div:has(> #title) {
+    align-self: stretch;
+    display: grid;
+    grid-template-columns: minmax(0, max-content) auto;
+    grid-template-rows: auto auto auto 1fr auto;
+    justify-content: start;
+    column-gap: 8px;
+  }
+  #app-main > .intro:has(> #support-funding-header:not([hidden])) :is(#title, #subtitle, #support-load-status) {
+    grid-column: 1 / -1;
+  }
+  #app-main > .intro:has(> #support-funding-header:not([hidden])) :is(#support-month-control, #refresh) {
+    grid-row: 5;
+    align-self: end;
+    margin: 0;
+  }
+  #app-main > .intro:has(> #support-funding-header:not([hidden])) #support-month-control {
+    grid-column: 1;
+    max-width: 100%;
+  }
+  #app-main > .intro:has(> #support-funding-header:not([hidden])) #refresh { grid-column: 2; }
+}
 @media (max-width: 780px) {
   #app-main > .intro:has(> #support-funding-header:not([hidden])) {
     grid-template-columns: minmax(0, 1fr);
