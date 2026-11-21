@@ -20039,6 +20039,18 @@ body.menu-open #nav .shell-nav-icon {
   border-color: #237b86;
   background: #f5fbfb;
 }
+
+#app-main #content .support-chart-column {
+  display: grid;
+  gap: 12px;
+}
+#app-main #content .support-chart-column > :is(.functionality-chart, .support-notable) {
+  box-sizing: border-box;
+  width: min(100%, 650px);
+  justify-self: center;
+  min-width: 0;
+  margin: 0;
+}
 </style>
 </head>
 <body class="menu-open">
@@ -20226,9 +20238,9 @@ function support(){
  fundingHeader.innerHTML=funding;
  fundingHeader.hidden=!funding;
  document.getElementById('title').parentElement.appendChild(document.getElementById('refresh'));
- content.innerHTML='<div class="support-visuals support-at-a-glance support-records">'+functionalityChart()+
+ content.innerHTML='<div class="support-visuals support-at-a-glance support-records"><div class="support-chart-column">'+functionalityChart()+
+   '<section class="panel support-notable"><div class="panel-head"><h2 id="support-notes-title">Things worth noting</h2></div><div class="support-note-list" role="region" aria-labelledby="support-notes-title" tabindex="0">'+worthNotingEntries()+'</div></section></div>'+
    '<div id="journal-container">'+journalView()+'</div></div>'+
-   '<section class="panel support-notable"><div class="panel-head"><h2 id="support-notes-title">Things worth noting</h2></div><div class="support-note-list" role="region" aria-labelledby="support-notes-title" tabindex="0">'+worthNotingEntries()+'</div></section>'+
    '<div class="support-grid">'+cards+'</div>'+
    (stories?'<div class="story-grid">'+stories+'</div>':'');
 }
