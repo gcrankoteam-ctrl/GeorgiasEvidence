@@ -20478,9 +20478,9 @@ function journalOrdinaryMoodMarks(journal,notes){
  return marks;
 }
 
-function journalView(){const sourceJournal=data?.journal;const journal=sourceJournal?{...sourceJournal,rows:sourceJournal.rows.map((row,i)=>({...row,label:/^ordinary mood$/i.test(String(row.label).trim())?'Ordinary day':row.label,trackerColour:['#4b806b','#8a9aa1','#166c84','#6d92ad','#8aa884','#36596b','#56778a','#b2c2ab','#397e80','#91afb0'][i%10],trackerCode:['G','R','O','A','S','P','M','F','SW','SC'][i]||String(i+1)}))}:null;if(!journal)return `<div class="panel journal-panel"><div class="panel-head"><div><h2 class="journal-title">Monthly tracker</h2></div></div></div>`;
+function journalView(){const sourceJournal=data?.journal;const journal=sourceJournal?{...sourceJournal,rows:sourceJournal.rows.map((row,i)=>({...row,label:/^ordinary mood$/i.test(String(row.label).trim())?'Ordinary day':row.label,trackerColour:['#5b8e83','#8a889b','#487d90','#668aa4','#7a9d94','#556d86','#777e9b','#a5b8c7','#678f9a','#97b2b6'][i%10],trackerCode:['G','R','O','A','S','P','M','F','SW','SC'][i]||String(i+1)}))}:null;if(!journal)return `<div class="panel journal-panel"><div class="panel-head"><div><h2 class="journal-title">Monthly tracker</h2></div></div></div>`;
 if(!journal.rows.some(row=>/^ordinary day$/i.test(String(row.label).trim()))){
- const ordinary={label:'Ordinary day',marks:journalOrdinaryMoodMarks(journal,[...(data?.calendar?.supportNotes||[]),...(data?.notes||[])]),trackerColour:'#8cadc4',trackerCode:'OM'};
+ const ordinary={label:'Ordinary day',marks:journalOrdinaryMoodMarks(journal,[...(data?.calendar?.supportNotes||[]),...(data?.notes||[])]),trackerColour:'#adc3cb',trackerCode:'OM'};
  const good=journal.rows.findIndex(row=>/^good days?$/i.test(String(row.label).trim()));
  journal.rows.splice(good>=0?good+1:0,0,ordinary);
 }
