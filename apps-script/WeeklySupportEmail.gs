@@ -46,7 +46,7 @@ function SUPPORT_WEEKLY_buildEmail_(data) {
     'Well done for getting through the week, and for having no outstanding shift notes. 🩵';
   var secondary = hasNotes ?
     'Also, a more important reminder that Georgia appreciates everything you do, including taking the time to write these silly notes. 🩵' : '';
-  var signin = 'https://georgias.supportevidence.deno.net/signin';
+  var signin = 'https://georgias.supportevidence.deno.net/signin?view=support';
   var left = '<p style="margin:0 0 20px">' + SUPPORT_WEEKLY_escape_(greeting) + '</p>' +
     '<p style="margin:0 0 22px">' + SUPPORT_WEEKLY_escape_(lead) + '</p>' +
     (secondary ? '<p style="margin:0 0 24px">' + SUPPORT_WEEKLY_escape_(secondary) + '</p>' : '') +
