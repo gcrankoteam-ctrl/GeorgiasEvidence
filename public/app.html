@@ -19812,7 +19812,21 @@ body.menu-open #nav .shell-nav-icon {
 #app-main #content .support-at-a-glance .functionality-placeholder { min-height: 245px; }
 #app-main #content .support-at-a-glance .functionality-chart > details > summary { margin-top: 6px; }
 
-#app-main #content .support-at-a-glance .funding-awareness { padding: 12px; }
+#app-main #content .support-at-a-glance .funding-awareness {
+  width: min(100%, 820px);
+  box-sizing: border-box;
+  padding: 8px 10px;
+}
+#app-main #content .support-at-a-glance .funding-awareness > .panel-head { margin-bottom: 4px; }
+#app-main #content .support-at-a-glance .funding-awareness h2 {
+  font-size: 16px !important;
+  line-height: 1.25;
+}
+#app-main #content .support-at-a-glance .funding-awareness .card-week { padding-block: 1px; }
+#app-main #content .support-at-a-glance .funding-awareness .weekly-budget-bar {
+  height: 4px;
+  margin-top: 1px;
+}
 #app-main #content .support-at-a-glance .monthly-only {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
