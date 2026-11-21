@@ -19810,8 +19810,9 @@ body.menu-open #nav .shell-nav-icon {
 #app-main #content .support-at-a-glance .functionality-chart { padding-block: 10px; }
 #app-main #content .support-at-a-glance .functionality-scroll svg {
   display: block;
-  width: min(100%, 615px);
-  min-width: min(480px, 100%);
+  width: min(100%, 615px) !important;
+  max-width: 615px;
+  min-width: 0 !important;
   height: auto;
   aspect-ratio: 890 / 355;
   margin-inline: auto;
