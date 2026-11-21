@@ -20958,7 +20958,39 @@ window.addEventListener('resize',()=>{if(view==='finances'&&typeof requestAnimat
 function planNeedsPanel(p){return `<section id="support-needs" class="sheet-needs-section"><h2>Estimated needs</h2><div class="sheet-needs-grid">${(p.needs||[]).map(c=>`<section><h3>${esc(c.label)}</h3><div class="table-wrap"><table class="rows support-goal-risk"><thead><tr><th>Support</th><th>Goal</th><th>Risks</th></tr></thead><tbody>${(c.supports||[]).map(r=>`<tr><td>${esc(r.support)}</td><td>${esc(r.goal||'Not recorded')}</td><td>${esc(r.risk||'Not recorded')}</td></tr>`).join('')}</tbody><tfoot><tr><th>Estimated weekly total</th><td>${esc(c.estimatedHours)}</td><td>${esc(c.estimatedCost)}</td></tr></tfoot></table></div><table class="sheet-weekly-comparison"><thead><tr><th colspan="2">Allocated in current plan</th><th colspan="2">Current usage</th></tr></thead><tbody><tr><td>${esc(c.allocatedCost)}</td><td>${esc(c.allocatedHours)}</td><td>${esc(c.usedCost)}</td><td>${esc(c.usedHours)}</td></tr></tbody></table></section>`).join('')}</div></section>`;}
 function planMoreDetails(p){const num=v=>Number(String(v||'').replace(/[^0-9.-]/g,''))||0;return `<section id="funding-history" class="sheet-history-section"><h2>Spending overview</h2>${fundingHistoryGraphs(p.history)}</section>`;}
 function planExpenditurePanel(){const p=data?.planExpenditure;if(!p)return '';const num=v=>{const m=String(v||'').replace(/,/g,'').match(/-?\d+(?:\.\d+)?/);return m?Number(m[0]):0;};return `<section id="plan-expenditure" class="sheet-finance-dashboard"><header class="sheet-dashboard-heading"><h2>${esc(p.funding)}</h2><p>${esc(p.period)}</p></header><div class="sheet-annual-balances">${[['Core',p.core],['Capacity Building',p.capacity]].map(([name,c])=>`<section><p class="sheet-value-label">${name} plan available</p><div class="sheet-main-value">${esc(c.available)}</div><p class="sheet-spent-caption">Spent to date ${esc(String(c.spent).replace(/^Spent to date\s*/i,''))}</p></section>`).join('')}</div><div class="sheet-month-columns">${[['Core',p.core],['Capacity Building',p.capacity]].map(([name,c])=>{const budget=num(c.budget),spent=num(c.monthSpent);return `<section><h3>${name}</h3><p class="sheet-value-label">Remaining this month</p><div class="sheet-month-value">${esc(c.remaining)}</div><div class="sheet-month-progress" role="img" aria-label="${name}. ${esc(c.monthSpent)} spent of ${esc(c.budget)} monthly budget."><span style="width:${budget>0?Math.min(100,Math.max(0,spent/budget*100)):0}%"></span></div><table class="sheet-month-totals"><thead><tr><th>Spent this month</th><th>Monthly budget</th></tr></thead><tbody><tr><td>${esc(c.monthSpent)}</td><td>${esc(c.budget)}</td></tr></tbody></table></section>`;}).join('')}</div><div class="sheet-expenditure-charts">${[['Core expenditure',p.core,p.coreBreakdown,p.coreBreakdownWarning],['CB expenditure',p.capacity,p.capacityBreakdown,p.capacityBreakdownWarning]].map(([name,c,rows,warning])=>{const spent=num(c.spent),available=num(c.available),total=spent+available;return `<section><h3>${name}</h3><div class="sheet-year-progress" role="img" aria-label="${esc(name)}. ${esc(c.spent)} spent, ${esc(c.available)} available."><span style="width:${total>0?Math.min(100,Math.max(0,spent/total*100)):0}%"></span></div><div class="sheet-chart-key"><span><i></i>Spent ${esc(String(c.spent).replace(/^Spent to date\s*/i,''))}</span><span><i></i>Available ${esc(c.available)}</span></div><details class="sheet-category-details"><summary>Spending by support, whole plan</summary><p class="muted"></p>${warning?`<p role="status">${esc(warning)}</p>`:''}<table class="rows"><thead><tr><th>Support</th><th>Amount</th></tr></thead><tbody>${p.breakdownError?`<tr><td colspan="2">${esc(p.breakdownError)}</td></tr>`:!Array.isArray(rows)?'<tr><td colspan="2">Support breakdown not received. Update SupportApp.gs and refresh.</td></tr>':rows.length?rows.map(r=>`<tr><td>${esc(r.label)}</td><td>${esc(r.amount)}</td></tr>`).join(''):'<tr><td colspan="2">No spending recorded for this category.</td></tr>'}</tbody></table></details></section>`;}).join('')}</div></section>`;}
-function setInvoicePaid(row,checkbox){const n=monthSourceData?.invoices?.find(i=>i.row===row)||data?.invoices?.find(i=>i.row===row);if(!n){checkbox.checked=false;return;}const paid=checkbox.checked;checkbox.disabled=true;const input={row:n.row,key:JSON.stringify([n.provider,n.invoice,n.date,n.amount].map(v=>String(v||'').trim())),paid};if(exampleMode){n.paid=paid;n.status=paid?'Paid':'To Be Paid';const remove=source=>{const sourceInvoice=source?.invoices?.find(i=>i.row===row);if(sourceInvoice){sourceInvoice.paid=paid;sourceInvoice.status=n.status;}if(paid&&source?.queues?.pay)source.queues.pay=source.queues.pay.filter(q=>invoiceForQueue(q)?.row!==row);};remove(data);remove(monthSourceData);render();return;}if(!window.google?.script?.run){checkbox.checked=!paid;checkbox.disabled=false;return;}google.script.run.withSuccessHandler(()=>{refresh();}).withFailureHandler(error=>{checkbox.checked=!paid;checkbox.disabled=false;alert(error.message||'Could not update paid status.');}).SUPPORT_APP_setInvoicePaid(financeToken,input);}
+function setInvoicePaid(row,checkbox){
+ const invoice=monthSourceData?.invoices?.find(item=>item.row===row)||data?.invoices?.find(item=>item.row===row);
+ if(!invoice){checkbox.checked=false;return;}
+ const paid=checkbox.checked;
+ checkbox.disabled=true;
+ const input={row:invoice.row,key:JSON.stringify([invoice.provider,invoice.invoice,invoice.date,invoice.amount].map(value=>String(value||'').trim())),paid};
+ const failure=error=>{
+  checkbox.checked=!paid;
+  checkbox.disabled=false;
+  alert(error?.message||'Could not update paid status.');
+ };
+ const confirm=result=>{
+  if(result?.saved!==true||result.paid!==paid){
+   failure(new Error('The workbook did not confirm the paid status. Refresh before trying again.'));
+   return;
+  }
+  for(const source of new Set([data,monthSourceData])){
+   const record=source?.invoices?.find(item=>item.row===row);
+   if(!record)continue;
+   record.paid=paid;
+   record.paidDate=result.paidDate||'';
+   record.status=paid?'Paid':'To Be Paid';
+   if(paid&&source.queues?.pay)source.queues.pay=source.queues.pay.filter(item=>invoiceForQueue(item)?.row!==row);
+  }
+  if(view==='finances'){
+   render();
+   if(!exampleMode)refresh();
+  }
+ };
+ if(exampleMode){confirm({saved:true,paid,paidDate:paid?melbourneToday():''});return;}
+ if(!window.google?.script?.run){failure(new Error('Connect to the workbook before marking an invoice paid.'));return;}
+ google.script.run.withSuccessHandler(confirm).withFailureHandler(failure).SUPPORT_APP_setInvoicePaid(financeToken,input);
+}
 
 function financeSectionMenu(){document.getElementById('finance-section-nav')?.remove();if(view!=='finances'||!data?.financeUnlocked)return;document.querySelector('.intro').insertAdjacentHTML('beforeend',`<nav id="finance-section-nav" class="finance-section-nav" aria-label="Finances sections">${[['plan-expenditure','Funding summary'],['claims-and-payments','Claims and Payments'],['invoice-register','Monthly Invoices'],['funding-history','Spending overview'],['support-needs','Estimated needs']].map(([id,label])=>`<a href="#${id}" onclick="event.preventDefault();document.getElementById('${id}')?.scrollIntoView({behavior:'smooth',block:'start'})">${label}</a>`).join('')}</nav>`);}
 
