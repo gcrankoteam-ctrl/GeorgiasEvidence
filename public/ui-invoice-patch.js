@@ -695,6 +695,14 @@ function addInvoiceHistoryAbn(register) {
     const paid = row.querySelector('input[onchange]');
     const match = paid?.getAttribute('onchange')?.match(/^setInvoicePaid\((\d+),/);
     const invoice = match ? source.find(record => Number(record.row) === Number(match[1])) : null;
+    if (paid && invoice?.paid && /^\d{4}-\d{2}-\d{2}$/.test(String(invoice.paidDate || ''))) {
+      const date = document.createElement('span');
+      date.className = 'invoice-paid-date';
+      date.style.display = 'block';
+      date.textContent = new Date(invoice.paidDate + 'T12:00:00Z').toLocaleDateString('en-AU', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
+      date.setAttribute('aria-label', 'Paid on ' + date.textContent);
+      paid.closest('td')?.append(date);
+    }
     const value = invoiceAbn(invoice);
     const field = document.createElement('td');
     field.className = 'invoice-abn';
