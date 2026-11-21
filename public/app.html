@@ -19835,7 +19835,7 @@ body.menu-open #nav .shell-nav-icon {
     grid-template-columns: minmax(0, 1.85fr) minmax(330px, 1fr);
   }
   #app-main #content .support-records {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
   }
 }
 @media (min-width: 650px) and (max-width: 1159px) {
@@ -20052,8 +20052,8 @@ function support(){
  const stories=['Support continuity','Goals','Risks'].map((name,i)=>{const story=data?.support?.stories?.[i];return story?'<section class="panel"><h2>'+name+'</h2><p>'+esc(story)+'</p></section>':'';}).join('');
  const funding=fundingAwarenessPanel();
  content.innerHTML='<div class="support-visuals support-at-a-glance'+(funding?' has-funding':'')+'">'+functionalityChart()+funding+'</div>'+
-   '<div class="support-visuals support-records"><div id="journal-container">'+journalView()+'</div>'+
-   '<section class="panel support-notable"><div class="panel-head"><h2>Things worth noting</h2></div>'+worthNotingEntries()+'</section></div>'+
+   '<div class="support-visuals support-records"><section class="panel support-notable"><div class="panel-head"><h2>Things worth noting</h2></div>'+worthNotingEntries()+'</section>'+
+   '<div id="journal-container">'+journalView()+'</div></div>'+
    '<div class="support-grid">'+cards+'</div>'+
    (stories?'<div class="story-grid">'+stories+'</div>':'');
 }
