@@ -20008,21 +20008,16 @@ body.menu-open #nav .shell-nav-icon {
   padding-block: 6px;
 }
 #app-main #content .support-at-a-glance .functionality-chart > details > summary { margin-top: 0; line-height: 1.3; }
-@media (min-width: 1000px) {
-  #app-main #content .support-at-a-glance .functionality-chart:has(> .functionality-legend) {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    align-items: center;
-    gap: 2px 12px;
-  }
-  #app-main #content .support-at-a-glance .functionality-chart > .functionality-legend {
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-  #app-main #content .support-at-a-glance .functionality-chart > :is(.functionality-scroll, details) {
-    grid-column: 1 / -1;
-  }
+#app-main #content .support-at-a-glance .functionality-chart > .functionality-legend {
+  justify-content: flex-start;
+  gap: 4px 12px;
+  margin: 4px 0 0;
+  padding: 4px 0 0;
+  border: 0;
+}
+#app-main #content .support-at-a-glance .functionality-chart > details {
+  padding-top: 4px;
+  border-top: 1px solid #c8dadd;
 }
 
 #app-main #content .journal-panel .paper-category-key .paper-key-row > .paper-key-fatigue {
