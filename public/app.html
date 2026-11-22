@@ -20643,11 +20643,12 @@ function calendarDayLayout(day){
   const shift=typeof meta.isShift==='boolean'?meta.isShift:!/appointment|activity|outing|away|missed|cancel/.test(type)&&(/regular|support|additional|changed|shift/.test(type)||workerNames().some(name=>matchingName(title,name)));
   const record=(data?.calendar?.events||[]).find(event=>event.id===meta.eventId);
   const time=record?.time||meta.time||String(line).split(/[·•]/).slice(1).join(' · ');
-  const start=record?.allDay?null:calendarClockMinutes(time);
+  const allDay=record?.allDay===true||meta.allDay===true||/^all day$/i.test(String(time).trim());
+  const start=allDay?null:calendarClockMinutes(time);
   let end=null;
   if(start!==null&&Number.isFinite(Number(record?.hours))&&Number(record.hours)>0)end=start+Number(record.hours)*60;
   else if(start!==null){const parts=String(time).split(/–|—|\s-\s/);if(parts.length>1){end=calendarClockMinutes(parts[1]);if(end!==null&&end<=start)end+=1440;}}
-  const item={line,meta,title,start,end,allDay:record?.allDay===true||/^all day$/i.test(String(time).trim()),events:[],labels:[],noteGroups:[]};
+  const item={line,meta,title,start,end,allDay,events:[],labels:[],noteGroups:[]};
   (shift?shifts:events).push(item);
  }
  const compare=(a,b)=>(a.start??1440)-(b.start??1440)||a.line.localeCompare(b.line);
@@ -20655,7 +20656,7 @@ function calendarDayLayout(day){
  for(const event of events){
   const supported=String(event.meta.support||'').trim().toLowerCase()==='supported';
   let target=null;
-  if(supported){
+  if(supported&&!event.allDay){
    const ranked=shifts.filter(shift=>event.start!==null&&shift.start!==null&&shift.end!==null&&(event.end!==null?Math.min(event.end,shift.end)>Math.max(event.start,shift.start):event.start>=shift.start&&event.start<shift.end)).map(shift=>({shift,overlap:event.end!==null?Math.max(0,Math.min(event.end,shift.end)-Math.max(event.start,shift.start)):0,contains:event.end!==null&&event.start>=shift.start&&event.end<=shift.end})).sort((a,b)=>Number(b.contains)-Number(a.contains)||b.overlap-a.overlap||(a.shift.end??1440)-(b.shift.end??1440)||compare(a.shift,b.shift));
    target=(event.noteWorker?ranked.find(item=>matchingName(item.shift.title,event.noteWorker)):null)?.shift||ranked[0]?.shift||null;
    if(!target&&event.start===null){const named=event.noteWorker?shifts.filter(shift=>matchingName(shift.title,event.noteWorker)):[];if(named.length===1)target=named[0];else if(shifts.length===1)target=shifts[0];}
@@ -20704,10 +20705,13 @@ function calendarDayLines(day){
  const button=line=>`<button class="calendar-event-button"${calendarIsPlannedAppointment(line,day.number)?' data-calendar-appointment="true"':''} style="${calendarLineStyle(line,day.number)}" onclick="selectCalendarDay(${Number(day.number)})"><span>${calendarLineMarkup(line,day.number)}</span></button>`;
  const noteBox=group=>`<div class="calendar-note-box">${group.lines.map(button).join('')}</div>`;
  const eventMarkup=item=>`<div class="calendar-appointment-entry">${button(item.line)}${(item.noteDetails||[]).map(note=>`<div class="calendar-event-note-detail" style="font-size:13px;line-height:1.35;white-space:pre-wrap;color:#133f52">${esc(note.text)}</div>`).join('')}</div>`;
- const shifts=layout.entries.filter(entry=>entry.kind==='shift').map(({item})=>`<section class="calendar-shift-box"><div class="calendar-shift-heading">${button(item.line)}</div>${item.noteGroups.map(noteBox).join('')}${calendarOrdinaryDay(day,item.title)&&!layout.dayLabels.some(line=>/^(good|mediocre|rough|worse|better)\s+day|worse mood/i.test(String(line)))?`<div class="calendar-note-box"><button type="button" class="calendar-event-button calendar-ordinary-day" onclick="selectCalendarDay(${Number(day.number)})"><span>Ordinary day</span></button></div>`:''}${item.events.map(eventMarkup).join('')}</section>`).join('');
+ const shiftMarkup=({item})=>`<section class="calendar-shift-box"><div class="calendar-shift-heading">${button(item.line)}</div>${item.noteGroups.map(noteBox).join('')}${calendarOrdinaryDay(day,item.title)&&!layout.dayLabels.some(line=>/^(good|mediocre|rough|worse|better)\s+day|worse mood/i.test(String(line)))?`<div class="calendar-note-box"><button type="button" class="calendar-event-button calendar-ordinary-day" onclick="selectCalendarDay(${Number(day.number)})"><span>Ordinary day</span></button></div>`:''}${item.events.map(eventMarkup).join('')}</section>`;
  const labels=layout.dayLabels.length?`<div class="calendar-day-labels">${layout.dayNoteGroups.map(noteBox).join('')}</div>`:'';
- const outside=layout.entries.filter(entry=>entry.kind==='event').map(({item})=>`<div class="calendar-outside-shift">${eventMarkup(item)}</div>`).join('');
- return `<div class="calendar-day-timeline">${shifts}${labels}${outside}</div>`;
+ const outsideMarkup=({item})=>`<div class="calendar-outside-shift">${eventMarkup(item)}</div>`;
+ const allDay=layout.entries.filter(entry=>entry.item.allDay).map(entry=>entry.kind==='shift'?shiftMarkup(entry):outsideMarkup(entry)).join('');
+ const shifts=layout.entries.filter(entry=>entry.kind==='shift'&&!entry.item.allDay).map(shiftMarkup).join('');
+ const outside=layout.entries.filter(entry=>entry.kind==='event'&&!entry.item.allDay).map(outsideMarkup).join('');
+ return `<div class="calendar-day-timeline">${allDay}${shifts}${labels}${outside}</div>`;
 }
 
 function calendarDisplayCancellation(line){
