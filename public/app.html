@@ -20938,9 +20938,10 @@ function checkForInvoices(){
     if(response?.error)result.textContent=String(response.error);
     return;
    }
-   // Import completion is independent of loading the full financial
-   // dashboard. Leave existing records usable and refresh only on request.
-   result.textContent=message+' Select Refresh to load the updated To claim queue.';
+   // Read the updated register after a successful invoice check rather than
+   // leaving the old To claim snapshot on screen.
+   result.textContent=message+' Refreshing To claim.';
+   refresh(true);
   }).withFailureHandler(error=>{
    finish();
    result.textContent=String(error?.message||'The invoice check failed. Nothing has been confirmed.');
