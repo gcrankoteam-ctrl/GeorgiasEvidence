@@ -14235,17 +14235,15 @@ input[type=radio] {
 
 /* Existing application content styles. Page content rules retained in their original cascade order. */
 .calendar-shift-heading .calendar-event-button>span {
-  display:grid!important;
-  grid-template-columns:minmax(0,1fr) auto;
-  gap:4px;
+  display:flex!important;
+  flex-wrap:wrap;
+  gap:2px 4px;
   width:100%;
-  align-items:start;
+  align-items:baseline;
 
 }
 
 .calendar-shift-heading .calendar-time {
-  grid-column:2;
-  justify-self:end;
   font-size:10px!important;
   line-height:1.2!important;
 
