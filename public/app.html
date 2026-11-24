@@ -20672,6 +20672,8 @@ function updateNoteKeywordRail(){
  rail.setAttribute('aria-hidden','true');
  reader.append(rail);
  const chips=Array.from(content.querySelectorAll('[data-note-tag]'));
+ const selectedLabels=new Set(chips.filter(chip=>chip.getAttribute('aria-pressed')==='true').map(chip=>chip.dataset.noteTag));
+ let hoveredLabel='',focusedLabel='';
  let clearHover=()=>{};
  const draw=()=>{
   clearHover();
@@ -20680,7 +20682,11 @@ function updateNoteKeywordRail(){
   for(const span of spans){
    const rect=span.getBoundingClientRect();
    if(!rect.height)continue;
-   segments.push({top:rect.top-origin,height:rect.height,colours:span.dataset.colours.split(',')});
+   const colours=span.dataset.colours.split(',').filter(colour=>{
+    const label=noteKeywordHoverLabels.get(colour);
+    return selectedLabels.has(label)||label===hoveredLabel||label===focusedLabel;
+   });
+   if(colours.length)segments.push({top:rect.top-origin,height:rect.height,colours});
   }
   rail.replaceChildren(...segments.map(({top,height,colours})=>{
    const line=document.createElement('span');
@@ -20715,6 +20721,14 @@ function updateNoteKeywordRail(){
  };
  const observer=new ResizeObserver(draw);
  noteKeywordRailObserver=observer;
+ for(const chip of chips){
+  const label=chip.dataset.noteTag;
+  if(!noteKeywordTagLabels.has(label.toLowerCase()))continue;
+  chip.addEventListener('pointerenter',event=>{if(event.pointerType!=='touch'){hoveredLabel=label;draw();}});
+  chip.addEventListener('pointerleave',()=>{hoveredLabel='';draw();});
+  chip.addEventListener('focus',()=>{if(chip.matches(':focus-visible')){focusedLabel=label;draw();}});
+  chip.addEventListener('blur',()=>{focusedLabel='';draw();});
+ }
  draw();
  observer.observe(body);
 }
