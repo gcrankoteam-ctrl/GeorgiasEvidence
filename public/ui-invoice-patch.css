@@ -2221,3 +2221,47 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
   overflow-wrap: anywhere;
 }
 
+
+/* Use the Notes surfaces and selection colours across the other views. */
+:root {
+  --notes-surface: #fbfdfc;
+  --notes-tint: #eaf2e6;
+  --notes-selected: #deeee8;
+  --notes-edge: #bed5d0;
+  --notes-accent: #659b8c;
+}
+#nav .shell-nav-link[data-view] {
+  --menu-tint: var(--notes-tint);
+  --menu-accent: var(--app-sage);
+  --shell-icon-accent: #4b7045;
+}
+#app-main :is(.calendar-input-panel, .calendar-agenda, .calendar-support-notes, .sheet-plan-details, .invoice-register),
+#app-main #content .support-records :is(.functionality-chart, .journal-panel) {
+  background-color: var(--notes-surface);
+  border-color: var(--notes-edge);
+  box-shadow: inset 0 3px var(--app-teal);
+}
+#app-main .support-month-control {
+  background-color: var(--notes-tint);
+  border-color: var(--notes-edge);
+  color: #365540;
+}
+#app-main #content .support-grid .support-card .support-card-heading,
+#app-main #invoice-register > .toolbar,
+#app-main #invoice-register table.rows th,
+#app-main .sheet-queue thead th {
+  background: var(--notes-selected) !important;
+  border-color: var(--notes-edge);
+  color: var(--ink) !important;
+}
+#app-main #invoice-register table.rows tbody tr:nth-child(even) {
+  background: var(--notes-surface);
+}
+#app-main #invoice-register table.rows tbody tr:hover {
+  background: var(--notes-selected);
+}
+#app-main #note-form .wizard-progress .step-tab.current {
+  background-color: var(--notes-selected) !important;
+  border-color: var(--notes-accent);
+  color: var(--ink) !important;
+}
