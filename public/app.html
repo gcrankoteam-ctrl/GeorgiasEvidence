@@ -18346,11 +18346,15 @@ body.calendar-data-loading [data-calendar-appointment="true"] {
     grid-template-columns:260px minmax(0,1fr);
   }
 }
-#notes-header-controls .notes-toolbar > #support-month-control,
-#notes-header-controls .notes-toolbar > #note-search,
-#notes-header-controls .notes-toolbar .note-filter-trigger {
+#notes-header-controls .notes-toolbar :is(#support-month-control, #note-search, .note-filter-trigger, select, .button) {
   box-sizing:border-box;
-  height:42px;
+  height:44px;
+  min-height:44px;
+  margin-block:0;
+}
+#notes-header-controls .notes-toolbar > #support-month-control {
+  font-size:15px!important;
+  line-height:1.3;
 }
 #notes-header-controls > .notes-toolbar {
   display:flex;
@@ -18373,9 +18377,6 @@ body.calendar-data-loading [data-calendar-appointment="true"] {
 #notes-header-controls .notes-toolbar > .note-multi-filter {
   flex:1 1 128px;
   min-width:0;
-}
-#notes-header-controls .notes-toolbar :is(#note-search, .note-filter-trigger, select, .button) {
-  min-height:42px;
 }
 #notes-header-controls .notes-toolbar > .filter-label {
   flex-basis:100%;
