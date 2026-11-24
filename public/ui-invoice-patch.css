@@ -2301,3 +2301,60 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
 #app-main .finance-section-nav a:is(:hover,:focus-visible) {
   border-bottom-color: var(--notes-accent);
 }
+
+/* Notes sets the surface and contrast. The accent varies by page. */
+#app-main {
+  --view-tint: var(--notes-selected);
+  --view-edge: var(--notes-edge);
+  --view-accent: var(--app-teal);
+}
+#app-main:has(.calendar-intro),
+#nav .shell-nav-link[data-view="calendar"] {
+  --view-tint: #dfedf2;
+  --view-edge: #bfd4dd;
+  --view-accent: #4d788a;
+}
+#app-main:has(.support-records),
+#nav .shell-nav-link[data-view="support"] {
+  --view-tint: #deeeeb;
+  --view-edge: #bdd6d1;
+  --view-accent: #4b8279;
+}
+#app-main:has(#invoice-register),
+#nav .shell-nav-link[data-view="finances"] {
+  --view-tint: #e1ede7;
+  --view-edge: #c2d7cc;
+  --view-accent: #4f7b6d;
+}
+#app-main:has(#note-form) {
+  --view-tint: #e5eee3;
+  --view-edge: #c8d7c5;
+  --view-accent: #607e5a;
+}
+#nav .shell-nav-link:is([data-view="calendar"], [data-view="support"], [data-view="finances"]) {
+  --menu-tint: var(--view-tint);
+  --menu-accent: var(--view-edge);
+  --shell-icon-accent: var(--view-accent);
+}
+#app-main :is(.calendar-input-panel, .calendar-agenda, .calendar-support-notes, .sheet-plan-details, .invoice-register),
+#app-main #content .support-records :is(.functionality-chart, .journal-panel) {
+  box-shadow: inset 0 3px var(--view-accent);
+  border-color: var(--view-edge);
+}
+#app-main #content .calendar-shift-box,
+#app-main .intro.calendar-intro .calendar-summary-metric.is-primary,
+#app-main #content .support-grid .support-card .support-card-heading,
+#app-main #invoice-register > .toolbar,
+#app-main #invoice-register table.rows th,
+#app-main #claims-and-payments .sheet-queue > .queue-title,
+#app-main #claims-and-payments .sheet-queue thead th,
+#app-main #note-form .wizard-progress .step-tab.current {
+  background-color: var(--view-tint) !important;
+  border-color: var(--view-edge);
+}
+#app-main .intro.calendar-intro .calendar-summary-metric.is-primary {
+  border-top-color: var(--view-accent);
+}
+#app-main #note-form .wizard-progress .step-tab.current {
+  border-bottom-color: var(--view-accent);
+}
