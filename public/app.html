@@ -20576,7 +20576,7 @@ function journalNotes(day){noteDay=String(day)+' '+data.journal.month;supportCat
 function noteRecords(){return notesAllMonths?(monthSourceData?.notes||data?.notes||[]):(data?.notes||[]);}
   const noteMovementKeywords = 'spasticity|tight|muscles|pain|stretch|cramps|heatpack|heat pack|positioning|massage|deep heat|calf wedge|spasm|leg';
   const noteKeywordCategories = [
-    ['domestic', 'Domestic support', 'domestic support|daily support|household tasks|social access|community access|social participation|community participation|social activities|communication assistance|communication support|(?:help|helped|helping|assistance|assisted|assist|support|supported|supporting) (?:[a-z]+ ){0,5}(?:communicate|communicating|communication)|household chores|laundry|dishes|dishwasher|clean|cleaned|cleaning|wipe|wiped|wiping|tidy|tidied|tidying|vacuum|vacuumed|vacuuming|cook|cooked|cooking|food preparation|meal prep|meal preparation|changing sheets|changing linen'],
+    ['domestic', 'Daily support', 'domestic support|daily support|household tasks|social access|community access|social participation|community participation|social activities|communication assistance|communication support|(?:help|helped|helping|assistance|assisted|assist|support|supported|supporting) (?:[a-z]+ ){0,5}(?:communicate|communicating|communication)|household chores|laundry|dishes|dishwasher|clean|cleaned|cleaning|wipe|wiped|wiping|tidy|tidied|tidying|vacuum|vacuumed|vacuuming|cook|cooked|cooking|food preparation|meal prep|meal preparation|changing sheets|changing linen'],
     ['speech', 'Speech pathology', 'food|communication|communicated|lite writer|lightwriter|light writer|choking|choked|meds|meal|jelly|water|swallow|swallowed|chew|chewed|blending|blended|drinking|drank|breathing|coconut water|cordial'],
     ['neuro', 'Neurophysio', 'neuro physio|neurophysio|neurophysiotherapy|angela|botox|splint|' + noteMovementKeywords],
     ['physio', 'Physio', 'physio|physiotherapy|strength|' + noteMovementKeywords + '|exercise|balance|fall|walk|strain|toe|motion'],
@@ -20602,12 +20602,12 @@ function noteKeywordMarkup(text){
  }).join('');
 }
 
-const noteCategoryLabels=['Domestic support','Community access','Appointment attendance','Emotional and social connection'];
+const noteCategoryLabels=['Daily support','Community access','Appointment attendance','Emotional and social connection'];
 // Built-in categories and loaded tags share one option and one selection state.
 // Normalise labels for display and filtering only; leave source records intact.
 function noteSupportLabel(value){
  const label=String(value??'').trim().replace(/\s+/g,' '),key=label.toLowerCase();
- if(key==='daily support')return 'Domestic support';
+ if(key==='domestic support')return 'Daily support';
  const keyword=noteKeywordCategories.find(([id,name])=>name.toLowerCase()===key||(id==='neuro'&&/^neuro[ -]?physio(?:therapy)?$/.test(key))||(id==='physio'&&key==='physiotherapy'));
  if(keyword)return keyword[1];
  return noteCategoryLabels.find(category=>category.toLowerCase()===key)||label;
