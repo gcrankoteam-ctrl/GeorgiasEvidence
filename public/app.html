@@ -18337,7 +18337,7 @@ body.calendar-data-loading [data-calendar-appointment="true"] {
 }
 .note-keyword-reader {
   position:relative;
-  margin-right:28px;
+  margin-right:40px;
   overflow:visible;
 }
 .note-keyword-rail {
@@ -18352,12 +18352,20 @@ body.calendar-data-loading [data-calendar-appointment="true"] {
 }
 .note-keyword-rail-line i {
   box-sizing:content-box;
-  width:3px;
+  width:5px;
   height:100%;
   border-inline:1px solid transparent;
   border-radius:2px;
   background:var(--note-keyword-colour) padding-box;
   pointer-events:auto;
+}
+.note-keyword-paragraph-hover {
+  background:color-mix(in srgb,var(--note-hover-colour) 16%,transparent);
+  box-decoration-break:clone;
+}
+.note-support-tag.note-keyword-chip-hover {
+  outline:2px solid var(--note-keyword-colour);
+  outline-offset:2px;
 }
 .note-support-tag.active {
   background:#126f80;
@@ -20652,22 +20660,39 @@ function updateNoteKeywordRail(){
  rail.className='note-keyword-rail';
  rail.setAttribute('aria-hidden','true');
  reader.append(rail);
+ const chips=Array.from(content.querySelectorAll('[data-note-tag]'));
+ let clearHover=()=>{};
  const draw=()=>{
+  clearHover();
   if(!reader.isConnected){observer.disconnect();return;}
   const origin=rail.getBoundingClientRect().top, segments=[];
   for(const span of spans){
    const rect=span.getBoundingClientRect();
    if(!rect.height)continue;
-   segments.push({top:rect.top-origin,height:rect.height,colours:span.dataset.colours.split(',')});
+   segments.push({top:rect.top-origin,height:rect.height,colours:span.dataset.colours.split(','),paragraph:span});
   }
-  rail.replaceChildren(...segments.map(({top,height,colours})=>{
+  rail.replaceChildren(...segments.map(({top,height,colours,paragraph})=>{
    const line=document.createElement('span');
    line.className='note-keyword-rail-line';
    line.style.top=(top+2)+'px';
    line.style.height=Math.max(2,height-4)+'px';
    for(const colour of colours){
     const mark=document.createElement('i');
-    mark.title=noteKeywordHoverLabels.get(colour)||'';
+    const label=noteKeywordHoverLabels.get(colour)||'';
+    mark.title=label;
+    mark.addEventListener('pointerenter',()=>{
+     clearHover();
+     const chip=chips.find(button=>button.dataset.noteTag===label);
+     paragraph.style.setProperty('--note-hover-colour',colour);
+     paragraph.classList.add('note-keyword-paragraph-hover');
+     chip?.classList.add('note-keyword-chip-hover');
+     clearHover=()=>{
+      paragraph.style.removeProperty('--note-hover-colour');
+      paragraph.classList.remove('note-keyword-paragraph-hover');
+      chip?.classList.remove('note-keyword-chip-hover');
+     };
+    });
+    mark.addEventListener('pointerleave',()=>clearHover());
     mark.style.setProperty('--note-keyword-colour',colour);
     line.append(mark);
    }
