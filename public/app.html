@@ -18347,15 +18347,17 @@ body.calendar-data-loading [data-calendar-appointment="true"] {
 }
 .note-keyword-rail-line {
   position:absolute;
-  left:calc(100% + 5px);
+  left:calc(100% + 4px);
   display:flex;
-  gap:2px;
 }
 .note-keyword-rail-line i {
+  box-sizing:content-box;
   width:3px;
   height:100%;
+  border-inline:1px solid transparent;
   border-radius:2px;
-  background:var(--note-keyword-colour);
+  background:var(--note-keyword-colour) padding-box;
+  pointer-events:auto;
 }
 .note-support-tag.active {
   background:#126f80;
@@ -20572,6 +20574,7 @@ function noteRecords(){return notesAllMonths?(monthSourceData?.notes||data?.note
   ].map(([colour, label, words]) => [colour, label, new RegExp('(?:^| )(?:' + words + ')(?: |$)')]);
 
 const noteKeywordColours={domestic:'#468560',speech:'#42859e',neuro:'#ac5269',physio:'#426bb2',occupational:'#9a6b37',psychology:'#865e9e'};
+const noteKeywordHoverLabels=new Map(noteKeywordCategories.map(([key,label])=>[noteKeywordColours[key],label]));
 const noteKeywordTagLabels=new Map([['domestic support','domestic'],...noteKeywordCategories.map(([key,label])=>[label.toLowerCase(),key])]);
 function noteKeywordMatches(text){
  const normalized=text.toLowerCase().replace(/\bneuro[\s-]+physio\b/g,'neurophysio').replace(/[^a-z0-9]+/g,' ').trim();
@@ -20664,6 +20667,7 @@ function updateNoteKeywordRail(){
    line.style.height=Math.max(2,height-4)+'px';
    for(const colour of colours){
     const mark=document.createElement('i');
+    mark.title=noteKeywordHoverLabels.get(colour)||'';
     mark.style.setProperty('--note-keyword-colour',colour);
     line.append(mark);
    }
