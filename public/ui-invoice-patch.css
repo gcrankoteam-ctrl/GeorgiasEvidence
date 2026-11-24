@@ -2265,3 +2265,39 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
   border-color: var(--notes-accent);
   color: var(--ink) !important;
 }
+
+/* Match the Notes reader and selected card on the remaining page surfaces. */
+#app-main #content .support-grid .support-card:nth-child(n),
+#app-main #claims-and-payments .sheet-queue,
+#app-main #note-form .next-visitor-box {
+  background: var(--notes-surface);
+  border-color: var(--notes-edge);
+}
+#app-main #content .calendar-shift-box,
+#app-main #content .support-records .journal-day-name,
+#app-main #claims-and-payments .sheet-queue > .queue-title {
+  background: var(--notes-selected) !important;
+  border-color: var(--notes-edge);
+  color: var(--ink) !important;
+}
+#app-main:has(#invoice-register) #content .sheet-queue > .queue-title :is(h3, strong),
+#app-main #claims-and-payments .sheet-queue > .queue-title h3 {
+  color: var(--ink) !important;
+}
+#app-main #claims-and-payments .sheet-queue-table tbody tr:nth-child(even),
+#app-main #invoice-register table.rows tbody tr:nth-child(even) {
+  background: var(--notes-surface);
+}
+#app-main #invoice-register :is(#fin-search, #fin-filter, #fin-provider, #fin-year, #fin-allocation),
+#app-main #note-form .form-field :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  background-color: var(--white);
+  border-color: var(--notes-edge);
+}
+#app-main #note-form .wizard-progress .step-tab:not(.current):not(.done) {
+  color: var(--muted);
+  border-bottom-color: var(--notes-edge);
+}
+#app-main #note-form .wizard-progress .step-tab.current,
+#app-main .finance-section-nav a:is(:hover,:focus-visible) {
+  border-bottom-color: var(--notes-accent);
+}
