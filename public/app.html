@@ -18347,7 +18347,7 @@ body.calendar-data-loading [data-calendar-appointment="true"] {
   position:absolute;
   inset-inline:8px;
   border-radius:5px;
-  background:rgba(0,0,0,.12);
+  background:var(--note-paragraph-tint);
 }
 .note-support-tag.active {
   background:#126f80;
@@ -20658,17 +20658,20 @@ function updateNoteKeywordHighlights(){
   if(!reader.isConnected){observer.disconnect();return;}
   const origin=layer.getBoundingClientRect().top, highlights=[];
   for(const span of spans){
-   const matches=span.dataset.colours.split(',').some(colour=>{
+   const colours=span.dataset.colours.split(',').filter(colour=>{
     const label=noteKeywordHoverLabels.get(colour);
     return selectedLabels.has(label)||label===hoveredLabel||label===focusedLabel;
    });
-   if(!matches)continue;
+   if(!colours.length)continue;
    const rect=span.getBoundingClientRect();
    if(!rect.height)continue;
    const highlight=document.createElement('span');
    highlight.className='note-keyword-paragraph-highlight';
    highlight.style.top=(rect.top-origin)+'px';
    highlight.style.height=rect.height+'px';
+   const tints=colours.map(colour=>'color-mix(in srgb, '+colour+' 19%, transparent)');
+   const fill=tints.length===1?tints[0]:'linear-gradient(90deg, '+tints.map((tint,index)=>tint+' '+index*100/tints.length+'% '+(index+1)*100/tints.length+'%').join(', ')+')';
+   highlight.style.setProperty('--note-paragraph-tint',fill);
    highlights.push(highlight);
   }
   layer.replaceChildren(...highlights);
