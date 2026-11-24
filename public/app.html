@@ -20635,6 +20635,14 @@ function noteSupportTagsMarkup(note){
  return '<div class="note-support-tags" aria-label="Support tags for selected note">'+services.map(service=>'<button type="button" '+(noteKeywordTagLabels.has(service.toLowerCase())?'style="--note-keyword-colour:'+noteKeywordColours[noteKeywordTagLabels.get(service.toLowerCase())]+'" ':'')+'class="note-support-tag '+(isNoteSupportSelected(service)?'active':'')+'" data-note-tag="'+esc(service)+'" aria-pressed="'+isNoteSupportSelected(service)+'" title="Filter notes by '+esc(service)+'">'+esc(service)+'</button>').join('')+'</div>';
 }
 function noteEvidenceFilterLabel(){const selectedLabels=[...new Set([...(supportCategory?[noteCategoryLabels[Number(supportCategory)]]:[]),...noteCategories.map(index=>noteCategoryLabels[Number(index)]||''),...evidenceSupports].filter(Boolean).map(noteSupportLabel))];return selectedLabels.length?esc(selectedLabels.length===1?selectedLabels[0]:selectedLabels.length+' selected'):'All supports';}
+document.addEventListener('click',event=>{
+ if(!content.querySelector('.note-layout'))return;
+ for(const menu of content.querySelectorAll('.note-filter-menu:not([hidden])')){
+  if(event.composedPath().includes(menu.closest('.note-multi-filter')))continue;
+  menu.hidden=true;
+  content.querySelector('[aria-controls="'+menu.id+'"]')?.setAttribute('aria-expanded','false');
+ }
+});
 function toggleNoteFilter(id){const menu=document.getElementById(id),button=document.querySelector('[aria-controls="'+id+'"]');if(!menu)return;menu.hidden=!menu.hidden;if(button)button.setAttribute('aria-expanded',String(!menu.hidden));}
 function setNoteFilter(kind,value,checked,openMenu=true){
  if(kind==='evidence'){
