@@ -1075,7 +1075,6 @@ body {
 .note-item.selected {
   background:#e5d9f3;
   border-color:#a48aba;
-  box-shadow:inset 4px 0 #9b7cb6;
 
 }
 
@@ -2258,7 +2257,6 @@ body {
 .note-item.selected {
   background:#d7e9ed;
   border-color:#8fb8c0;
-  box-shadow:inset 4px 0 #6c9fa9;
 
 }
 
@@ -11204,7 +11202,6 @@ input[type=radio] {
 
 .note-item.active {
   border-color:#247b8b;
-  box-shadow:inset 3px 0 #247b8b;
 
 }
 
@@ -18335,6 +18332,24 @@ body.calendar-data-loading [data-calendar-appointment="true"] {
   color:inherit;
   box-shadow:inset 0 0 0 1px var(--note-keyword-colour);
 }
+.note-preview-heading {
+  display:flex;
+  align-items:flex-start;
+  gap:6px 12px;
+}
+.note-day-labels {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+  gap:4px 8px;
+  margin-left:auto;
+  text-align:right;
+}
+.note-preview-heading .note-day-labels {
+  font-size:12px;
+  min-width:0;
+  overflow-wrap:anywhere;
+}
 .note-keyword-reader {
   position:relative;
 }
@@ -20689,8 +20704,12 @@ function updateNoteKeywordHighlights(){
  draw();
  observer.observe(body);
 }
+function noteDayLabelsMarkup(labels){
+ if(!labels?.length)return '';
+ return '<span class="note-day-labels">'+labels.map(label=>'<span style="border-bottom:2px solid '+(/^#[a-f0-9]{6}$/i.test(label.colour)?label.colour:'#526972')+'">'+esc(label.text)+'</span>').join('')+'</span>';
+}
 function toggleNotesCategory(index){const value=String(index),checked=!noteCategories.includes(value);setNoteFilter('category',value,checked);}
-function notes(){const items=filteredNotes(),n=items.find(x=>x.row===selected)||items[0],filterRecords=monthSourceData?.notes||noteRecords(),services=[...new Set(filterRecords.flatMap(note=>noteEvidenceServices(note)).filter(service=>!noteCategoryLabels.includes(service)))].sort((a,b)=>a.localeCompare(b)),workers=[...new Set(filterRecords.map(note=>note.worker).filter(Boolean))].sort((a,b)=>a.localeCompare(b));content.innerHTML=`<div class="toolbar">${noteDay?`<span class="filter-label">${esc(noteDay)}<button class="textbutton" onclick="noteDay='';notes()">Clear</button></span>`:""}<input aria-label="Search notes" type="search" id="note-search" placeholder="Search notes, worker or date" value="${esc(query)}"><div class="note-multi-filter"><span class="note-filter-label">Evidenced</span><button type="button" class="note-filter-trigger" aria-controls="evidence-filter-menu" aria-expanded="false">${noteEvidenceFilterLabel()} <span aria-hidden="true">⌄</span></button><div class="note-filter-menu" id="evidence-filter-menu" hidden>${noteCategoryLabels.map((label,index)=>`<label class="note-filter-option"><input type="checkbox" data-category-option value="${index}" ${isNoteSupportSelected(label)?'checked':''}><span>${esc(label)}</span></label>`).join('')}${services.map(service=>`<label class="note-filter-option"><input type="checkbox" data-evidence-option value="${esc(service)}" ${evidenceSupports.includes(service)?'checked':''}><span>${esc(service)}</span></label>`).join('')}<button type="button" class="note-filter-clear" data-clear-evidence>Clear selection</button></div></div><div class="note-multi-filter"><span class="note-filter-label">Supported by</span><button type="button" class="note-filter-trigger" aria-controls="worker-filter-menu" aria-expanded="false">${noteWorkers.length?esc(noteWorkers.length===1?noteWorkers[0]:noteWorkers.length+' selected'):'Everyone'} <span aria-hidden="true">⌄</span></button><div class="note-filter-menu" id="worker-filter-menu" hidden>${workers.map(name=>`<label class="note-filter-option"><input type="checkbox" data-worker-option value="${esc(name)}" ${noteWorkers.includes(name)?'checked':''}><span>${esc(name)}</span></label>`).join('')||'<span class="note-filter-empty">No workers found</span>'}<button type="button" class="note-filter-clear" data-clear-workers>Clear selection</button></div></div><button class="button" onclick="go('submit')">Submit shift note</button>${link('notes','Original notes')}</div>${noteSupportTagsMarkup(n)}<div class="note-layout"><div class="note-list">${items.map(x=>`<button class="note-item ${x.row===n?.row?'selected':''}" ${x.dayLabels?.length ? `style="box-shadow:inset 4px 0 ${/^#[a-f0-9]{6}$/i.test(x.dayLabels[0].colour)?x.dayLabels[0].colour:'#526972'}"` : ''} onclick="selected=${x.row};notes()"><strong>${esc(x.worker||'Worker not recorded')}</strong><small>${esc(x.date)} · ${esc(x.hours)} hours</small><p>${esc(x.text.slice(0,90))}…</p></button>`).join('')||((fullDataLoading||journalLoading||!data)?'':empty('No matching notes.','Try another search or filter.'))}</div><div class="panel reader">${n?`<div class="panel-head"><div><h2>${esc(n.worker||'Support note')}</h2><p class="muted">${esc(n.date)} · ${esc(n.hours)} hours</p></div><div class="note-day-labels" style="margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px 12px;text-align:right">${(n.dayLabels||[]).map(label=>`<span style="display:inline-block;border-bottom:2px solid ${/^#[a-f0-9]{6}$/i.test(label.colour)?label.colour:'#526972'}">${esc(label.text)}</span>`).join('')}</div></div><div class="note-body">${noteKeywordMarkup(n.text||'No generated note recorded.')}</div>`:((fullDataLoading||journalLoading)?'':empty('Space to read the whole note.','Select a support note from the list.'))}</div></div>`;content.querySelectorAll('[aria-controls="evidence-filter-menu"],[aria-controls="worker-filter-menu"]').forEach(button=>button.addEventListener('click',()=>toggleNoteFilter(button.getAttribute('aria-controls'))));updateNoteKeywordHighlights();content.querySelectorAll('[data-note-tag]').forEach(button=>button.addEventListener('click',()=>setNoteFilter('evidence',button.dataset.noteTag,!isNoteSupportSelected(button.dataset.noteTag),false)));content.querySelectorAll('[data-category-option]').forEach(input=>input.addEventListener('change',()=>setNoteFilter('category',input.value,input.checked)));content.querySelectorAll('[data-evidence-option]').forEach(input=>input.addEventListener('change',()=>setNoteFilter('evidence',input.value,input.checked)));content.querySelectorAll('[data-worker-option]').forEach(input=>input.addEventListener('change',()=>setNoteFilter('worker',input.value,input.checked)));content.querySelector('[data-clear-evidence]')?.addEventListener('click',()=>clearNoteFilter('evidence'));content.querySelector('[data-clear-workers]')?.addEventListener('click',()=>clearNoteFilter('worker'));document.getElementById('note-search').oninput=e=>{query=e.target.value;const pos=e.target.selectionStart;notes();const i=document.getElementById('note-search');i.focus();i.setSelectionRange(pos,pos)};}
+function notes(){const items=filteredNotes(),n=items.find(x=>x.row===selected)||items[0],filterRecords=monthSourceData?.notes||noteRecords(),services=[...new Set(filterRecords.flatMap(note=>noteEvidenceServices(note)).filter(service=>!noteCategoryLabels.includes(service)))].sort((a,b)=>a.localeCompare(b)),workers=[...new Set(filterRecords.map(note=>note.worker).filter(Boolean))].sort((a,b)=>a.localeCompare(b));content.innerHTML=`<div class="toolbar">${noteDay?`<span class="filter-label">${esc(noteDay)}<button class="textbutton" onclick="noteDay='';notes()">Clear</button></span>`:""}<input aria-label="Search notes" type="search" id="note-search" placeholder="Search notes, worker or date" value="${esc(query)}"><div class="note-multi-filter"><span class="note-filter-label">Evidenced</span><button type="button" class="note-filter-trigger" aria-controls="evidence-filter-menu" aria-expanded="false">${noteEvidenceFilterLabel()} <span aria-hidden="true">⌄</span></button><div class="note-filter-menu" id="evidence-filter-menu" hidden>${noteCategoryLabels.map((label,index)=>`<label class="note-filter-option"><input type="checkbox" data-category-option value="${index}" ${isNoteSupportSelected(label)?'checked':''}><span>${esc(label)}</span></label>`).join('')}${services.map(service=>`<label class="note-filter-option"><input type="checkbox" data-evidence-option value="${esc(service)}" ${evidenceSupports.includes(service)?'checked':''}><span>${esc(service)}</span></label>`).join('')}<button type="button" class="note-filter-clear" data-clear-evidence>Clear selection</button></div></div><div class="note-multi-filter"><span class="note-filter-label">Supported by</span><button type="button" class="note-filter-trigger" aria-controls="worker-filter-menu" aria-expanded="false">${noteWorkers.length?esc(noteWorkers.length===1?noteWorkers[0]:noteWorkers.length+' selected'):'Everyone'} <span aria-hidden="true">⌄</span></button><div class="note-filter-menu" id="worker-filter-menu" hidden>${workers.map(name=>`<label class="note-filter-option"><input type="checkbox" data-worker-option value="${esc(name)}" ${noteWorkers.includes(name)?'checked':''}><span>${esc(name)}</span></label>`).join('')||'<span class="note-filter-empty">No workers found</span>'}<button type="button" class="note-filter-clear" data-clear-workers>Clear selection</button></div></div><button class="button" onclick="go('submit')">Submit shift note</button>${link('notes','Original notes')}</div>${noteSupportTagsMarkup(n)}<div class="note-layout"><div class="note-list">${items.map(x=>`<button class="note-item ${x.row===n?.row?'selected':''}" onclick="selected=${x.row};notes()"><span class="note-preview-heading"><strong>${esc(x.worker||'Worker not recorded')}</strong>${noteDayLabelsMarkup(x.dayLabels)}</span><small>${esc(x.date)} · ${esc(x.hours)} hours</small><p>${esc(x.text.slice(0,90))}…</p></button>`).join('')||((fullDataLoading||journalLoading||!data)?'':empty('No matching notes.','Try another search or filter.'))}</div><div class="panel reader">${n?`<div class="panel-head"><div><h2>${esc(n.worker||'Support note')}</h2><p class="muted">${esc(n.date)} · ${esc(n.hours)} hours</p></div>${noteDayLabelsMarkup(n.dayLabels)}</div><div class="note-body">${noteKeywordMarkup(n.text||'No generated note recorded.')}</div>`:((fullDataLoading||journalLoading)?'':empty('Space to read the whole note.','Select a support note from the list.'))}</div></div>`;content.querySelectorAll('[aria-controls="evidence-filter-menu"],[aria-controls="worker-filter-menu"]').forEach(button=>button.addEventListener('click',()=>toggleNoteFilter(button.getAttribute('aria-controls'))));updateNoteKeywordHighlights();content.querySelectorAll('[data-note-tag]').forEach(button=>button.addEventListener('click',()=>setNoteFilter('evidence',button.dataset.noteTag,!isNoteSupportSelected(button.dataset.noteTag),false)));content.querySelectorAll('[data-category-option]').forEach(input=>input.addEventListener('change',()=>setNoteFilter('category',input.value,input.checked)));content.querySelectorAll('[data-evidence-option]').forEach(input=>input.addEventListener('change',()=>setNoteFilter('evidence',input.value,input.checked)));content.querySelectorAll('[data-worker-option]').forEach(input=>input.addEventListener('change',()=>setNoteFilter('worker',input.value,input.checked)));content.querySelector('[data-clear-evidence]')?.addEventListener('click',()=>clearNoteFilter('evidence'));content.querySelector('[data-clear-workers]')?.addEventListener('click',()=>clearNoteFilter('worker'));document.getElementById('note-search').oninput=e=>{query=e.target.value;const pos=e.target.selectionStart;notes();const i=document.getElementById('note-search');i.focus();i.setSelectionRange(pos,pos)};}
 
 
 const calendarTypes={Appointment:'Appointment',Activity:'Activity',Additional:'Additional Shift',Changed:'Shift Time Change',Away:'Away',Cancelled:'Cancelled'};
