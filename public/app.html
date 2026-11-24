@@ -18314,8 +18314,35 @@ body.calendar-data-loading [data-calendar-appointment="true"] {
   justify-content:flex-start;
 }
 @media (min-width:901px) {
+  #app-main > .intro:has(> #notes-header-controls:not([hidden])) {
+    display:grid;
+    grid-template-columns:310px minmax(0,1fr);
+    column-gap:20px;
+    margin-bottom:18px;
+  }
+  #app-main > .intro:has(> #notes-header-controls:not([hidden])) > div:has(> #title),
+  #app-main > .intro:has(> #notes-header-controls:not([hidden])) > #refresh {
+    grid-column:1;
+    grid-row:1;
+  }
   #app-main > .intro:has(> #notes-header-controls:not([hidden])) > div:has(> #title) {
+    align-self:start;
+    justify-self:start;
     padding-top:14px;
+  }
+  #app-main > .intro:has(> #notes-header-controls:not([hidden])) > #refresh {
+    align-self:start;
+    justify-self:end;
+    margin-top:14px;
+  }
+  #notes-header-controls {
+    grid-column:2;
+    grid-row:1;
+  }
+}
+@media (min-width:901px) and (max-width:1050px) {
+  #app-main > .intro:has(> #notes-header-controls:not([hidden])) {
+    grid-template-columns:260px minmax(0,1fr);
   }
 }
 #notes-header-controls .notes-toolbar > #note-search,
@@ -18327,8 +18354,8 @@ body.calendar-data-loading [data-calendar-appointment="true"] {
   display:flex;
   flex-wrap:wrap;
   align-items:flex-end;
-  gap:8px 10px;
-  margin:0 0 9px;
+  gap:10px 12px;
+  margin:0 0 13px;
 }
 #notes-header-controls .notes-toolbar > #note-search {
   flex:2 1 175px;
@@ -18346,7 +18373,7 @@ body.calendar-data-loading [data-calendar-appointment="true"] {
   flex-basis:100%;
 }
 #notes-header-controls > .note-support-tags {
-  gap:5px 6px;
+  gap:7px 8px;
   margin:0;
 }
 #notes-header-controls .note-support-tag {
