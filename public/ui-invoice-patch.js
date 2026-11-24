@@ -316,42 +316,6 @@ function formatShiftNoteDate(value) {
     toolbar.classList.add('notes-toolbar');
     // Remove only the duplicate action beside Supported by.
     toolbar.querySelector('button[onclick="go(\'submit\')"]')?.remove();
-    // All days replaces the old separate day chip and its Clear button.
-    toolbar.querySelector(':scope > .filter-label')?.remove();
-    const group = document.createElement('div');
-    group.className = 'note-search-day-group';
-    search.before(group);
-    group.appendChild(search);
-    const label = document.createElement('label');
-    label.className = 'note-multi-filter note-day-filter';
-    const caption = document.createElement('span');
-    caption.className = 'note-filter-label';
-    caption.textContent = 'Day';
-    const select = document.createElement('select');
-    select.id = 'note-day-filter';
-    select.disabled = !!journalLoading;
-    const dates = [...new Set(noteRecords().map(note => String(note.dateKey || '').trim()).filter(Boolean))];
-    if (noteDay && !dates.includes(noteDay)) dates.push(noteDay);
-    dates.sort((a, b) => invoiceDateKey({date:a}).localeCompare(invoiceDateKey({date:b})) || a.localeCompare(b));
-    ['', ...dates].forEach(value => {
-      const option = document.createElement('option');
-      option.value = value;
-      const key = invoiceDateKey({date:value});
-      option.textContent = !value ? 'All days' : key
-        ? new Date(key + 'T12:00:00Z').toLocaleDateString('en-AU', {
-          weekday:'short', day:'numeric', ...(notesAllMonths ? {month:'short', year:'numeric'} : {}), timeZone:'UTC'
-        }) : value;
-      option.selected = value === noteDay;
-      select.appendChild(option);
-    });
-    select.addEventListener('change', () => {
-      noteDay = select.value;
-      selected = null;
-      window.notes();
-      document.getElementById('note-day-filter')?.focus();
-    });
-    label.append(caption, select);
-    group.appendChild(label);
     window.supportMonthControl?.();
     return result;
   };
