@@ -18360,8 +18360,10 @@ body.calendar-data-loading [data-calendar-appointment="true"] {
   pointer-events:auto;
 }
 .note-keyword-paragraph-hover {
-  background:color-mix(in srgb,var(--note-hover-colour) 16%,transparent);
-  box-decoration-break:clone;
+  position:absolute;
+  inset-inline:8px;
+  border-radius:5px;
+  background:color-mix(in srgb,var(--note-hover-colour) 13%,transparent);
 }
 .note-support-tag.note-keyword-chip-hover {
   outline:2px solid var(--note-keyword-colour);
@@ -20669,9 +20671,9 @@ function updateNoteKeywordRail(){
   for(const span of spans){
    const rect=span.getBoundingClientRect();
    if(!rect.height)continue;
-   segments.push({top:rect.top-origin,height:rect.height,colours:span.dataset.colours.split(','),paragraph:span});
+   segments.push({top:rect.top-origin,height:rect.height,colours:span.dataset.colours.split(',')});
   }
-  rail.replaceChildren(...segments.map(({top,height,colours,paragraph})=>{
+  rail.replaceChildren(...segments.map(({top,height,colours})=>{
    const line=document.createElement('span');
    line.className='note-keyword-rail-line';
    line.style.top=(top+2)+'px';
@@ -20683,12 +20685,15 @@ function updateNoteKeywordRail(){
     mark.addEventListener('pointerenter',()=>{
      clearHover();
      const chip=chips.find(button=>button.dataset.noteTag===label);
-     paragraph.style.setProperty('--note-hover-colour',colour);
-     paragraph.classList.add('note-keyword-paragraph-hover');
+     const highlight=document.createElement('span');
+     highlight.className='note-keyword-paragraph-hover';
+     highlight.style.top=top+'px';
+     highlight.style.height=height+'px';
+     highlight.style.setProperty('--note-hover-colour',colour);
+     rail.prepend(highlight);
      chip?.classList.add('note-keyword-chip-hover');
      clearHover=()=>{
-      paragraph.style.removeProperty('--note-hover-colour');
-      paragraph.classList.remove('note-keyword-paragraph-hover');
+      highlight.remove();
       chip?.classList.remove('note-keyword-chip-hover');
      };
     });
