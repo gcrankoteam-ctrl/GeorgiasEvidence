@@ -18351,8 +18351,14 @@ body.calendar-data-loading [data-calendar-appointment="true"] {
   border-bottom-left-radius:100%;
   background:var(--note-day-colour);
 }
+.note-layout .reader:has(.note-reader-day-label) {
+  --note-reader-inset:16px;
+  padding:var(--note-reader-inset);
+}
 .note-reader-day-label {
   align-self:flex-start;
+  margin-top:calc(-1 * var(--note-reader-inset));
+  margin-right:calc(-1 * var(--note-reader-inset));
   margin-left:auto;
   max-width:58%;
   box-sizing:border-box;
