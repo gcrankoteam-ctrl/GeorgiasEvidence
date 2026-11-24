@@ -2358,3 +2358,38 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
 #app-main #note-form .wizard-progress .step-tab.current {
   border-bottom-color: var(--view-accent);
 }
+
+/* Apply the Notes-inspired treatment to whole pages, including secondary views. */
+#app-main:has(#notes-header-controls:not([hidden])),
+#app-main:has(.handover-comment) {
+  --view-tint: var(--notes-selected);
+  --view-accent: var(--notes-accent);
+}
+#app-main:has(.finance-lock, #invoice-register, #nav [data-view="finances"][aria-current="page"]) {
+  --view-tint: #e1ede7;
+  --view-edge: #c2d7cc;
+  --view-accent: #4f7b6d;
+}
+#app-main {
+  background: color-mix(in srgb, var(--view-tint) 45%, var(--paper));
+}
+#app-main > .topbar {
+  border-bottom-color: var(--view-edge);
+}
+#app-main > .intro h1 {
+  color: color-mix(in srgb, var(--view-accent) 32%, var(--ink));
+}
+#app-main #content > .panel,
+#app-main #content .handover-comment {
+  background-color: var(--notes-surface);
+  border-color: var(--view-edge);
+}
+#app-main #content :is(.finance-lock, .handover-comment) {
+  box-shadow: inset 0 3px var(--view-accent);
+}
+#app-main :is(#refresh, .finance-section-nav a, .notes-toolbar .note-filter-trigger) {
+  border-color: var(--view-edge);
+}
+#app-main :is(#refresh, .finance-section-nav a, .notes-toolbar .note-filter-trigger):hover {
+  background-color: var(--view-tint);
+}
