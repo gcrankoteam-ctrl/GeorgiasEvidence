@@ -2195,3 +2195,29 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
   border-bottom: 1px solid var(--line);
 }
 #app-main #content #invoice-register table.rows tbody td::before { content: none; }
+
+/* Allocate the table by field length and let longer descriptions wrap. */
+#app-main #content #invoice-register table.rows thead th[data-invoice-column="date"] { width: 9% !important; }
+#app-main #content #invoice-register table.rows thead th[data-invoice-column="provider"] { width: 8% !important; }
+#app-main #content #invoice-register table.rows thead th[data-invoice-column="abn"] { width: 11% !important; }
+#app-main #content #invoice-register table.rows thead th[data-invoice-column="invoice"] { width: 12% !important; }
+#app-main #content #invoice-register table.rows thead th[data-invoice-column="amount"] { width: 9% !important; }
+#app-main #content #invoice-register table.rows thead th[data-invoice-column="support"] { width: 12% !important; }
+#app-main #content #invoice-register table.rows thead th[data-invoice-column="allocation"] { width: 9% !important; }
+#app-main #content #invoice-register table.rows thead th[data-invoice-column="claim"] { width: 8% !important; }
+#app-main #content #invoice-register table.rows thead th[data-invoice-column="goals"] { width: 15% !important; }
+#app-main #content #invoice-register table.rows thead th[data-invoice-column="paid"] { width: 7% !important; }
+#app-main #content #invoice-register table.rows [data-invoice-column="amount"] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#app-main #content #invoice-register table.rows [data-invoice-column="paid"] {
+  text-align: center;
+}
+#app-main #content #invoice-register table.rows tbody :is([data-invoice-column="date"], [data-invoice-column="abn"], [data-invoice-column="amount"], [data-invoice-column="claim"]) {
+  white-space: nowrap;
+}
+#app-main #content #invoice-register table.rows tbody :is([data-invoice-column="invoice"], [data-invoice-column="support"], [data-invoice-column="goals"]) {
+  overflow-wrap: anywhere;
+}
+
