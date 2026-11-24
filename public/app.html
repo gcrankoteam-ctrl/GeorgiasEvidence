@@ -20373,6 +20373,75 @@ body.menu-open #nav .shell-nav-icon {
   font-size: 12px;
   white-space: nowrap;
 }
+
+/* Shared surfaces and controls across the app. */
+:root {
+  --ink:#243d47;
+  --muted:#526970;
+  --line:#ccdcdf;
+  --green:#176c78;
+  --paper:#edf4f4;
+  --soft:#e4f0f0;
+  --white:#fff;
+  --app-control-line:#aec7cb;
+  --app-hover:#f1f7f7;
+  --app-accent-strong:#105761;
+  --shell-accent:var(--green);
+  --shell-submit-accent:var(--green);
+  --shell-submit-hover:var(--app-accent-strong);
+  --shell-support-icon:#176c78;
+  --shell-calendar-icon:#306e7c;
+  --shell-notes-icon:#397078;
+  --shell-finances-icon:#4a746f;
+  --shell-drawer:#175763;
+  --shell-ink:var(--ink);
+  --shell-line:var(--line);
+}
+body,
+#app-main {
+  background-color:var(--paper);
+  color:var(--ink);
+}
+#app-main .panel {
+  border-color:var(--line);
+}
+#app-main :is(.button, button.button):not(.secondary):not(.danger):not(.destructive) {
+  color:var(--white);
+  background-color:var(--green);
+  border-color:var(--green);
+}
+#app-main :is(.button, button.button):not(.secondary):not(.danger):not(.destructive):hover:not(:disabled) {
+  background-color:var(--app-accent-strong);
+  border-color:var(--app-accent-strong);
+}
+#app-main :is(.button.secondary, .note-filter-trigger, .support-month-control, input[type="search"]) {
+  color:var(--ink);
+  background-color:var(--white);
+  border-color:var(--app-control-line);
+}
+#app-main :is(.button.secondary, .note-filter-trigger):hover:not(:disabled) {
+  background-color:var(--app-hover);
+}
+#app-main #note-form :is(.form-section, .next-visitor-box) {
+  background-color:var(--white);
+  border-color:var(--line);
+}
+#app-main .note-list .note-item:not(.selected) {
+  background-color:var(--app-hover);
+  border-color:var(--line);
+}
+#app-main .note-list .note-item:not(.selected):hover {
+  background-color:var(--soft);
+  border-color:var(--app-control-line);
+}
+#app-main .note-list .note-item.selected {
+  background-color:var(--soft);
+  border-color:var(--green);
+}
+#app-main :is(.button, .note-filter-trigger, .support-month-control, input[type="search"]):focus-visible {
+  outline:2px solid var(--green);
+  outline-offset:3px;
+}
 </style>
 </head>
 <body class="menu-open">
