@@ -18336,14 +18336,11 @@ body.calendar-data-loading [data-calendar-appointment="true"] {
   box-shadow:inset 0 0 0 1px var(--note-keyword-colour);
 }
 .note-keyword-outline {
-  display:block;
-  border:1.5px solid var(--note-keyword-colour);
-  border-radius:7px;
-  padding:3px;
-  margin-block:4px;
+  display:inline;
+  border-right:2px solid var(--note-keyword-colour);
+  padding-right:3px;
+  box-decoration-break:slice;
 }
-.note-keyword-outline .note-keyword-outline {margin:0}
-.note-keyword-outline:not(:has(.note-keyword-outline)) {padding:6px 9px}
 .note-support-tag.active {
   background:#126f80;
   border-color:#126f80;
