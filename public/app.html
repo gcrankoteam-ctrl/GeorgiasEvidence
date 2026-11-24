@@ -18307,6 +18307,22 @@ body.calendar-data-loading [data-calendar-appointment="true"] {
   flex:1 1 0;
   min-width:0;
 }
+#notes-header-controls > :is(.notes-toolbar, .note-support-tags) {
+  width:100%;
+  box-sizing:border-box;
+  padding-inline:0;
+  justify-content:flex-start;
+}
+@media (min-width:901px) {
+  #app-main > .intro:has(> #notes-header-controls:not([hidden])) > div:has(> #title) {
+    padding-top:14px;
+  }
+}
+#notes-header-controls .notes-toolbar > #note-search,
+#notes-header-controls .notes-toolbar .note-filter-trigger {
+  box-sizing:border-box;
+  height:42px;
+}
 #notes-header-controls > .notes-toolbar {
   display:flex;
   flex-wrap:wrap;
