@@ -2309,6 +2309,7 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
   --view-accent: var(--app-teal);
 }
 #app-main:has(.calendar-intro),
+body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
 #nav .shell-nav-link[data-view="calendar"] {
   --view-tint: #dfedf2;
   --view-edge: #bfd4dd;
@@ -2370,7 +2371,8 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
   --view-edge: #c2d7cc;
   --view-accent: #4f7b6d;
 }
-#app-main {
+#app-main,
+#app-main:has(#note-form) {
   background: color-mix(in srgb, var(--view-tint) 45%, var(--paper));
 }
 #app-main > .topbar {
