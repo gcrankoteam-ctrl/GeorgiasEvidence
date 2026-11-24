@@ -18337,7 +18337,8 @@ body.calendar-data-loading [data-calendar-appointment="true"] {
 }
 .note-keyword-reader {
   position:relative;
-  padding-right:max(22px, var(--note-card-padding, 0px));
+  margin-right:28px;
+  overflow:visible;
 }
 .note-keyword-rail {
   position:absolute;
@@ -18346,12 +18347,12 @@ body.calendar-data-loading [data-calendar-appointment="true"] {
 }
 .note-keyword-rail-line {
   position:absolute;
-  right:4px;
+  left:calc(100% + 5px);
   display:flex;
   gap:2px;
 }
 .note-keyword-rail-line i {
-  width:2px;
+  width:3px;
   height:100%;
   border-radius:2px;
   background:var(--note-keyword-colour);
