@@ -12167,7 +12167,11 @@ input[type=radio] {
   }
 }
 
-/* Fit the invoice register to the available width. */
+/* Fit the invoice register to its own width, including when the menu is open. */
+.invoice-register {
+  container:invoice-register / inline-size;
+  min-width:0;
+}
 
 .invoice-register .table-wrap {
   overflow:visible;
@@ -12249,7 +12253,7 @@ input[type=radio] {
 
 }
 
-@media(max-width:800px) {
+@container invoice-register (width < 1080px) {
   .invoice-register table,
   .invoice-register tbody,
   .invoice-register tbody tr,
@@ -19510,7 +19514,7 @@ body.menu-open #nav .shell-nav-icon {
 
 
 /* Invoice history: size columns by content, including the optional ABN column. */
-@media (min-width:801px) {
+@container invoice-register (width >= 1080px) {
   .invoice-register .table-wrap {
     overflow-x:auto;
     overflow-y:visible;
@@ -20505,7 +20509,7 @@ body,
 .invoice-register .invoice-stacked-sort {
   display:none;
 }
-@media(max-width:800px) {
+@container invoice-register (width < 1080px) {
   .invoice-register .invoice-stacked-sort {
     display:flex;
     align-items:center;
