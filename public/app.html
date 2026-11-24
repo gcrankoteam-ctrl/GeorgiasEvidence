@@ -12254,25 +12254,25 @@ input[type=radio] {
 }
 
 @container invoice-register (width < 1080px) {
-  .invoice-register table,
-  .invoice-register tbody,
-  .invoice-register tbody tr,
-  .invoice-register tbody td {
+  body:not(.menu-open) .invoice-register table,
+  body:not(.menu-open) .invoice-register tbody,
+  body:not(.menu-open) .invoice-register tbody tr,
+  body:not(.menu-open) .invoice-register tbody td {
     display:block;
 
   }
 
-  .invoice-register thead {
+  body:not(.menu-open) .invoice-register thead {
     display:none;
   }
 
-  .invoice-register tbody tr {
+  body:not(.menu-open) .invoice-register tbody tr {
     padding:8px 0;
     border-bottom:1px solid var(--line);
 
   }
 
-  .invoice-register tbody td {
+  body:not(.menu-open) .invoice-register tbody td {
     display:grid;
     grid-template-columns:minmax(95px,35%) minmax(0,1fr);
     gap:8px;
@@ -12282,58 +12282,58 @@ input[type=radio] {
 
   }
 
-  .invoice-register tbody td::before {
+  body:not(.menu-open) .invoice-register tbody td::before {
     font-weight:650;
     color:#36545f;
 
   }
 
-  .invoice-register tbody td:nth-child(1)::before {
+  body:not(.menu-open) .invoice-register tbody td:nth-child(1)::before {
     content:"Date";
 
   }
 
-  .invoice-register tbody td:nth-child(2)::before {
+  body:not(.menu-open) .invoice-register tbody td:nth-child(2)::before {
     content:"Provider";
 
   }
 
-  .invoice-register tbody td:nth-child(3)::before {
+  body:not(.menu-open) .invoice-register tbody td:nth-child(3)::before {
     content:"Invoice";
 
   }
 
-  .invoice-register tbody td:nth-child(4)::before {
+  body:not(.menu-open) .invoice-register tbody td:nth-child(4)::before {
     content:"Amount";
 
   }
 
-  .invoice-register tbody td:nth-child(5)::before {
+  body:not(.menu-open) .invoice-register tbody td:nth-child(5)::before {
     content:"Support";
 
   }
 
-  .invoice-register tbody td:nth-child(6)::before {
+  body:not(.menu-open) .invoice-register tbody td:nth-child(6)::before {
     content:"Funding allocation";
 
   }
 
-  .invoice-register tbody td:nth-child(7)::before {
+  body:not(.menu-open) .invoice-register tbody td:nth-child(7)::before {
     content:"Claim";
 
   }
 
-  .invoice-register tbody td:nth-child(8)::before {
+  body:not(.menu-open) .invoice-register tbody td:nth-child(8)::before {
     content:"Goals";
 
   }
 
-  .invoice-register tbody td:nth-child(9)::before {
+  body:not(.menu-open) .invoice-register tbody td:nth-child(9)::before {
     content:"Paid";
 
   }
 
-  .invoice-register tbody td input {
+  body:not(.menu-open) .invoice-register tbody td input {
     justify-self:start;
 
   }
@@ -19513,6 +19513,18 @@ body.menu-open #nav .shell-nav-icon {
 }
 
 
+/* Let the menu stay open without collapsing the invoice table. */
+body.menu-open .invoice-register .table-wrap {
+  overflow-x:auto;
+}
+body.menu-open .invoice-register table {
+  table-layout:auto;
+  min-width:1080px;
+}
+body.menu-open .invoice-register table th {
+  width:auto!important;
+  white-space:nowrap;
+}
 /* Invoice history: size columns by content, including the optional ABN column. */
 @container invoice-register (width >= 1080px) {
   .invoice-register .table-wrap {
@@ -20510,7 +20522,7 @@ body,
   display:none;
 }
 @container invoice-register (width < 1080px) {
-  .invoice-register .invoice-stacked-sort {
+  body:not(.menu-open) .invoice-register .invoice-stacked-sort {
     display:flex;
     align-items:center;
     flex-wrap:wrap;
@@ -21480,7 +21492,7 @@ function invoiceMonthRows(){const key=journalMonthKey||data?.selectedMonth||data
 function showInvoiceHistory(history){invoiceHistoryMode=history;finQuery='';financeFilter='all';finProvider='';finYear='';finAllocation='';go(history?'invoicehistory':'finances');}
 
 function historicalClaimsView(){invoiceHistoryMode=true;finances();if(!data?.financeUnlocked)return;const register=document.getElementById('invoice-register'),queues=document.getElementById('claims-and-payments');if(register){if(queues)content.replaceChildren(queues,register);else content.replaceChildren(register);const heading=register.querySelector('h2');if(heading)heading.textContent='Invoice history';}}
-function finances(){if(!data?.financeUnlocked){financeLockView();return;}const availableInvoices=uniqueInvoiceDisplayRows(invoiceMonthRows());if(finProvider&&!availableInvoices.some(n=>n.provider===finProvider))finProvider='';if(finAllocation&&!availableInvoices.some(n=>n.allocation===finAllocation))finAllocation='';if(finYear&&!availableInvoices.some(n=>invoiceYear(n)===finYear))finYear='';const rows=availableInvoices.filter(n=>(!finProvider||n.provider===finProvider)&&(!finAllocation||n.allocation===finAllocation)&&(!finYear||invoiceYear(n)===finYear)&&invoiceMatchesStatus(n,financeFilter)&&(`${n.provider} ${n.invoice} ${n.date}`).toLowerCase().includes(finQuery.toLowerCase())).sort(compareInvoices);content.innerHTML=`${planExpenditurePanel()}${financeQueues()}${rawClaimsPanel()}<section class="panel invoice-register" id="invoice-register"><div class="toolbar"><input id="fin-search" type="search" aria-label="Search invoices" placeholder="Search provider or invoice" value="${esc(finQuery)}"><select id="fin-filter" aria-label="Invoice status"><option value="all">All statuses</option><option value="to be paid">To be paid</option><option value="to be claimed">To be claimed</option><option value="paid">Paid</option></select><select id="fin-provider" aria-label="Filter by provider"><option value="">All providers</option>${[...new Set(availableInvoices.map(n=>n.provider).filter(Boolean))].sort().map(v=>`<option value="${esc(v)}" ${v===finProvider?'selected':''}>${esc(v)}</option>`).join('')}</select><select id="fin-year" aria-label="Filter by year"><option value="">All years</option>${[...new Set(availableInvoices.map(invoiceYear).filter(Boolean))].sort().reverse().map(y=>`<option value="${esc(y)}" ${y===finYear?'selected':''}>${esc(y)}</option>`).join('')}</select><select id="fin-allocation" aria-label="Filter by funding"><option value="">All funding</option>${[...new Set(availableInvoices.map(n=>n.allocation).filter(Boolean))].sort().map(v=>`<option value="${esc(v)}" ${v===finAllocation?'selected':''}>${esc(v)}</option>`).join('')}</select>${link('finances','Manage invoices')}</div><div class="panel-head"><div><h2>${invoiceHistoryMode?'Invoice history':'Monthly Invoices'}</h2></div><div class="invoice-register-actions"><button type="button" class="button secondary" onclick="refresh()" ${fullDataLoading?'disabled':''}>Refresh from sheet</button>${invoiceHistoryMode?'':'<button type="button" class="button secondary all-invoices-button" onclick="showInvoiceHistory(true)">All invoices</button>'}<span class="tag">${data?rows.length+' records':'Not connected'}</span></div></div><p class="muted invoice-load-summary" role="status">${esc(invoiceScopeSummary())}</p>${data?`${invoiceStackedSortMarkup()}<div class="table-wrap"><table class="rows"><thead><tr>${invoiceRegisterColumns.map(([key,label])=>invoiceHead(key,label)).join('')}</tr></thead><tbody>${rows.map(n=>`<tr><td>${esc(n.date)}</td><td>${esc(n.provider)}</td><td>${/^https:[/][/]/i.test(n.url||'')?`<a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.invoice||'Open invoice')}</a>`:esc(n.invoice||'No invoice linked')}</td><td>${esc(n.amount||'Not recorded')}</td><td>${esc(n.support||'Not recorded')}</td><td>${esc(n.allocation||'Not recorded')}</td><td>${/^https:[/][/]/i.test(n.claimUrl||'')?`<a href="${esc(n.claimUrl)}" target="_blank" rel="noopener noreferrer">${esc(n.claimId)}</a>`:esc(n.claimId||missingClaimLabel(n))}</td><td class="invoice-goals">${esc(n.goals||'No goals recorded')}</td><td><input type="checkbox" aria-label="Paid for ${esc(n.invoice||n.provider||'invoice')}" ${n.paid?'checked':''} onchange="setInvoicePaid(${Number(n.row)},this)">${invoicePaidDateLabel(n)}</td></tr>`).join('')}</tbody></table></div>${!rows.length?empty('No matching invoices.',availableInvoices.length?'Clear the search or choose another status, provider, funding category or year.':invoiceScopeSummary()):''}`:empty('Your invoices stay in the original register.','Connect to view current amounts and statuses.')}</section>${data?.planExpenditure?`<section class="panel sheet-plan-details">${planMoreDetails(data.planExpenditure)}</section>`:''}${data?.planExpenditure?planNeedsPanel(data.planExpenditure):''}`;document.getElementById('fin-filter').value=financeFilter;document.getElementById('fin-filter').onchange=e=>{financeFilter=e.target.value;render()};document.getElementById('fin-provider').onchange=e=>{finProvider=e.target.value;render()};document.getElementById('fin-year').onchange=e=>{finYear=e.target.value;render()};document.getElementById('fin-allocation').onchange=e=>{finAllocation=e.target.value;render()};document.getElementById('fin-search').oninput=e=>{finQuery=e.target.value;const pos=e.target.selectionStart;render();const i=document.getElementById('fin-search');i.focus();i.setSelectionRange(pos,pos)};}
+function finances(){if(!data?.financeUnlocked){financeLockView();return;}const availableInvoices=uniqueInvoiceDisplayRows(invoiceMonthRows());if(finProvider&&!availableInvoices.some(n=>n.provider===finProvider))finProvider='';if(finAllocation&&!availableInvoices.some(n=>n.allocation===finAllocation))finAllocation='';if(finYear&&!availableInvoices.some(n=>invoiceYear(n)===finYear))finYear='';const rows=availableInvoices.filter(n=>(!finProvider||n.provider===finProvider)&&(!finAllocation||n.allocation===finAllocation)&&(!finYear||invoiceYear(n)===finYear)&&invoiceMatchesStatus(n,financeFilter)&&(`${n.provider} ${n.invoice} ${n.date}`).toLowerCase().includes(finQuery.toLowerCase())).sort(compareInvoices);content.innerHTML=`${planExpenditurePanel()}${financeQueues()}${rawClaimsPanel()}<section class="panel invoice-register" id="invoice-register"><div class="toolbar"><input id="fin-search" type="search" aria-label="Search invoices" placeholder="Search provider or invoice" value="${esc(finQuery)}"><select id="fin-filter" aria-label="Invoice status"><option value="all">All statuses</option><option value="to be paid">To be paid</option><option value="to be claimed">To be claimed</option><option value="paid">Paid</option></select><select id="fin-provider" aria-label="Filter by provider"><option value="">All providers</option>${[...new Set(availableInvoices.map(n=>n.provider).filter(Boolean))].sort().map(v=>`<option value="${esc(v)}" ${v===finProvider?'selected':''}>${esc(v)}</option>`).join('')}</select><select id="fin-year" aria-label="Filter by year"><option value="">All years</option>${[...new Set(availableInvoices.map(invoiceYear).filter(Boolean))].sort().reverse().map(y=>`<option value="${esc(y)}" ${y===finYear?'selected':''}>${esc(y)}</option>`).join('')}</select><select id="fin-allocation" aria-label="Filter by funding"><option value="">All funding</option>${[...new Set(availableInvoices.map(n=>n.allocation).filter(Boolean))].sort().map(v=>`<option value="${esc(v)}" ${v===finAllocation?'selected':''}>${esc(v)}</option>`).join('')}</select>${link('finances','Manage invoices')}</div><div class="panel-head"><div><h2>${invoiceHistoryMode?'Invoice history':'Monthly Invoices'}</h2></div><div class="invoice-register-actions"><button type="button" class="button secondary" onclick="refresh()" ${fullDataLoading?'disabled':''}>Refresh from sheet</button>${invoiceHistoryMode?'':'<button type="button" class="button secondary all-invoices-button" onclick="showInvoiceHistory(true)">All invoices</button>'}<span class="tag">${data?rows.length+' records':'Not connected'}</span></div></div><p class="muted invoice-load-summary" role="status">${esc(invoiceScopeSummary())}</p>${data?`${invoiceStackedSortMarkup()}<div class="table-wrap" tabindex="0" role="region" aria-label="Invoice table"><table class="rows"><thead><tr>${invoiceRegisterColumns.map(([key,label])=>invoiceHead(key,label)).join('')}</tr></thead><tbody>${rows.map(n=>`<tr><td>${esc(n.date)}</td><td>${esc(n.provider)}</td><td>${/^https:[/][/]/i.test(n.url||'')?`<a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.invoice||'Open invoice')}</a>`:esc(n.invoice||'No invoice linked')}</td><td>${esc(n.amount||'Not recorded')}</td><td>${esc(n.support||'Not recorded')}</td><td>${esc(n.allocation||'Not recorded')}</td><td>${/^https:[/][/]/i.test(n.claimUrl||'')?`<a href="${esc(n.claimUrl)}" target="_blank" rel="noopener noreferrer">${esc(n.claimId)}</a>`:esc(n.claimId||missingClaimLabel(n))}</td><td class="invoice-goals">${esc(n.goals||'No goals recorded')}</td><td><input type="checkbox" aria-label="Paid for ${esc(n.invoice||n.provider||'invoice')}" ${n.paid?'checked':''} onchange="setInvoicePaid(${Number(n.row)},this)">${invoicePaidDateLabel(n)}</td></tr>`).join('')}</tbody></table></div>${!rows.length?empty('No matching invoices.',availableInvoices.length?'Clear the search or choose another status, provider, funding category or year.':invoiceScopeSummary()):''}`:empty('Your invoices stay in the original register.','Connect to view current amounts and statuses.')}</section>${data?.planExpenditure?`<section class="panel sheet-plan-details">${planMoreDetails(data.planExpenditure)}</section>`:''}${data?.planExpenditure?planNeedsPanel(data.planExpenditure):''}`;document.getElementById('fin-filter').value=financeFilter;document.getElementById('fin-filter').onchange=e=>{financeFilter=e.target.value;render()};document.getElementById('fin-provider').onchange=e=>{finProvider=e.target.value;render()};document.getElementById('fin-year').onchange=e=>{finYear=e.target.value;render()};document.getElementById('fin-allocation').onchange=e=>{finAllocation=e.target.value;render()};document.getElementById('fin-search').oninput=e=>{finQuery=e.target.value;const pos=e.target.selectionStart;render();const i=document.getElementById('fin-search');i.focus();i.setSelectionRange(pos,pos)};}
 
 const FINANCE_CHALLENGE_CACHE_KEY='support-finance-challenge-meta-v1';
 function cachedFinanceChallenge(){
