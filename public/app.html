@@ -20742,6 +20742,13 @@ function isNoteSupportSelected(value){
 function noteCategoryPatterns(){return [/laundry|dishes|food|clean|domestic|household/i,/outing|errand|dog|walk|community|grocer/i,/appointment|psycholog|physio|OT|therap/i,/mood|social|connection|anxiety|emotional/i];}
 const noteDayRatings=['Good','Better','Ordinary','Worse','Rough'];
 let noteDayLabelFilter='';
+function noteHasImprovedWellbeing(text){
+ const better=/\b(?:higher mood|higher energy|lower anxiety|less difficulty swallowing|less difficulty thinking|less pain)\b/i;
+ const baseline=/\b(?:compared with|than (?:is )?usual)\b[^.!?]*\busual(?:ly)?\b|\bthan (?:is )?usual\b/i;
+ const sentences=String(text??'').split(/[.!?\n]+/);
+ return sentences.some((sentence,index)=>better.test(sentence)&&(baseline.test(sentence)||
+  (/^\s*(?:Georgia|I|My observations|The note)\b.*\balso\b/i.test(sentence)&&baseline.test(sentences[index-1]||''))));
+}
 function filteredNotes(){
  const patterns=noteCategoryPatterns(),search=query.trim().toLowerCase();
  return noteRecords().filter(n=>{
@@ -20751,7 +20758,7 @@ function filteredNotes(){
   const evidenceMatch=!evidenceSupports.length||services.some(service=>evidenceSupports.includes(service));
   const workerMatch=!noteWorkers.length||noteWorkers.includes(n.worker);
   const labels=(n.dayLabels||[]).map(label=>label.text);
-  const dayLabelMatch=!noteDayLabelFilter||labels.some(label=>String(label??'').trim().toLowerCase().replace(/ day$/,'')===noteDayLabelFilter.toLowerCase());
+  const dayLabelMatch=!noteDayLabelFilter||labels.some(label=>String(label??'').trim().toLowerCase().replace(/ day$/,'')===noteDayLabelFilter.toLowerCase())||(noteDayLabelFilter==='Better'&&noteHasImprovedWellbeing(n.text));
   const dayLabels=labels.join(' ');
   const matchesSearch=`${n.worker} ${n.date} ${n.text} ${dayLabels}`.toLowerCase().includes(search);
   return dayMatch&&dayLabelMatch&&categoryMatch&&evidenceMatch&&workerMatch&&matchesSearch;
