@@ -20572,23 +20572,18 @@ function noteRecords(){return notesAllMonths?(monthSourceData?.notes||data?.note
 
 const noteKeywordColours={domestic:'#468560',speech:'#42859e',neuro:'#ac5269',physio:'#426bb2',occupational:'#9a6b37',psychology:'#865e9e'};
 const noteKeywordTagLabels=new Map([['domestic support','domestic'],...noteKeywordCategories.map(([key,label])=>[label.toLowerCase(),key])]);
-function noteKeywordPassages(value){
- return String(value??'').split(/([.!?]+(?=\s|$)|\r?\n)/).reduce((passages,part,index)=>{
-  if(index%2&&part&&!part.includes('\n')&&passages.length)passages[passages.length-1]+=part;
-  else if(part)passages.push(part);
-  return passages;
- },[]);
-}
 function noteKeywordMatches(text){
  const normalized=text.toLowerCase().replace(/\bneuro[\s-]+physio\b/g,'neurophysio').replace(/[^a-z0-9]+/g,' ').trim();
  return noteKeywordCategories.filter(([, , pattern])=>pattern.test(normalized));
 }
 function noteKeywordMarkup(text){
- return noteKeywordPassages(text).map(passage=>{
-  if(!passage.trim())return esc(passage);
-  const matches=noteKeywordMatches(passage);
-  if(!matches.length)return esc(passage);
-  return matches.reduceRight((content,[key,label])=>'<span class="note-keyword-outline" role="group" aria-label="'+esc(label)+' keyword match" style="--note-keyword-colour:'+noteKeywordColours[key]+'">'+content+'</span>',esc(passage));
+ return String(text??'').split(/((?:\r?\n)[ \t]*(?:\r?\n)(?:[ \t]*\r?\n)*)/).map(paragraph=>{
+  if(!paragraph.trim())return esc(paragraph);
+  const matches=noteKeywordMatches(paragraph);
+  if(!matches.length)return esc(paragraph);
+  const labels=matches.map(([,label])=>label).join(', ');
+  const colours=matches.map(([key])=>noteKeywordColours[key]).join(',');
+  return '<span class="note-keyword-paragraph" role="group" aria-label="'+esc(labels)+' keyword matches" data-colours="'+colours+'">'+esc(paragraph)+'</span>';
  }).join('');
 }
 
@@ -20646,7 +20641,7 @@ function updateNoteKeywordRail(){
  noteKeywordRailObserver?.disconnect();
  const reader=content.querySelector('.reader'),body=reader?.querySelector('.note-body');
  if(!body)return;
- const spans=body.querySelectorAll('.note-keyword-outline');
+ const spans=body.querySelectorAll('.note-keyword-paragraph');
  if(!spans.length)return;
  reader.classList.add('note-keyword-reader');
  const rail=document.createElement('div');
@@ -20655,17 +20650,13 @@ function updateNoteKeywordRail(){
  reader.append(rail);
  const draw=()=>{
   if(!reader.isConnected){observer.disconnect();return;}
-  const origin=rail.getBoundingClientRect().top, lines=new Map();
+  const origin=rail.getBoundingClientRect().top, segments=[];
   for(const span of spans){
-   const colour=span.style.getPropertyValue('--note-keyword-colour');
-   for(const rect of span.getClientRects()){
-    if(!rect.width||!rect.height)continue;
-    const top=Math.round(rect.top-origin);
-    if(!lines.has(top))lines.set(top,{height:rect.height,colours:new Set()});
-    lines.get(top).colours.add(colour);
-   }
+   const rect=span.getBoundingClientRect();
+   if(!rect.height)continue;
+   segments.push({top:rect.top-origin,height:rect.height,colours:span.dataset.colours.split(',')});
   }
-  rail.replaceChildren(...Array.from(lines,([top,{height,colours}])=>{
+  rail.replaceChildren(...segments.map(({top,height,colours})=>{
    const line=document.createElement('span');
    line.className='note-keyword-rail-line';
    line.style.top=(top+2)+'px';
