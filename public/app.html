@@ -18337,7 +18337,7 @@ body.calendar-data-loading [data-calendar-appointment="true"] {
 }
 .note-keyword-reader {
   position:relative;
-  margin-right:40px;
+  margin-right:48px;
   overflow:visible;
 }
 .note-keyword-rail {
@@ -20576,6 +20576,7 @@ function journalNotes(day){noteDay=String(day)+' '+data.journal.month;supportCat
 function noteRecords(){return notesAllMonths?(monthSourceData?.notes||data?.notes||[]):(data?.notes||[]);}
   const noteMovementKeywords = 'spasticity|tight|muscles|pain|stretch|cramps|heatpack|heat pack|positioning|massage|deep heat|calf wedge|spasm|leg';
   const noteKeywordCategories = [
+    ['domestic', 'Domestic support', 'domestic support|household tasks|household chores|laundry|dishes|dishwasher|clean|cleaned|cleaning|wipe|wiped|wiping|tidy|tidied|tidying|vacuum|vacuumed|vacuuming|cook|cooked|cooking|food preparation|meal prep|meal preparation|changing sheets|changing linen'],
     ['speech', 'Speech pathology', 'food|communication|communicated|lite writer|lightwriter|light writer|choking|choked|meds|meal|jelly|water|swallow|swallowed|chew|chewed|blending|blended|drinking|drank|breathing|coconut water|cordial'],
     ['neuro', 'Neurophysio', 'neuro physio|neurophysio|neurophysiotherapy|angela|botox|splint|' + noteMovementKeywords],
     ['physio', 'Physio', 'physio|physiotherapy|strength|' + noteMovementKeywords + '|exercise|balance|fall|walk|strain|toe|motion'],
@@ -20585,7 +20586,7 @@ function noteRecords(){return notesAllMonths?(monthSourceData?.notes||data?.note
 
 const noteKeywordColours={domestic:'#468560',speech:'#42859e',neuro:'#ac5269',physio:'#426bb2',occupational:'#9a6b37',psychology:'#865e9e'};
 const noteKeywordHoverLabels=new Map(noteKeywordCategories.map(([key,label])=>[noteKeywordColours[key],label]));
-const noteKeywordTagLabels=new Map([['domestic support','domestic'],...noteKeywordCategories.map(([key,label])=>[label.toLowerCase(),key])]);
+const noteKeywordTagLabels=new Map(noteKeywordCategories.map(([key,label])=>[label.toLowerCase(),key]));
 function noteKeywordMatches(text){
  const normalized=text.toLowerCase().replace(/\bneuro[\s-]+physio\b/g,'neurophysio').replace(/[^a-z0-9]+/g,' ').trim();
  return noteKeywordCategories.filter(([, , pattern])=>pattern.test(normalized));
