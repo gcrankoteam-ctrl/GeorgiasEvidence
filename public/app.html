@@ -20386,6 +20386,8 @@ body.menu-open #nav .shell-nav-icon {
   --app-control-line:#b7c9cd;
   --app-hover:#f5f8f8;
   --app-accent-strong:#10535e;
+  --app-content-tint:#d9eceb;
+  --app-content-edge:#b9d5d5;
   --shell-accent:var(--green);
   --shell-submit-accent:var(--green);
   --shell-submit-hover:var(--app-accent-strong);
@@ -20489,6 +20491,30 @@ body,
 #app-main #note-form .step-tab.current > span {
   background:var(--app-accent-strong);
   color:var(--white);
+}
+
+/* Carry the same teal tint into the content hierarchy. */
+#app-main #content .support-grid .support-card .support-card-heading,
+#app-main .intro.calendar-intro .calendar-summary-metric.is-primary,
+#app-main .invoice-register > .toolbar,
+#app-main #content .support-records .journal-panel .journal-transposed .journal-day-name,
+#app-main .calendar-shift-box {
+  background-color:var(--app-content-tint);
+  border-color:var(--app-content-edge);
+  color:var(--ink);
+}
+#app-main .intro.calendar-intro .calendar-summary-metric.is-primary {
+  border-top-color:var(--green);
+}
+#app-main :is(.sheet-queue-table, .sheet-history-table) th {
+  background-color:var(--app-content-tint)!important;
+  color:var(--ink)!important;
+}
+#app-main .note-list .note-item.selected {
+  background-color:var(--app-content-tint);
+}
+#app-main :is(.note-reader-heading, .reader .panel-head, #note-form .form-section > h2, #note-form .context-group > summary) {
+  color:var(--app-accent-strong);
 }
 </style>
 </head>
