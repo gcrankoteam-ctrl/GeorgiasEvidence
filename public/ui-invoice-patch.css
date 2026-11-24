@@ -2174,3 +2174,24 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
   margin: 12px 0;
 }
 .calendar-detail-notes > h5 { margin-bottom: 10px; }
+
+/* Keep invoice columns in the same table layout at every menu width. */
+#app-main #content #invoice-register > .table-wrap {
+  overflow: auto !important;
+}
+#app-main #content #invoice-register table.rows {
+  display: table !important;
+  min-width: 1180px !important;
+  max-width: none !important;
+  table-layout: fixed !important;
+}
+#app-main #content #invoice-register table.rows thead { display: table-header-group; }
+#app-main #content #invoice-register table.rows tbody { display: table-row-group; }
+#app-main #content #invoice-register table.rows :is(thead, tbody) tr { display: table-row; }
+#app-main #content #invoice-register table.rows :is(thead th, tbody td) {
+  display: table-cell;
+  width: auto !important;
+  padding: 12px 10px !important;
+  border-bottom: 1px solid var(--line);
+}
+#app-main #content #invoice-register table.rows tbody td::before { content: none; }
