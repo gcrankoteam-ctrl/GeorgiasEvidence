@@ -18337,37 +18337,17 @@ body.calendar-data-loading [data-calendar-appointment="true"] {
 }
 .note-keyword-reader {
   position:relative;
-  margin-right:48px;
-  overflow:visible;
 }
-.note-keyword-rail {
+.note-keyword-highlights {
   position:absolute;
   inset:0;
   pointer-events:none;
 }
-.note-keyword-rail-line {
-  position:absolute;
-  left:calc(100% + 4px);
-  display:flex;
-}
-.note-keyword-rail-line i {
-  box-sizing:content-box;
-  width:5px;
-  height:100%;
-  border-inline:1px solid transparent;
-  border-radius:2px;
-  background:var(--note-keyword-colour) padding-box;
-  pointer-events:auto;
-}
-.note-keyword-paragraph-hover {
+.note-keyword-paragraph-highlight {
   position:absolute;
   inset-inline:8px;
   border-radius:5px;
-  background:color-mix(in srgb,var(--note-hover-colour) 13%,transparent);
-}
-.note-support-tag.note-keyword-chip-hover {
-  outline:2px solid var(--note-keyword-colour);
-  outline-offset:2px;
+  background:rgba(0,0,0,.12);
 }
 .note-support-tag.active {
   background:#126f80;
@@ -20659,68 +20639,42 @@ function setNoteFilter(kind,value,checked,openMenu=true){
 }
 function clearNoteFilter(kind){if(kind==='evidence'){evidenceSupports=[];noteCategories=[];supportCategory='';}else noteWorkers=[];selected=null;notes();const id=kind==='evidence'?'evidence-filter-menu':'worker-filter-menu',menu=document.getElementById(id),button=document.querySelector('[aria-controls="'+id+'"]');if(menu){menu.hidden=false;if(button)button.setAttribute('aria-expanded','true');}}
 
-let noteKeywordRailObserver;
-function updateNoteKeywordRail(){
- noteKeywordRailObserver?.disconnect();
+let noteKeywordHighlightObserver;
+function updateNoteKeywordHighlights(){
+ noteKeywordHighlightObserver?.disconnect();
  const reader=content.querySelector('.reader'),body=reader?.querySelector('.note-body');
  if(!body)return;
  const spans=body.querySelectorAll('.note-keyword-paragraph');
  if(!spans.length)return;
  reader.classList.add('note-keyword-reader');
- const rail=document.createElement('div');
- rail.className='note-keyword-rail';
- rail.setAttribute('aria-hidden','true');
- reader.append(rail);
+ const layer=document.createElement('div');
+ layer.className='note-keyword-highlights';
+ layer.setAttribute('aria-hidden','true');
+ reader.append(layer);
  const chips=Array.from(content.querySelectorAll('[data-note-tag]'));
  const selectedLabels=new Set(chips.filter(chip=>chip.getAttribute('aria-pressed')==='true').map(chip=>chip.dataset.noteTag));
  let hoveredLabel='',focusedLabel='';
- let clearHover=()=>{};
  const draw=()=>{
-  clearHover();
   if(!reader.isConnected){observer.disconnect();return;}
-  const origin=rail.getBoundingClientRect().top, segments=[];
+  const origin=layer.getBoundingClientRect().top, highlights=[];
   for(const span of spans){
-   const rect=span.getBoundingClientRect();
-   if(!rect.height)continue;
-   const colours=span.dataset.colours.split(',').filter(colour=>{
+   const matches=span.dataset.colours.split(',').some(colour=>{
     const label=noteKeywordHoverLabels.get(colour);
     return selectedLabels.has(label)||label===hoveredLabel||label===focusedLabel;
    });
-   if(colours.length)segments.push({top:rect.top-origin,height:rect.height,colours});
+   if(!matches)continue;
+   const rect=span.getBoundingClientRect();
+   if(!rect.height)continue;
+   const highlight=document.createElement('span');
+   highlight.className='note-keyword-paragraph-highlight';
+   highlight.style.top=(rect.top-origin)+'px';
+   highlight.style.height=rect.height+'px';
+   highlights.push(highlight);
   }
-  rail.replaceChildren(...segments.map(({top,height,colours})=>{
-   const line=document.createElement('span');
-   line.className='note-keyword-rail-line';
-   line.style.top=(top+2)+'px';
-   line.style.height=Math.max(2,height-4)+'px';
-   for(const colour of colours){
-    const mark=document.createElement('i');
-    const label=noteKeywordHoverLabels.get(colour)||'';
-    mark.title=label;
-    mark.addEventListener('pointerenter',()=>{
-     clearHover();
-     const chip=chips.find(button=>button.dataset.noteTag===label);
-     const highlight=document.createElement('span');
-     highlight.className='note-keyword-paragraph-hover';
-     highlight.style.top=top+'px';
-     highlight.style.height=height+'px';
-     highlight.style.setProperty('--note-hover-colour',colour);
-     rail.prepend(highlight);
-     chip?.classList.add('note-keyword-chip-hover');
-     clearHover=()=>{
-      highlight.remove();
-      chip?.classList.remove('note-keyword-chip-hover');
-     };
-    });
-    mark.addEventListener('pointerleave',()=>clearHover());
-    mark.style.setProperty('--note-keyword-colour',colour);
-    line.append(mark);
-   }
-   return line;
-  }));
+  layer.replaceChildren(...highlights);
  };
  const observer=new ResizeObserver(draw);
- noteKeywordRailObserver=observer;
+ noteKeywordHighlightObserver=observer;
  for(const chip of chips){
   const label=chip.dataset.noteTag;
   if(!noteKeywordTagLabels.has(label.toLowerCase()))continue;
@@ -20733,7 +20687,7 @@ function updateNoteKeywordRail(){
  observer.observe(body);
 }
 function toggleNotesCategory(index){const value=String(index),checked=!noteCategories.includes(value);setNoteFilter('category',value,checked);}
-function notes(){const items=filteredNotes(),n=items.find(x=>x.row===selected)||items[0],filterRecords=monthSourceData?.notes||noteRecords(),services=[...new Set(filterRecords.flatMap(note=>noteEvidenceServices(note)).filter(service=>!noteCategoryLabels.includes(service)))].sort((a,b)=>a.localeCompare(b)),workers=[...new Set(filterRecords.map(note=>note.worker).filter(Boolean))].sort((a,b)=>a.localeCompare(b));content.innerHTML=`<div class="toolbar">${noteDay?`<span class="filter-label">${esc(noteDay)}<button class="textbutton" onclick="noteDay='';notes()">Clear</button></span>`:""}<input aria-label="Search notes" type="search" id="note-search" placeholder="Search notes, worker or date" value="${esc(query)}"><div class="note-multi-filter"><span class="note-filter-label">Evidenced</span><button type="button" class="note-filter-trigger" aria-controls="evidence-filter-menu" aria-expanded="false">${noteEvidenceFilterLabel()} <span aria-hidden="true">⌄</span></button><div class="note-filter-menu" id="evidence-filter-menu" hidden>${noteCategoryLabels.map((label,index)=>`<label class="note-filter-option"><input type="checkbox" data-category-option value="${index}" ${isNoteSupportSelected(label)?'checked':''}><span>${esc(label)}</span></label>`).join('')}${services.map(service=>`<label class="note-filter-option"><input type="checkbox" data-evidence-option value="${esc(service)}" ${evidenceSupports.includes(service)?'checked':''}><span>${esc(service)}</span></label>`).join('')}<button type="button" class="note-filter-clear" data-clear-evidence>Clear selection</button></div></div><div class="note-multi-filter"><span class="note-filter-label">Supported by</span><button type="button" class="note-filter-trigger" aria-controls="worker-filter-menu" aria-expanded="false">${noteWorkers.length?esc(noteWorkers.length===1?noteWorkers[0]:noteWorkers.length+' selected'):'Everyone'} <span aria-hidden="true">⌄</span></button><div class="note-filter-menu" id="worker-filter-menu" hidden>${workers.map(name=>`<label class="note-filter-option"><input type="checkbox" data-worker-option value="${esc(name)}" ${noteWorkers.includes(name)?'checked':''}><span>${esc(name)}</span></label>`).join('')||'<span class="note-filter-empty">No workers found</span>'}<button type="button" class="note-filter-clear" data-clear-workers>Clear selection</button></div></div><button class="button" onclick="go('submit')">Submit shift note</button>${link('notes','Original notes')}</div>${noteSupportTagsMarkup(n)}<div class="note-layout"><div class="note-list">${items.map(x=>`<button class="note-item ${x.row===n?.row?'selected':''}" ${x.dayLabels?.length ? `style="box-shadow:inset 4px 0 ${/^#[a-f0-9]{6}$/i.test(x.dayLabels[0].colour)?x.dayLabels[0].colour:'#526972'}"` : ''} onclick="selected=${x.row};notes()"><strong>${esc(x.worker||'Worker not recorded')}</strong><small>${esc(x.date)} · ${esc(x.hours)} hours</small><p>${esc(x.text.slice(0,90))}…</p></button>`).join('')||((fullDataLoading||journalLoading||!data)?'':empty('No matching notes.','Try another search or filter.'))}</div><div class="panel reader">${n?`<div class="panel-head"><div><h2>${esc(n.worker||'Support note')}</h2><p class="muted">${esc(n.date)} · ${esc(n.hours)} hours</p></div><div class="note-day-labels" style="margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px 12px;text-align:right">${(n.dayLabels||[]).map(label=>`<span style="display:inline-block;border-bottom:2px solid ${/^#[a-f0-9]{6}$/i.test(label.colour)?label.colour:'#526972'}">${esc(label.text)}</span>`).join('')}</div></div><div class="note-body">${noteKeywordMarkup(n.text||'No generated note recorded.')}</div>`:((fullDataLoading||journalLoading)?'':empty('Space to read the whole note.','Select a support note from the list.'))}</div></div>`;content.querySelectorAll('[aria-controls="evidence-filter-menu"],[aria-controls="worker-filter-menu"]').forEach(button=>button.addEventListener('click',()=>toggleNoteFilter(button.getAttribute('aria-controls'))));updateNoteKeywordRail();content.querySelectorAll('[data-note-tag]').forEach(button=>button.addEventListener('click',()=>setNoteFilter('evidence',button.dataset.noteTag,!isNoteSupportSelected(button.dataset.noteTag),false)));content.querySelectorAll('[data-category-option]').forEach(input=>input.addEventListener('change',()=>setNoteFilter('category',input.value,input.checked)));content.querySelectorAll('[data-evidence-option]').forEach(input=>input.addEventListener('change',()=>setNoteFilter('evidence',input.value,input.checked)));content.querySelectorAll('[data-worker-option]').forEach(input=>input.addEventListener('change',()=>setNoteFilter('worker',input.value,input.checked)));content.querySelector('[data-clear-evidence]')?.addEventListener('click',()=>clearNoteFilter('evidence'));content.querySelector('[data-clear-workers]')?.addEventListener('click',()=>clearNoteFilter('worker'));document.getElementById('note-search').oninput=e=>{query=e.target.value;const pos=e.target.selectionStart;notes();const i=document.getElementById('note-search');i.focus();i.setSelectionRange(pos,pos)};}
+function notes(){const items=filteredNotes(),n=items.find(x=>x.row===selected)||items[0],filterRecords=monthSourceData?.notes||noteRecords(),services=[...new Set(filterRecords.flatMap(note=>noteEvidenceServices(note)).filter(service=>!noteCategoryLabels.includes(service)))].sort((a,b)=>a.localeCompare(b)),workers=[...new Set(filterRecords.map(note=>note.worker).filter(Boolean))].sort((a,b)=>a.localeCompare(b));content.innerHTML=`<div class="toolbar">${noteDay?`<span class="filter-label">${esc(noteDay)}<button class="textbutton" onclick="noteDay='';notes()">Clear</button></span>`:""}<input aria-label="Search notes" type="search" id="note-search" placeholder="Search notes, worker or date" value="${esc(query)}"><div class="note-multi-filter"><span class="note-filter-label">Evidenced</span><button type="button" class="note-filter-trigger" aria-controls="evidence-filter-menu" aria-expanded="false">${noteEvidenceFilterLabel()} <span aria-hidden="true">⌄</span></button><div class="note-filter-menu" id="evidence-filter-menu" hidden>${noteCategoryLabels.map((label,index)=>`<label class="note-filter-option"><input type="checkbox" data-category-option value="${index}" ${isNoteSupportSelected(label)?'checked':''}><span>${esc(label)}</span></label>`).join('')}${services.map(service=>`<label class="note-filter-option"><input type="checkbox" data-evidence-option value="${esc(service)}" ${evidenceSupports.includes(service)?'checked':''}><span>${esc(service)}</span></label>`).join('')}<button type="button" class="note-filter-clear" data-clear-evidence>Clear selection</button></div></div><div class="note-multi-filter"><span class="note-filter-label">Supported by</span><button type="button" class="note-filter-trigger" aria-controls="worker-filter-menu" aria-expanded="false">${noteWorkers.length?esc(noteWorkers.length===1?noteWorkers[0]:noteWorkers.length+' selected'):'Everyone'} <span aria-hidden="true">⌄</span></button><div class="note-filter-menu" id="worker-filter-menu" hidden>${workers.map(name=>`<label class="note-filter-option"><input type="checkbox" data-worker-option value="${esc(name)}" ${noteWorkers.includes(name)?'checked':''}><span>${esc(name)}</span></label>`).join('')||'<span class="note-filter-empty">No workers found</span>'}<button type="button" class="note-filter-clear" data-clear-workers>Clear selection</button></div></div><button class="button" onclick="go('submit')">Submit shift note</button>${link('notes','Original notes')}</div>${noteSupportTagsMarkup(n)}<div class="note-layout"><div class="note-list">${items.map(x=>`<button class="note-item ${x.row===n?.row?'selected':''}" ${x.dayLabels?.length ? `style="box-shadow:inset 4px 0 ${/^#[a-f0-9]{6}$/i.test(x.dayLabels[0].colour)?x.dayLabels[0].colour:'#526972'}"` : ''} onclick="selected=${x.row};notes()"><strong>${esc(x.worker||'Worker not recorded')}</strong><small>${esc(x.date)} · ${esc(x.hours)} hours</small><p>${esc(x.text.slice(0,90))}…</p></button>`).join('')||((fullDataLoading||journalLoading||!data)?'':empty('No matching notes.','Try another search or filter.'))}</div><div class="panel reader">${n?`<div class="panel-head"><div><h2>${esc(n.worker||'Support note')}</h2><p class="muted">${esc(n.date)} · ${esc(n.hours)} hours</p></div><div class="note-day-labels" style="margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px 12px;text-align:right">${(n.dayLabels||[]).map(label=>`<span style="display:inline-block;border-bottom:2px solid ${/^#[a-f0-9]{6}$/i.test(label.colour)?label.colour:'#526972'}">${esc(label.text)}</span>`).join('')}</div></div><div class="note-body">${noteKeywordMarkup(n.text||'No generated note recorded.')}</div>`:((fullDataLoading||journalLoading)?'':empty('Space to read the whole note.','Select a support note from the list.'))}</div></div>`;content.querySelectorAll('[aria-controls="evidence-filter-menu"],[aria-controls="worker-filter-menu"]').forEach(button=>button.addEventListener('click',()=>toggleNoteFilter(button.getAttribute('aria-controls'))));updateNoteKeywordHighlights();content.querySelectorAll('[data-note-tag]').forEach(button=>button.addEventListener('click',()=>setNoteFilter('evidence',button.dataset.noteTag,!isNoteSupportSelected(button.dataset.noteTag),false)));content.querySelectorAll('[data-category-option]').forEach(input=>input.addEventListener('change',()=>setNoteFilter('category',input.value,input.checked)));content.querySelectorAll('[data-evidence-option]').forEach(input=>input.addEventListener('change',()=>setNoteFilter('evidence',input.value,input.checked)));content.querySelectorAll('[data-worker-option]').forEach(input=>input.addEventListener('change',()=>setNoteFilter('worker',input.value,input.checked)));content.querySelector('[data-clear-evidence]')?.addEventListener('click',()=>clearNoteFilter('evidence'));content.querySelector('[data-clear-workers]')?.addEventListener('click',()=>clearNoteFilter('worker'));document.getElementById('note-search').oninput=e=>{query=e.target.value;const pos=e.target.selectionStart;notes();const i=document.getElementById('note-search');i.focus();i.setSelectionRange(pos,pos)};}
 
 
 const calendarTypes={Appointment:'Appointment',Activity:'Activity',Additional:'Additional Shift',Changed:'Shift Time Change',Away:'Away',Cancelled:'Cancelled'};
