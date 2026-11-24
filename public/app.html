@@ -20442,6 +20442,52 @@ body,
   outline:2px solid var(--green);
   outline-offset:3px;
 }
+
+/* Apply the shared palette to page-specific surfaces and navigation. */
+#nav .shell-nav-link:hover {
+  background:var(--app-hover);
+  border-color:var(--app-control-line);
+}
+#nav .shell-nav-link[aria-current="page"] {
+  border-color:#a2ccd1;
+  box-shadow:inset 0 0 0 2px var(--green);
+}
+#app-main #content .support-grid .support-card .support-card-heading {
+  background:var(--green);
+  color:var(--white);
+}
+#app-main #content .support-records :is(.functionality-chart, .journal-panel),
+#app-main .calendar-input-panel,
+#app-main .queue-grid > .panel {
+  background:var(--white);
+}
+#app-main .calendar-shift-box,
+#app-main .intro.calendar-intro .calendar-summary-metric.is-primary,
+#app-main .invoice-register > .toolbar,
+#app-main #content .support-records .journal-panel .journal-transposed .journal-day-name {
+  background:var(--soft);
+  border-color:var(--line);
+}
+#app-main .intro.calendar-intro .calendar-summary-metric.is-primary {
+  border-top-color:var(--green);
+}
+#app-main .finance-section-nav a {
+  color:var(--green);
+  background:var(--white);
+  border-color:var(--app-control-line);
+}
+#app-main .finance-section-nav a:is(:hover,:focus-visible) {
+  background:var(--soft);
+  border-color:var(--green);
+}
+#app-main #note-form .wizard-progress .step-tab.current {
+  background:var(--green)!important;
+  color:var(--white)!important;
+}
+#app-main #note-form .step-tab.current > span {
+  background:var(--app-accent-strong);
+  color:var(--white);
+}
 </style>
 </head>
 <body class="menu-open">
