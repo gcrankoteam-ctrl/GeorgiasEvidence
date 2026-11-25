@@ -3454,3 +3454,15 @@ body.submit-floating #submit-shortcut:hover {
 #app-main #content #claims-and-payments :is(#queue-claim, #queue-pay) > .queue-title :is(h2, h3, strong, span, .queue-totals, .expected-deposits, .expected-deposit-line, .muted) {
   color: #ffffff !important;
 }
+
+/* Compact deposit wording inside the To pay title band. */
+#app-main #content #claims-and-payments #queue-pay .queue-title .expected-deposit-line {
+  font-size: 12px !important;
+  line-height: 1.35;
+}
+#app-main #content #claims-and-payments #queue-pay .queue-title .expected-deposit-line :is(.deposit-claimed, .deposit-expected) {
+  font-size: 12px !important;
+}
+#app-main #content #claims-and-payments #queue-pay .queue-title .deposit-expected strong {
+  font-size: 14px !important;
+}

@@ -241,3 +241,28 @@
     return queues.replace(heading, '<div class="claims-and-payments-header">' + heading + actions + '</div>');
   };
 })();
+
+/* Show the claimed amount separately from the expected deposit, without
+   changing the existing allowance matching or rounded deposit calculation. */
+(function formatExpectedDepositLabels() {
+  const original = window.expectedDepositsPanel;
+  if (typeof original !== 'function') return;
+  window.expectedDepositsPanel = function() {
+    const html = original.apply(this, arguments);
+    if (!Array.isArray(data?.expectedDeposits)) return html;
+    const claims = data.expectedDeposits.filter(g =>
+      g.kind !== 'travelAllowance' && /^\d{4}-\d{2}-\d{2}$/.test(String(g.date || '')) && g.date >= '2026-08-12'
+    );
+    const line = /<div class="expected-deposit-line"><span>Claims ([^<]+)<\/span> <strong>([^<]+)<\/strong>( <span>Includes travel allowance<\/span>)?<\/div>/g;
+    const matches = Array.from(html.matchAll(line));
+    if (matches.length !== claims.length || matches.some((m, i) =>
+      esc(new Date(claims[i].date+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short'})) !== m[1] ||
+      !Number.isFinite(Number(claims[i].amount)))) return html;
+    let index = 0;
+    return html.replace(line, (whole, date, total, included) => {
+      const amount = esc((Math.round(Number(claims[index++].amount)*100)/100).toLocaleString('en-AU',{style:'currency',currency:'AUD'}));
+      if (!included) return '<div class="expected-deposit-line"><span>Claimed '+date+':</span> <strong>'+total+'</strong></div>';
+      return '<div class="expected-deposit-line"><span class="deposit-claimed">Claimed '+date+': '+amount+' + travel allowance</span><br><span class="deposit-expected">Expected <strong>'+total+'</strong></span></div>';
+    });
+  };
+})();
