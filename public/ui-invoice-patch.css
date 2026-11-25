@@ -3687,3 +3687,77 @@ body.submit-floating #submit-shortcut:hover {
   word-break: normal !important;
   font-variant-numeric: tabular-nums;
 }
+
+/* Monthly Invoices keeps search and filters beside the title. The original
+   controls move as a group, retaining their labels and event handlers. */
+#app-main #content #invoice-register > .monthly-invoice-header {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 12px 16px;
+}
+#app-main #content #invoice-register > .monthly-invoice-header > .toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+#app-main #content #invoice-register .monthly-invoice-header .invoice-search-group {
+  display: flex;
+  flex: 2 1 290px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+#app-main #content #invoice-register .monthly-invoice-header .invoice-search-group > #fin-search {
+  flex: 1 1 150px;
+  width: auto;
+  min-height: 44px;
+}
+#app-main #content #invoice-register .monthly-invoice-header .invoice-search-scope {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding-inline: 6px;
+}
+#app-main #content #invoice-register .monthly-invoice-header .toolbar > select {
+  flex: 1 1 100px;
+  min-width: 0;
+  min-height: 44px;
+  max-width: 100%;
+}
+#app-main #content #invoice-register .monthly-invoice-header .invoice-register-actions {
+  margin: 0;
+  gap: 8px;
+}
+#app-main #content #invoice-register .monthly-invoice-header .all-invoices-button {
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 14px !important;
+}
+@container (max-width: 1100px) {
+  #app-main #content #invoice-register > .monthly-invoice-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  #app-main #content #invoice-register > .monthly-invoice-header > .toolbar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+@container (max-width: 480px) {
+  #app-main #content #invoice-register > .monthly-invoice-header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #app-main #content #invoice-register > .monthly-invoice-header > .toolbar {
+    grid-row: 3;
+  }
+  #app-main #content #invoice-register .monthly-invoice-header .invoice-register-actions {
+    justify-content: start;
+  }
+}

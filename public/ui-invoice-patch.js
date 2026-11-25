@@ -574,7 +574,7 @@ function updateInvoiceStatus(){
  const foot=document.getElementById('foot');
  if(foot){
   const saved=loaded?(time?'Showing invoice records loaded '+time+'.':'Showing previously loaded invoice records.'):'Invoice records have not loaded.';
-  foot.textContent=exampleMode?'Example invoice records.':loading?'Refreshing invoice records. '+saved:invoiceRefreshFailed?'Invoice refresh failed. '+saved:loaded?(time?'Invoice records loaded from the sheet at '+time+'. Refresh to load changes.':'Showing invoice records returned by the sheet. Refresh to load changes.'):'Invoice records were not returned by the sheet. Refresh from sheet to try again.';
+  foot.textContent=exampleMode?'Example invoice records.':loading?'Refreshing invoice records. '+saved:invoiceRefreshFailed?'Invoice refresh failed. '+saved:loaded?(time?'Invoice records loaded from the sheet at '+time+'. Refresh to load changes.':'Showing invoice records returned by the sheet. Refresh to load changes.'):'Invoice records were not returned by the sheet. Use Refresh to try again.';
  }
  const result=document.getElementById('invoice-check-result');
  if(result&&(invoiceCheckRunning||lastInvoiceCheckMessage))result.textContent=invoiceCheckRunning?'Checking email for invoices.':'Last email check. '+lastInvoiceCheckMessage;
@@ -639,7 +639,7 @@ function queuePanel(label,total,items,filter){
   const invoiceMarkup=/^https:[/][/]/i.test(url)?`<a class="invoice-file-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(file)}">${fileLabel}</a>`:fileLabel;
   const details = pay ? '' : `<td role="cell" class="queue-abn">${esc(invoiceAbn(n)||'Not recorded')}</td><td role="cell" class="queue-allocation">${esc(n.allocation||'Not recorded')}</td><td role="cell" class="queue-support">${esc(n.support||'Not recorded')}</td>`;
   return `<tr role="row"><td role="cell" class="queue-date" title="${esc(n.date)}">${esc(n.date)}</td><td role="cell" class="queue-provider" title="${esc(n.provider)}">${esc(n.provider)}</td><td role="cell" class="queue-invoice">${invoiceMarkup}</td><td role="cell" class="queue-amount" title="${esc(n.amount)}">${esc(String(n.amount??'').trim()||'Not recorded')}</td>${pay?`<td role="cell" class="queue-claim-date" title="${esc(invoice.claimDate||'Not recorded')}">${esc(invoice.claimDate||'Not recorded')}</td><td role="cell" class="queue-claim" title="${esc(claim)}">${invoice.claimId&&/^https:[/][/]/i.test(invoice.claimUrl||'')?`<a href="${esc(invoice.claimUrl)}" target="_blank" rel="noopener noreferrer">${esc(invoice.claimId)}</a>`:esc(claim)}</td><td role="cell" class="queue-paid"><label class="queue-paid-control"><input class="invoice-paid-checkbox" type="checkbox" aria-label="Mark ${esc(n.provider)} invoice ${esc(n.invoice)} as paid" ${invoice?.paid?'checked':''} ${editable?'':'disabled'} ${editable?`onchange="setInvoicePaid(${row},this)"`:''}></label></td>`:''}${details}</tr>`;
- }).join('')||`<tr role="row"><td role="cell" class="queue-empty" colspan="${columns.length}">${loaded?'No items in this queue.':'Invoice history has not loaded. Refresh from sheet to try again.'}</td></tr>`}</tbody></table></div>
+ }).join('')||`<tr role="row"><td role="cell" class="queue-empty" colspan="${columns.length}">${loaded?'No items in this queue.':'Invoice history has not loaded. Use Refresh to try again.'}</td></tr>`}</tbody></table></div>
  </section>`;
 }
   if(typeof window.queuePanel==='function')window.queuePanel=queuePanel;
@@ -794,9 +794,13 @@ function prepareInvoiceSearchScope(register) {
       updateInvoiceStatus();
       if(!register)return result;
       if (!invoiceHistoryMode) {
+        register.querySelector('.invoice-register-actions > button[onclick="refresh()"]')?.remove();
         const heading = register.querySelector(':scope > .panel-head');
         const searchRow = register.querySelector(':scope > .toolbar');
-        if (heading && searchRow) heading.after(searchRow);
+        if (heading && searchRow) {
+          heading.classList.add('monthly-invoice-header');
+          heading.insertBefore(searchRow, heading.querySelector('.invoice-register-actions'));
+        }
       }
       prepareInvoiceSearchScope(register);
       register.querySelector('.invoice-load-summary')?.remove();
@@ -804,7 +808,7 @@ function prepareInvoiceSearchScope(register) {
         const count=register.querySelector('.invoice-register-actions .tag');
         if(count)count.textContent='Not loaded';
         const empty=register.querySelector('.empty');
-        if(empty)empty.textContent='Invoice records have not loaded. Refresh from sheet to try again.';
+        if(empty)empty.textContent='Invoice records have not loaded. Use Refresh to try again.';
       }
       addInvoiceHistoryAbn(register);
       const columns=['date','provider',...(register.classList.contains('has-invoice-abn')?['abn']:[]),'invoice','amount','support','allocation','claim','goals','paid'];
