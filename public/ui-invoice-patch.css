@@ -2609,3 +2609,42 @@ body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
     padding: 10px 13px;
   }
 }
+
+/* Search notes sits beneath the month controls, aligned with the filters. */
+#app-main > .intro #notes-header-controls > .notes-toolbar:has(#refresh) {
+  row-gap: 8px;
+}
+#app-main > .intro #notes-header-controls > .notes-toolbar:has(#refresh) > .notes-month-actions {
+  grid-row: 1;
+}
+#app-main > .intro #notes-header-controls > .notes-toolbar:has(#refresh) > #note-search {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  width: 100%;
+}
+@media (min-width: 901px) {
+  #app-main > .intro #notes-header-controls > .notes-toolbar:has(#refresh) {
+    grid-template-columns: var(--notes-list-width) repeat(3, minmax(0, 1fr));
+  }
+  #app-main > .intro #notes-header-controls > .notes-toolbar:has(#refresh) > .notes-month-actions {
+    grid-column: 1;
+  }
+  #app-main > .intro #notes-header-controls > .notes-toolbar:has(#refresh) > #note-search {
+    grid-column: 1;
+  }
+  #app-main #notes-header-controls > .notes-toolbar > .note-multi-filter:has(#note-day-label-filter) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  #app-main #notes-header-controls > .notes-toolbar > .note-multi-filter:has(#evidence-filter-menu) {
+    grid-column: 3;
+    grid-row: 2;
+  }
+  #app-main #notes-header-controls > .notes-toolbar > .note-multi-filter:has(#worker-filter-menu) {
+    grid-column: 4;
+    grid-row: 2;
+  }
+  #app-main #notes-header-controls > .notes-toolbar > .note-multi-filter > .note-filter-label {
+    position: static;
+  }
+}
