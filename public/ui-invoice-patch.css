@@ -5083,9 +5083,9 @@ body.submit-floating #submit-shortcut:hover {
   border-color: #80999e;
 }
 
-/* Black and white are the visual anchors; coloured section surfaces stay. */
+/* Navy typography, teal actions and white anchors; coloured section surfaces stay. */
 #app-main:has(#invoice-register) {
-  --ink: #131e29;
+  --ink: #142b49;
   --muted: #465666;
 }
 #app-main:has(#invoice-register) > .intro h1,
@@ -5094,18 +5094,18 @@ body.submit-floating #submit-shortcut:hover {
 #app-main #content #invoice-register > .monthly-invoice-header h2,
 #app-main #content #funding-history > h2,
 #app-main #content #support-needs > h2 {
-  color: #131e29 !important;
+  color: #142b49 !important;
 }
 #app-main #content #plan-expenditure .funding-category .sheet-annual-balances > section :is(.funding-category-title, .sheet-main-value),
 #app-main #content #plan-expenditure .funding-category .sheet-month-value,
 #app-main #content #plan-expenditure .funding-category .sheet-month-totals td,
 #app-main #content #claims-and-payments :is(#queue-claim, #queue-pay) > .queue-title .queue-totals strong,
 #app-main #content #claims-and-payments #queue-pay .queue-title .deposit-expected strong {
-  color: #131e29 !important;
+  color: #142b49 !important;
 }
 #app-main #content #claims-and-payments .sheet-queue-table tbody td,
 #app-main #content #invoice-register table.rows tbody td {
-  color: #131e29;
+  color: #142b49;
 }
 #app-main #content #plan-expenditure .funding-category .sheet-month-totals {
   background: #fff;
@@ -5115,20 +5115,27 @@ body.submit-floating #submit-shortcut:hover {
 }
 #app-main:has(#invoice-register) > .intro #refresh,
 #app-main #content #invoice-check-button {
-  background-color: #142638 !important;
-  border-color: #142638 !important;
+  background-color: #126b73 !important;
+  border-color: #126b73 !important;
   color: #fff !important;
 }
 #app-main:has(#invoice-register) > .intro #refresh:hover:not(:disabled),
 #app-main #content #invoice-check-button:hover:not(:disabled) {
-  background-color: #294359 !important;
+  background-color: #0d525a !important;
 }
 #app-main > .intro > #finance-history-nav > .finance-history-link {
   background: #fff !important;
-  color: #131e29 !important;
+  color: #142b49 !important;
   border-color: #607589;
 }
 #app-main > .intro > #finance-history-nav > .finance-history-link:is(:hover, :focus-visible) {
   background: #edf3f8 !important;
-  color: #131e29 !important;
+  color: #142b49 !important;
+}
+
+#app-main #content #claims-and-payments #queue-claim > .queue-title h3 {
+  color: #142b49 !important;
+}
+#app-main #content #claims-and-payments #queue-pay > .queue-title h3 {
+  color: #126b73 !important;
 }
