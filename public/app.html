@@ -21392,12 +21392,17 @@ function setInvoicePaid(row,checkbox){
  const invoice=monthSourceData?.invoices?.find(item=>item.row===row)||data?.invoices?.find(item=>item.row===row);
  if(!invoice){checkbox.checked=false;return;}
  const paid=checkbox.checked;
+ const scope=checkbox.closest('#queue-pay')?'queue':'register';
+ const feedback=(message,kind)=>window.showInvoicePaymentFeedback?.(message,kind,scope);
  checkbox.disabled=true;
+ feedback('Saving payment status…','pending');
  const input={row:invoice.row,key:JSON.stringify([invoice.provider,invoice.invoice,invoice.date,invoice.amount].map(value=>String(value||'').trim())),paid};
  const failure=error=>{
   checkbox.checked=!paid;
   checkbox.disabled=false;
-  alert(error?.message||'Could not update paid status.');
+  const message=error?.message||'Could not update paid status.';
+  if(typeof window.showInvoicePaymentFeedback==='function')feedback(message,'error');
+  else alert(message);
  };
  const confirm=result=>{
   if(result?.saved!==true||result.paid!==paid){
@@ -21412,8 +21417,10 @@ function setInvoicePaid(row,checkbox){
    record.status=paid?'Paid':'To Be Paid';
    if(paid&&source.queues?.pay)source.queues.pay=source.queues.pay.filter(item=>invoiceForQueue(item)?.row!==row);
   }
-  if(view==='finances'){
+  checkbox.disabled=false;
+  if(view==='finances'||view==='invoicehistory'){
    render();
+   feedback(paid?'Paid status saved.':'Invoice marked unpaid.','success');
    if(!exampleMode)refresh();
   }
  };

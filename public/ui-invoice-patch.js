@@ -247,6 +247,17 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     if (wizardStep === 0 && !formDirty) returningToReview = false;
     const result = originalSubmitView.apply(this, arguments);
     const form = document.getElementById('note-form');
+    const detail = form.elements.namedItem('details');
+    const detailField = detail?.closest('.form-field');
+    if (detailField && !detail.required) {
+      const disclosure = document.createElement('details');
+      disclosure.className = 'optional-outing-details';
+      disclosure.open = !!String(detail.value || '').trim();
+      const label = document.createElement('summary');
+      label.textContent = 'Additional outing or appointment details';
+      detailField.before(disclosure);
+      disclosure.append(label, detailField);
+    }
     const copyControl = form.elements.namedItem('emailCopy')?.closest('label');
     const copyLabel = copyControl?.querySelector('span');
     if (copyLabel) copyLabel.textContent = 'Send a copy of this shift note to me';
@@ -301,12 +312,20 @@ function formatShiftNoteDate(value) {
   const originalNotes = window.notes;
   let retainedNoteDay = null;
   window.notes = function() {
+    const focusedNote = document.activeElement?.closest('.note-item');
+    const focusedRow = focusedNote?.getAttribute('data-note-row') || focusedNote?.getAttribute('onclick')?.match(/selected=(\d+)/)?.[1];
     if (retainedNoteDay !== null) noteDay = retainedNoteDay;
     const result = originalNotes.apply(this, arguments);
     document.querySelectorAll('.note-item small, .note-layout .reader .panel-head .muted').forEach(label => {
       const parts = label.textContent.split(' · ');
       parts[0] = formatShiftNoteDate(parts[0]);
       label.textContent = parts.join(' · ');
+    });
+    document.querySelectorAll('.note-list .note-item').forEach(item => {
+      const row = item.getAttribute('onclick')?.match(/selected=(\d+)/)?.[1];
+      if (row) item.dataset.noteRow = row;
+      item.setAttribute('aria-pressed', String(item.classList.contains('selected')));
+      if (row && row === focusedRow) item.focus({preventScroll: true});
     });
     const search = document.getElementById('note-search');
     const toolbar = search?.closest('.toolbar');
@@ -565,7 +584,7 @@ function updateInvoiceStatus(){
   notice.className='standby-load-message';
   notice.setAttribute('role','status');
   notice.setAttribute('aria-live','polite');
-  notice.textContent='Standby caller, days load so very slowly...';
+  notice.textContent='Loading financial records…';
   document.getElementById('content')?.prepend(notice);
  }else if(!financeLoading&&notice)notice.remove();
  if((view!=='finances'&&view!=='invoicehistory')||!data?.financeUnlocked)return;
@@ -763,7 +782,7 @@ function prepareInvoiceSearchScope(register) {
   checkbox.checked = searchAllInvoiceRecords;
   checkbox.setAttribute('aria-controls', 'invoice-register');
   const text = document.createElement('span');
-  text.textContent = 'Search all invoices';
+  text.textContent = 'Include other months';
   label.append(checkbox, text);
   year.replaceWith(label);
   // Keep the scope checkbox with its search field, including after rerenders.
@@ -782,7 +801,7 @@ function prepareInvoiceSearchScope(register) {
   });
   if (searchAllInvoiceRecords) {
     const heading = register.querySelector('h2');
-    if (heading) heading.textContent = 'All invoices';
+    if (heading) heading.textContent = 'Invoices across months';
     const empty = register.querySelector('.empty');
     if (empty) empty.textContent = 'No matching invoices. Try another search or filter.';
   }
@@ -869,15 +888,97 @@ function prepareInvoiceSearchScope(register) {
       return result;
     };
   }
+  // Preserve local payment feedback across the existing re-render and refresh.
+  let paymentFeedback = null;
+  function renderInvoicePaymentFeedback() {
+    if (!paymentFeedback || !['finances','invoicehistory'].includes(view) || !data?.financeUnlocked) return;
+    const host = paymentFeedback.scope === 'queue' ? document.getElementById('claims-and-payments') : document.getElementById('invoice-register');
+    if (!host) return;
+    let message = host.querySelector(':scope > .invoice-payment-feedback');
+    if (!message) {
+      message = document.createElement('p');
+      message.className = 'invoice-payment-feedback';
+      message.setAttribute('role','status');
+      message.setAttribute('aria-live','polite');
+      const heading = host.querySelector(':scope > .claims-and-payments-header, :scope > .panel-head');
+      if (heading) heading.after(message); else host.prepend(message);
+    }
+    message.dataset.kind = paymentFeedback.kind;
+    if (message.textContent !== paymentFeedback.message) message.textContent = paymentFeedback.message;
+  }
+  window.showInvoicePaymentFeedback = (message, kind, scope) => {
+    paymentFeedback = {message, kind, scope};
+    renderInvoicePaymentFeedback();
+  };
+
+  // Use the existing calendar records and event buttons in the narrow agenda.
+  function prepareCalendarAgendaLabels() {
+    document.querySelectorAll('.simple-calendar-scroll .day:not(.blank) .day-number').forEach(button => {
+      if (button.querySelector('.mobile-calendar-weekday')) return;
+      const day = parseInt(button.textContent, 10);
+      if (!Number.isFinite(day)) return;
+      const key = calendarDateKey(day);
+      const date = new Date(key + 'T12:00:00Z');
+      if (!Number.isFinite(date.getTime())) return;
+      const label = document.createElement('span');
+      label.className = 'mobile-calendar-weekday';
+      label.setAttribute('aria-hidden','true');
+      label.textContent = date.toLocaleDateString('en-AU',{weekday:'short',timeZone:'Australia/Melbourne'}) + ' ';
+      button.prepend(label);
+    });
+  }
+  if (typeof window.calendar === 'function') {
+    const originalCalendar = window.calendar;
+    window.calendar = function() {
+      const result = originalCalendar.apply(this, arguments);
+      prepareCalendarAgendaLabels();
+      return result;
+    };
+  }
+  // A small status near the page title exposes refresh failures and cache age.
+  function syncPageStatus() {
+    const connection = document.getElementById('connection');
+    const refresh = document.getElementById('refresh');
+    if (!connection || !refresh) return;
+    connection.setAttribute('role','status');
+    connection.setAttribute('aria-live','polite');
+    let status = document.getElementById('page-sync-status');
+    if (view === 'submit') { status?.remove(); return; }
+    if (!status) {
+      status = document.createElement('span');
+      status.id = 'page-sync-status';
+      status.className = 'page-sync-status';
+      connection.parentElement.append(status);
+    }
+    const connectedText = connection.textContent || '';
+    const failed = /failed|retrying|could not|connection required/i.test(connectedText);
+    const busy = fullDataLoading || journalLoading || /loading|refreshing|connecting/i.test(refresh.textContent);
+    const loaded = new Date(monthSourceData?.loadedAt || data?.loadedAt || '');
+    const stamp = Number.isFinite(loaded.getTime()) ? loaded.toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'Australia/Melbourne'}) : '';
+    const message = exampleMode ? '' : busy ? 'Refreshing records' : failed ? 'Refresh to retry' : stamp ? 'Updated ' + stamp : '';
+    status.hidden = !message;
+    status.dataset.kind = failed ? 'error' : busy ? 'pending' : 'ready';
+    if (status.textContent !== message) status.textContent = message;
+  }
+  const statusObserver = new MutationObserver(syncPageStatus);
+  for (const id of ['refresh','connection','support-load-status']) {
+    const el = document.getElementById(id);
+    if (el) statusObserver.observe(el,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['disabled','hidden']});
+  }
   // Refresh the notice after history or routing replaces the finance markup.
   if (typeof window.render === 'function') {
     const originalRender = window.render;
     window.render = function() {
       const result = originalRender.apply(this, arguments);
       updateInvoiceStatus();
+      if (!['finances','invoicehistory'].includes(view)) paymentFeedback = null;
+      renderInvoicePaymentFeedback();
+      syncPageStatus();
       return result;
     };
   }
+  syncPageStatus();
+  if (view === 'calendar') prepareCalendarAgendaLabels();
   // Remove only the initial placeholder. Real page headings still come from
   // the existing router, and the connection message remains unchanged.
   const title=document.getElementById('title');

@@ -4466,3 +4466,140 @@ body.submit-floating #submit-shortcut:hover {
   color: #214f55 !important;
   text-decoration: underline;
 }
+
+/* Shared page hierarchy and visible status feedback. Keep existing component
+   palettes and the full-size controls on every view. */
+#app-main .page-sync-status {
+  font-size: 13px;
+  line-height: 1.35;
+  color: #315f65;
+  white-space: normal;
+}
+#app-main .page-sync-status[data-kind="error"] {
+  color: #843f39;
+  font-weight: 650;
+}
+#app-main .page-sync-status[hidden] { display: none; }
+#app-main .topbar .connection {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+#app-main #content .invoice-payment-feedback {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-radius: 5px;
+  background: #dbe8df;
+  color: #285a46;
+  font-size: 14px;
+  font-weight: 600;
+}
+#app-main #content .invoice-payment-feedback[data-kind="pending"] {
+  background: #dbe6ef;
+  color: #304e78;
+}
+#app-main #content .invoice-payment-feedback[data-kind="error"] {
+  background: #f4e1df;
+  color: #843f39;
+}
+#app-main #content .claims-and-payments-header .new-provider-email > summary {
+  color: #315f65;
+  font-weight: 550;
+}
+#app-main #content .claims-and-payments-header .new-provider-email > summary::after {
+  border-width: 1px;
+}
+#app-main #content .note-list .note-item:focus-visible {
+  outline: 3px solid #174e82;
+  outline-offset: -3px;
+}
+#app-main #content .note-list .note-item[aria-pressed="true"] {
+  border-color: #62548a;
+}
+#app-main #note-form .optional-outing-details {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  border: 1px solid #b1c6cb;
+  border-radius: 6px;
+  padding: 8px 12px;
+}
+#app-main #note-form .optional-outing-details > summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+  color: #315f65;
+  font-weight: 600;
+}
+#app-main #note-form .optional-outing-details[open] > .form-field {
+  margin-top: 8px;
+}
+#app-main .mobile-calendar-weekday { display: none; }
+
+/* A narrow calendar uses the existing date-ordered event list, instead of
+   tiny month cells or a horizontal scroll area. No events are removed. */
+@media (max-width: 900px) {
+  #app-main .simple-calendar-scroll .calendar {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100%;
+  }
+  #app-main .simple-calendar-scroll .calendar > :is(.weekday, .day.blank) {
+    display: none !important;
+  }
+  #app-main .simple-calendar-scroll .calendar > .day {
+    min-height: 0 !important;
+    height: auto !important;
+    padding: 12px;
+    border-right: 0;
+  }
+  #app-main .simple-calendar-scroll .calendar-date-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 4px;
+  }
+  #app-main .simple-calendar-scroll .calendar-date-row > .day-number {
+    grid-area: 1 / 1 !important;
+    width: auto !important;
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 8px;
+    font-size: 17px !important;
+    white-space: nowrap;
+  }
+  #app-main .mobile-calendar-weekday { display: inline; }
+  #app-main .simple-calendar-scroll .calendar-date-row > .calendar-status-notes {
+    grid-area: 2 / 1 !important;
+    padding: 0;
+    width: 100%;
+    justify-items: start;
+  }
+  #app-main .simple-calendar-scroll .calendar-date-row .calendar-status-note {
+    min-height: 44px;
+    font-size: 14px !important;
+    text-align: left !important;
+    white-space: normal !important;
+  }
+  #app-main .simple-calendar-scroll .calendar .calendar-event-button {
+    min-height: 44px;
+    white-space: normal;
+    font-size: 14px !important;
+  }
+}
+/* Let support summaries form two comfortable columns on tablets. */
+@media (min-width: 701px) and (max-width: 1100px) {
+  #app-main .support-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+#app-main #content > .story-grid .panel {
+  box-shadow: none;
+  border-radius: 8px;
+}
+#app-main #content :is(.support-records, .story-grid) h2 {
+  font-size: 22px !important;
+  line-height: 1.3;
+}
+#app-main #content .support-grid .support-card-heading {
+  font-size: 17px !important;
+}
