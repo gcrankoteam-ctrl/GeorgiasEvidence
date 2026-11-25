@@ -296,6 +296,22 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
 
 // Keep the month beneath the page heading and Day beside Search notes.
 // Reuse the existing noteDay state, records and filtering handlers.
+// Keep the invoice destination in the same page-header location on both views.
+function placeInvoiceHistoryNavigation(button, destination) {
+  const intro = document.querySelector('#app-main > .intro');
+  if (!button || !intro || !data?.financeUnlocked) return;
+  let nav = document.getElementById('finance-history-nav');
+  if (!nav) {
+    nav = document.createElement('nav');
+    nav.id = 'finance-history-nav';
+    nav.setAttribute('aria-label', 'Invoice navigation');
+    intro.append(nav);
+  }
+  nav.dataset.destination = destination;
+  button.classList.add('finance-history-link');
+  button.textContent = destination === 'history' ? 'Invoice history' : 'Back to monthly invoices';
+  nav.replaceChildren(button);
+}
 if (typeof window.notes === 'function') {
 function formatShiftNoteDate(value) {
   const raw = String(value || '').trim();
@@ -360,6 +376,12 @@ function formatShiftNoteDate(value) {
           month.disabled = !!journalLoading || searchAllInvoiceRecords;
           title.after(month);
         }
+      } else if (view === 'invoicehistory') {
+        const returnLink = document.getElementById('all-invoices-button');
+        if (returnLink) placeInvoiceHistoryNavigation(returnLink, 'monthly');
+      }
+      if (!['finances','invoicehistory'].includes(view) || !data?.financeUnlocked) {
+        document.getElementById('finance-history-nav')?.remove();
       }
       return result;
     };
@@ -826,12 +848,7 @@ function prepareInvoiceSearchScope(register) {
       if (!invoiceHistoryMode) {
         register.querySelector('.invoice-register-actions > button[onclick="refresh()"]')?.remove();
         const historyLink = register.querySelector('.invoice-register-actions > .all-invoices-button');
-        const sectionNav = document.getElementById('finance-section-nav');
-        if (historyLink && sectionNav) {
-          sectionNav.querySelector('.finance-all-invoices-link')?.remove();
-          historyLink.classList.add('finance-all-invoices-link');
-          sectionNav.prepend(historyLink);
-        }
+        if (historyLink) placeInvoiceHistoryNavigation(historyLink, 'history');
         const heading = register.querySelector(':scope > .panel-head');
         const searchRow = register.querySelector(':scope > .toolbar');
         if (heading && searchRow) {
