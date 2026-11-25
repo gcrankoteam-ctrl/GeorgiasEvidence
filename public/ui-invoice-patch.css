@@ -4941,3 +4941,19 @@ body.submit-floating #submit-shortcut:hover {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* A slightly duskier slate blue for To Claim, distinct from the teal To Pay. */
+#app-main #content #claims-and-payments #queue-claim {
+  --finance-table-head: #c9cedf;
+  --finance-table-row: #e7e9f1;
+  --finance-table-alt: #dde1ec;
+  --finance-table-hover: #d1d6e5;
+  --finance-table-edge: #a8afc3;
+  background-color: #dce0eb;
+}
+#app-main #content #claims-and-payments #queue-claim > .queue-title {
+  background: #dce0eb !important;
+}
+#app-main #content #claims-and-payments #queue-claim > .queue-title h3 {
+  color: #485572 !important;
+}
