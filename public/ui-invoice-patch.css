@@ -3789,20 +3789,20 @@ body.submit-floating #submit-shortcut:hover {
 
 /* Clear landmarks between the finance sections, without adding coloured
    panels or making the portal claims disclosure compete with the headings. */
-#app-main #content #plan-expenditure { --finance-section-accent: #167c83; }
-#app-main #content #claims-and-payments { --finance-section-accent: #304e78; }
-#app-main #content #invoice-register { --finance-section-accent: #167c83; }
-#app-main #content #funding-history { --finance-section-accent: #4778aa; }
-#app-main #content #support-needs { --finance-section-accent: #285a46; }
+#app-main #content #plan-expenditure { --finance-section-accent: #007e82; }
+#app-main #content #claims-and-payments { --finance-section-accent: #254eac; }
+#app-main #content #invoice-register { --finance-section-accent: #086ca7; }
+#app-main #content #funding-history { --finance-section-accent: #7552a7; }
+#app-main #content #support-needs { --finance-section-accent: #08734f; }
 
 #app-main #content #plan-expenditure .sheet-dashboard-heading > h2,
 #app-main #content #claims-and-payments > .claims-and-payments-header > h2,
 #app-main #content #invoice-register > .monthly-invoice-header h2,
 #app-main #content #funding-history > h2,
 #app-main #content #support-needs > h2 {
-  border-inline-start: 4px solid var(--finance-section-accent);
+  border-inline-start: 5px solid var(--finance-section-accent);
   padding-inline-start: 12px;
-  color: #27465c !important;
+  color: var(--finance-section-accent) !important;
   font-size: 23px !important;
   font-weight: 750;
   line-height: 1.3;
@@ -3815,4 +3815,27 @@ body.submit-floating #submit-shortcut:hover {
 #app-main #content #invoice-register > .monthly-invoice-header {
   padding-block-end: 14px;
   border-bottom: 1px solid #dbe7ed;
+}
+
+/* More saturated accents on the finance landmarks, not extra colour blocks. */
+#app-main #content #plan-expenditure .funding-core .sheet-annual-balances > section {
+  border-top-color: #286cc0;
+}
+#app-main #content #plan-expenditure .funding-capacity .sheet-annual-balances > section {
+  border-top-color: #008a79;
+}
+#app-main #content #claims-and-payments #queue-claim > .queue-title {
+  border-top-color: #286cc0;
+}
+#app-main #content #claims-and-payments #queue-pay > .queue-title {
+  border-top-color: #008a79;
+}
+#app-main #content #claims-and-payments #queue-claim > .queue-title h3 {
+  color: #245caa !important;
+}
+#app-main #content #claims-and-payments #queue-pay > .queue-title h3 {
+  color: #00786c !important;
+}
+#app-main > .intro > #finance-section-nav > .finance-all-invoices-link {
+  color: #006f91 !important;
 }
