@@ -40,7 +40,14 @@ function SUPPORT_CACHE_INSTALL(){
   PropertiesService.getScriptProperties().setProperty('SUPPORT_CACHE_ENABLED','1');
   SUPPORT_CACHE_markDirty_();
 }
-function SUPPORT_CACHE_SCHEDULED(){if(SUPPORT_CACHE_enabled_())SUPPORT_CACHE_markDirty_();}
+function SUPPORT_CACHE_SCHEDULED(){
+  if(!SUPPORT_CACHE_enabled_())return;
+  // A failed one-time trigger may remain listed after Google disables it.
+  // The three-hour watchdog replaces expired refresh triggers rather than
+  // letting their presence prevent all subsequent refreshes.
+  ScriptApp.getProjectTriggers().filter(t=>t.getHandlerFunction()==='SUPPORT_CACHE_REFRESH').forEach(t=>ScriptApp.deleteTrigger(t));
+  SUPPORT_CACHE_markDirty_();
+}
 function SUPPORT_CACHE_VERIFY_SETUP(){
   SUPPORT_CACHE_setupOwner_();
   const generation=SUPPORT_CACHE_rpc_('support_cache_generation',{});
