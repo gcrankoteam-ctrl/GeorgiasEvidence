@@ -3761,3 +3761,58 @@ body.submit-floating #submit-shortcut:hover {
     justify-content: start;
   }
 }
+
+/* A prominent link to the complete register belongs in the finance header,
+   independent of the monthly invoice filters. */
+#app-main > .intro > #finance-section-nav > .finance-all-invoices-link {
+  min-height: 44px;
+  padding: 8px 12px;
+  margin: 0 12px 0 0;
+  background: transparent !important;
+  color: #075d73 !important;
+  border: 0;
+  box-shadow: none;
+  font-size: 18px !important;
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
+#app-main > .intro > #finance-section-nav > .finance-all-invoices-link:is(:hover, :focus-visible) {
+  background: #f5fafc !important;
+  color: #12486b !important;
+}
+#app-main > .intro > #finance-section-nav > .finance-all-invoices-link:focus-visible {
+  outline: 2px solid #075d73;
+  outline-offset: 2px;
+}
+
+/* Clear landmarks between the finance sections, without adding coloured
+   panels or making the portal claims disclosure compete with the headings. */
+#app-main #content #plan-expenditure { --finance-section-accent: #167c83; }
+#app-main #content #claims-and-payments { --finance-section-accent: #304e78; }
+#app-main #content #invoice-register { --finance-section-accent: #167c83; }
+#app-main #content #funding-history { --finance-section-accent: #4778aa; }
+#app-main #content #support-needs { --finance-section-accent: #285a46; }
+
+#app-main #content #plan-expenditure .sheet-dashboard-heading > h2,
+#app-main #content #claims-and-payments > .claims-and-payments-header > h2,
+#app-main #content #invoice-register > .monthly-invoice-header h2,
+#app-main #content #funding-history > h2,
+#app-main #content #support-needs > h2 {
+  border-inline-start: 4px solid var(--finance-section-accent);
+  padding-inline-start: 12px;
+  color: #27465c !important;
+  font-size: 23px !important;
+  font-weight: 750;
+  line-height: 1.3;
+}
+#app-main #content > .sheet-plan-details:has(#funding-history) {
+  margin-block-start: 32px;
+  border-color: #cbdce4;
+  box-shadow: none;
+}
+#app-main #content #invoice-register > .monthly-invoice-header {
+  padding-block-end: 14px;
+  border-bottom: 1px solid #dbe7ed;
+}

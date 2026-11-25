@@ -806,6 +806,13 @@ function prepareInvoiceSearchScope(register) {
       if(!register)return result;
       if (!invoiceHistoryMode) {
         register.querySelector('.invoice-register-actions > button[onclick="refresh()"]')?.remove();
+        const historyLink = register.querySelector('.invoice-register-actions > .all-invoices-button');
+        const sectionNav = document.getElementById('finance-section-nav');
+        if (historyLink && sectionNav) {
+          sectionNav.querySelector('.finance-all-invoices-link')?.remove();
+          historyLink.classList.add('finance-all-invoices-link');
+          sectionNav.prepend(historyLink);
+        }
         const heading = register.querySelector(':scope > .panel-head');
         const searchRow = register.querySelector(':scope > .toolbar');
         if (heading && searchRow) {
