@@ -856,6 +856,7 @@ function prepareInvoiceSearchScope(register) {
           heading.insertBefore(searchRow, heading.querySelector('.invoice-register-actions'));
         }
       }
+      register.querySelector('#fin-search')?.setAttribute('placeholder', 'name or keyword');
       prepareInvoiceSearchScope(register);
       register.querySelector('.invoice-load-summary')?.remove();
       if(queueHistorySource()===null){
