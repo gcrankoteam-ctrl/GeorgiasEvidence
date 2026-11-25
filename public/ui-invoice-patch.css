@@ -4847,3 +4847,19 @@ body.submit-floating #submit-shortcut:hover {
   align-items: baseline;
   align-content: start;
 }
+
+/* Left-align finance table headings and values across both invoice views.
+   Preserve the existing column widths, payment controls, and number formats. */
+#app-main #content #claims-and-payments :is(#queue-claim, #queue-pay) .sheet-queue-table :is(th, td),
+#app-main #content #invoice-register table.rows :is(th, td),
+#app-main #content #invoice-register.has-invoice-abn table.rows :is(th, td),
+#app-main #content :is(#raw-ndis-claims, #support-needs, #funding-history, #plan-expenditure) table :is(th, td) {
+  text-align: left !important;
+}
+#app-main #content #invoice-register table.rows th .invoice-sort {
+  text-align: left !important;
+  justify-content: flex-start;
+}
+#app-main #content #invoice-register table.rows .invoice-paid-date {
+  text-align: left !important;
+}
