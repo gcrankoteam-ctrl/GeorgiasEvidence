@@ -5287,3 +5287,13 @@ body.submit-floating #submit-shortcut:hover {
   font-size: 13px !important;
   line-height: 1.45;
 }
+
+/* Separate the monthly register from the claims workflow above it. */
+#app-main #content > #claims-and-payments + #invoice-register {
+  margin-block-start: 48px;
+}
+@media (max-width: 700px) {
+  #app-main #content > #claims-and-payments + #invoice-register {
+    margin-block-start: 40px;
+  }
+}
