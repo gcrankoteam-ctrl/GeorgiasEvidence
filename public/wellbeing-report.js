@@ -128,3 +128,19 @@
     };
   }
 })();
+
+/* Rename the visible filter and calendar explanation without changing ratings. */
+(function renameDailyFunctioning() {
+  const labels = window.noteDayLabelFilterMarkup;
+  if (typeof labels === 'function') {
+    window.noteDayLabelFilterMarkup = function() {
+      return labels.apply(this, arguments).replace('>Day labels<','>Daily functioning<');
+    };
+  }
+  const summary = window.calendarSummaryPanel;
+  if (typeof summary === 'function') {
+    window.calendarSummaryPanel = function() {
+      return summary.apply(this, arguments).replace('>About day labels<','>About daily functioning<');
+    };
+  }
+})();
