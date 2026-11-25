@@ -3466,3 +3466,27 @@ body.submit-floating #submit-shortcut:hover {
 #app-main #content #claims-and-payments #queue-pay .queue-title .deposit-expected strong {
   font-size: 14px !important;
 }
+
+/* Draw the provider disclosure icon at the geometric centre of its circle,
+   independent of font metrics. Open state retains a centred minus. */
+#app-main #content .new-provider-email > summary::after {
+  content: "";
+  background-image: linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 18px 3px, 3px 18px;
+}
+#app-main #content .new-provider-email[open] > summary::after {
+  content: "";
+  background-size: 18px 3px, 0 0;
+}
+#app-main #content .new-provider-email > summary:hover::after {
+  background-color: #e2eff2;
+  background-image: linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 18px 3px, 3px 18px;
+}
+#app-main #content .new-provider-email[open] > summary:hover::after {
+  background-size: 18px 3px, 0 0;
+}
