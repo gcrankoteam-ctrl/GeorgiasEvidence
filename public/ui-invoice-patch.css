@@ -4124,3 +4124,91 @@ body.submit-floating #submit-shortcut:hover {
 #app-main #content #plan-expenditure .funding-category .sheet-month-totals :is(th, td) {
   background: transparent;
 }
+
+/* Colour the actual finance cards as well as their heading and table.
+   Use the existing section palette throughout each card without altering
+   table dimensions, control placement or financial chart series. */
+#app-main #content #plan-expenditure .funding-core {
+  --finance-card-surface: #d6e8dc;
+  --finance-card-edge: #85aa93;
+  --finance-card-deep: #285a46;
+}
+#app-main #content #plan-expenditure .funding-capacity {
+  --finance-card-surface: #cde7e4;
+  --finance-card-edge: #83ada9;
+  --finance-card-deep: #125d66;
+}
+#app-main #content #plan-expenditure .funding-category {
+  background-color: var(--finance-card-surface);
+  border-color: var(--finance-card-edge);
+}
+#app-main #content #plan-expenditure .funding-category :is(.sheet-annual-balances, .sheet-month-columns, .sheet-expenditure-charts) > section {
+  background-color: var(--finance-card-surface);
+  border-color: var(--finance-card-edge);
+}
+#app-main #content #plan-expenditure .funding-category .sheet-annual-balances > section {
+  background-color: var(--finance-card-deep);
+  border-top-color: var(--finance-card-deep);
+}
+#app-main #content #plan-expenditure .funding-category .sheet-annual-balances > section :is(.funding-category-title, .sheet-value-label, .sheet-main-value, .sheet-spent-caption) {
+  color: #fff !important;
+}
+
+#app-main #content #claims-and-payments #queue-claim {
+  background-color: #d5e3f4;
+  border-color: #809dbf;
+}
+#app-main #content #claims-and-payments #queue-pay {
+  background-color: #cbe7e3;
+  border-color: #79aaa5;
+}
+#app-main #content #claims-and-payments #queue-claim > .queue-title {
+  background: #d5e3f4 !important;
+}
+#app-main #content #claims-and-payments #queue-pay > .queue-title {
+  background: #cbe7e3 !important;
+}
+#app-main #content #raw-ndis-claims {
+  background: #d9e6ed;
+  border-color: #a5bac8;
+}
+#app-main #content #raw-claims-bulk > summary {
+  background: #d9e6ed;
+}
+#app-main #content #raw-claims-bulk > summary:hover {
+  background: #ccdde6;
+}
+#app-main #content #invoice-register {
+  background-color: #d4e5f5;
+  border-color: #87a9cb;
+}
+#app-main #content #invoice-register > .monthly-invoice-header {
+  border-bottom-color: #87a9cb;
+}
+#app-main #content > .sheet-plan-details:has(#funding-history),
+#app-main #content #funding-history {
+  background-color: #e1d8ef;
+  border-color: #ab96c7;
+}
+#app-main #content #funding-history .funding-history-chart {
+  background-color: #eee9f6;
+  border-color: #b7a7cb;
+}
+#app-main #content #funding-history .funding-history-chart > h3 {
+  color: #594080 !important;
+}
+#app-main #content #funding-history .history-series-key {
+  background-color: #e1d8ef;
+  border-color: #b7a7cb;
+}
+#app-main #content #support-needs {
+  background-color: #d4e7d9;
+  border-color: #92b49c;
+}
+#app-main #content #support-needs .sheet-needs-grid > section {
+  background-color: #e6f1e9;
+  border-color: #a1bfa9;
+}
+#app-main #content #support-needs .sheet-needs-grid > section > h3 {
+  color: #285a46 !important;
+}
