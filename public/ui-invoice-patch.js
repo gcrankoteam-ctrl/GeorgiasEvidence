@@ -781,10 +781,10 @@ function prepareInvoiceSearchScope(register) {
     window.finances=function(){
       if (!invoiceHistoryMode) finYear = '';
       const result=originalFinances.apply(this,arguments);
-      // Keep claim entry directly above the existing email check controls.
+      // Keep portal claim input below both queues, not in the heading row.
       const rawClaims = document.getElementById('raw-ndis-claims');
-      const emailCheck = document.querySelector('.invoice-check-action');
-      if (rawClaims && emailCheck) emailCheck.before(rawClaims);
+      const queues = document.getElementById('claims-and-payments');
+      if (rawClaims && queues) queues.after(rawClaims);
       document.querySelectorAll('.sheet-category-details > summary').forEach(summary => {
         summary.textContent = summary.textContent.replace(/,\s*whole plan\b/gi, '');
       });
