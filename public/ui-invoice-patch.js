@@ -792,10 +792,10 @@ function prepareInvoiceSearchScope(register) {
     window.finances=function(){
       if (!invoiceHistoryMode) finYear = '';
       const result=originalFinances.apply(this,arguments);
-      // Keep portal claim input below both queues, not in the heading row.
+      // Keep portal claim entry inside the shared claims card, below both queues.
       const rawClaims = document.getElementById('raw-ndis-claims');
       const queues = document.getElementById('claims-and-payments');
-      if (rawClaims && queues) queues.after(rawClaims);
+      if (rawClaims && queues) queues.append(rawClaims);
       document.querySelectorAll('.sheet-category-details > summary').forEach(summary => {
         summary.textContent = summary.textContent.replace(/,\s*whole plan\b/gi, '');
       });

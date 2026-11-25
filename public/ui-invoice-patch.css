@@ -4212,3 +4212,57 @@ body.submit-floating #submit-shortcut:hover {
 #app-main #content #support-needs .sheet-needs-grid > section > h3 {
   color: #285a46 !important;
 }
+
+/* One shared card for the claims workflow, including the portal input.
+   The two coloured queues remain distinct within the common card. */
+#app-main #content > #claims-and-payments {
+  box-sizing: border-box;
+  background: #e1ebf6;
+  border: 1px solid #809dbf;
+  border-radius: 12px;
+  padding: 16px;
+}
+#app-main #content #claims-and-payments > .claims-and-payments-header {
+  margin-block-end: 16px;
+}
+#app-main #content #claims-and-payments .queue-grid > .sheet-queue {
+  border-radius: 6px;
+  box-shadow: none;
+}
+#app-main #content #claims-and-payments > #raw-ndis-claims {
+  margin: 12px 0 0;
+  padding: 0;
+  border: 1px solid #125d66;
+  border-radius: 8px;
+  box-shadow: none;
+}
+#app-main #content #raw-claims-bulk > summary {
+  background: #125d66;
+  color: #fff !important;
+  font-size: 18px !important;
+  font-weight: 700;
+  min-height: 58px;
+  border-radius: 7px;
+}
+#app-main #content #raw-claims-bulk[open] > summary {
+  border-radius: 7px 7px 0 0;
+  border-bottom-color: #83ada9;
+}
+#app-main #content #raw-claims-bulk > summary:hover {
+  background: #0b4c56;
+}
+#app-main #content #raw-claims-bulk > summary .raw-claims-heading > svg {
+  stroke: currentColor;
+}
+#app-main #content #raw-claims-bulk > summary:focus-visible {
+  outline: 3px solid #174e82;
+  outline-offset: 3px;
+}
+@media (max-width: 700px) {
+  #app-main #content > #claims-and-payments {
+    padding: 10px;
+  }
+  #app-main #content #raw-claims-bulk > summary {
+    font-size: 16px !important;
+  }
+}
