@@ -140,7 +140,7 @@
   const summary = window.calendarSummaryPanel;
   if (typeof summary === 'function') {
     window.calendarSummaryPanel = function() {
-      return summary.apply(this, arguments).replace('>About day labels<','>Daily functioning labels<');
+      return summary.apply(this, arguments).replace('>About day labels<','>How days are labelled<');
     };
   }
 })();
