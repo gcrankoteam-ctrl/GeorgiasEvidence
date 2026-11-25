@@ -224,3 +224,20 @@
     return original.apply(this, arguments).replace(/#[0-9a-f]{6}/gi, value => colours[value.toLowerCase()] || value);
   };
 })();
+
+/* Keep invoice actions beside the Claims and Payments heading. */
+(function positionClaimsActions() {
+  const original = window.financeQueues;
+  if (typeof original !== 'function') return;
+  window.financeQueues = function() {
+    const html = original.apply(this, arguments);
+    if (invoiceHistoryMode) return html;
+    const heading = '<h2>Claims and Payments</h2>';
+    const boundary = '</section><div class="invoice-check-action">';
+    const split = html.indexOf(boundary);
+    if (split < 0 || !html.includes(heading)) return html;
+    const actions = html.slice(split + '</section>'.length);
+    const queues = html.slice(0, split) + '</section>';
+    return queues.replace(heading, '<div class="claims-and-payments-header">' + heading + actions + '</div>');
+  };
+})();
