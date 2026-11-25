@@ -4911,3 +4911,8 @@ body.submit-floating #submit-shortcut:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* To Pay shows the invoice count and the separate expected payment total. */
+#app-main #content #claims-and-payments #queue-pay > .queue-title > .queue-totals > strong {
+  display: none;
+}
