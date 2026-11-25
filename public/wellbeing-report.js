@@ -35,3 +35,96 @@
     return result;
   };
 })();
+
+/* Ordinary is the default for a recorded shift with no reported wellbeing
+   deviation. An unanswered factor stays unanswered; no record is edited. */
+(function installOrdinaryDayRule() {
+  const factors = ['mood', 'swallowing', 'anxiety', 'energy', 'cognition', 'pain'];
+  const normal = value => String(value ?? '').trim().toLowerCase();
+  const workerKey = value => normal(value).replace(/[^a-z0-9]+/g, ' ').trim();
+  const labelText = label => normal(typeof label === 'object' ? label?.text : label);
+  const isOrdinaryLabel = label => /^ordinary(?: day| mood)?$/.test(labelText(label));
+  const labels = note => Array.isArray(note?.dayLabels) ? note.dayLabels : [];
+  function dayKey(note) {
+    const raw = String(note?.day || note?.dateKey || note?.date || '').trim();
+    const iso = raw.match(/^\d{4}-\d{2}-\d{2}/);
+    if (iso) return iso[0];
+    const local = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (local) return local[3]+'-'+local[2].padStart(2,'0')+'-'+local[1].padStart(2,'0');
+    const named = raw.match(/\b(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})\b/);
+    const months = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+    const index = named ? months.findIndex(month => month.startsWith(normal(named[2]))) : -1;
+    return index >= 0 ? named[3]+'-'+String(index+1).padStart(2,'0')+'-'+named[1].padStart(2,'0') : '';
+  }
+  const isRecordedNote = note => !!(note && workerKey(note.worker) && dayKey(note) && (note.row || note.text || note.detail));
+  function sameNote(a, b) {
+    if (a.row && b.row) return String(a.row) === String(b.row);
+    return dayKey(a) === dayKey(b) && workerKey(a.worker) === workerKey(b.worker);
+  }
+  function reportedDeviation(note) {
+    const values = note.wellbeing && typeof note.wellbeing === 'object' ? note.wellbeing : note;
+    if (factors.some(key => normal(values[key]) !== '' && normal(values[key]) !== 'usual')) return true;
+    if (labels(note).some(label => labelText(label) && !isOrdinaryLabel(label))) return true;
+    // Older snapshots may carry generated text but not the six answers.
+    // Do not overwrite a clear reported comparison in such a note.
+    const text = String(note.text || '');
+    return /\b(?:higher mood|lower mood|higher energy|lower energy|higher anxiety|lower anxiety|more difficulty swallowing|less difficulty swallowing|more difficulty thinking|less difficulty thinking|more pain|less pain|worse pain)\b[^.!?\n]*\b(?:usual|normally)\b/i.test(text);
+  }
+  function isOrdinary(note, records) {
+    if (!isRecordedNote(note)) return false;
+    return ![note, ...records.filter(other => other !== note && sameNote(note, other))].some(reportedDeviation);
+  }
+  const currentRecords = () => [
+    ...(data?.calendar?.supportNotes || []),
+    ...(data?.notes || [])
+  ];
+  if (typeof window.noteRecords === 'function') {
+    const original = window.noteRecords;
+    window.noteRecords = function() {
+      const notes = original.apply(this, arguments);
+      const records = [...currentRecords(), ...notes];
+      return notes.map(note => {
+        if (labels(note).length || !isOrdinary(note, records)) return note;
+        return {...note, dayLabels:[{text:'Ordinary day', colour:'#347fba'}]};
+      });
+    };
+  }
+  if (typeof window.calendarOrdinaryDay === 'function') {
+    window.calendarOrdinaryDay = function(day, workerName) {
+      const date = calendarDateKey(Number(day.number));
+      const worker = workerKey(workerName);
+      const records = currentRecords();
+      return !!worker && records.some(note => {
+        const submittedBy = workerKey(note.worker);
+        if (!submittedBy || dayKey(note)!==date || (worker!==submittedBy && !worker.startsWith(submittedBy+' '))) return false;
+        // Respect any labelled deviation tied to this exact shift in the calendar.
+        const hasDeviation = Object.entries(day.supportLabelSources || {}).some(([label, sources]) =>
+          !isOrdinaryLabel(label) && /\b(?:day|mood|pain|headache|anxi(?:ous|ety)|thinking|cognition|swallow(?:ing)?|fatigue|energy)\b/i.test(label) &&
+          Array.isArray(sources) && sources.some(source => source.row && note.row && String(source.row)===String(note.row)));
+        return !hasDeviation && isOrdinary(note, records);
+      });
+    };
+  }
+  if (typeof window.journalView === 'function') {
+    const original = window.journalView;
+    window.journalView = function() {
+      const journal = data?.journal;
+      if (!journal || !Array.isArray(journal.days) || !Array.isArray(journal.rows)) return original.apply(this, arguments);
+      const records = currentRecords().filter(isRecordedNote);
+      const marks = journal.days.map((day,index) => {
+        if (day.future) return false;
+        const key = journal.monthKey+'-'+String(day.number).padStart(2,'0');
+        const dayNotes = records.filter(note => dayKey(note)===key);
+        if (dayNotes.length) return dayNotes.every(note => isOrdinary(note, records));
+        const row = journal.rows.find(row => isOrdinaryLabel(row.label));
+        return !!(row?.marks?.[index] ?? journal.ordinaryMoodMarks?.[index]);
+      });
+      const derived = {...journal, ordinaryMoodMarks:marks, rows:journal.rows.map(row =>
+        isOrdinaryLabel(row.label) ? {...row, marks} : row)};
+      // Present only derived marks. Keep the loaded snapshot and sheet intact.
+      data.journal = derived;
+      try { return original.apply(this, arguments); }
+      finally { data.journal = journal; }
+    };
+  }
+})();
