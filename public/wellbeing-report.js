@@ -183,3 +183,25 @@
     return style+'border:0;border-bottom:2px '+border+' '+colour+';';
   };
 })();
+
+/* Do not plot or scale the Functionality and Support hours series using
+   partial weeks. Month-relative weeks end on the 7th, 14th, 21st, 28th
+   or the final day of the selected month. */
+(function hideIncompleteChartHours() {
+  const original = window.functionalityWeeks;
+  if (typeof original !== 'function') return;
+  window.functionalityWeeks = function(weeks, monthKey) {
+    const result = original.apply(this, arguments);
+    const month = String(monthKey || '');
+    const validMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(month);
+    const today = melbourneToday();
+    return result.map((week, index) => {
+      if (!validMonth) return {...week, hours:null};
+      const [year, number] = month.split('-').map(Number);
+      const lastDay = new Date(Date.UTC(year, number, 0)).getUTCDate();
+      const end = Math.min((index+1)*7, lastDay);
+      const complete = month+'-'+String(end).padStart(2,'0') < today && week.future !== true;
+      return complete ? week : {...week, hours:null};
+    });
+  };
+})();
