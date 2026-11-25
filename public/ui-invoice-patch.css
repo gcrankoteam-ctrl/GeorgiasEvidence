@@ -3389,8 +3389,9 @@ body.submit-floating #submit-shortcut:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* Stack queues based on their content area, including an expanded sidebar. */
-@container (max-width: 1299px) {
+/* Keep both queues side by side within the padded shared card on desktop.
+   Stack only when the available content width is too narrow for both tables. */
+@container (max-width: 1159px) {
   #app-main #claims-and-payments > .queue-grid {
     grid-template-columns: minmax(0, 1fr) !important;
     row-gap: 18px !important;
@@ -4265,4 +4266,117 @@ body.submit-floating #submit-shortcut:hover {
   #app-main #content #raw-claims-bulk > summary {
     font-size: 16px !important;
   }
+}
+
+/* Muted finance palette: retain distinct section families, with less
+   saturation and strong text contrast. */
+#app-main:has(#invoice-register) {
+  background-color: #dfe8ee;
+}
+#app-main #content #plan-expenditure {
+  --finance-section-accent: #36747b;
+  --finance-table-head: #36747b;
+  --finance-table-row: #e4efed;
+  --finance-table-alt: #d7e7e4;
+  --finance-table-hover: #c7dbd7;
+  --finance-table-edge: #a1bdb8;
+}
+#app-main #content #claims-and-payments {
+  --finance-section-accent: #405878;
+  background-color: #e2e8ef;
+  border-color: #97abc0;
+}
+#app-main #content #claims-and-payments #queue-claim {
+  --finance-table-head: #405878;
+  --finance-table-row: #e8edf4;
+  --finance-table-alt: #dbe4ef;
+  --finance-table-hover: #cad7e7;
+  --finance-table-edge: #9dadc2;
+  background-color: #dbe4ef;
+  border-color: #9dadc2;
+}
+#app-main #content #claims-and-payments #queue-pay {
+  --finance-table-head: #36747b;
+  --finance-table-row: #e4efed;
+  --finance-table-alt: #d7e7e4;
+  --finance-table-hover: #c7dbd7;
+  --finance-table-edge: #a1bdb8;
+  background-color: #d7e7e4;
+  border-color: #a1bdb8;
+}
+#app-main #content #claims-and-payments #queue-claim > .queue-title {
+  background: #dbe4ef !important;
+  border-top-color: #405878;
+}
+#app-main #content #claims-and-payments #queue-pay > .queue-title {
+  background: #d7e7e4 !important;
+  border-top-color: #36747b;
+}
+#app-main #content #claims-and-payments #queue-claim > .queue-title h3 {
+  color: #405878 !important;
+}
+#app-main #content #claims-and-payments #queue-pay > .queue-title h3 {
+  color: #315f65 !important;
+}
+#app-main #content #plan-expenditure .funding-core {
+  --finance-card-surface: #dbe8df;
+  --finance-card-edge: #9eb8a7;
+  --finance-card-deep: #3e6255;
+  --finance-table-row: #e4eee7;
+}
+#app-main #content #plan-expenditure .funding-capacity {
+  --finance-card-surface: #d7e7e4;
+  --finance-card-edge: #a1bdb8;
+  --finance-card-deep: #315f65;
+}
+#app-main #content #invoice-register {
+  --finance-section-accent: #486987;
+  --finance-table-head: #486987;
+  --finance-table-row: #e7eef4;
+  --finance-table-alt: #dbe6ef;
+  --finance-table-hover: #cbdbe9;
+  --finance-table-edge: #a2b8cc;
+  background-color: #dbe6ef;
+  border-color: #a2b8cc;
+}
+#app-main #content #funding-history {
+  --finance-section-accent: #6e6085;
+  --finance-table-head: #6e6085;
+  --finance-table-row: #ede9f1;
+  --finance-table-alt: #e2dce9;
+  --finance-table-hover: #d3cbdf;
+  --finance-table-edge: #b7abc4;
+  background-color: #e2dce9;
+}
+#app-main #content > .sheet-plan-details:has(#funding-history),
+#app-main #content #funding-history .history-series-key {
+  background-color: #e2dce9;
+  border-color: #b7abc4;
+}
+#app-main #content #funding-history .funding-history-chart {
+  background-color: #ede9f1;
+  border-color: #b7abc4;
+}
+#app-main #content #support-needs {
+  --finance-section-accent: #3e6255;
+  --finance-table-head: #3e6255;
+  --finance-table-row: #e5eee7;
+  --finance-table-alt: #dbe8df;
+  --finance-table-hover: #cbded1;
+  --finance-table-edge: #a0baaa;
+  background-color: #dbe8df;
+  border-color: #a0baaa;
+}
+#app-main #content #support-needs .sheet-needs-grid > section {
+  background-color: #e5eee7;
+  border-color: #a0baaa;
+}
+#app-main #content #claims-and-payments > #raw-ndis-claims {
+  border-color: #315f65;
+}
+#app-main #content #raw-claims-bulk > summary {
+  background: #315f65;
+}
+#app-main #content #raw-claims-bulk > summary:hover {
+  background: #294f55;
 }
