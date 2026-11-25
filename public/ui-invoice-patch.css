@@ -2852,3 +2852,12 @@ body:has(#nav [data-view="finances"][aria-current="page"]) #app-main > #content 
     flex-basis: 100%;
   }
 }
+
+/* Tighten the invoice and claim ID columns in To pay, keeping the table within its panel. */
+#app-main #claims-and-payments #queue-pay .queue-col-date { width: 14%; }
+#app-main #claims-and-payments #queue-pay .queue-col-provider { width: 22%; }
+#app-main #claims-and-payments #queue-pay .queue-col-invoice { width: 17%; }
+#app-main #claims-and-payments #queue-pay .queue-col-amount { width: 12%; }
+#app-main #claims-and-payments #queue-pay .queue-col-claim-date { width: 13%; }
+#app-main #claims-and-payments #queue-pay .queue-col-claim { width: 14%; }
+#app-main #claims-and-payments #queue-pay .queue-col-paid { width: 8%; }
