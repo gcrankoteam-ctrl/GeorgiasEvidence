@@ -2437,7 +2437,7 @@ body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
     column-gap: clamp(8px, 1.1vw, 20px);
   }
   #app-main #notes-header-controls > .note-support-tags {
-    grid-column: 2;
+    grid-column: 1 / -1;
     grid-row: 3;
   }
 }
