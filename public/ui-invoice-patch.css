@@ -5256,3 +5256,20 @@ body.submit-floating #submit-shortcut:hover {
     border-block-start: 1px solid #a7bac3;
   }
 }
+
+/* Wrap invoice filenames at whole-word boundaries in the queues and both
+   register views. Leave the links and their full filename tooltips intact. */
+#app-main #content #claims-and-payments :is(#queue-pay, #queue-claim) .sheet-queue-table td.queue-invoice,
+#app-main #content #claims-and-payments :is(#queue-pay, #queue-claim) .sheet-queue-table td.queue-invoice :is(.invoice-file, .invoice-file-link),
+#app-main #content #invoice-register table.rows td[data-invoice-column="invoice"],
+#app-main #content #invoice-register table.rows td[data-invoice-column="invoice"] :is(.invoice-file, .invoice-file-link) {
+  white-space: normal !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+  hyphens: none !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-height: none;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+}
