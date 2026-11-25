@@ -4019,3 +4019,108 @@ body.submit-floating #submit-shortcut:hover {
 #app-main #content #support-needs {
   border-top: 3px solid #285a46;
 }
+
+/* Finance tables carry their section colour through the header and rows.
+   Keep the full text and existing record controls easy to read. */
+#app-main #content #plan-expenditure {
+  --finance-table-head: #167c83;
+  --finance-table-row: #e6f3f1;
+  --finance-table-alt: #d1e9e5;
+  --finance-table-hover: #bedfda;
+  --finance-table-edge: #93bdb7;
+}
+#app-main #content #claims-and-payments #queue-claim {
+  --finance-table-head: #304e78;
+  --finance-table-row: #e8eff8;
+  --finance-table-alt: #d5e3f4;
+  --finance-table-hover: #c4d7ef;
+  --finance-table-edge: #a2b8d5;
+}
+#app-main #content #claims-and-payments #queue-pay {
+  --finance-table-head: #167c83;
+  --finance-table-row: #e3f3f0;
+  --finance-table-alt: #cbe7e3;
+  --finance-table-hover: #b8dcd8;
+  --finance-table-edge: #90bdb8;
+}
+#app-main #content #invoice-register {
+  --finance-table-head: #376798;
+  --finance-table-row: #e8f1fa;
+  --finance-table-alt: #d4e5f5;
+  --finance-table-hover: #c3d9ef;
+  --finance-table-edge: #9ebbd8;
+}
+#app-main #content #funding-history {
+  --finance-table-head: #62548a;
+  --finance-table-row: #eee9f6;
+  --finance-table-alt: #e1d8ef;
+  --finance-table-hover: #d7cbe8;
+  --finance-table-edge: #b7a7cb;
+}
+#app-main #content #support-needs {
+  --finance-table-head: #285a46;
+  --finance-table-row: #e6f1e9;
+  --finance-table-alt: #d4e7d9;
+  --finance-table-hover: #c5ddcf;
+  --finance-table-edge: #a1bfa9;
+}
+#app-main #content #raw-ndis-claims {
+  --finance-table-head: #466577;
+  --finance-table-row: #eaf1f5;
+  --finance-table-alt: #d9e6ed;
+  --finance-table-hover: #ccdde6;
+  --finance-table-edge: #a5bac8;
+}
+#app-main #content #claims-and-payments .sheet-queue thead th,
+#app-main #content #invoice-register table.rows thead th,
+#app-main #content :is(#support-needs, #funding-history, #raw-ndis-claims) table thead th {
+  background: var(--finance-table-head) !important;
+  color: #fff !important;
+  border-color: var(--finance-table-edge);
+}
+#app-main #content #invoice-register table.rows th button {
+  background: transparent;
+  color: #fff !important;
+}
+#app-main #content #invoice-register table.rows th button:focus-visible {
+  outline-color: #fff;
+}
+#app-main #content #claims-and-payments .sheet-queue-table tbody tr:nth-child(odd),
+#app-main #content #invoice-register table.rows tbody tr:nth-child(odd),
+#app-main #content :is(#support-needs, #funding-history, #raw-ndis-claims) table tbody tr:nth-child(odd) {
+  background: var(--finance-table-row) !important;
+}
+#app-main #content #claims-and-payments .sheet-queue-table tbody tr:nth-child(even),
+#app-main #content #invoice-register table.rows tbody tr:nth-child(even),
+#app-main #content :is(#support-needs, #funding-history, #raw-ndis-claims) table tbody tr:nth-child(even) {
+  background: var(--finance-table-alt) !important;
+}
+#app-main #content #claims-and-payments .sheet-queue-table tbody tr:nth-child(n):hover,
+#app-main #content #invoice-register table.rows tbody tr:nth-child(n):hover,
+#app-main #content :is(#support-needs, #funding-history, #raw-ndis-claims) table tbody tr:nth-child(n):hover {
+  background: var(--finance-table-hover) !important;
+}
+#app-main #content #claims-and-payments .sheet-queue-table tbody td,
+#app-main #content #invoice-register table.rows tbody td,
+#app-main #content :is(#support-needs, #funding-history, #raw-ndis-claims) table tbody td {
+  background-color: transparent;
+  border-bottom-color: var(--finance-table-edge);
+  color: #183348;
+}
+#app-main #content #support-needs table tfoot :is(th, td) {
+  background-color: var(--finance-table-alt);
+  color: #285a46;
+  border-color: var(--finance-table-edge);
+}
+#app-main #content #plan-expenditure .funding-core {
+  --finance-table-row: #e6f1e9;
+  --finance-table-edge: #a1bfa9;
+}
+#app-main #content #plan-expenditure .funding-category .sheet-month-totals {
+  background: var(--finance-table-row);
+  border-radius: 4px;
+  padding: 5px 8px;
+}
+#app-main #content #plan-expenditure .funding-category .sheet-month-totals :is(th, td) {
+  background: transparent;
+}
