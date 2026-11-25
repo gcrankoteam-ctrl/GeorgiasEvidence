@@ -3168,3 +3168,97 @@ body.submit-floating #submit-shortcut:hover {
   --view-edge: #91b39e;
   --view-accent: #285a46;
 }
+
+/* Deliberate colour hierarchy: solid, readable section accents and a
+   consistent cloud surface rather than a tint across every entire card. */
+:root {
+  --notes-surface: #f6f8fb;
+  --notes-edge: #9eafc2;
+  --app-lilac-tint: #f6f8fb;
+  --app-sage-tint: #f6f8fb;
+  --app-teal-tint: #f6f8fb;
+  --app-blue-tint: #f6f8fb;
+}
+/* Navigation uses the section colour for its selected state. */
+#nav .shell-nav-link[data-view][aria-current="page"] {
+  background-color: var(--view-accent);
+  border-color: var(--menu-accent);
+  color: #ffffff;
+}
+#nav .shell-nav-link[data-view][aria-current="page"] .shell-nav-icon {
+  color: #ffffff;
+}
+#app-main > .intro #support-month-control {
+  background-color: #f6f8fb;
+}
+/* A consistent card surface leaves the colour to the headings. */
+#app-main #content .support-records :is(.functionality-chart, .journal-panel, .support-notable) {
+  background-color: #f6f8fb;
+}
+#app-main #content .support-records .functionality-chart > h2,
+#app-main #content .support-records .journal-panel .journal-title,
+#app-main #content .support-records #support-notes-title {
+  border-radius: 6px;
+  padding: 8px 12px;
+  color: #ffffff !important;
+}
+#app-main #content .support-records .functionality-chart > h2 {
+  background-color: #167c83;
+}
+#app-main #content .support-records .journal-panel .journal-title {
+  background-color: #62548a;
+}
+#app-main #content .support-records #support-notes-title {
+  background-color: #285a46;
+}
+/* Use the four evidence card headings as purposeful colour blocks. */
+#app-main #content .support-grid .support-overview-card:nth-child(4n+1) .support-card-heading {
+  background-color: #285a46 !important;
+  border-color: #285a46;
+  color: #ffffff !important;
+}
+#app-main #content .support-grid .support-overview-card:nth-child(4n+2) .support-card-heading {
+  background-color: #167c83 !important;
+  border-color: #167c83;
+  color: #ffffff !important;
+}
+#app-main #content .support-grid .support-overview-card:nth-child(4n+3) .support-card-heading {
+  background-color: #304e78 !important;
+  border-color: #304e78;
+  color: #ffffff !important;
+}
+#app-main #content .support-grid .support-overview-card:nth-child(4n+4) .support-card-heading {
+  background-color: #62548a !important;
+  border-color: #62548a;
+  color: #ffffff !important;
+}
+/* Keep the financial action groups distinct, not their entire contents. */
+#app-main #claims-and-payments #queue-claim > .queue-title {
+  background-color: #304e78 !important;
+  border-color: #304e78;
+}
+#app-main #claims-and-payments #queue-pay > .queue-title {
+  background-color: #167c83 !important;
+  border-color: #167c83;
+}
+#app-main #claims-and-payments :is(#queue-claim, #queue-pay) > .queue-title,
+#app-main #claims-and-payments :is(#queue-claim, #queue-pay) > .queue-title :is(h3, strong, span, .queue-totals, .expected-deposits, .expected-deposit-line, .muted) {
+  color: #ffffff !important;
+}
+#app-main #claims-and-payments .sheet-queue thead th,
+#app-main #invoice-register table.rows thead th {
+  background-color: #e6e8f4 !important;
+  color: #304e78 !important;
+}
+/* Primary calendar totals use denim. Day and event labels are untouched. */
+#app-main .intro.calendar-intro .calendar-summary-metric.is-primary {
+  background-color: #304e78 !important;
+  border-color: #304e78;
+  color: #ffffff !important;
+}
+#app-main .intro.calendar-intro .calendar-summary-metric.is-primary :is(span, strong) {
+  color: #ffffff !important;
+}
+#app-main .note-list .note-item:not(.selected) {
+  background-color: #f6f8fb;
+}
