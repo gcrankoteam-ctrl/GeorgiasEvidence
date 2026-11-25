@@ -2966,3 +2966,44 @@ body:not(.menu-open) #submit-shortcut:hover,
 body.submit-floating #submit-shortcut:hover {
   background-color: #bfe0fc;
 }
+
+/* Eucalyptus and jade accents over cool blue-grey surfaces.
+   Calendar, evidence and day-label semantic colours remain unchanged. */
+:root {
+  --paper: #e8eef3;
+  --soft: #dce8e5;
+  --line: #b4cbd1;
+  --green: #176952;
+  --app-accent-strong: #105541;
+  --app-sage: #54ba98;
+  --app-sage-tint: #e0f1ea;
+  --notes-surface: #f6faf8;
+  --notes-selected: #d2e8dd;
+  --notes-edge: #95bca8;
+  --notes-accent: #25806a;
+  --shell-support-icon: #176952;
+}
+#app-main:has(.support-records),
+#nav .shell-nav-link[data-view="support"] {
+  --view-tint: #c5e5d5;
+  --view-edge: #82b9a2;
+  --view-accent: #176952;
+}
+#app-main:has(.handover-comment),
+#app-main:has(#notes-header-controls:not([hidden])),
+#nav .shell-nav-link[data-view="notes"] {
+  --view-tint: #d0e8e0;
+  --view-edge: #90bcb0;
+  --view-accent: #25806a;
+}
+#app-main:has(#note-form) {
+  --view-tint: #c8e5d4;
+  --view-edge: #82b9a2;
+  --view-accent: #176952;
+}
+#app-main .note-list .note-item:not(.selected) {
+  background-color: #f0f8f5;
+}
+#app-main .note-list .note-item:not(.selected):hover {
+  background-color: #dcefe6;
+}

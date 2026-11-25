@@ -212,9 +212,9 @@
   if (typeof original !== 'function') return;
   const colours = {
     '#bca7cf':'#73b9ea', // Outings
-    '#87b6ab':'#36c0ae', // Social
+    '#87b6ab':'#54ba98', // Social
     '#97b5d3':'#7898e5', // Appointments
-    '#a6c8a0':'#008c83', // Mood
+    '#a6c8a0':'#176952', // Mood
     '#83aec7':'#2762c3', // Need
     '#527e77':'#123f77', // Hours line
     '#55716d':'#153c52', // Labels and hours markers
