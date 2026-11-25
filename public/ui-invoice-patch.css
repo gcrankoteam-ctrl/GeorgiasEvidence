@@ -2015,7 +2015,7 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
 /* Both queues share the title, deposit and table tracks when side by side. */
 @media (min-width: 801px) {
   #app-main #claims-and-payments > .queue-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-columns: minmax(0, 56fr) minmax(0, 44fr) !important;
     align-items: stretch;
     row-gap: 0 !important;
   }
@@ -3648,4 +3648,9 @@ body.submit-floating #submit-shortcut:hover {
   background-color: #f5fafc;
   border-color: #527f9d;
   text-decoration: underline;
+}
+
+/* Title case both queue headings without changing their internal names. */
+#app-main #content #claims-and-payments :is(#queue-claim, #queue-pay) > .queue-title h3 {
+  text-transform: capitalize;
 }
