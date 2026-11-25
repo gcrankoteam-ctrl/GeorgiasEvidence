@@ -4451,9 +4451,9 @@ body.submit-floating #submit-shortcut:hover {
 
 /* The complete invoice register is a destination, not a section anchor. */
 #app-main > .intro > #finance-section-nav > .finance-all-invoices-link {
-  background: #315f65 !important;
-  color: #fff !important;
-  border: 1px solid #315f65;
+  background: #c5dfdc !important;
+  color: #214f55 !important;
+  border: 1px solid #618d8c;
   border-radius: 7px;
   min-height: 44px;
   padding: 10px 18px;
@@ -4461,8 +4461,8 @@ body.submit-floating #submit-shortcut:hover {
   text-decoration: none;
 }
 #app-main > .intro > #finance-section-nav > .finance-all-invoices-link:is(:hover, :focus-visible) {
-  background: #294f55 !important;
-  border-color: #294f55;
-  color: #fff !important;
+  background: #b5d5d1 !important;
+  border-color: #618d8c;
+  color: #214f55 !important;
   text-decoration: underline;
 }
