@@ -2812,3 +2812,8 @@ body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
   color: #285669;
   background-color: #dceff3;
 }
+
+/* Hide only the transient finance unlock timing message. */
+body:has(#nav [data-view="finances"][aria-current="page"]) #app-main > #content > p.form-message[role="status"] {
+  display: none;
+}
