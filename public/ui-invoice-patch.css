@@ -3138,3 +3138,33 @@ body:not(.menu-open) #submit-shortcut:hover,
 body.submit-floating #submit-shortcut:hover {
   background-color: #dcecea;
 }
+
+/* A little more forest and fern green, retaining the blue canvas, lavender
+   tracker, teal controls and semantic calendar/evidence colours. */
+:root {
+  --app-sage: #5c9274;
+  --app-sage-tint: #d6e7dc;
+}
+#app-main:has(.support-records),
+#nav .shell-nav-link[data-view="support"] {
+  --view-tint: #d2e6d9;
+  --view-edge: #91b39e;
+  --view-accent: #285a46;
+}
+#app-main #content .support-grid .support-card .support-card-heading {
+  background-color: #d2e6d9 !important;
+  border-color: #91b39e;
+  color: #285a46 !important;
+}
+#app-main #content .support-records .functionality-chart {
+  box-shadow: inset 0 3px #167c83;
+}
+#app-main #content .support-records .support-notable {
+  background-color: #d3e4d8;
+  border-color: #91b39e;
+}
+#app-main:has(#note-form) {
+  --view-tint: #d6e7dc;
+  --view-edge: #91b39e;
+  --view-accent: #285a46;
+}
