@@ -5085,8 +5085,8 @@ body.submit-floating #submit-shortcut:hover {
 
 /* Black and white are the visual anchors; coloured section surfaces stay. */
 #app-main:has(#invoice-register) {
-  --ink: #242424;
-  --muted: #505050;
+  --ink: #131e29;
+  --muted: #465666;
 }
 #app-main:has(#invoice-register) > .intro h1,
 #app-main #content #plan-expenditure .sheet-dashboard-heading > h2,
@@ -5094,18 +5094,18 @@ body.submit-floating #submit-shortcut:hover {
 #app-main #content #invoice-register > .monthly-invoice-header h2,
 #app-main #content #funding-history > h2,
 #app-main #content #support-needs > h2 {
-  color: #242424 !important;
+  color: #131e29 !important;
 }
 #app-main #content #plan-expenditure .funding-category .sheet-annual-balances > section :is(.funding-category-title, .sheet-main-value),
 #app-main #content #plan-expenditure .funding-category .sheet-month-value,
 #app-main #content #plan-expenditure .funding-category .sheet-month-totals td,
 #app-main #content #claims-and-payments :is(#queue-claim, #queue-pay) > .queue-title .queue-totals strong,
 #app-main #content #claims-and-payments #queue-pay .queue-title .deposit-expected strong {
-  color: #242424 !important;
+  color: #131e29 !important;
 }
 #app-main #content #claims-and-payments .sheet-queue-table tbody td,
 #app-main #content #invoice-register table.rows tbody td {
-  color: #242424;
+  color: #131e29;
 }
 #app-main #content #plan-expenditure .funding-category .sheet-month-totals {
   background: #fff;
@@ -5115,20 +5115,20 @@ body.submit-floating #submit-shortcut:hover {
 }
 #app-main:has(#invoice-register) > .intro #refresh,
 #app-main #content #invoice-check-button {
-  background-color: #303030 !important;
-  border-color: #303030 !important;
+  background-color: #142638 !important;
+  border-color: #142638 !important;
   color: #fff !important;
 }
 #app-main:has(#invoice-register) > .intro #refresh:hover:not(:disabled),
 #app-main #content #invoice-check-button:hover:not(:disabled) {
-  background-color: #484848 !important;
+  background-color: #294359 !important;
 }
 #app-main > .intro > #finance-history-nav > .finance-history-link {
   background: #fff !important;
-  color: #242424 !important;
-  border-color: #6b6b6b;
+  color: #131e29 !important;
+  border-color: #607589;
 }
 #app-main > .intro > #finance-history-nav > .finance-history-link:is(:hover, :focus-visible) {
-  background: #f2f2f2 !important;
-  color: #242424 !important;
+  background: #edf3f8 !important;
+  color: #131e29 !important;
 }
