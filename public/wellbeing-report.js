@@ -211,14 +211,14 @@
   const original = window.functionalityChart;
   if (typeof original !== 'function') return;
   const colours = {
-    '#bca7cf':'#73b9ea', // Outings
-    '#87b6ab':'#54ba98', // Social
-    '#97b5d3':'#7898e5', // Appointments
-    '#a6c8a0':'#176952', // Mood
-    '#83aec7':'#2762c3', // Need
-    '#527e77':'#123f77', // Hours line
-    '#55716d':'#153c52', // Labels and hours markers
-    '#c8d9d3':'#bcddeb'  // Grid lines
+    '#bca7cf':'#83a5c9', // Outings
+    '#87b6ab':'#689a83', // Social
+    '#97b5d3':'#9781b4', // Appointments
+    '#a6c8a0':'#269c9a', // Mood
+    '#83aec7':'#62548a', // Need
+    '#527e77':'#4778aa', // Hours line
+    '#55716d':'#304e78', // Labels and hours markers
+    '#c8d9d3':'#cbd4e1'  // Grid lines
   };
   window.functionalityChart = function() {
     return original.apply(this, arguments).replace(/#[0-9a-f]{6}/gi, value => colours[value.toLowerCase()] || value);

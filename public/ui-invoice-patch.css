@@ -3007,3 +3007,134 @@ body.submit-floating #submit-shortcut:hover {
 #app-main .note-list .note-item:not(.selected):hover {
   background-color: #dcefe6;
 }
+
+/* Denim, forest and dusky violet, with teal controls and no cream surfaces.
+   Preserve existing semantic colours, spacing and behaviour. */
+:root {
+  --ink: #304e78;
+  --muted: #48627a;
+  --paper: #dce9f2;
+  --soft: #e6e8f4;
+  --line: #a8bdcd;
+  --green: #167c83;
+  --app-accent-strong: #285a62;
+  --app-control-line: #527f9d;
+  --app-hover: #d4e9eb;
+  --app-content-tint: #dce9f2;
+  --app-content-edge: #83a5c9;
+  --app-lilac: #9781b4;
+  --app-sage: #689a83;
+  --app-teal: #269c9a;
+  --app-blue: #4778aa;
+  --app-sky: #83a5c9;
+  --app-lilac-tint: #e6e8f4;
+  --app-sage-tint: #e0ebe4;
+  --app-teal-tint: #dcecea;
+  --app-blue-tint: #dce9f2;
+  --app-heading-ink: #304e78;
+  --app-heading-surface: #cbdcea;
+  --notes-surface: #eef1f7;
+  --notes-tint: #e6e8f4;
+  --notes-selected: #d9ddeb;
+  --notes-edge: #9eafcc;
+  --notes-accent: #62548a;
+  --shell-drawer: #304e78;
+  --shell-support-icon: #167c83;
+  --shell-calendar-icon: #4778aa;
+  --shell-notes-icon: #62548a;
+  --shell-finances-icon: #304e78;
+  --shell-submit-hover: #cbdcea;
+}
+#app-main,
+#app-main:has(#note-form) {
+  background-color: #dce9f2;
+}
+#app-main,
+#app-main:has(.handover-comment),
+#app-main:has(#notes-header-controls:not([hidden])),
+#nav .shell-nav-link[data-view="notes"] {
+  --view-tint: #e6e8f4;
+  --view-edge: #9eafcc;
+  --view-accent: #62548a;
+}
+#app-main:has(.support-records),
+#nav .shell-nav-link[data-view="support"] {
+  --view-tint: #dcecea;
+  --view-edge: #85ada7;
+  --view-accent: #167c83;
+}
+#app-main:has(.calendar-intro),
+body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
+#nav .shell-nav-link[data-view="calendar"] {
+  --view-tint: #cbdcea;
+  --view-edge: #83a5c9;
+  --view-accent: #4778aa;
+}
+#app-main:has(.finance-lock, #invoice-register),
+#nav .shell-nav-link[data-view="finances"] {
+  --view-tint: #d0e2f1;
+  --view-edge: #83a5c9;
+  --view-accent: #304e78;
+}
+#app-main:has(#note-form) {
+  --view-tint: #e0ebe4;
+  --view-edge: #92b3a0;
+  --view-accent: #285a46;
+}
+#app-main > .intro h1 { color: #304e78; }
+#app-main > .intro #support-month-control {
+  background-color: #e6e8f4;
+  border-color: #527f9d !important;
+  color: #304e78;
+}
+#app-main > .intro #support-month-control:hover:not(:disabled) {
+  background-color: #d9ddeb;
+}
+#app-main > .intro #refresh,
+#app-main #notes-header-controls .notes-month-actions #refresh {
+  background-color: #167c83;
+  border-color: #167c83 !important;
+  color: #ffffff;
+}
+#app-main > .intro #refresh:hover:not(:disabled),
+#app-main #notes-header-controls .notes-month-actions #refresh:hover:not(:disabled) {
+  background-color: #285a62;
+  border-color: #285a62 !important;
+}
+#app-main #content .support-records .functionality-chart {
+  background-color: #eef1f7;
+  border-color: #85ada7;
+}
+#app-main #content .support-records .journal-panel {
+  background-color: #e6e8f4;
+  border-color: #9eafcc;
+  box-shadow: inset 0 3px #9781b4;
+}
+#app-main #content .support-records .support-notable {
+  background-color: #e0ebe4;
+  border-color: #92b3a0;
+}
+#app-main #content .support-records .support-notable h2 { color: #285a46; }
+#app-main .note-list .note-item:not(.selected) {
+  background-color: #eef1f7;
+}
+#app-main .note-list .note-item:not(.selected):hover {
+  background-color: #e6e8f4;
+}
+#app-main .toolbar .filter-label,
+#app-main .invoice-search-scope {
+  background-color: #dcecea;
+  color: #304e78;
+}
+body #submit-shortcut,
+body:not(.menu-open) #submit-shortcut,
+body.submit-floating #submit-shortcut {
+  background-color: #cbdcea;
+  color: #304e78;
+  border-color: #4778aa;
+}
+body #submit-shortcut:hover,
+body:not(.menu-open) #submit-shortcut:hover,
+body.submit-floating #submit-shortcut:hover {
+  background-color: #dcecea;
+}
