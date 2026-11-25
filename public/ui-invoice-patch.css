@@ -1552,7 +1552,7 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
   #app-main #content #invoice-register table.rows [data-invoice-column="paid"] { text-align: center; }
 }
 /* Use the existing labelled-record layout when ten columns no longer fit. */
-@container (max-width: 1179px) {
+@container (max-width: 999px) {
   #app-main #content #invoice-register table.rows,
   #app-main #content #invoice-register table.rows :is(thead, tbody) { display: block; }
   #app-main #content #invoice-register table.rows thead tr { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -1597,7 +1597,7 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
 }
 
 /* Keep the full table on wide screens, using its actual available width. */
-@container (min-width: 1180px) {
+@container (min-width: 1000px) {
   #app-main #content #invoice-register.has-invoice-abn table.rows :is(th, td) {
     box-sizing: border-box;
     min-width: 0 !important;
@@ -1628,7 +1628,7 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
 
 /* At narrower panel widths, show each invoice as a labelled two-column record
    instead of forcing a wide, horizontally scrolling table. */
-@container (max-width: 1179px) {
+@container (max-width: 999px) {
   #app-main #content #invoice-register table.rows {
     display: block !important;
     width: 100% !important;
@@ -1705,7 +1705,7 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
   overflow-wrap: normal !important;
   text-align: center;
 }
-@container (max-width: 1179px) {
+@container (max-width: 999px) {
   #app-main #content #invoice-register table.rows tbody td[data-invoice-column="paid"] input[type="checkbox"] {
     margin: 0;
   }
@@ -2181,8 +2181,8 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
 }
 #app-main #content #invoice-register table.rows {
   display: table !important;
-  min-width: 1180px !important;
-  max-width: none !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
   table-layout: fixed !important;
 }
 #app-main #content #invoice-register table.rows thead { display: table-header-group; }
@@ -3315,7 +3315,7 @@ body.submit-floating #submit-shortcut:hover {
 }
 /* Resume the original labelled invoice records at narrower content widths.
    Keep all sort buttons, links and payment inputs in the original markup. */
-@container (max-width: 1179px) {
+@container (max-width: 999px) {
   #app-main #content #invoice-register > .table-wrap {
     overflow: visible !important;
     max-width: 100%;
@@ -3442,7 +3442,7 @@ body.submit-floating #submit-shortcut:hover {
 #app-main #content #invoice-register .invoice-register-paid-control input[type="checkbox"] {
   margin: 0;
 }
-@container (max-width: 1179px) {
+@container (max-width: 999px) {
   #app-main #content #invoice-register table.rows tbody td[data-invoice-column="paid"] .invoice-register-paid-control {
     grid-column: 2;
     justify-self: start;
@@ -4956,4 +4956,25 @@ body.submit-floating #submit-shortcut:hover {
 }
 #app-main #content #claims-and-payments #queue-claim > .queue-title h3 {
   color: #485572 !important;
+}
+
+/* Expanded navigation still leaves enough room for a compact invoice table
+   at desktop content widths. Keep the original record cards on small screens. */
+@container (min-width: 1000px) and (max-width: 1179px) {
+  #app-main #content #invoice-register.has-invoice-abn table.rows :is(th, td) {
+    padding: 10px 5px !important;
+  }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="date"] { width: 10% !important; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="provider"] { width: 10% !important; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="abn"] { width: 12% !important; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="invoice"] { width: 12% !important; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="amount"] { width: 8% !important; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="support"] { width: 10% !important; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="allocation"] { width: 10% !important; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="claim"] { width: 9% !important; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="goals"] { width: 13% !important; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="paid"] { width: 6% !important; }
+  #app-main #content #invoice-register table.rows .invoice-paid-date {
+    white-space: normal !important;
+  }
 }
