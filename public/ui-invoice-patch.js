@@ -613,6 +613,17 @@ function invoiceAbn(invoice) {
   const digits = raw.replace(/\s/g, '');
   return /^\d{11}$/.test(digits) ? digits.replace(/^(\d{2})(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4') : raw;
 }
+// The deposit total and grouping are calculated by the original renderer.
+// Add the allowance's separately recorded expected date to a combined deposit.
+function expectedDepositsWithAllowanceDate() {
+  const markup = expectedDepositsPanel();
+  const groups = Array.isArray(data?.expectedDeposits) ? data.expectedDeposits : [];
+  const allowance = groups.find(group => group.kind === 'travelAllowance' && /^\d{4}-\d{2}-\d{2}$/.test(String(group.date || '')) && group.date >= '2026-08-12' && group.date >= melbourneToday());
+  if (!allowance) return markup;
+  const expectedDate = new Date(allowance.date + 'T12:00:00Z').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', timeZone: 'Australia/Melbourne' });
+  return markup.replace('Includes travel allowance</span>', 'Includes travel allowance, expected ' + esc(expectedDate) + '</span>')
+    .replace('<span>Travel allowance ', '<span>Travel allowance expected ');
+}
 function queuePanel(label,total,items,filter){
  const source=queueHistorySource(),loaded=source!==null;
  // Reuse Invoice history's duplicate handling and status rules.
@@ -624,7 +635,7 @@ function queuePanel(label,total,items,filter){
  const columns=[['date','Date'],['provider','Provider'],['invoice','Invoice'],['amount','Amount'],...(pay?[['claim-date','Claim date'],['claim','Claim ID'],['paid','Paid']]:[['abn','ABN'],['allocation','Funding allocation'],['support','Support description']])];
  return `<section id="queue-${kind}" class="sheet-queue" aria-labelledby="queue-${kind}-heading">
  <div class="queue-title"><h3 id="queue-${kind}-heading">${label}</h3><div class="queue-totals"><span>${loaded?rows.length+' '+(rows.length===1?'invoice':'invoices'):'Not loaded'}</span>${loaded?`<strong>${amount}</strong>`:''}</div>
- ${pay&&typeof expectedDepositsPanel==='function'?expectedDepositsPanel():''}</div>
+ ${pay&&typeof expectedDepositsPanel==='function'?expectedDepositsWithAllowanceDate():''}</div>
  <div class="table-wrap"><table class="rows sheet-queue-table" role="table"><caption class="sr-only">${label} invoices</caption>
  <colgroup>${columns.map(([key])=>`<col class="queue-col-${key}">`).join('')}</colgroup>
  <thead role="rowgroup"><tr role="row">${columns.map(([key,title])=>`<th role="columnheader" scope="col" class="queue-${key}">${title}</th>`).join('')}</tr></thead>
