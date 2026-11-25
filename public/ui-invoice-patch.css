@@ -4978,3 +4978,107 @@ body.submit-floating #submit-shortcut:hover {
     white-space: normal !important;
   }
 }
+
+/* A restrained ledger palette: slate, eucalyptus and muted ink.
+   Use a single family of tones per card instead of competing pastel shades. */
+#app-main:has(#invoice-register) {
+  background-color: #e6ebee;
+  --ink: #273b49;
+  --muted: #4f626b;
+  --green: #3e6267;
+}
+#app-main #content #plan-expenditure .funding-core {
+  --finance-card-surface: #e3e9e4;
+  --finance-card-edge: #aebbb2;
+  --finance-card-deep: #cad8ce;
+  --finance-table-row: #ecf0ed;
+}
+#app-main #content #plan-expenditure .funding-capacity {
+  --finance-card-surface: #e1e8e8;
+  --finance-card-edge: #adbec1;
+  --finance-card-deep: #cbd9db;
+  --finance-table-row: #eaf0f0;
+}
+#app-main #content #claims-and-payments {
+  background: #e9edf0;
+  border-color: #aebbc5;
+  --finance-section-accent: #425668;
+}
+#app-main #content #claims-and-payments #queue-claim {
+  --finance-table-head: #cbd5df;
+  --finance-table-row: #e9edf2;
+  --finance-table-alt: #e1e7ed;
+  --finance-table-hover: #d7e0e8;
+  --finance-table-edge: #acbac9;
+  background-color: #dce4ec;
+}
+#app-main #content #claims-and-payments #queue-claim > .queue-title {
+  background: #dce4ec !important;
+}
+#app-main #content #claims-and-payments #queue-claim > .queue-title h3 {
+  color: #425668 !important;
+}
+#app-main #content #claims-and-payments #queue-pay {
+  --finance-table-head: #cbd9d4;
+  --finance-table-row: #e9efec;
+  --finance-table-alt: #e1e9e5;
+  --finance-table-hover: #d5e1dc;
+  --finance-table-edge: #aebeb6;
+  background-color: #dde6e1;
+}
+#app-main #content #claims-and-payments #queue-pay > .queue-title {
+  background: #dde6e1 !important;
+}
+#app-main #content #invoice-register {
+  --finance-section-accent: #425668;
+  --finance-table-head: #cbd5df;
+  --finance-table-row: #e9edf2;
+  --finance-table-alt: #e1e7ed;
+  --finance-table-hover: #d7e0e8;
+  --finance-table-edge: #acbac9;
+  background-color: #e1e7ed;
+  border-color: #acbac9;
+}
+#app-main #content #funding-history {
+  --finance-section-accent: #625c70;
+  --finance-table-head: #d6d2dd;
+  --finance-table-row: #eeedf0;
+  --finance-table-alt: #e7e4eb;
+  --finance-table-hover: #ddd9e4;
+  --finance-table-edge: #b9b3c3;
+  background-color: #e7e4eb;
+}
+#app-main #content > .sheet-plan-details:has(#funding-history),
+#app-main #content #funding-history .history-series-key {
+  background-color: #e7e4eb;
+  border-color: #b9b3c3;
+}
+#app-main #content #funding-history .funding-history-chart {
+  background-color: #eeedf0;
+}
+#app-main #content #support-needs {
+  --finance-section-accent: #445e50;
+  --finance-table-head: #cedbd2;
+  --finance-table-row: #eaf0eb;
+  --finance-table-alt: #e1e9e3;
+  --finance-table-hover: #d6e2da;
+  --finance-table-edge: #adBeb1;
+  background-color: #e1e9e3;
+  border-color: #adBeb1;
+}
+#app-main #content #support-needs .sheet-needs-grid > section {
+  background-color: #eaf0eb;
+}
+#app-main #content #claims-and-payments > #raw-ndis-claims,
+#app-main #content #raw-claims-bulk > summary {
+  background-color: #d2dddf;
+  color: #2d4f57 !important;
+}
+#app-main #content #raw-claims-bulk > summary:hover {
+  background-color: #c4d3d6;
+}
+#app-main > .intro > #finance-history-nav > .finance-history-link {
+  background: #d9e3e4 !important;
+  color: #304f56 !important;
+  border-color: #80999e;
+}
