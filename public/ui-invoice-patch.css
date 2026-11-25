@@ -4380,3 +4380,71 @@ body.submit-floating #submit-shortcut:hover {
 #app-main #content #raw-claims-bulk > summary:hover {
   background: #294f55;
 }
+
+/* Minimal finance presentation: one visible frame per section, colour on
+   surfaces and table headers, and simple text headings. */
+#app-main #content #plan-expenditure .sheet-dashboard-heading > h2,
+#app-main #content #claims-and-payments > .claims-and-payments-header > h2,
+#app-main #content #invoice-register > .monthly-invoice-header h2,
+#app-main #content #funding-history > h2,
+#app-main #content #support-needs > h2 {
+  background: transparent;
+  color: var(--finance-section-accent) !important;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+#app-main #content > #claims-and-payments {
+  padding: 12px;
+}
+#app-main #content #claims-and-payments > .claims-and-payments-header {
+  margin-block-end: 12px;
+}
+#app-main #content #claims-and-payments .queue-grid {
+  column-gap: 12px;
+}
+#app-main #content #claims-and-payments .queue-grid > .sheet-queue {
+  border: 0;
+  border-radius: 6px;
+}
+#app-main #content #claims-and-payments :is(#queue-claim, #queue-pay) > .queue-title {
+  border-top: 0;
+  padding: 12px;
+}
+#app-main #content #claims-and-payments > #raw-ndis-claims {
+  border: 0;
+  border-radius: 6px;
+  margin-block-start: 10px;
+}
+#app-main #content #raw-claims-bulk > summary {
+  min-height: 52px;
+  border-radius: 6px;
+  padding: 10px 16px;
+}
+#app-main #content #invoice-register > .monthly-invoice-header {
+  border-bottom: 0;
+  padding-block-end: 0;
+}
+#app-main #content > .sheet-plan-details:has(#funding-history),
+#app-main #content #support-needs {
+  border-top-width: 1px;
+}
+#app-main #content #funding-history .funding-history-chart,
+#app-main #content #support-needs .sheet-needs-grid > section {
+  border: 0;
+  box-shadow: none;
+}
+#app-main #content #funding-history .history-series-key {
+  border: 0;
+}
+#app-main #content #plan-expenditure .funding-category .sheet-annual-balances > section {
+  border-top: 0;
+}
+#app-main #content #plan-expenditure .funding-category :is(.sheet-month-columns, .sheet-expenditure-charts) > section {
+  border-top-color: color-mix(in srgb, var(--finance-card-edge) 55%, var(--finance-card-surface));
+}
+@media (max-width: 700px) {
+  #app-main #content > #claims-and-payments {
+    padding: 10px;
+  }
+}
