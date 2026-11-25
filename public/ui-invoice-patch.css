@@ -2404,40 +2404,76 @@ body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
   color: #203d49 !important;
 }
 
-/* Month and filters belong to one grid, so their controls share a baseline. */
-#app-main #notes-header-controls > .notes-toolbar:has(#support-month-control) {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+/* Shift Notes: use the Support and funding control dimensions, and align the
+   filter row with the two-column note layout. */
+#app-main > .intro #notes-header-controls > .notes-toolbar:has(#refresh) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: end;
 }
-#app-main #notes-header-controls .notes-toolbar #support-month-control {
-  width: 100%;
-  height: 44px;
+#app-main #notes-header-controls .notes-month-actions {
+  align-items: end;
+  gap: 8px;
+}
+#app-main #notes-header-controls .notes-month-actions #support-month-control {
+  flex: 0 1 auto;
+  width: auto;
+  height: auto;
+  min-height: 46px;
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 21px !important;
+}
+#app-main #notes-header-controls .notes-month-actions #refresh {
+  flex: 0 0 auto;
+  height: auto;
   min-height: 44px;
   margin: 0;
-  padding-block: 0;
-  font-size: 18px !important;
+  padding: 10px 16px;
+  white-space: nowrap !important;
+  border-color: #bdd6d1;
+}
+#app-main #notes-header-controls .notes-month-actions #refresh:hover:not(:disabled) {
+  background-color: #deeeeb;
 }
 @media (min-width: 901px) {
   #app-main > .intro:has(> #notes-header-controls:not([hidden])) {
-    --notes-month-width: clamp(168px, 16vw, 310px);
-    grid-template-columns: var(--notes-month-width) minmax(0, 1fr);
+    grid-template-columns: 310px minmax(0, 1fr);
     row-gap: 12px;
   }
   #app-main > .intro > #notes-header-controls:not([hidden]) {
     display: contents;
   }
+  #app-main > .intro:has(> #notes-header-controls:not([hidden])) > div:has(> #title) {
+    grid-column: 1 / -1;
+    padding-top: 0;
+  }
   #app-main #notes-header-controls > .notes-toolbar {
     grid-column: 1 / -1;
     grid-row: 2;
     margin: 0;
-    align-items: end;
   }
-  #app-main #notes-header-controls > .notes-toolbar:has(#support-month-control) {
-    grid-template-columns: var(--notes-month-width) minmax(0, 2fr) repeat(3, minmax(0, 1fr));
-    column-gap: clamp(8px, 1.1vw, 20px);
+  #app-main > .intro #notes-header-controls > .notes-toolbar:has(#refresh) {
+    grid-template-columns: 310px minmax(0, 1fr) minmax(0, 1.5fr) repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
   }
-  #app-main #notes-header-controls > .note-support-tags {
+  /* Match the reader's existing narrower list column at this breakpoint. */
+  @media (max-width: 1050px) {
+    #app-main > .intro #notes-header-controls > .notes-toolbar:has(#refresh) {
+      grid-template-columns: 260px minmax(0, 1fr) minmax(0, 1.2fr) repeat(2, minmax(0, 1fr));
+      column-gap: 20px;
+    }
+  }
+}
+@media (max-width: 900px) {
+  #app-main > .intro #notes-header-controls > .notes-toolbar:has(#refresh) > .notes-month-actions {
     grid-column: 1 / -1;
-    grid-row: 3;
+  }
+}
+@media (max-width: 700px) {
+  #app-main #notes-header-controls .notes-month-actions #support-month-control {
+    font-size: 19px !important;
+  }
+  #app-main #notes-header-controls .notes-month-actions #refresh {
+    padding: 10px 13px;
   }
 }
