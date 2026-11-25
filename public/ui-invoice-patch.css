@@ -2476,3 +2476,136 @@ body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
     padding: 10px 13px;
   }
 }
+
+/* Shared page header spacing. Keep the original controls and event handlers
+   in place; grid placement makes the month and Refresh a single action row. */
+#app-main:not(:has(#note-form)) > .intro:not(:has(#notes-header-controls:not([hidden]), #support-funding-header:not([hidden]))) {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) max-content minmax(0, 1fr);
+  grid-template-rows: max-content max-content max-content;
+  align-items: start;
+  gap: 0 8px;
+  justify-content: start;
+}
+#app-main:not(:has(#note-form)) > .intro:not(:has(#notes-header-controls:not([hidden]), #support-funding-header:not([hidden]))) > div:has(> #title) {
+  display: contents;
+}
+#app-main:not(:has(#note-form)) > .intro:not(:has(#notes-header-controls:not([hidden]), #support-funding-header:not([hidden]))) #title {
+  grid-column: 1 / 3;
+  grid-row: 1;
+  align-self: start;
+  justify-self: start;
+  margin: 0 0 8px;
+}
+#app-main:not(:has(#note-form)) > .intro:not(:has(#notes-header-controls:not([hidden]), #support-funding-header:not([hidden]))) :is(#subtitle, #support-load-status) {
+  grid-column: 1 / 3;
+  grid-row: 2;
+  align-self: start;
+}
+#app-main:not(:has(#note-form)) > .intro:not(:has(#notes-header-controls:not([hidden]), #support-funding-header:not([hidden]))) #support-month-control {
+  grid-column: 1;
+  grid-row: 3;
+  align-self: end;
+  justify-self: start;
+  width: auto;
+  height: auto;
+  min-height: 46px;
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 21px !important;
+}
+#app-main:not(:has(#note-form)) > .intro:not(:has(#notes-header-controls:not([hidden]), #support-funding-header:not([hidden]))) #refresh {
+  grid-column: 2;
+  grid-row: 3;
+  align-self: end;
+  justify-self: start;
+  margin: 0;
+  height: auto;
+  min-height: 44px;
+  padding: 10px 16px;
+  white-space: nowrap !important;
+}
+#app-main:not(:has(#note-form)) > .intro:not(:has(#support-month-control, #notes-header-controls:not([hidden]), #support-funding-header:not([hidden]))) #refresh {
+  grid-column: 1;
+}
+#app-main > .intro > #finance-section-nav {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  margin-top: 16px;
+}
+/* Calendar retains its summary and event form beside the heading. Fixed
+   content-sized action rows prevent the tall summary from stretching them. */
+#app-main > .intro.calendar-intro {
+  grid-template-columns: minmax(0, max-content) max-content 0px minmax(0, 1fr) 0px 280px !important;
+  grid-template-rows: max-content max-content max-content minmax(0, 1fr);
+  gap: 0 8px !important;
+}
+#app-main > .intro.calendar-intro > .calendar-summary {
+  grid-column: 4 !important;
+  grid-row: 1 / 5 !important;
+}
+#app-main > .intro.calendar-intro > .calendar-input-column {
+  grid-column: 6;
+  grid-row: 1 / 5;
+}
+@media (max-width: 1250px) {
+  #app-main > .intro.calendar-intro {
+    grid-template-columns: minmax(0, max-content) max-content 0px minmax(0, 1fr) !important;
+  }
+  #app-main > .intro.calendar-intro > .calendar-input-column {
+    grid-column: 4;
+    grid-row: 5;
+    margin-top: 16px;
+  }
+}
+@media (max-width: 900px) {
+  #app-main > .intro.calendar-intro {
+    grid-template-columns: minmax(0, max-content) max-content minmax(0, 1fr) !important;
+    grid-template-rows: max-content max-content max-content auto auto;
+  }
+  #app-main > .intro.calendar-intro > .calendar-summary {
+    grid-column: 1 / -1 !important;
+    grid-row: 4 !important;
+    margin-top: 16px !important;
+  }
+  #app-main > .intro.calendar-intro > .calendar-input-column {
+    grid-column: 1 / -1;
+    grid-row: 5;
+  }
+}
+/* Use the same eight-pixel heading-to-month interval on Notes, without
+   shifting the filter columns, evidence chips or full note reader. */
+#app-main > .intro:has(> #notes-header-controls:not([hidden])) {
+  row-gap: 0;
+}
+#app-main #notes-header-controls > .notes-toolbar > .filter-label {
+  order: 1;
+}
+#app-main #notes-header-controls > .notes-toolbar > .notes-toolbar-actions {
+  order: 2;
+}
+@media (min-width: 901px) {
+  #app-main #notes-header-controls > .notes-toolbar > .note-multi-filter > .note-filter-label {
+    position: absolute;
+    inset-inline-start: 0;
+    bottom: calc(100% + 3px);
+  }
+}
+@media (max-width: 900px) {
+  #app-main > .intro:has(> #notes-header-controls:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  #app-main > .intro > #notes-header-controls:not([hidden]) {
+    padding-top: 0;
+  }
+}
+@media (max-width: 700px) {
+  #app-main:not(:has(#note-form)) > .intro:not(:has(#notes-header-controls:not([hidden]), #support-funding-header:not([hidden]))) #support-month-control {
+    font-size: 19px !important;
+  }
+  #app-main:not(:has(#note-form)) > .intro:not(:has(#notes-header-controls:not([hidden]), #support-funding-header:not([hidden]))) #refresh {
+    padding: 10px 13px;
+  }
+}
