@@ -3447,3 +3447,10 @@ body.submit-floating #submit-shortcut:hover {
     justify-self: start;
   }
 }
+
+/* Queue heading contrast: override the finance-wide heading/strong rules
+   (including when invoice history is present) only inside the two title bands. */
+#app-main #content #claims-and-payments :is(#queue-claim, #queue-pay) > .queue-title,
+#app-main #content #claims-and-payments :is(#queue-claim, #queue-pay) > .queue-title :is(h2, h3, strong, span, .queue-totals, .expected-deposits, .expected-deposit-line, .muted) {
+  color: #ffffff !important;
+}
