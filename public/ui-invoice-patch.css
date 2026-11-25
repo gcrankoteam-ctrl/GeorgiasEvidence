@@ -4863,3 +4863,29 @@ body.submit-floating #submit-shortcut:hover {
 #app-main #content #invoice-register table.rows .invoice-paid-date {
   text-align: left !important;
 }
+
+/* Put the combined expected payment on the right, independently of the
+   claimed amount and the allowance date. */
+#app-main #content #claims-and-payments #queue-pay .queue-title .expected-deposit-line:has(.deposit-expected) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+#app-main #content #claims-and-payments #queue-pay .queue-title .expected-deposit-line:has(.deposit-expected) > br {
+  display: none;
+}
+#app-main #content #claims-and-payments #queue-pay .queue-title .deposit-claimed {
+  text-align: left;
+  min-width: 0;
+}
+#app-main #content #claims-and-payments #queue-pay .queue-title .deposit-expected {
+  justify-self: end;
+  text-align: right;
+  white-space: nowrap;
+}
+@container (max-width: 500px) {
+  #app-main #content #claims-and-payments #queue-pay .queue-title .expected-deposit-line:has(.deposit-expected) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
