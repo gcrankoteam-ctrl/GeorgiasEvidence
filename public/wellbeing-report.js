@@ -266,8 +266,8 @@
     let index = 0;
     return html.replace(line, (whole, date, total, included) => {
       const amount = esc((Math.round(Number(claims[index++].amount)*100)/100).toLocaleString('en-AU',{style:'currency',currency:'AUD'}));
-      if (!included) return '<div class="expected-deposit-line"><span>Claimed '+date+':</span> <strong>'+total+'</strong></div>';
-      return '<div class="expected-deposit-line"><span class="deposit-claimed">Claimed '+date+': '+amount+' + travel allowance'+(allowanceDate?' (expected '+allowanceDate+')':'')+'</span><br><span class="deposit-expected">Expected <strong>'+total+'</strong></span></div>';
+      if (!included) return '<div class="expected-deposit-line"><span class="deposit-claimed">Claimed '+date+': '+amount+'</span><br><span class="deposit-expected">Invoices <strong>'+total+'</strong></span></div>';
+      return '<div class="expected-deposit-line"><span class="deposit-claimed">Claimed '+date+': '+amount+' + travel allowance'+(allowanceDate?' (expected '+allowanceDate+')':'')+'</span><br><span class="deposit-expected">Invoices + travel allowance <strong>'+total+'</strong></span></div>';
     });
   };
 })();
