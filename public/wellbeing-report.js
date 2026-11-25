@@ -258,11 +258,16 @@
     if (matches.length !== claims.length || matches.some((m, i) =>
       esc(new Date(claims[i].date+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short'})) !== m[1] ||
       !Number.isFinite(Number(claims[i].amount)))) return html;
+    const allowance = data.expectedDeposits.find(g =>
+      g.kind === 'travelAllowance' && /^\d{4}-\d{2}-\d{2}$/.test(String(g.date || '')) &&
+      g.date >= '2026-08-12' && g.date >= melbourneToday()
+    );
+    const allowanceDate = allowance ? esc(new Date(allowance.date+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',timeZone:'Australia/Melbourne'})) : '';
     let index = 0;
     return html.replace(line, (whole, date, total, included) => {
       const amount = esc((Math.round(Number(claims[index++].amount)*100)/100).toLocaleString('en-AU',{style:'currency',currency:'AUD'}));
       if (!included) return '<div class="expected-deposit-line"><span>Claimed '+date+':</span> <strong>'+total+'</strong></div>';
-      return '<div class="expected-deposit-line"><span class="deposit-claimed">Claimed '+date+': '+amount+' + travel allowance</span><br><span class="deposit-expected">Expected <strong>'+total+'</strong></span></div>';
+      return '<div class="expected-deposit-line"><span class="deposit-claimed">Claimed '+date+': '+amount+' + travel allowance'+(allowanceDate?' (expected '+allowanceDate+')':'')+'</span><br><span class="deposit-expected">Expected <strong>'+total+'</strong></span></div>';
     });
   };
 })();
