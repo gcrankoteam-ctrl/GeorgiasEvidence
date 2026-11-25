@@ -329,7 +329,7 @@ function formatShiftNoteDate(value) {
         if (month && title) {
           month.classList.add('notes-month-control');
           month.setAttribute('aria-label', 'Month for shift notes');
-          title.after(month);
+   
         }
       } else if (view === 'finances') {
         // Keep the page month directly beneath Financial claims.
