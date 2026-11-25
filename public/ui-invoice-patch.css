@@ -5273,3 +5273,17 @@ body.submit-floating #submit-shortcut:hover {
   -webkit-line-clamp: unset;
   line-clamp: unset;
 }
+
+/* Preserve visible claim dates and the expected travel allowance date on
+   the dark spreadsheet-style payment header. */
+#app-main #content #claims-and-payments #queue-pay .queue-title .expected-deposits,
+#app-main #content #claims-and-payments #queue-pay .queue-title .expected-deposit-line :is(.deposit-claimed, .deposit-expected),
+#app-main #content #claims-and-payments #queue-pay .queue-title .expected-deposit-line :is(span, strong) {
+  color: #fff !important;
+}
+#app-main #content #claims-and-payments #queue-pay .queue-title .deposit-claimed {
+  white-space: normal !important;
+  overflow: visible;
+  font-size: 13px !important;
+  line-height: 1.45;
+}
