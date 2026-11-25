@@ -4770,3 +4770,80 @@ body.submit-floating #submit-shortcut:hover {
   background: #c8d9d5 !important;
   color: #34575d !important;
 }
+
+/* Softer finance colour bands, based on the live desktop layout. Keep the
+   section families distinct without the large dark header blocks. */
+#app-main #content #plan-expenditure .funding-core {
+  --finance-card-deep: #d1ddd4;
+}
+#app-main #content #plan-expenditure .funding-capacity {
+  --finance-card-deep: #cfddda;
+}
+#app-main #content #plan-expenditure .funding-category .sheet-annual-balances > section :is(.funding-category-title, .sheet-value-label, .sheet-main-value, .sheet-spent-caption) {
+  color: #30485b !important;
+}
+#app-main #content #claims-and-payments #queue-claim {
+  --finance-table-head: #c9d4e0;
+}
+#app-main #content #claims-and-payments #queue-pay {
+  --finance-table-head: #c8d9d6;
+}
+#app-main #content #invoice-register {
+  --finance-table-head: #c9d8e3;
+}
+#app-main #content #funding-history {
+  --finance-table-head: #d9d2e2;
+}
+#app-main #content #support-needs {
+  --finance-table-head: #cfddd2;
+}
+#app-main #content #raw-ndis-claims {
+  --finance-table-head: #cedce2;
+}
+#app-main #content #claims-and-payments .sheet-queue thead th,
+#app-main #content #invoice-register table.rows thead th,
+#app-main #content :is(#support-needs, #funding-history, #raw-ndis-claims) table thead th {
+  color: #30485b !important;
+}
+#app-main #content #invoice-register table.rows th button {
+  color: #30485b !important;
+}
+#app-main #content #invoice-register table.rows th button:focus-visible {
+  outline-color: #174e82;
+}
+
+/* Make the three page controls a genuinely compact row. */
+#app-main:not(:has(#note-form)) > .intro:has(> #finance-history-nav) {
+  grid-template-columns: max-content min-content minmax(0, 1fr) !important;
+}
+#app-main > .intro:has(> #finance-history-nav) :is(#title, #subtitle, #support-load-status) {
+  grid-column: 1 / -1;
+}
+#app-main > .intro:has(> #finance-history-nav) > #finance-history-nav {
+  align-self: end;
+}
+#app-main > .intro:has(> #finance-history-nav) > #finance-history-nav > .finance-history-link {
+  min-height: 44px;
+}
+@media (max-width: 900px) {
+  #app-main:not(:has(#note-form)) > .intro:has(> #finance-history-nav) {
+    grid-template-columns: minmax(0, max-content) minmax(0, max-content) minmax(0, 1fr) !important;
+  }
+}
+
+/* Keep Amount readable and align both queue titles at their top edge. */
+#app-main #claims-and-payments #queue-pay .queue-col-date { width: 13%; }
+#app-main #claims-and-payments #queue-pay .queue-col-provider { width: 15%; }
+#app-main #claims-and-payments #queue-pay .queue-col-invoice { width: 19%; }
+#app-main #claims-and-payments #queue-pay .queue-col-amount { width: 15%; }
+#app-main #claims-and-payments #queue-pay .queue-col-claim-date { width: 11%; }
+#app-main #content #claims-and-payments :is(#queue-claim, #queue-pay) .sheet-queue-table :is(th, td).queue-amount {
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+  font-variant-numeric: tabular-nums;
+}
+#app-main #content #claims-and-payments #queue-claim > .queue-title {
+  align-items: baseline;
+  align-content: start;
+}
