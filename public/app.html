@@ -20489,10 +20489,13 @@ body,
 @media (min-width: 901px) {
   #app-main > .intro #notes-header-controls > .notes-toolbar:has(#refresh) {
     grid-template-columns: 310px minmax(0, 1fr) minmax(0, 2fr) repeat(2, minmax(0, 1fr));
-    column-gap: 12px;
+    column-gap: 20px;
   }
-  #app-main > .intro #notes-header-controls > .notes-toolbar:has(#refresh) > .notes-month-actions {
-    margin-right: 8px;
+}
+@media (min-width: 701px) and (max-width: 900px) {
+  #app-main > .intro #notes-header-controls > .notes-toolbar:has(#refresh) {
+    grid-template-columns: 260px minmax(0, 1fr);
+    column-gap: 20px;
   }
 }
 @media (min-width: 901px) and (max-width: 1050px) {
