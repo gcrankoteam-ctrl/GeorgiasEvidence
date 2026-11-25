@@ -3672,3 +3672,18 @@ body.submit-floating #submit-shortcut:hover {
 #app-main #content > #claims-and-payments + #raw-ndis-claims {
   margin-block-start: 10px;
 }
+
+/* Keep Claim ID labels and numeric references on one line. Reserve space
+   within the existing To Pay width rather than shrinking the text. */
+#app-main #claims-and-payments #queue-pay .queue-col-date { width: 13%; }
+#app-main #claims-and-payments #queue-pay .queue-col-provider { width: 16%; }
+#app-main #claims-and-payments #queue-pay .queue-col-claim { width: 18%; }
+#app-main #content #claims-and-payments #queue-pay .sheet-queue-table .queue-claim,
+#app-main #content #claims-and-payments #queue-pay .sheet-queue-table .queue-claim :is(a, span),
+#app-main #content #invoice-register table.rows [data-invoice-column="claim"],
+#app-main #content #invoice-register table.rows [data-invoice-column="claim"] :is(a, span) {
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+  font-variant-numeric: tabular-nums;
+}
