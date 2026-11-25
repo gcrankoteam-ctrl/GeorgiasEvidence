@@ -3664,3 +3664,11 @@ body.submit-floating #submit-shortcut:hover {
     margin-block-start: 40px;
   }
 }
+
+/* Keep portal claim entry immediately below the invoice queues. */
+#app-main #content #claims-and-payments > .queue-grid {
+  margin-block-end: 0;
+}
+#app-main #content > #claims-and-payments + #raw-ndis-claims {
+  margin-block-start: 10px;
+}
