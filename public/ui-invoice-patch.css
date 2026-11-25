@@ -2395,3 +2395,11 @@ body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
 #app-main :is(#refresh, .finance-section-nav a, .notes-toolbar .note-filter-trigger):hover {
   background-color: var(--view-tint);
 }
+
+/* Keep all queue header text legible on the pale finance surface. */
+#app-main #claims-and-payments .sheet-queue > .queue-title :is(.queue-totals, .expected-deposits, .expected-deposit-line, .muted, span) {
+  color: #35535f !important;
+}
+#app-main #claims-and-payments .sheet-queue > .queue-title strong {
+  color: #203d49 !important;
+}
