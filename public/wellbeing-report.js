@@ -155,7 +155,11 @@
     const style = original.apply(this, arguments);
     const record = (data?.calendar?.days || []).find(item => Number(item.number) === Number(day));
     if (!record || calendarDateKey(Number(day)) >= melbourneToday()) return style;
-    if (calendarStatusLine(line, day) || (record.supportLabels || []).includes(String(line))) return style;
+    if (calendarStatusLine(line, day)) return style;
+    if ((record.supportLabels || []).includes(String(line))) {
+      const appointment = calendarNoteAppointmentFunding(record,line);
+      return appointment ? style+'border:0;border-bottom:2px '+(appointment==='funded-appointment'?'solid':'dotted')+' #082a66;' : style;
+    }
     const text = normal(line);
     const metadata = record.lineMetadata?.[line] || record.lineMetadata?.[String(line).trim()] || {};
     const event = (data?.calendar?.events || []).find(item => metadata.eventId && item.id === metadata.eventId);

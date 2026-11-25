@@ -2165,7 +2165,7 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
   margin: 8px 0;
   padding: 1px 0 4px;
   color: #133f52;
-  border-bottom: 2px solid var(--calendar-label-color, #133f52);
+  border-bottom: 2px var(--calendar-label-style, solid) var(--calendar-label-color, #133f52);
   overflow-wrap: anywhere;
 }
 .calendar-detail-notes .calendar-detail-note-text {

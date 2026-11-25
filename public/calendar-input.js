@@ -254,6 +254,7 @@ function calendarDetailTextBlocks(description,notes,labels){
  return blocks.map(item=>item.value);
 }
 function calendarDetailLabelColor(day,label){
+ if(calendarNoteAppointmentFunding(day,label))return '#082a66';
  // Match the existing Ordinary day legend blue, even if a stale line style exists.
  if(String(label||'').trim().toLowerCase()==='ordinary day')return '#347fba';
  const entry=day?.lineStyles?.[label]||day?.lineStyles?.[String(label).trim()];
@@ -271,10 +272,23 @@ function calendarAppointmentFunding(type, title) {
  const kind=String(type||'').trim().toLowerCase();
  const name=String(title||'').trim().toLowerCase();
  const funded=/\b(?:psychology|psychologist|physio|physiotherapy|physiotherapist|neuro[ -]?physio(?:therapy|therapist)?|occupational therap(?:y|ist)|ot|speech(?: pathology| pathologist| therapy| therapist)?)\b/.test(name) ||
-  /^(?:rebecca(?: somervaille)?|angela(?: mcmahon)?)$/.test(name);
- const medical=/\b(?:appointment|psychiatr(?:y|ist)|crisis team|doctor|dr|gp|dentist|specialist|hospital|clinic|medical|nurse)\b/.test(name);
+  /^(?:psych|rebecca(?: somervaille)?|angela(?: mcmahon)?)$/.test(name);
+ const medical=/\b(?:appointment|psychiatr(?:y|ist)|crisis team|doctor|dr|gp|dentist|specialist|hospital|clinic|urgent care|emergency department|emergency room|medical|nurse)\b/.test(name);
  if(!/appointment|non[ -]?ndis/.test(kind)&&!((!kind||kind==='other')&&(funded||medical)))return '';
  return funded?'funded-appointment':'nonfunded-appointment';
+}
+// Appointments recorded inside a shift note use the same discipline rule.
+function calendarNoteAppointmentFunding(day,label) {
+ if(!(day?.supportLabels||[]).includes(String(label)))return '';
+ const sources=day.supportLabelSources?.[label]||[];
+ const date=calendarDateKey(Number(day.number));
+ const key=value=>String(value||'').trim().toLowerCase().replace(/^(?:appointment|appt)\s*[:\-]\s*/,'').replace(/[^a-z0-9]+/g,' ').trim();
+ const wanted=key(label);
+ if(!wanted)return '';
+ const notes=(data?.calendar?.supportNotes||[]).filter(note=>String(note.day||'')===date&&
+  (!sources.length||sources.some(source=>source.row!=null&&note.row!=null&&String(source.row)===String(note.row)||source.row==null&&calendarWorkerMatch(source.worker,note.worker))));
+ const matching=notes.find(note=>{const appointment=key(note.appointment);return appointment&&(appointment===wanted||appointment.startsWith(wanted+' ')||wanted.startsWith(appointment+' '));});
+ return matching?calendarAppointmentFunding('Appointment',matching.appointment):calendarAppointmentFunding('',label);
 }
 function calendarActivityHeading(type,support){
  const activity=/^(?:activity|outing|other activity|other activities)$/i.test(String(type||'').trim());
@@ -311,7 +325,7 @@ function calendarEventInputs(day){
   const notes=model.notesByEvent.get(e)||[];
   const labels=[...new Set(model.labelsByEvent.get(e)||[])];
   const labelMarkup=labels.map(value=>'<p class="calendar-shift-wellbeing-label" style="--calendar-label-color:'+
-   calendarDetailLabelColor(day,value)+'">'+esc(value)+'</p>').join('');
+   calendarDetailLabelColor(day,value)+';--calendar-label-style:'+(calendarNoteAppointmentFunding(day,value)==='nonfunded-appointment'?'dotted':'solid')+'">'+esc(value)+'</p>').join('');
   const textMarkup=calendarDetailTextBlocks(description,notes,labels)
    .map(text=>'<p class="calendar-detail-note-text">'+esc(text)+'</p>').join('');
   const editButtons=data?.calendar?.canEditNotes?
