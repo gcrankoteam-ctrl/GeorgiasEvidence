@@ -2861,3 +2861,108 @@ body:has(#nav [data-view="finances"][aria-current="page"]) #app-main > #content 
 #app-main #claims-and-payments #queue-pay .queue-col-claim-date { width: 13%; }
 #app-main #claims-and-payments #queue-pay .queue-col-claim { width: 14%; }
 #app-main #claims-and-payments #queue-pay .queue-col-paid { width: 8%; }
+
+/* More saturated blue and teal surfaces, with readable dark text.
+   Keep semantic day, evidence and event colours and all layout rules intact. */
+:root {
+  --ink: #153c52;
+  --muted: #3d6070;
+  --paper: #e6f4fa;
+  --soft: #cceaf5;
+  --line: #91c5d8;
+  --green: #007987;
+  --app-accent-strong: #005a74;
+  --app-control-line: #40869c;
+  --app-hover: #d5eff9;
+  --app-content-tint: #c0e8f4;
+  --app-content-edge: #79b8cd;
+  --app-lilac: #75b8ec;
+  --app-sage: #3cc4b7;
+  --app-teal: #00a59d;
+  --app-blue: #5ea4e1;
+  --app-sky: #1596be;
+  --app-lilac-tint: #e1f2fc;
+  --app-sage-tint: #d8f4ef;
+  --app-teal-tint: #d5f3f0;
+  --app-blue-tint: #dceffc;
+  --app-heading-ink: #15536e;
+  --app-heading-surface: #c2e7f5;
+  --notes-surface: #f7fcfe;
+  --notes-tint: #d3f0f2;
+  --notes-selected: #bce9ec;
+  --notes-edge: #79b9c6;
+  --notes-accent: #007987;
+  --shell-drawer: #075477;
+  --shell-support-icon: #00758f;
+  --shell-calendar-icon: #2265b0;
+  --shell-notes-icon: #007987;
+  --shell-finances-icon: #0962a0;
+  --shell-submit-hover: #c5e4fa;
+}
+#app-main,
+#app-main:has(.handover-comment),
+#app-main:has(#notes-header-controls:not([hidden])),
+#nav .shell-nav-link[data-view="notes"] {
+  --view-tint: #bce9ec;
+  --view-edge: #79b9c6;
+  --view-accent: #007987;
+}
+#app-main:has(.support-records),
+#nav .shell-nav-link[data-view="support"] {
+  --view-tint: #b9e6f2;
+  --view-edge: #73b6ce;
+  --view-accent: #00758f;
+}
+#app-main:has(.calendar-intro),
+body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
+#nav .shell-nav-link[data-view="calendar"] {
+  --view-tint: #c5e4fa;
+  --view-edge: #84b8dc;
+  --view-accent: #2265b0;
+}
+#app-main:has(.finance-lock, #invoice-register),
+#nav .shell-nav-link[data-view="finances"] {
+  --view-tint: #c4e6f6;
+  --view-edge: #7fb7d3;
+  --view-accent: #0962a0;
+}
+#app-main:has(#note-form) {
+  --view-tint: #bdece8;
+  --view-edge: #77bfc4;
+  --view-accent: #006b72;
+}
+#app-main > .intro :is(#support-month-control, #refresh) {
+  background-color: #f0fafe;
+  border-color: var(--app-control-line) !important;
+  color: var(--ink);
+}
+#app-main > .intro :is(#support-month-control, #refresh):hover:not(:disabled) {
+  background-color: #cce9f8;
+}
+#app-main .note-list .note-item:not(.selected) {
+  background-color: #ecf8fc;
+}
+#app-main .note-list .note-item:not(.selected):hover {
+  background-color: #d5eff9;
+}
+#app-main .toolbar .filter-label,
+#app-main .invoice-search-scope {
+  background-color: #c9eaf5;
+  color: var(--ink);
+}
+.calendar-event-details-panel .calendar-detail-shift {
+  background-color: #dceffc;
+  border-color: #84b8dc;
+}
+body #submit-shortcut,
+body:not(.menu-open) #submit-shortcut,
+body.submit-floating #submit-shortcut {
+  background-color: #d4eaff;
+  color: var(--shell-calendar-icon);
+  border-color: var(--shell-calendar-icon);
+}
+body #submit-shortcut:hover,
+body:not(.menu-open) #submit-shortcut:hover,
+body.submit-floating #submit-shortcut:hover {
+  background-color: #bfe0fc;
+}
