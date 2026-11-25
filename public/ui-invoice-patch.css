@@ -3839,3 +3839,72 @@ body.submit-floating #submit-shortcut:hover {
 #app-main > .intro > #finance-section-nav > .finance-all-invoices-link {
   color: #006f91 !important;
 }
+
+/* Deeper finance colours, with high contrast controls and clear table headings.
+   Keep the records on white surfaces and retain the existing layout. */
+#app-main:has(#invoice-register) {
+  --ink: #183348;
+  --muted: #3f5262;
+  --view-edge: #6e8eaa;
+  --app-control-line: #567991;
+  background-color: #d5e3ed;
+}
+#app-main:has(#invoice-register) > .intro h1 {
+  color: #173a60;
+}
+#app-main #content #plan-expenditure { --finance-section-accent: #005b62; }
+#app-main #content #claims-and-payments { --finance-section-accent: #21477d; }
+#app-main #content #invoice-register { --finance-section-accent: #15517d; }
+#app-main #content #funding-history { --finance-section-accent: #594080; }
+#app-main #content #support-needs { --finance-section-accent: #155641; }
+
+#app-main #content #plan-expenditure .funding-core .sheet-annual-balances > section,
+#app-main #content #claims-and-payments #queue-claim > .queue-title {
+  border-top-color: #21477d;
+}
+#app-main #content #plan-expenditure .funding-capacity .sheet-annual-balances > section,
+#app-main #content #claims-and-payments #queue-pay > .queue-title {
+  border-top-color: #00665e;
+}
+#app-main #content #claims-and-payments #queue-claim > .queue-title h3 {
+  color: #21477d !important;
+}
+#app-main #content #claims-and-payments #queue-pay > .queue-title h3 {
+  color: #00665e !important;
+}
+#app-main #content #claims-and-payments .sheet-queue thead th,
+#app-main #content #invoice-register table.rows thead th {
+  background-color: #dce7f1 !important;
+  color: #173a60 !important;
+  border-color: #9ab0c5;
+}
+#app-main #content #invoice-register table.rows th button {
+  color: #173a60 !important;
+}
+#app-main #content #claims-and-payments .sheet-queue-table tbody td,
+#app-main #content #invoice-register table.rows tbody td {
+  color: #183348;
+  border-bottom-color: #c1ced8;
+}
+#app-main #content #claims-and-payments .sheet-queue-table tbody a,
+#app-main #content #invoice-register table.rows tbody a {
+  color: #005a76;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#app-main #content #invoice-register :is(#fin-search, #fin-filter, #fin-provider, #fin-year, #fin-allocation) {
+  background-color: #fff;
+  color: #183348;
+  border-color: #567991;
+}
+#app-main #content #invoice-register #fin-search::placeholder {
+  color: #4d6273;
+  opacity: 1;
+}
+#app-main > .intro #finance-section-nav > .finance-all-invoices-link {
+  color: #00546d !important;
+}
+#app-main:has(#invoice-register) :is(button, a, select, input, summary):focus-visible {
+  outline: 3px solid #174e82;
+  outline-offset: 3px;
+}
