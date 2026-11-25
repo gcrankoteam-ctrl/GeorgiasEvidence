@@ -2403,3 +2403,34 @@ body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
 #app-main #claims-and-payments .sheet-queue > .queue-title strong {
   color: #203d49 !important;
 }
+
+/* Align the Notes month and filter controls on the same desktop grid row. */
+@media (min-width: 901px) {
+  #app-main > .intro:has(> #notes-header-controls:not([hidden])) {
+    row-gap: 12px;
+  }
+  #app-main > .intro:has(> #notes-header-controls:not([hidden])) > div:has(> #title) {
+    align-self: end;
+  }
+  #app-main > .intro > #notes-header-controls:not([hidden]) {
+    display: contents;
+  }
+  #app-main #notes-header-controls > .notes-toolbar {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+    margin: 0;
+  }
+  #app-main #notes-header-controls > .note-support-tags {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+  }
+  #app-main > .intro:has(> #notes-header-controls:not([hidden])) #support-month-control {
+    box-sizing: border-box;
+    height: 44px;
+    min-height: 44px;
+    padding-block: 0;
+    margin-bottom: 0;
+  }
+}
