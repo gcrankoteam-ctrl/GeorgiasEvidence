@@ -2648,3 +2648,34 @@ body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
     position: static;
   }
 }
+
+/* Calendar summary is much taller than the heading. Keep the heading and
+   controls in fixed rows so the spanning summary cannot stretch their gap. */
+#app-main > .intro.calendar-intro {
+  --calendar-heading-row: 43px;
+  grid-template-rows: var(--calendar-heading-row) 0px 46px minmax(0, 1fr) !important;
+}
+#app-main > .intro.calendar-intro #support-load-status:not([hidden]) {
+  grid-row: 4 !important;
+  align-self: start;
+  margin-top: 8px;
+}
+@media (max-width: 900px) {
+  #app-main > .intro.calendar-intro {
+    grid-template-rows: var(--calendar-heading-row) 0px 46px auto auto !important;
+  }
+  #app-main > .intro.calendar-intro:has(#support-load-status:not([hidden])) {
+    grid-template-rows: var(--calendar-heading-row) 0px 46px max-content auto auto !important;
+  }
+  #app-main > .intro.calendar-intro:has(#support-load-status:not([hidden])) > .calendar-summary {
+    grid-row: 5 !important;
+  }
+  #app-main > .intro.calendar-intro:has(#support-load-status:not([hidden])) > .calendar-input-column {
+    grid-row: 6;
+  }
+}
+@media (max-width: 700px) {
+  #app-main > .intro.calendar-intro {
+    --calendar-heading-row: 39.25px;
+  }
+}
