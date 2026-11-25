@@ -808,10 +808,26 @@ function prepareInvoiceSearchScope(register) {
       }
       addInvoiceHistoryAbn(register);
       const columns=['date','provider',...(register.classList.contains('has-invoice-abn')?['abn']:[]),'invoice','amount','support','allocation','claim','goals','paid'];
+      const invoiceTable=register.querySelector('table.rows');
+      if(invoiceTable){
+        invoiceTable.setAttribute('role','table');
+        invoiceTable.querySelectorAll('thead,tbody').forEach(group=>group.setAttribute('role','rowgroup'));
+      }
       register.querySelectorAll('table.rows tr').forEach(row=>{
-        Array.from(row.cells).forEach((cell,index)=>{cell.dataset.invoiceColumn=columns[index]||'';});
+        row.setAttribute('role','row');
+        Array.from(row.cells).forEach((cell,index)=>{
+          cell.dataset.invoiceColumn=columns[index]||'';
+          cell.setAttribute('role',cell.tagName==='TH'?'columnheader':'cell');
+        });
       });
       register.querySelectorAll('tbody tr').forEach(row=>{
+        const paid=row.querySelector('td[data-invoice-column="paid"] input[type="checkbox"]');
+        if(paid&&!paid.closest('label')){
+          const control=document.createElement('label');
+          control.className='invoice-register-paid-control';
+          paid.before(control);
+          control.append(paid);
+        }
         Array.from(row.cells).forEach(field=>{
           if(!field.querySelector('input'))field.title=field.textContent.trim();
         });
