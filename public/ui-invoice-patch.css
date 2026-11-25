@@ -3262,3 +3262,37 @@ body.submit-floating #submit-shortcut:hover {
 #app-main .note-list .note-item:not(.selected) {
   background-color: #f6f8fb;
 }
+
+/* Make teal the dominant deliberate interface accent, retaining the existing
+   forest, denim and violet category blocks and cloud card surfaces. */
+:root {
+  --shell-drawer: #125d66;
+  --shell-support-icon: #167c83;
+  --shell-submit-ink: #125d66;
+  --app-heading-ink: #125d66;
+  --app-control-line: #45818b;
+}
+#app-main:has(.support-records),
+#nav .shell-nav-link[data-view="support"] {
+  --view-accent: #167c83;
+  --view-edge: #83ada9;
+}
+#app-main > .intro h1 {
+  color: #125d66;
+}
+#app-main > .intro #support-month-control {
+  border-color: #45818b !important;
+}
+body #submit-shortcut,
+body:not(.menu-open) #submit-shortcut,
+body.submit-floating #submit-shortcut {
+  background-color: #167c83;
+  border-color: #9bcac7;
+  color: #ffffff;
+}
+body #submit-shortcut:hover,
+body:not(.menu-open) #submit-shortcut:hover,
+body.submit-floating #submit-shortcut:hover {
+  background-color: #125d66;
+  border-color: #9bcac7;
+}
