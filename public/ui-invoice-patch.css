@@ -3514,3 +3514,53 @@ body.submit-floating #submit-shortcut:hover {
 #app-main #content .invoice-check-action > .new-provider-email[open] > summary:hover::after {
   background-size: 14px 2px, 0 0;
 }
+
+/* Keep the complete ABN together, including its spaces. Reserve enough
+   width in the To claim table instead of clipping or reducing the text. */
+#app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-abn {
+  width: 120px;
+}
+#app-main #content #claims-and-payments #queue-claim .sheet-queue-table td.queue-abn,
+#app-main #content #invoice-register table.rows td[data-invoice-column="abn"] {
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+  font-variant-numeric: tabular-nums;
+}
+@container (max-width: 620px) {
+  #app-main #claims-and-payments #queue-claim .queue-abn { grid-column: 1 / -1; }
+}
+
+/* Reserve space for ordinary invoice filenames and keep them on one line.
+   Long filenames retain their original link and title for inspection. */
+#app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-invoice { width: 120px; }
+#app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-support { width: 18%; }
+#app-main #claims-and-payments #queue-pay .queue-col-invoice { width: 20%; }
+#app-main #claims-and-payments #queue-pay .queue-col-provider { width: 19%; }
+#app-main #claims-and-payments #queue-pay .queue-col-claim-date { width: 12%; }
+#app-main #content #claims-and-payments :is(#queue-pay, #queue-claim) .queue-invoice,
+#app-main #content #claims-and-payments :is(#queue-pay, #queue-claim) .queue-invoice :is(.invoice-file, .invoice-file-link),
+#app-main #content #invoice-register table.rows td[data-invoice-column="invoice"] :is(.invoice-file, .invoice-file-link) {
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Give the Finance page sections breathing room without enlarging invoice rows. */
+#app-main #content > :is(#claims-and-payments, #raw-ndis-claims, #invoice-register, #funding-history, #support-needs) {
+  margin-block-start: 28px;
+  margin-block-end: 0;
+}
+#app-main #content > #plan-expenditure {
+  margin-block-end: 0;
+}
+#app-main #claims-and-payments > .claims-and-payments-header {
+  margin-block-end: 20px;
+}
+@media (max-width: 700px) {
+  #app-main #content > :is(#claims-and-payments, #raw-ndis-claims, #invoice-register, #funding-history, #support-needs) {
+    margin-block-start: 24px;
+  }
+}
