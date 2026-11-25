@@ -3908,3 +3908,82 @@ body.submit-floating #submit-shortcut:hover {
   outline: 3px solid #174e82;
   outline-offset: 3px;
 }
+
+/* Match the Support and funding page: teal primary heading, cloud cards,
+   and the same forest, denim and violet secondary accents. */
+#app-main:has(#invoice-register) {
+  --view-tint: #d2e6d9;
+  --view-edge: #83ada9;
+  --view-accent: #167c83;
+  --app-control-line: #45818b;
+  background-color: #dce9f2;
+}
+#app-main:has(#invoice-register) > .intro h1 {
+  color: #125d66;
+}
+#app-main #content #plan-expenditure { --finance-section-accent: #167c83; }
+#app-main #content #claims-and-payments { --finance-section-accent: #304e78; }
+#app-main #content #invoice-register { --finance-section-accent: #125d66; }
+#app-main #content #funding-history { --finance-section-accent: #62548a; }
+#app-main #content #support-needs { --finance-section-accent: #285a46; }
+
+#app-main #content #plan-expenditure .sheet-dashboard-heading > h2 {
+  background-color: #167c83;
+  color: #fff !important;
+  border: 0;
+  border-radius: 6px;
+  padding: 8px 12px;
+}
+#app-main #content #claims-and-payments > .claims-and-payments-header > h2,
+#app-main #content #invoice-register > .monthly-invoice-header h2,
+#app-main #content #funding-history > h2,
+#app-main #content #support-needs > h2 {
+  border-inline-start: 0;
+  padding-inline-start: 0;
+  color: var(--finance-section-accent) !important;
+}
+#app-main #content #plan-expenditure .funding-category,
+#app-main #content #plan-expenditure .funding-category :is(.sheet-annual-balances, .sheet-month-columns, .sheet-expenditure-charts) > section,
+#app-main #content #claims-and-payments .sheet-queue,
+#app-main #content #invoice-register,
+#app-main #content > .sheet-plan-details:has(#funding-history),
+#app-main #content #support-needs {
+  background-color: #f6f8fb;
+}
+#app-main #content #plan-expenditure .funding-core .sheet-annual-balances > section {
+  border-top-color: #285a46;
+}
+#app-main #content #plan-expenditure .funding-capacity .sheet-annual-balances > section {
+  border-top-color: #167c83;
+}
+#app-main #content #plan-expenditure .funding-core .funding-category-title {
+  color: #285a46 !important;
+}
+#app-main #content #plan-expenditure .funding-capacity .funding-category-title {
+  color: #125d66 !important;
+}
+#app-main #content #claims-and-payments #queue-claim > .queue-title {
+  background: #f6f8fb !important;
+  border-top-color: #304e78;
+}
+#app-main #content #claims-and-payments #queue-pay > .queue-title {
+  background: #f6f8fb !important;
+  border-top-color: #167c83;
+}
+#app-main #content #claims-and-payments #queue-claim > .queue-title h3 {
+  color: #304e78 !important;
+}
+#app-main #content #claims-and-payments #queue-pay > .queue-title h3 {
+  color: #125d66 !important;
+}
+#app-main #content #claims-and-payments .sheet-queue thead th,
+#app-main #content #invoice-register table.rows thead th {
+  background-color: #e6e8f4 !important;
+  color: #304e78 !important;
+}
+#app-main #content #invoice-register table.rows th button {
+  color: #304e78 !important;
+}
+#app-main > .intro #finance-section-nav > .finance-all-invoices-link {
+  color: #125d66 !important;
+}
