@@ -140,7 +140,7 @@
   const summary = window.calendarSummaryPanel;
   if (typeof summary === 'function') {
     window.calendarSummaryPanel = function() {
-      return summary.apply(this, arguments).replace('>About day labels<','>How days are labelled<');
+      return summary.apply(this, arguments).replace('>About day labels<','>How days are labelled<').replace('Good, mediocre and rough day labels reflect how many wellbeing factors differed from usual and by how much. Other entries show the specific factor. Worse pain is always shown.','Days are labelled good, mediocre or rough when multiple wellbeing factors are described as better or worse than usual. When just one factor differs from usual, the specific factor is shown. Worse pain is always shown.');
     };
   }
 })();
