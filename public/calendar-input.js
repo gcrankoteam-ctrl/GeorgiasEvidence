@@ -266,6 +266,16 @@ function calendarDetailLabelColor(day,label){
  if(/social|outing|walk|errands|grocer/.test(lower))return '#9a5fa8';
  return '#133f52';
 }
+// Funding is determined by appointment discipline, not support attendance.
+function calendarAppointmentFunding(type, title) {
+ const kind=String(type||'').trim().toLowerCase();
+ const name=String(title||'').trim().toLowerCase();
+ const funded=/\b(?:psychology|psychologist|physio|physiotherapy|physiotherapist|neuro[ -]?physio(?:therapy|therapist)?|occupational therap(?:y|ist)|ot|speech(?: pathology| pathologist| therapy| therapist)?)\b/.test(name) ||
+  /^(?:rebecca(?: somervaille)?|angela(?: mcmahon)?)$/.test(name);
+ const medical=/\b(?:appointment|psychiatr(?:y|ist)|crisis team|doctor|dr|gp|dentist|specialist|hospital|clinic|medical|nurse)\b/.test(name);
+ if(!/appointment|non[ -]?ndis/.test(kind)&&!((!kind||kind==='other')&&(funded||medical)))return '';
+ return funded?'funded-appointment':'nonfunded-appointment';
+}
 function calendarActivityHeading(type,support){
  const activity=/^(?:activity|outing|other activity|other activities)$/i.test(String(type||'').trim());
  if(!activity)return '';
@@ -288,8 +298,8 @@ function calendarEventInputs(day){
   const period=e.until&&e.until!==e.day?formatDate(e.day)+' to '+formatDate(e.until):formatDate(e.day);
   const activityHeading=calendarActivityHeading(rawType,e.support);
   const isActivity=Boolean(activityHeading);
-  const isAppointment=/^(?:appointment|non[ -]?ndis appointment|non[ -]?funded appointment)$/i.test(rawType)||
-   (/^other$/i.test(rawType)&&/\brebecca\b/i.test(String(e.title||'')));
+  const appointmentFunding=calendarAppointmentFunding(rawType,e.title);
+  const isAppointment=Boolean(appointmentFunding);
   // Event name, type and time are already in the heading.
   const rows=isShift?label('Support',e.support):
    isActivity||isAppointment?'':label('Type',type)+label('Date',period)+label('Time',time)+label('Support',e.support);
@@ -311,9 +321,8 @@ function calendarEventInputs(day){
    .join(''):'';
   const detailsMarkup=labelMarkup+textMarkup+editButtons;
   const supported=String(e.support||'').trim().toLowerCase()==='supported';
-  const rebeccaAppointment=/\brebecca\b/i.test(String(e.title||''))&&/^(appointment|other|non ndis appointment)$/i.test(rawType);
   const displayTitle=String(e.title||'Untitled event').trim().replace(/^Rebecca(?:\s*-\s*Psychology)?$/i,'Rebecca - Psychology');
-  const borderType=/^non[ -]?(?:ndis|funded) appointment$/i.test(rawType)?'nonfunded-appointment':/^appointment$/i.test(rawType)||rebeccaAppointment?'funded-appointment':!isShift&&/^(?:activity|outing|other|other activity|other activities)$/i.test(rawType)?(/^(?:activity|outing)$/i.test(rawType)&&supported?'supported-activity':'other-activity'):isShift&&/^(regular|support|regular shift|support shift|other)$/i.test(rawType)?'shift':/^(additional|additional shift)$/i.test(rawType)?'additional':/^(changed|shift time change)$/i.test(rawType)?'changed':/^(cancelled|missed)$/i.test(rawType)?rawType.toLowerCase():'shift';
+  const borderType=appointmentFunding?appointmentFunding:!isShift&&/^(?:activity|outing|other|other activity|other activities)$/i.test(rawType)?(/^(?:activity|outing)$/i.test(rawType)&&supported?'supported-activity':'other-activity'):isShift&&/^(regular|support|regular shift|support shift|other)$/i.test(rawType)?'shift':/^(additional|additional shift)$/i.test(rawType)?'additional':/^(changed|shift time change)$/i.test(rawType)?'changed':/^(cancelled|missed)$/i.test(rawType)?rawType.toLowerCase():'shift';
   return '<article class="calendar-event-detail-card calendar-detail-'+borderType+'"><h4 class="calendar-event-detail-heading">'+esc(displayTitle)+'</h4><p class="calendar-event-detail-meta">'+esc(activityHeading||type)+' · '+esc(time||period)+'</p>'+(rows?'<dl class="calendar-event-detail-list">'+rows+'</dl>':'')+(detailsMarkup?'<div class="calendar-event-note calendar-detail-notes"><h5>Details and notes</h5>'+detailsMarkup+'</div>':'')+(e.canEdit?'<button type="button" class="button secondary" onclick="openGoogleCalendarInput(\'\','+esc(JSON.stringify(String(e.id||'')))+')">Edit event</button>':'')+'</article>';
  };
  return events.length?'<section class="panel calendar-event-details-panel" style="margin-top:16px"><h3>Events ('+events.length+')</h3>'+events.map(display).join('')+'</section>':'';

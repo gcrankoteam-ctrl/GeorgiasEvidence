@@ -168,10 +168,9 @@
     if (isShift) return style;
     const support = normal(metadata.support || event?.support);
     let colour = '#94c5df', border = 'solid';
-    if (/non[ -]?(?:ndis|funded) appointment/.test(type) || (!type && /\bnon[ -]?(?:ndis|funded) appointment\b/.test(text))) {
-      colour = '#082a66'; border = 'dotted';
-    } else if (/appointment/.test(type) || (!type && /\b(?:appointment|rebecca|ot|psych|physio|speech pathology|occupational therapy|dentist|specialist|gp)\b/.test(text))) {
-      colour = '#082a66';
+    const appointment = calendarAppointmentFunding(type, metadata.title || event?.title || String(line).split(/[·•]/)[0]);
+    if (appointment) {
+      colour = '#082a66'; border = appointment === 'funded-appointment' ? 'solid' : 'dotted';
     } else if (/^(?:activity|outing)$/.test(type) && support === 'supported') {
       colour = '#a84b8f';
     } else if (!type && /#(?:a84b8f|9a5fa8)/i.test(style)) {
