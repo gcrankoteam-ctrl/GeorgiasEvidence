@@ -2679,3 +2679,18 @@ body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
     --calendar-heading-row: 39.25px;
   }
 }
+
+/* Calendar event colours: Other activities light blue, Non-Funded navy dotted. */
+#app-main .calendar-colour-key > .calendar-event-key-row[style*="border-bottom:2px solid #ffffff"] {
+  border-bottom-color: #94c5df !important;
+}
+#app-main .calendar-colour-key > .calendar-event-key-row[style*="border-bottom:2px solid #b8bec8"] {
+  border-bottom: 2px dotted #082a66 !important;
+}
+.calendar-event-details-panel .calendar-detail-other-activity {
+  border-color: #94c5df;
+}
+.calendar-event-details-panel .calendar-detail-nonfunded-appointment {
+  border-color: #082a66;
+  border-style: dotted;
+}

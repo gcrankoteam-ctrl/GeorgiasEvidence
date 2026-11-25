@@ -144,3 +144,39 @@
     };
   }
 })();
+
+/* Past calendar events have a type-coloured underline. Funding is independent
+   of whether a support worker attended an appointment. */
+(function stylePastCalendarEvents() {
+  const original = window.calendarLineStyle;
+  if (typeof original !== 'function') return;
+  const normal = value => String(value ?? '').trim().toLowerCase();
+  window.calendarLineStyle = function(line, day) {
+    const style = original.apply(this, arguments);
+    const record = (data?.calendar?.days || []).find(item => Number(item.number) === Number(day));
+    if (!record || calendarDateKey(Number(day)) >= melbourneToday()) return style;
+    if (calendarStatusLine(line, day) || (record.supportLabels || []).includes(String(line))) return style;
+    const text = normal(line);
+    const metadata = record.lineMetadata?.[line] || record.lineMetadata?.[String(line).trim()] || {};
+    const event = (data?.calendar?.events || []).find(item => metadata.eventId && item.id === metadata.eventId);
+    const type = normal(metadata.type || event?.type);
+    if (!type && /^(?:good|mediocre|rough|better|worse|ordinary)\s+day\b|\b(?:headache|pain|worse mood|swallowing risk)\b/i.test(text)) return style;
+    const title = normal(metadata.title || String(line).split(/[·•]/)[0]);
+    const worker = workerNames().some(name => (' '+title+' ').includes(' '+normal(name)+' '));
+    const isShift = typeof metadata.isShift === 'boolean' ? metadata.isShift :
+      !/appointment|activity|outing|away|missed|cancel/.test(type) && (/regular|support|additional|changed|shift/.test(type) || worker);
+    if (isShift) return style;
+    const support = normal(metadata.support || event?.support);
+    let colour = '#94c5df', border = 'solid';
+    if (/non[ -]?(?:ndis|funded) appointment/.test(type) || (!type && /\bnon[ -]?(?:ndis|funded) appointment\b/.test(text))) {
+      colour = '#082a66'; border = 'dotted';
+    } else if (/appointment/.test(type) || (!type && /\b(?:appointment|rebecca|ot|psych|physio|speech pathology|occupational therapy|dentist|specialist|gp)\b/.test(text))) {
+      colour = '#082a66';
+    } else if (/^(?:activity|outing)$/.test(type) && support === 'supported') {
+      colour = '#a84b8f';
+    } else if (!type && /#(?:a84b8f|9a5fa8)/i.test(style)) {
+      colour = '#a84b8f';
+    }
+    return style+'border:0;border-bottom:2px '+border+' '+colour+';';
+  };
+})();
