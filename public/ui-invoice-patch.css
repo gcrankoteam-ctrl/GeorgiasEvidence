@@ -4916,3 +4916,28 @@ body.submit-floating #submit-shortcut:hover {
 #app-main #content #claims-and-payments #queue-pay > .queue-title > .queue-totals > strong {
   display: none;
 }
+
+/* Wrap text between words, never within them. Preserve existing single-line
+   ABNs, invoice names, claim IDs and amounts. */
+#app-main #content #claims-and-payments :is(#queue-claim, #queue-pay) .sheet-queue-table :is(th, td),
+#app-main #content #claims-and-payments :is(#queue-claim, #queue-pay) .sheet-queue-table :is(th, td) :is(a, span, strong, small, button),
+#app-main #content #invoice-register table.rows :is(th, td),
+#app-main #content #invoice-register table.rows :is(th, td) :is(a, span, strong, small, button),
+#app-main #content :is(#raw-ndis-claims, #support-needs, #funding-history, #plan-expenditure) table :is(th, td),
+#app-main #content #claims-and-payments #queue-pay .queue-title :is(.deposit-claimed, .deposit-expected) {
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+  hyphens: none !important;
+}
+/* Give surnames room in the compact queues without widening the tables. */
+#app-main #claims-and-payments #queue-pay .queue-col-date { width: 12%; }
+#app-main #claims-and-payments #queue-pay .queue-col-provider { width: 18%; }
+#app-main #claims-and-payments #queue-pay .queue-col-invoice { width: 18%; }
+#app-main #claims-and-payments #queue-pay .queue-col-claim-date { width: 10%; }
+#app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-provider { width: 16%; }
+/* Exceptionally long unbroken names retain their original cell tooltip. */
+#app-main #content #claims-and-payments :is(#queue-claim, #queue-pay) .sheet-queue-table td.queue-provider[title],
+#app-main #content #invoice-register table.rows td[data-invoice-column="provider"][title] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
