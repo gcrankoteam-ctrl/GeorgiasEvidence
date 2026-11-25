@@ -2694,3 +2694,121 @@ body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
   border-color: #082a66;
   border-style: dotted;
 }
+
+/* Shared blue/teal palette. Event types, wellbeing ratings and evidence
+   categories keep their existing semantic colours. Layout is unchanged. */
+:root {
+  --ink: #234657;
+  --muted: #4c6875;
+  --paper: #eaf3f7;
+  --soft: #ddecf2;
+  --line: #bdd5df;
+  --green: #176b80;
+  --app-accent-strong: #115266;
+  --app-control-line: #a9c8d6;
+  --app-hover: #e8f3f7;
+  --app-content-tint: #d5eaf0;
+  --app-content-edge: #a7cbd5;
+  --app-lilac: #a6c9e5;
+  --app-sage: #73bcb4;
+  --app-teal: #73bcb4;
+  --app-blue: #7299c5;
+  --app-sky: #439d99;
+  --app-lilac-tint: #edf5fa;
+  --app-sage-tint: #e5f3f3;
+  --app-teal-tint: #e5f3f3;
+  --app-blue-tint: #e7f1f9;
+  --app-heading-ink: #245469;
+  --app-heading-surface: #d9ebf2;
+  --notes-surface: #f8fcfd;
+  --notes-tint: #e0f0f2;
+  --notes-selected: #cfe9e8;
+  --notes-edge: #a5cfd2;
+  --notes-accent: #348e93;
+  --shell-drawer: #194b60;
+  --shell-support-icon: #206c7c;
+  --shell-calendar-icon: #35648e;
+  --shell-notes-icon: #216e75;
+  --shell-finances-icon: #326680;
+  --shell-submit-hover: #e3f0f7;
+}
+#app-main,
+#app-main:has(.handover-comment),
+#app-main:has(#notes-header-controls:not([hidden])),
+#nav .shell-nav-link[data-view="notes"] {
+  --view-tint: #d0e9e8;
+  --view-edge: #9dc9ce;
+  --view-accent: #216e75;
+}
+#app-main:has(.support-records),
+#nav .shell-nav-link[data-view="support"] {
+  --view-tint: #cde8ee;
+  --view-edge: #a0c9d3;
+  --view-accent: #206c7c;
+}
+#app-main:has(.calendar-intro),
+body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
+#nav .shell-nav-link[data-view="calendar"] {
+  --view-tint: #d3e6f5;
+  --view-edge: #a7c4dc;
+  --view-accent: #35648e;
+}
+#app-main:has(.finance-lock, #invoice-register),
+#nav .shell-nav-link[data-view="finances"] {
+  --view-tint: #d4e9f2;
+  --view-edge: #a3c5d5;
+  --view-accent: #326680;
+}
+#app-main:has(#note-form) {
+  --view-tint: #d0e9eb;
+  --view-edge: #a0cbd0;
+  --view-accent: #236f78;
+}
+#nav .shell-nav-link[data-view] {
+  --menu-tint: var(--view-tint);
+  --menu-accent: var(--view-edge);
+  --shell-icon-accent: var(--view-accent);
+}
+#nav .shell-nav-link[data-view][aria-current="page"] {
+  background-color: color-mix(in srgb, var(--menu-tint) 80%, white);
+  border-color: var(--menu-accent);
+  box-shadow: inset 0 0 0 2px var(--shell-icon-accent);
+}
+#app-main > .intro :is(#support-month-control, #refresh) {
+  background-color: #f3f9fc;
+  border-color: #a9c8d6 !important;
+  color: #244b61;
+}
+#app-main > .intro :is(#support-month-control, #refresh):hover:not(:disabled) {
+  background-color: #e2f0f6;
+}
+#app-main .note-list .note-item:not(.selected) {
+  background-color: #f0f8fa;
+  border-color: var(--notes-edge);
+}
+#app-main .note-list .note-item:not(.selected):hover {
+  background-color: #e1f0f4;
+}
+#app-main .note-list .note-item.selected {
+  background-color: var(--notes-selected);
+  border-color: var(--notes-accent);
+  box-shadow: inset 4px 0 var(--notes-accent);
+}
+#app-main .note-layout .reader {
+  background-color: var(--notes-surface);
+  border-color: var(--notes-edge);
+  box-shadow: inset 0 3px var(--notes-accent);
+}
+#app-main #note-form :is(.form-section, .next-visitor-box) {
+  background-color: var(--notes-surface);
+  border-color: var(--view-edge);
+}
+.calendar-event-details-panel .calendar-detail-shift {
+  background-color: #e5f1f7;
+  border-color: #b6d2de;
+}
+#app-main .toolbar .filter-label,
+#app-main .invoice-search-scope {
+  color: #285669;
+  background-color: #dceff3;
+}
