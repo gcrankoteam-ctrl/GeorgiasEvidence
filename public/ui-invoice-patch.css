@@ -2436,9 +2436,15 @@ body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
   background-color: #deeeeb;
 }
 @media (min-width: 901px) {
+  #app-main:has(#notes-header-controls:not([hidden])) {
+    --notes-list-width: 330px;
+  }
   #app-main > .intro:has(> #notes-header-controls:not([hidden])) {
-    grid-template-columns: 310px minmax(0, 1fr);
+    grid-template-columns: var(--notes-list-width) minmax(0, 1fr);
     row-gap: 12px;
+  }
+  #app-main:has(#notes-header-controls:not([hidden])) .note-layout {
+    grid-template-columns: var(--notes-list-width) minmax(0, 1fr);
   }
   #app-main > .intro > #notes-header-controls:not([hidden]) {
     display: contents;
@@ -2453,15 +2459,8 @@ body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
     margin: 0;
   }
   #app-main > .intro #notes-header-controls > .notes-toolbar:has(#refresh) {
-    grid-template-columns: 310px minmax(0, 1fr) minmax(0, 1.5fr) repeat(2, minmax(0, 1fr));
+    grid-template-columns: var(--notes-list-width) minmax(0, 1fr) minmax(0, 1.5fr) repeat(2, minmax(0, 1fr));
     column-gap: 20px;
-  }
-  /* Match the reader's existing narrower list column at this breakpoint. */
-  @media (max-width: 1050px) {
-    #app-main > .intro #notes-header-controls > .notes-toolbar:has(#refresh) {
-      grid-template-columns: 260px minmax(0, 1fr) minmax(0, 1.2fr) repeat(2, minmax(0, 1fr));
-      column-gap: 20px;
-    }
   }
 }
 @media (max-width: 900px) {
