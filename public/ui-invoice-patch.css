@@ -3987,3 +3987,35 @@ body.submit-floating #submit-shortcut:hover {
 #app-main > .intro #finance-section-nav > .finance-all-invoices-link {
   color: #125d66 !important;
 }
+
+/* Give each finance section its own solid heading, using the established
+   Support and funding palette. Keep financial tables and controls neutral. */
+#app-main #content #plan-expenditure { --finance-section-accent: #167c83; }
+#app-main #content #claims-and-payments { --finance-section-accent: #304e78; }
+#app-main #content #invoice-register { --finance-section-accent: #376798; }
+#app-main #content #funding-history { --finance-section-accent: #62548a; }
+#app-main #content #support-needs { --finance-section-accent: #285a46; }
+
+#app-main #content #plan-expenditure .sheet-dashboard-heading > h2,
+#app-main #content #claims-and-payments > .claims-and-payments-header > h2,
+#app-main #content #invoice-register > .monthly-invoice-header h2,
+#app-main #content #funding-history > h2,
+#app-main #content #support-needs > h2 {
+  background-color: var(--finance-section-accent);
+  color: #fff !important;
+  border: 0;
+  border-radius: 6px;
+  padding: 8px 12px;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#app-main #content #invoice-register > .monthly-invoice-header {
+  border-bottom-color: #a0b7ce;
+}
+#app-main #content > .sheet-plan-details:has(#funding-history) {
+  border-top: 3px solid #62548a;
+}
+#app-main #content #support-needs {
+  border-top: 3px solid #285a46;
+}
