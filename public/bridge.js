@@ -1,6 +1,11 @@
 (function(){
  const auth=import('/auth.js');
- async function request(action,args){
+ // Only a deliberate Finance page Refresh requests live workbook records.
+ let freshFinanceUntil=0;
+ document.addEventListener('click',event=>{
+   if(event.target?.closest?.('#refresh')&&['#finances','#invoicehistory'].includes(location.hash))freshFinanceUntil=Date.now()+2000;
+ },true);
+ async function request(action,args,fresh=false){
    const controller=new AbortController();
    let timer;
    const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('The connection timed out. The save may have completed. Refresh the calendar before retrying.'));},75000);});
@@ -9,7 +14,7 @@
      if(!a.session()){location.replace(a.signInDestination());throw Error('Please sign in.');}
      const token=await a.accessToken();
      if(controller.signal.aborted)throw Error('The connection timed out. Refresh before retrying a save.');
-     const response=await fetch('/api/rpc',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action,args}),signal:controller.signal});
+     const response=await fetch('/api/rpc',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(fresh?{action,args,fresh:true}:{action,args}),signal:controller.signal});
      if (response.status === 401) {
        const banner = document.getElementById('connection');
        if (banner) {
@@ -38,8 +43,10 @@
  }
  async function requestWithBusyRetry(action,args) {
    const reads = ['SUPPORT_APP_data','SUPPORT_APP_calendarMonth','SUPPORT_APP_journal','SUPPORT_APP_submitInit'];
+   const fresh=action==='SUPPORT_APP_data'&&!!args[0]&&Date.now()<freshFinanceUntil;
+   if(fresh)freshFinanceUntil=0;
    for(let attempt=0;;attempt++) {
-     try { return await request(action,args); }
+     try { return await request(action,args,fresh); }
      catch(error) {
        const busy = String(error.message).startsWith('SUPPORT_MONTH_BUSY:');
        if (!reads.includes(action) || attempt >= 2 || !(busy || [429,503].includes(error.status))) throw error;
