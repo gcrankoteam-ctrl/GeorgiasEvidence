@@ -20662,6 +20662,35 @@ body,
 @media(max-width:760px){#app-main #content .year-month-grid.year-calendar-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px 16px; padding:12px; }}
 @media(max-width:400px){#app-main #content .year-month-grid.year-calendar-grid { grid-template-columns:minmax(0,1fr); }}
 
+
+/* Yearly Summary follows the monthly calendar's two-column summary card. */
+#app-main #content .year-calendar-summary { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:8px 20px; padding:16px 20px; margin:0 0 16px; width:100%; max-width:none; box-sizing:border-box; background:#fff; border:1px solid #d1dee2; border-radius:12px; box-shadow:none; }
+#app-main #content .year-calendar-summary > h2 { grid-column:1/-1; margin:0; padding:0 0 6px; border-bottom:2px solid #2c8993; font-size:25px; font-weight:700; color:#2b5662; }
+#app-main #content .year-calendar-summary .calendar-summary-metrics { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; margin:0; align-content:start; }
+#app-main #content .year-calendar-summary .calendar-summary-metric { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; min-width:0; min-height:82px; padding:10px 5px; text-align:center; border:0; border-radius:0; background:#f2f6f6; }
+#app-main #content .year-calendar-summary .calendar-summary-metric:nth-child(n) { grid-column:span 2; grid-row:2; }
+#app-main #content .year-calendar-summary .calendar-summary-metric:nth-child(-n+2) { grid-column:span 3; grid-row:1; }
+#app-main #content .year-calendar-summary .calendar-summary-metric:nth-child(n+6) { grid-column:span 3; grid-row:3; }
+#app-main #content .year-calendar-summary .calendar-summary-metric.is-primary { background:#304e78; color:#fff; }
+#app-main #content .year-calendar-summary .calendar-summary-metric > span { color:#50696f; font-size:16px; font-weight:700; line-height:1.2; white-space:normal; }
+#app-main #content .year-calendar-summary .calendar-summary-metric > strong { color:#174b5b; font-size:26px; font-weight:700; line-height:1.15; }
+#app-main #content .year-calendar-summary .calendar-summary-metric.is-primary > :is(span,strong) { color:#fff; }
+#app-main #content .year-calendar-summary .calendar-key-stack { display:flex; flex-direction:column; gap:10px; min-width:0; }
+#app-main #content .year-calendar-summary .year-calendar-colour-key { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 14px; margin:0; }
+#app-main #content .year-calendar-summary .year-summary-key { border:0; border-bottom:2px solid var(--key-colour); padding:3px 3px 5px; color:#133f52; font-size:15px; line-height:1.35; min-width:0; }
+#app-main #content .year-calendar-summary .year-summary-key.ordinary { grid-column:1/-1; width:calc((100% - 14px)/2); }
+#app-main #content .year-calendar-summary .year-summary-key.wide { grid-column:1/-1; }
+#app-main #content .year-calendar-summary .year-summary-key.dotted { border-bottom-style:dotted; }
+#app-main #content .year-calendar-summary .calendar-key-explanation { margin:0; font-size:14px; color:#133f52; }
+#app-main #content .year-calendar-summary .calendar-key-explanation summary { cursor:pointer; }
+#app-main #content .year-calendar-summary .calendar-key-explanation p { margin:8px 0; font-size:12px; line-height:1.4; }
+#app-main #content .year-calendar-extra-key { display:flex; flex-wrap:wrap; gap:6px 10px; font-size:11px; }
+#app-main #content .year-calendar-extra-key span { display:inline-flex; align-items:center; gap:4px; }
+#app-main #content .year-calendar-extra-key i { display:inline-block; width:14px; height:3px; border-radius:2px; }
+#app-main #content .year-calendar-summary-caption { grid-column:1/-1; color:#657d80; font-size:11px; margin:0; }
+#app-main #content .year-calendar-grid .year-day-marks > .year-marker-dotted { background:transparent !important; height:4px; border-bottom:3px dotted #082a66; border-radius:0; }
+@media(max-width:700px){#app-main #content .year-calendar-summary { grid-template-columns:minmax(0,1fr); padding:12px; }#app-main #content .year-calendar-summary .calendar-summary-metric > span { font-size:13px; }#app-main #content .year-calendar-summary .calendar-summary-metric > strong { font-size:21px; }#app-main #content .year-calendar-summary .year-summary-key { font-size:13px; }}
+
 </style>
 </head>
 <body class="menu-open">
@@ -21104,18 +21133,19 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
   for(const raw of lines){
     const line=raw.trim(),lower=line.toLowerCase();
     const meta=metadata[raw]||metadata[line]||{},type=String(meta.type||'').toLowerCase();
-    if(/\brough day\b|\ba challenge\b/.test(lower)){add('rough','Rough day','#df3037');continue;}
-    if(/\bmediocre day\b|\bworse day\b|\bworse mood\b/.test(lower)){add('worse','Worse or mediocre day','#f39519');continue;}
+    if(/\brough day\b|\ba challenge\b/.test(lower)){add('rough','Rough day','#ff0000');continue;}
+    if(/\bmediocre day\b|\bworse day\b|\bworse mood\b/.test(lower)){add('worse','Worse or mediocre day','#ff8800');continue;}
     if(/\bgood day\b|\bbetter day\b/.test(lower)){add('good','Good day','#387c3b');continue;}
-    if(/\bordinary day\b|\busual mood\b/.test(lower)){add('ordinary','Ordinary day','#adc3cb');continue;}
+    if(/\bordinary day\b|\busual mood\b/.test(lower)){add('ordinary','Ordinary day','#337fbc');continue;}
     if(/\bpain\b/.test(lower)&&(!type||(Array.isArray(day.supportLabels)&&day.supportLabels.includes(raw)))){add('pain','Pain','#df3037');continue;}
     if(/\bworse fatigue\b|\bincreased fatigue\b/.test(lower)){add('fatigue','Worse fatigue','#9aaab8');continue;}
     if(/\bswallow(?:ing)? risk\b/.test(lower)){add('swallow','Swallow risk','#678f9a');continue;}
     if(/\bsheet change\b/.test(lower)){add('sheet','Sheet change','#97b2b6');continue;}
     if(/away|missed|cancel/.test(type)||/\b(?:away|missed|cancelled|canceled)\b|\bdid not happen\b|\bnot needed\b/.test(lower)){add('change',line,'#df3037');continue;}
     if(meta.isShift||/^(?:regular|shift|additional|changed|additional shift|shift time change)$/.test(type))continue;
-    if(/non.ndis|non.?funded appointment/.test(type)||/\bnon.ndis\b|crisis team/.test(lower)){add('nonfunded',line,'#929da8');continue;}
-    if(/appointment/.test(type)||/\bappointment\b|\brebecca\b|\bot\b|\bphysio(?:therapy)?\b|\bpsych(?:ology|iatry)?\b|\bdentist\b|\bspecialist\b|\bgp\b/.test(lower)){add('appointment',line,'#245fdf');continue;}
+    if(/non.ndis|non.?funded appointment/.test(type)||/\bnon.ndis\b|crisis team/.test(lower)){add('nonfunded',line,'#082a66');continue;}
+    if(/appointment/.test(type)||/\bappointment\b|\brebecca\b|\bot\b|\bphysio(?:therapy)?\b|\bpsych(?:ology|iatry)?\b|\bdentist\b|\bspecialist\b|\bgp\b/.test(lower)){add('appointment',line,'#082a66');continue;}
+    if(/^(?:other|other activity|other activities)$/.test(type)||(/activity|outing/.test(type)&&String(meta.support||'').toLowerCase()==='unsupported')){add('other',line,'#94c5df');continue;}
     if(/activity|outing/.test(type)||/\berrands\b|\bwalk\b|\bouting\b|\bgrocer|\bsocial\b/.test(lower)){add('activity',line,'#a84b8f');continue;}
   }
   // The monthly calendar derives Ordinary day from six explicitly usual
@@ -21130,14 +21160,15 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
       const values=note.wellbeing&&typeof note.wellbeing==='object'?note.wellbeing:note;
       return ['mood','swallowing','anxiety','energy','cognition','pain'].every(field=>String(values[field]??'').trim().toLowerCase()==='usual');
     });
-    if(ordinary)add('ordinary','Ordinary day','#adc3cb');
+    if(ordinary)add('ordinary','Ordinary day','#337fbc');
   }
   return [...marks.values()].map(mark=>({kind:mark.kind,colour:mark.colour,label:mark.labels.join(', ')}));
 }
   function yearCalendarLegend(){
-  const categories=[['Good day','#387c3b'],['Ordinary day','#adc3cb'],['Worse or mediocre day','#f39519'],['Rough day or pain','#df3037'],['Worse fatigue','#9aaab8'],['Swallow risk','#678f9a'],['Sheet change','#97b2b6'],['Outings and activities','#a84b8f'],['Appointments','#245fdf'],['Non-funded appointments','#929da8'],['Away or cancelled','#df3037']];
-  return `<div class="year-calendar-legend" aria-label="Calendar day label and event colours">${categories.map(([label,colour])=>`<span><i style="background:${colour}"></i>${esc(label)}</span>`).join('')}</div><p class="year-caption year-calendar-caption">Coloured underlines show day labels and events. Open a month to see the full details.</p>`;
-}
+    const items=[['Ordinary days','#337fbc','ordinary'],['Good days','#387c3b',''],['Worse days','#ff8800',''],['Rough days','#ff0000',''],['Pain','#df3037',''],['Supported Activities','#a84b8f','wide'],['Other activities','#94c5df','wide'],['Funded Appointments','#082a66','wide'],['Non-Funded Appointments','#082a66','wide dotted']];
+    const extras=[['Worse fatigue','#9aaab8'],['Swallow risk','#678f9a'],['Sheet change','#97b2b6'],['Away or cancelled','#df3037']];
+    return `<div class="calendar-colour-key year-calendar-colour-key" aria-label="Calendar colour key">${items.map(([label,colour,classes])=>`<div class="year-summary-key ${classes}" style="--key-colour:${colour}">${esc(label)}</div>`).join('')}</div><details class="calendar-key-explanation"><summary>How days are labelled</summary><p>Good, mediocre and rough day labels reflect how many wellbeing factors differed from usual and by how much. Other entries show the specific factor. Worse pain is always shown.</p><div class="year-calendar-extra-key">${extras.map(([label,colour])=>`<span><i style="background:${colour}"></i>${esc(label)}</span>`).join('')}</div></details>`;
+  }
   function calendarProjection(result,key){
     if(!result||!Array.isArray(result.days))throw Error('Calendar month unavailable.');
     const actual=result.monthKey||labelKey(result.month);
@@ -21193,7 +21224,12 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
   }
   function yearCalendarSummary(records){
     const summaries=records.map(record=>record.summary||{});
-    return `<section class="year-calendar-summary" aria-labelledby="year-calendar-summary-heading"><h3 id="year-calendar-summary-heading">Yearly Summary</h3><div class="year-stats year-calendar-stats">${calendarSummaryLabels.map(label=>stat(label,label,summaries,number)).join('')}</div><p class="year-caption">Totals use the monthly calendar summaries for available months.</p></section>`;
+    const metrics=calendarSummaryLabels.map((label,index)=>{
+      const t=total(summaries,label);
+      const title=label==='Appointments supported'?'Appointments<br>supported':label==='Appointments Attended'?'Appointments<br>attended':esc(label);
+      return `<div class="calendar-summary-metric ${index<2?'is-primary':''}"><span title="${esc(label)}" aria-label="${esc(label)}">${title}</span><strong>${esc(number(t.value))}</strong></div>`;
+    }).join('');
+    return `<aside class="calendar-summary year-calendar-summary" aria-labelledby="year-calendar-summary-heading"><h2 id="year-calendar-summary-heading">Yearly Summary</h2><div class="calendar-summary-metrics" aria-label="Yearly calendar totals">${metrics}</div><div class="calendar-key-stack">${yearCalendarLegend()}</div><p class="year-calendar-summary-caption">Totals use the monthly calendar summaries for available months.</p></aside>`;
   }
   function yearSupportChart(keys,map){
   const fields=['outings','social','appointments','mood','need'];
@@ -21256,7 +21292,7 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
     const labels=[...new Set(marks.map(mark=>mark.label))];
     const fullDate=cell.toLocaleDateString('en-AU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
     const label=fullDate+(labels.length?', '+labels.join(', '):'');
-    const indicators=marks.length?`<span class="year-day-marks" aria-hidden="true">${marks.map(mark=>`<i style="background:${mark.colour}"></i>`).join('')}</span>`:'';
+    const indicators=marks.length?`<span class="year-day-marks" aria-hidden="true">${marks.map(mark=>`<i class="year-marker${mark.kind==='nonfunded'?' year-marker-dotted':''}" style="--mark-colour:${mark.colour};background:${mark.colour}"></i>`).join('')}</span>`:'';
     return `<span class="year-calendar-day${sameMonth?'':' adjacent-month'}${marks.length?' has-events':''}${sameMonth&&date===today?' is-today':''}" aria-label="${esc(label)}"${labels.length?` title="${esc(labels.join('\n'))}"`:''}><span class="year-date-number">${d}</span>${indicators}</span>`;
   }).join('');
   const status=record?.status==='error'?'<small class="year-unavailable">Events unavailable.</small>':'';
@@ -21275,7 +21311,7 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
     const noteScroll=content.querySelector('.support-note-list')?.scrollTop||0;
     const openDetails=new Set([...content.querySelectorAll('.year-month-card details[open]')].map(el=>el.closest('.year-month-card')?.dataset.month));
     const header=`<div class="year-overview-head"><div><h2>${year} overview</h2><p class="muted">${available} of ${eligible.length} ${kind==='calendar'?'calendar months':'months'} available${errors?'. Refresh to retry unavailable months.':'.'}</p></div><div class="year-navigation"><button class="button secondary" type="button" onclick="openAppYear(${year-1})" aria-label="Previous year" ${year<=1900?'disabled':''}>${year-1}</button><button class="button secondary" type="button" onclick="openAppYear(${year+1})" aria-label="Next year" ${year>=2100?'disabled':''}>${year+1}</button></div></div>`;
-    const body=kind==='support'?`<div class="year-functionality-layout support-records"><div class="year-support-chart-column">${yearSupportChart(keys,map)}${yearWorthNotingPanel(keys,map)}</div><div class="year-tracker-column">${yearTrackerPanel(keys,map)}</div></div>${yearMoodChart(keys,map)}`:`${yearCalendarSummary(records)}${yearCalendarLegend()}<div class="year-month-grid year-calendar-grid">${keys.map(k=>calendarCard(k,map.get(k))).join('')}</div>`;
+    const body=kind==='support'?`<div class="year-functionality-layout support-records"><div class="year-support-chart-column">${yearSupportChart(keys,map)}${yearWorthNotingPanel(keys,map)}</div><div class="year-tracker-column">${yearTrackerPanel(keys,map)}</div></div>${yearMoodChart(keys,map)}`:`${yearCalendarSummary(records)}<div class="year-month-grid year-calendar-grid">${keys.map(k=>calendarCard(k,map.get(k))).join('')}</div>`;
     content.innerHTML=`<section class="panel app-year-view">${header}${body}</section>`;
     const noteList=content.querySelector('.support-note-list');if(noteList)noteList.scrollTop=noteScroll;
     content.querySelectorAll('.year-month-card details').forEach(el=>{if(openDetails.has(el.closest('.year-month-card')?.dataset.month))el.open=true;});
