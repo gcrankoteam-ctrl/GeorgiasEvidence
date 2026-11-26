@@ -5297,3 +5297,17 @@ body.submit-floating #submit-shortcut:hover {
     margin-block-start: 40px;
   }
 }
+
+/* Reserve space for the Claim date heading and complete date values. */
+#app-main #claims-and-payments #queue-pay .queue-col-provider { width: 16%; }
+#app-main #claims-and-payments #queue-pay .queue-col-invoice { width: 16%; }
+#app-main #claims-and-payments #queue-pay .queue-col-amount { width: 14%; }
+#app-main #claims-and-payments #queue-pay .queue-col-claim-date { width: 18%; }
+#app-main #claims-and-payments #queue-pay .queue-col-claim { width: 15%; }
+#app-main #content #claims-and-payments #queue-pay .sheet-queue-table :is(th, td).queue-claim-date {
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+  font-variant-numeric: tabular-nums;
+  padding-inline: 4px !important;
+}
