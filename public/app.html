@@ -21914,6 +21914,11 @@ function setSidebar(collapsed,keepScroll=false){
   syncSubmitShortcutPosition();
 }
 function toggleSidebar(){setSidebar(document.body.classList.contains('menu-open'));}
+// Empty rail space is also a menu toggle. Navigation links retain their actions.
+document.getElementById('app-sidebar')?.addEventListener('click',event=>{
+  if(!(event.target instanceof Element)||event.target.closest('a,button,input,select,textarea,label,summary'))return;
+  setSidebar(document.body.classList.contains('menu-open'),true);
+});
 // Clicking outside the rail collapses it without consuming the click or jumping to the top.
 document.addEventListener('click',event=>{
   if(!document.body.classList.contains('menu-open')||!(event.target instanceof Element))return;
