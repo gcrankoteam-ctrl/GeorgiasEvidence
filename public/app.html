@@ -21894,7 +21894,7 @@ function syncSubmitShortcutPosition(){
 window.addEventListener('scroll',syncSubmitShortcutPosition,{passive:true});
 window.addEventListener('resize',syncSubmitShortcutPosition);
 
-function setSidebar(collapsed){
+function setSidebar(collapsed,keepScroll=false){
   const button=document.getElementById('sidebar-toggle');
   const main=document.getElementById('app-main');
   const wasOpen=document.body.classList.contains('menu-open');
@@ -21910,10 +21910,16 @@ function setSidebar(collapsed){
   document.getElementById('menu-toggle-lines').setAttribute('d',collapsed?'M2 6h20M2 12h20M2 18h20':'M2 2l20 20M22 2L2 22');
   // The icons stay in document space. Keep them in view after either toggle;
   // restoring an earlier scroll position on collapse could hide the whole rail.
-  if(wasOpen!==!collapsed)window.scrollTo({top:0,behavior:'instant'});
+  if(wasOpen!==!collapsed&&!keepScroll)window.scrollTo({top:0,behavior:'instant'});
   syncSubmitShortcutPosition();
 }
 function toggleSidebar(){setSidebar(document.body.classList.contains('menu-open'));}
+// Clicking outside the rail collapses it without consuming the click or jumping to the top.
+document.addEventListener('click',event=>{
+  if(!document.body.classList.contains('menu-open')||!(event.target instanceof Element))return;
+  if(event.target.closest('#app-sidebar,#sidebar-toggle,#submit-shortcut,dialog[open]'))return;
+  setSidebar(true,true);
+});
 
 // Route only after the existing unsaved-note and saving guards have accepted it.
 function navigateFromShell(destination){
