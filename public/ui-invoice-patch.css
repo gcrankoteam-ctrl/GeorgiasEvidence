@@ -3455,6 +3455,12 @@ body.submit-floating #submit-shortcut:hover {
   border-left: 3px solid #167c83;
   color: #125d66;
 }
+#app-main #support-load-status.standby-load-message:not([hidden]) {
+  width: fit-content;
+  max-width: min(100%, 340px);
+  justify-self: start;
+  align-self: start;
+}
 
 #app-main #claims-and-payments #queue-pay .queue-col-provider { width: 21%; }
 #app-main #claims-and-payments #queue-pay .queue-col-paid { width: 9%; }
