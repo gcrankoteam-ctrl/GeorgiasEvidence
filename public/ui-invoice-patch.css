@@ -5704,3 +5704,68 @@ body.submit-floating #submit-shortcut:hover {
 }
 #app-main #content #invoice-register [data-invoice-column="support"] { --invoice-field-label: 'Support description'; }
 #app-main #content #invoice-register [data-invoice-column="claim"] { --invoice-field-label: 'Claim ID'; }
+
+/* Monthly records are visible at a glance. Search is a secondary toggle,
+   with its original filters underneath the heading only when requested. */
+#app-main #content #invoice-register > .monthly-invoice-header {
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 10px 16px;
+}
+#app-main #content #invoice-register .monthly-filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 10px;
+  background: transparent;
+  border: 1px solid #9eb4bf;
+  border-radius: 5px;
+  color: #142b49 !important;
+  font-size: 13px !important;
+  font-weight: 650;
+  cursor: pointer;
+}
+#app-main #content #invoice-register .monthly-filter-toggle[aria-expanded="true"] {
+  background-color: #dce5ed;
+  border-color: #607589;
+}
+#app-main #content #invoice-register .monthly-filter-toggle:focus-visible {
+  outline: 3px solid #126b73;
+  outline-offset: 3px;
+}
+#app-main #content #invoice-register > .monthly-register-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  background: transparent !important;
+  border: 0;
+  margin: 0 0 14px !important;
+  padding: 0 !important;
+}
+#app-main #content #invoice-register > .monthly-register-filters[hidden] {
+  display: none !important;
+}
+#app-main #content #invoice-register > .monthly-register-filters .invoice-search-group {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+#app-main #content #invoice-register > .monthly-register-filters .invoice-search-group > #fin-search {
+  flex: 1 1 180px;
+  width: auto;
+}
+#app-main #content #invoice-register > .monthly-register-filters > select {
+  flex: 1 1 120px;
+  min-height: 44px;
+  min-width: 0;
+}
+@container (max-width: 480px) {
+  #app-main #content #invoice-register > .monthly-invoice-header {
+    grid-template-columns: minmax(0,1fr);
+  }
+  #app-main #content #invoice-register .monthly-invoice-header .invoice-register-actions {
+    justify-content: start;
+  }
+}
