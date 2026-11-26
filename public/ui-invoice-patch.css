@@ -5655,3 +5655,11 @@ body.submit-floating #submit-shortcut:hover {
 #app-main #content #invoice-register [id^="monthly-invoice-disclosure-content-"][hidden] {
   display: none !important;
 }
+
+/* A closed monthly register has only its disclosure title. */
+#app-main #content #invoice-register.monthly-register-collapsed > .monthly-invoice-header {
+  grid-template-columns: minmax(0, 1fr);
+}
+#app-main #content #invoice-register.monthly-register-collapsed > .monthly-invoice-header .invoice-register-actions {
+  display: none !important;
+}
