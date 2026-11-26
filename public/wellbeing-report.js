@@ -306,7 +306,7 @@
         '3 shifts with outings',
         usual+' recorded social activity category matches',
         usual+' shifts with supported appointments',
-        'Mood reported as usual across all shifts with a mood answer',
+        'Usual mood represented as 2',
         Number(needUsual) === 3.5 ? 'Between physical assistance or doing tasks for Georgia and taking over essential tasks, on the previous assistance scale.' : 'Usual highest assistance rating on the recorded scale, '+needUsual
       ];
       const usualRow = '<tr class="functionality-usual-row"><th scope="row">Usual</th>'+usualValues.map((value,index)=>taggedCell('<td>'+value+'</td>',index)).join('')+'</tr>';
