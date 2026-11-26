@@ -20546,7 +20546,9 @@ body,
 #app-main #content .year-functionality-chart details summary { color:#176369; font-weight:650; cursor:pointer; }
 #app-main #content .app-year-view:has(.year-functionality-layout) { padding:0; background:transparent; border:0; box-shadow:none; }
 #app-main #content .year-functionality-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; align-items:start; margin-bottom:16px; }
-#app-main #content .year-functionality-layout > .year-functionality-chart { margin:0; padding:16px; background:#f6f8fb; }
+#app-main #content .year-support-chart-column { display:grid; gap:16px; min-width:0; }
+#app-main #content .year-support-chart-column > .year-functionality-chart { margin:0; padding:16px; background:#f6f8fb; }
+#app-main #content .year-support-chart-column > .support-notable { margin:0; min-width:0; }
 #app-main #content .year-functionality-chart > h3 { background:#167c83; color:#fff; border-radius:6px; padding:8px 12px; font-size:22px; }
 #app-main #content .year-functionality-chart .year-functionality-plot svg { font-size:16px; }
 #app-main #content .year-tracker-panel { padding:14px; background:#f6f8fb; min-width:0; }
@@ -20724,8 +20726,33 @@ function sortedWorthNoting(text){
  entries.sort((a,b)=>b.date-a.date||a.index-b.index);
  return [prefix,...entries.map(e=>e.text)].filter(Boolean).join('\n\n');
 }
-function openWorthNotingShift(row){selected=Number(row);noteDay='';supportCategory='';evidenceSupports=[];noteWorkers=[];worker='';query='';go('notes');}
-function worthNotingEntries(){const notes=(data?.notes||[]).filter(n=>n.worthNoting&&!/^n\/a$/i.test(n.worthNoting.trim()));if(notes.length)return notes.map(n=>`<button type="button" class="worth-note" style="--note-accent:${esc(workerColour(n.worker || '')[0])}" onclick="openWorthNotingShift(${Number(n.row)})"><strong>${esc(n.worker||'Worker not recorded')} · ${esc(n.date||'Date not recorded')}</strong><span>${esc(n.worthNoting)}</span></button>`).join('');return data?`<p class="note-body">${esc(sortedWorthNoting(data.support?.worthNoting)||'No additional notes recorded.')}</p>`:'';}
+let pendingWorthNotingTarget=null;
+function takePendingWorthNote(key){
+ const target=pendingWorthNotingTarget;pendingWorthNotingTarget=null;
+ return view==='notes'&&target?.monthKey===key?target.row:null;
+}
+function openWorthNotingShift(row,monthKey=''){
+ selected=Number(row);noteDay='';supportCategory='';evidenceSupports=[];noteWorkers=[];worker='';query='';
+ const yearly=/^\d{4}-(0[1-9]|1[0-2])$/.test(monthKey);
+ let needsMonth=false;
+ if(yearly){
+  noteCategories=[];noteDayLabelFilter='';
+  notesAllMonths=true;
+  needsMonth=!(monthSourceData?.notes||data?.notes||[]).some(n=>Number(n.row)===selected);
+  if(needsMonth)pendingWorthNotingTarget={row:selected,monthKey};
+ }
+ go('notes');
+ if(needsMonth&&view==='notes')loadAppMonth(monthKey);
+}
+function worthNotingEntries(records=(data?.notes||[]),options={}){
+ const notes=records.filter(n=>n.worthNoting&&!/^n\/a$/i.test(n.worthNoting.trim()));
+ if(notes.length)return notes.map(n=>{
+  const month=options.year&&/^\d{4}-(0[1-9]|1[0-2])$/.test(n.monthKey||'')?",'"+n.monthKey+"'":'';
+  return `<button type="button" class="worth-note" style="--note-accent:${esc(workerColour(n.worker || '')[0])}" onclick="openWorthNotingShift(${Number(n.row)}${month})"><strong>${esc(n.worker||'Worker not recorded')} · ${esc(n.date||'Date not recorded')}</strong><span>${esc(n.worthNoting)}</span></button>`;
+ }).join('');
+ if(options.year)return `<p class="note-body">${esc(options.fallback||'No additional notes recorded.')}</p>`;
+ return data?`<p class="note-body">${esc(sortedWorthNoting(data.support?.worthNoting)||'No additional notes recorded.')}</p>`:'';
+}
 function supportSpendingPanel(){const p=data?.financeUnlocked?data?.planExpenditure:null;return `<details class="panel support-spending"><summary>Spending by support</summary>${p?`<p></p>${p.breakdownError?`<p role="status">${esc(p.breakdownError)}</p>`:''}<div class="support-spending-breakdowns">${[['Core',p.coreBreakdown,p.coreBreakdownWarning],['Capacity Building',p.capacityBreakdown,p.capacityBreakdownWarning]].map(([name,rows,warning])=>`<section><h3>${name}</h3>${warning?`<p role="status">${esc(warning)}</p>`:''}<table class="rows"><thead><tr><th>Support</th><th>Amount</th></tr></thead><tbody>${!Array.isArray(rows)?'<tr><td colspan="2">Support breakdown not received. Update SupportApp.gs and refresh.</td></tr>':rows.length?rows.map(r=>`<tr><td>${esc(r.label)}</td><td>${esc(r.amount)}</td></tr>`).join(''):'<tr><td colspan="2">No spending recorded for this category.</td></tr>'}</tbody></table></section>`).join('')}</div>`:`<p>Unlock finances to view spending by support.</p><button type="button" class="button secondary" onclick="go('finances')">Open finances</button>`}</details>`;}
 function supportDetailRows(detail){
  const rows=[];
@@ -20971,6 +20998,25 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
   const empty=records.some(Boolean)?'':`<text x="${width/2}" y="${(top+bottom)/2}" text-anchor="middle" fill="#73878a">No recorded mood responses available.</text>`;
   return `<section class="panel year-mood-chart" aria-labelledby="year-mood-chart-title"><h3 id="year-mood-chart-title">Mood by Month</h3><p class="muted">Shifts noted worse than usual.</p><div class="year-mood-legend"><span><i style="background:${colour}"></i>Mood</span></div><div class="year-functionality-plot"><svg viewBox="0 0 ${width} 290" role="img" aria-label="Percentage of recorded mood responses worse than usual by month. Missing months have no point.">${grid}${labels}<path d="${line}" stroke="${colour}" stroke-width="3.5" stroke-linecap="round" fill="none"/>${dots}${empty}</svg></div><p class="year-tracker-caption">The percentage uses shifts with a recorded mood. The number of recorded responses is shown below each month.</p></section>`;
 }
+  function yearWorthNotesProjection(result,key){
+  const notes=Array.isArray(result.notes)?result.notes:[];
+  return notes.filter(n=>appRecordMonth(n)===key&&typeof n.worthNoting==='string'&&n.worthNoting.trim()&&!/^n\/a$/i.test(n.worthNoting.trim())).map(n=>({row:n.row,worker:n.worker,date:n.date,worthNoting:n.worthNoting,monthKey:key}));
+}
+  function yearWorthNotingPanel(keys,map){
+  const notes=[],seen=new Set(),fallbacks=[];
+  for(const key of keys.slice().reverse()){
+    const record=map.get(key);
+    if(record?.status!=='ready')continue;
+    if(record.worthNotingFallback)fallbacks.push(record.worthNotingFallback);
+    for(const note of record.worthNotes||[]){
+      const key=note.row!==null&&note.row!==undefined&&String(note.row).trim()!==''?'row:'+note.row:'text:'+note.monthKey+'|'+note.worker+'|'+note.date+'|'+note.worthNoting;
+      if(seen.has(key))continue;
+      seen.add(key);notes.push(note);
+    }
+  }
+  const fallback=fallbacks.length?fallbacks.join('\n\n'):'No additional notes recorded for available months.';
+  return `<section class="panel support-notable"><div class="panel-head"><h2 id="support-notes-title">Things worth noting</h2></div><div class="support-note-list" role="region" aria-labelledby="support-notes-title" tabindex="0">${worthNotingEntries(notes,{year:true,fallback})}</div></section>`;
+}
   function supportProjection(result,key){
     if(!result||typeof result!=='object')throw Error('Month records unavailable.');
     const actual=result.selectedMonth||result.journal?.monthKey||labelKey(result.fundingAwareness?.month)||labelKey(result.support?.month);
@@ -20986,7 +21032,7 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
     const notes=Array.isArray(result.notes)?result.notes.filter(n=>appRecordMonth(n)===key).length:null;
     const categories=(result.support?.metrics||[]).map(m=>({label:String(m.label||''),hours:String(m.hours||'')}));
     const weekly=functionalityWeeks(result.support?.weekly||[],key);
-    return {status:'ready',hours,notes,core,cb,coreBudget,cbBudget,corePct:pct(core,coreBudget),cbPct:pct(cb,cbBudget),outings:completedWeeklyMean(weekly,0,key),social:completedWeeklyMean(weekly,1,key),appointments:completedWeeklyMean(weekly,2,key),mood:completedWeeklyMean(weekly,3,key),need:completedWeeklyMean(weekly,4,key),categories,tracker:trackerProjection(result,key),moodCounts:moodProjection(result,key)};
+    return {status:'ready',hours,notes,core,cb,coreBudget,cbBudget,corePct:pct(core,coreBudget),cbPct:pct(cb,cbBudget),outings:completedWeeklyMean(weekly,0,key),social:completedWeeklyMean(weekly,1,key),appointments:completedWeeklyMean(weekly,2,key),mood:completedWeeklyMean(weekly,3,key),need:completedWeeklyMean(weekly,4,key),categories,tracker:trackerProjection(result,key),moodCounts:moodProjection(result,key),worthNotes:yearWorthNotesProjection(result,key),worthNotingFallback:String(result.support?.worthNoting||'').trim().replace(/^No additional notes recorded\.?$/i,'')};
   }
   const calendarSummaryLabels=['Support Days','Support Hours','Good days','Worse days','Outings','Appointments supported','Appointments Attended'];
   function calendarProjection(result,key){
@@ -21113,10 +21159,12 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
     const records=eligible.map(k=>map.get(k)).filter(r=>r?.status==='ready');
     const available=records.length,errors=eligible.filter(k=>map.get(k)?.status==='error').length;
     const focus=document.activeElement?.dataset?.yearMonth;
+    const noteScroll=content.querySelector('.support-note-list')?.scrollTop||0;
     const openDetails=new Set([...content.querySelectorAll('.year-month-card details[open]')].map(el=>el.closest('.year-month-card')?.dataset.month));
     const header=`<div class="year-overview-head"><div><h2>${year} overview</h2><p class="muted">${available} of ${eligible.length} ${kind==='calendar'?'calendar months':'months'} available${errors?'. Refresh to retry unavailable months.':'.'}</p></div><div class="year-navigation"><button class="button secondary" type="button" onclick="openAppYear(${year-1})" aria-label="Previous year" ${year<=1900?'disabled':''}>${year-1}</button><button class="button secondary" type="button" onclick="openAppYear(${year+1})" aria-label="Next year" ${year>=2100?'disabled':''}>${year+1}</button></div></div>`;
-    const body=kind==='support'?`${yearSupportSummary(records)}<p class="year-caption">Calendar year totals cover available months only. Funding percentages use combined monthly allocations, not the plan year balance. The current month is partial.</p><div class="year-functionality-layout">${yearSupportChart(keys,map)}${yearTrackerPanel(keys,map)}</div>${yearMoodChart(keys,map)}`:`${yearCalendarSummary(records)}<p class="year-caption"><span class="year-calendar-key"></span> Dates with recorded calendar items. Open a month to see events and edit the calendar.</p><div class="year-month-grid year-calendar-grid">${keys.map(k=>calendarCard(k,map.get(k))).join('')}</div>`;
+    const body=kind==='support'?`${yearSupportSummary(records)}<p class="year-caption">Calendar year totals cover available months only. Funding percentages use combined monthly allocations, not the plan year balance. The current month is partial.</p><div class="year-functionality-layout support-records"><div class="year-support-chart-column">${yearSupportChart(keys,map)}${yearWorthNotingPanel(keys,map)}</div>${yearTrackerPanel(keys,map)}</div>${yearMoodChart(keys,map)}`:`${yearCalendarSummary(records)}<p class="year-caption"><span class="year-calendar-key"></span> Dates with recorded calendar items. Open a month to see events and edit the calendar.</p><div class="year-month-grid year-calendar-grid">${keys.map(k=>calendarCard(k,map.get(k))).join('')}</div>`;
     content.innerHTML=`<section class="panel app-year-view">${header}${body}</section>`;
+    const noteList=content.querySelector('.support-note-list');if(noteList)noteList.scrollTop=noteScroll;
     content.querySelectorAll('.year-month-card details').forEach(el=>{if(openDetails.has(el.closest('.year-month-card')?.dataset.month))el.open=true;});
     if(focus&&/^\d{4}-\d{2}$/.test(focus))content.querySelector(`[data-year-month="${focus}"]`)?.focus({preventScroll:true});
   }
@@ -21220,16 +21268,16 @@ function loadAppMonth(key){
    source.support={...source.support,month:label,metrics:source.support.metrics.map(r=>({...r,hours:'0 hr',detail:'No example records for this month.'})),weekly:[],stories:source.support.stories.map(()=> 'No example records for this month.'),worthNoting:'No example records for this month.'};
    source.fundingAwareness={...source.fundingAwareness,month:label,categories:source.fundingAwareness.categories.map(c=>({...c,spent:0})),weekly:{weeks:[],message:'No example invoices for this month.'}};
   }
-  data=applyAppMonth(source,key);journalLoading=false;render();return;
+  data=applyAppMonth(source,key);journalLoading=false;if(pendingWorthNotingTarget)selected=takePendingWorthNote(key);render();return;
  }
  if(!window.google?.script?.run){journalMonthKey=previous;journalLoading=false;supportMonthControl();return;}
  google.script.run.withSuccessHandler(result=>{
   if(request!==journalRequest)return;
-  monthSourceData=result;data=applyAppMonth(result,key);journalLoading=false;noteDay='';selected=null;render();
+  monthSourceData=result;data=applyAppMonth(result,key);journalLoading=false;noteDay='';selected=takePendingWorthNote(key);render();
  }).withFailureHandler(error=>{
   if(request!==journalRequest)return;
   const message=String(error.message||'Try again.');
-  journalMonthKey=previous;journalLoading=false;supportMonthControl();
+  pendingWorthNotingTarget=null;journalMonthKey=previous;journalLoading=false;supportMonthControl();
   alert(message.startsWith('SUPPORT_MONTH_BUSY:')?'The spreadsheet is still busy. Your calendar has not changed. Please try again shortly.':'Could not load that month. '+message);
  }).SUPPORT_APP_data(financeToken,key);
 }
