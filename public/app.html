@@ -21084,7 +21084,7 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
     return `<div class="year-stat"><span>${esc(label)}</span><strong>${esc(percent(pct))}</strong><small>${available.length} ${available.length===1?'month':'months'} reported</small></div>`;
   }
   function yearSupportSummary(records){
-    return `<div class="year-stats">${stat('Recorded support hours','hours',records,number)}${stat('Shift notes','notes',records,number)}${fundingStat('Core allocation used','core',records)}${fundingStat('Capacity Building allocation used','cb',records)}</div>`;
+    return `<div class="year-stats">${fundingStat('Core allocation used','core',records)}${fundingStat('Capacity Building allocation used','cb',records)}</div>`;
   }
   function yearCalendarSummary(records){
     const summaries=records.map(record=>record.summary||{});
