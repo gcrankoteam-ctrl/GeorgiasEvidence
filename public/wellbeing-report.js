@@ -4,6 +4,7 @@
   if (typeof renderSupport !== 'function') return;
   window.support = function() {
     const result = renderSupport.apply(this, arguments);
+    if (typeof window.yearViewActive === 'function' && window.yearViewActive()) return result;
     const report = data?.wellbeingReport;
     if (!Array.isArray(report) || report.length !== 6) return result;
     const measures = [
