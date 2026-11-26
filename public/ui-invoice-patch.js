@@ -652,7 +652,7 @@ if(window.google?.script?.run){
 function invoiceAbn(invoice) {
   const raw = String(invoice?.abn ?? invoice?.ABN ?? '').trim();
   const digits = raw.replace(/\s/g, '');
-  return /^\d{11}$/.test(digits) ? digits.replace(/^(\d{2})(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4') : raw;
+  return /^\d{11}$/.test(digits) ? digits : raw;
 }
 // The deposit total and grouping are calculated by the original renderer.
 // Add the allowance's separately recorded expected date to a combined deposit.
