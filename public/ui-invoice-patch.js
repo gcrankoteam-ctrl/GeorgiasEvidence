@@ -466,8 +466,8 @@ function fundingHistoryGraphs(history) {
       svg += `<line x1="${x}" x2="${x}" y1="12" y2="${bottom}" stroke="#d7e3e1"/><text x="${x}" y="${bottom + 23}" text-anchor="${tick === 5 ? 'end' : tick === 0 ? 'start' : 'middle'}" fill="#546d69" font-size="16">${esc(axisMoney(max * tick / 5))}</text>`;
     }
     rows.forEach(({year, y, values, rollover, rolloverInside, emptyRollover, rolloverY}) => {
-      const match = String(year.year).match(/^(.*?)\s+Allocation\s+(.*)$/i);
-      svg += `<g class="history-year-row"><text x="${left - 12}" y="${y + 14}" text-anchor="end" fill="#264540" font-size="18" font-weight="600">${esc(match ? match[1] : year.year)}</text>${match ? `<text x="${left - 12}" y="${y + 34}" text-anchor="end" fill="#67777a" font-size="16">Allocation ${esc(match[2])}</text>` : ''}`;
+      const match = String(year.year).match(/^(.*?)\s+(Estimated\s+)?Allocation\s+(.*)$/i);
+      svg += `<g class="history-year-row"><text x="${left - 12}" y="${y + 14}" text-anchor="end" fill="#264540" font-size="18" font-weight="600">${esc(match ? match[1] : year.year)}</text>${match ? `<text x="${left - 12}" y="${y + 34}" text-anchor="end" fill="#67777a" font-size="14">${match[2]?'Est. allocation':'Allocation'} ${esc(match[3])}</text>` : ''}`;
       let offset = 0;
       annualSeries.forEach(([key, label, color]) => {
         const value = amount(year, key);
