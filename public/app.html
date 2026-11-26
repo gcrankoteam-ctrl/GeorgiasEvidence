@@ -20639,6 +20639,29 @@ body,
   #app-main #content .year-support-grid { grid-template-columns:minmax(0,1fr); }
 }
 
+
+/* The twelve calendar months share one clean, white year surface. */
+#app-main #content .app-year-view:has(.year-calendar-grid) { padding:0; border:0; background:transparent; box-shadow:none; }
+#app-main #content .year-month-grid.year-calendar-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:36px 32px; padding:24px; background:#fff; border-radius:12px; }
+#app-main #content .year-calendar-grid .year-month-card { border:0; padding:0; background:transparent; box-shadow:none; border-radius:0; }
+#app-main #content .year-calendar-grid .year-month-open { width:fit-content; padding:0; background:transparent; color:#45494a; font-size:20px; font-weight:650; border-radius:0; margin:0 0 14px; }
+#app-main #content .year-calendar-grid .year-month-open:is(:hover,:focus-visible) { background:transparent; color:#125d66; text-decoration:underline; }
+#app-main #content .year-calendar-grid .year-mini-calendar { gap:0; grid-template-columns:repeat(7,minmax(0,1fr)); }
+#app-main #content .year-calendar-grid .year-weekday { font-size:13px; font-weight:500; color:#565b5d; padding:6px 0; }
+#app-main #content .year-calendar-grid .year-calendar-day { position:relative; display:flex; align-items:center; justify-content:center; flex-direction:column; min-height:34px; padding:0; background:transparent; color:#343a3c; font-size:13px; font-weight:600; border-radius:0; outline:0; }
+#app-main #content .year-calendar-grid .year-calendar-day.adjacent-month { color:#939a9c; font-weight:400; }
+#app-main #content .year-calendar-grid .year-date-number { display:flex; justify-content:center; align-items:center; width:26px; height:26px; border-radius:50%; }
+#app-main #content .year-calendar-grid .year-calendar-day.is-today .year-date-number { background:#0b57d0; color:#fff; font-weight:700; }
+#app-main #content .year-calendar-grid .year-day-marks { position:absolute; bottom:0; left:50%; transform:translateX(-50%); display:flex; gap:2px; width:72%; max-width:34px; height:4px; }
+#app-main #content .year-calendar-grid .year-day-marks > i { position:static; display:block; flex:1 1 0; min-width:0; height:4px; width:auto; border-radius:3px; }
+#app-main #content .year-calendar-legend { display:flex; align-items:center; flex-wrap:wrap; gap:6px 14px; margin:8px 0; color:#526e72; font-size:12px; }
+#app-main #content .year-calendar-legend > span { display:inline-flex; align-items:center; gap:5px; }
+#app-main #content .year-calendar-legend i { width:18px; height:4px; border-radius:3px; }
+#app-main #content .year-calendar-caption { margin:5px 0 12px; }
+@media(max-width:1050px){#app-main #content .year-month-grid.year-calendar-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:28px 22px; padding:18px; }}
+@media(max-width:760px){#app-main #content .year-month-grid.year-calendar-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px 16px; padding:12px; }}
+@media(max-width:400px){#app-main #content .year-month-grid.year-calendar-grid { grid-template-columns:minmax(0,1fr); }}
+
 </style>
 </head>
 <body class="menu-open">
@@ -21073,6 +21096,48 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
     return {status:'ready',hours,notes,core,cb,coreBudget,cbBudget,corePct:pct(core,coreBudget),cbPct:pct(cb,cbBudget),outings:completedWeeklyMean(weekly,0,key),social:completedWeeklyMean(weekly,1,key),appointments:completedWeeklyMean(weekly,2,key),mood:completedWeeklyMean(weekly,3,key),need:completedWeeklyMean(weekly,4,key),categories,tracker:trackerProjection(result,key),moodCounts:moodProjection(result,key),worthNotes:yearWorthNotesProjection(result,key),worthNotingFallback:String(result.support?.worthNoting||'').trim().replace(/^No additional notes recorded\.?$/i,'')};
   }
   const calendarSummaryLabels=['Support Days','Support Hours','Good days','Worse days','Outings','Appointments supported','Appointments Attended'];
+  function yearCalendarDayMarks(day,result,key){
+  const number=Number(day.number),dateKey=key+'-'+String(number).padStart(2,'0');
+  const marks=new Map(),add=(kind,label,colour)=>{const existing=marks.get(kind);if(existing){if(!existing.labels.includes(label))existing.labels.push(label);}else marks.set(kind,{kind,labels:[label],colour});};
+  const lines=[...(Array.isArray(day.lines)?day.lines:[]),...(Array.isArray(day.supportLabels)?day.supportLabels:[])].map(String).filter(Boolean);
+  const metadata=day.lineMetadata||{};
+  for(const raw of lines){
+    const line=raw.trim(),lower=line.toLowerCase();
+    const meta=metadata[raw]||metadata[line]||{},type=String(meta.type||'').toLowerCase();
+    if(/\brough day\b|\ba challenge\b/.test(lower)){add('rough','Rough day','#df3037');continue;}
+    if(/\bmediocre day\b|\bworse day\b|\bworse mood\b/.test(lower)){add('worse','Worse or mediocre day','#f39519');continue;}
+    if(/\bgood day\b|\bbetter day\b/.test(lower)){add('good','Good day','#387c3b');continue;}
+    if(/\bordinary day\b|\busual mood\b/.test(lower)){add('ordinary','Ordinary day','#adc3cb');continue;}
+    if(/\bpain\b/.test(lower)&&(!type||(Array.isArray(day.supportLabels)&&day.supportLabels.includes(raw)))){add('pain','Pain','#df3037');continue;}
+    if(/\bworse fatigue\b|\bincreased fatigue\b/.test(lower)){add('fatigue','Worse fatigue','#9aaab8');continue;}
+    if(/\bswallow(?:ing)? risk\b/.test(lower)){add('swallow','Swallow risk','#678f9a');continue;}
+    if(/\bsheet change\b/.test(lower)){add('sheet','Sheet change','#97b2b6');continue;}
+    if(/away|missed|cancel/.test(type)||/\b(?:away|missed|cancelled|canceled)\b|\bdid not happen\b|\bnot needed\b/.test(lower)){add('change',line,'#df3037');continue;}
+    if(meta.isShift||/^(?:regular|shift|additional|changed|additional shift|shift time change)$/.test(type))continue;
+    if(/non.ndis|non.?funded appointment/.test(type)||/\bnon.ndis\b|crisis team/.test(lower)){add('nonfunded',line,'#929da8');continue;}
+    if(/appointment/.test(type)||/\bappointment\b|\brebecca\b|\bot\b|\bphysio(?:therapy)?\b|\bpsych(?:ology|iatry)?\b|\bdentist\b|\bspecialist\b|\bgp\b/.test(lower)){add('appointment',line,'#245fdf');continue;}
+    if(/activity|outing/.test(type)||/\berrands\b|\bwalk\b|\bouting\b|\bgrocer|\bsocial\b/.test(lower)){add('activity',line,'#a84b8f');continue;}
+  }
+  // The monthly calendar derives Ordinary day from six explicitly usual
+  // wellbeing answers. Keep that same distinction from missing answers.
+  if(!['good','worse','rough','ordinary'].some(kind=>marks.has(kind))){
+    const notes=[...(Array.isArray(result.supportNotes)?result.supportNotes:[]),...(Array.isArray(result.notes)?result.notes:[])];
+    const ordinary=notes.some(note=>{
+      const raw=String(note.day||note.dateKey||note.date||'').trim();
+      let k=raw.match(/^\d{4}-\d{2}-\d{2}/)?.[0]||'';
+      if(!k){const m=raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m)k=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');}
+      if(k!==dateKey)return false;
+      const values=note.wellbeing&&typeof note.wellbeing==='object'?note.wellbeing:note;
+      return ['mood','swallowing','anxiety','energy','cognition','pain'].every(field=>String(values[field]??'').trim().toLowerCase()==='usual');
+    });
+    if(ordinary)add('ordinary','Ordinary day','#adc3cb');
+  }
+  return [...marks.values()].map(mark=>({kind:mark.kind,colour:mark.colour,label:mark.labels.join(', ')}));
+}
+  function yearCalendarLegend(){
+  const categories=[['Good day','#387c3b'],['Ordinary day','#adc3cb'],['Worse or mediocre day','#f39519'],['Rough day or pain','#df3037'],['Worse fatigue','#9aaab8'],['Swallow risk','#678f9a'],['Sheet change','#97b2b6'],['Outings and activities','#a84b8f'],['Appointments','#245fdf'],['Non-funded appointments','#929da8'],['Away or cancelled','#df3037']];
+  return `<div class="year-calendar-legend" aria-label="Calendar day label and event colours">${categories.map(([label,colour])=>`<span><i style="background:${colour}"></i>${esc(label)}</span>`).join('')}</div><p class="year-caption year-calendar-caption">Coloured underlines show day labels and events. Open a month to see the full details.</p>`;
+}
   function calendarProjection(result,key){
     if(!result||!Array.isArray(result.days))throw Error('Calendar month unavailable.');
     const actual=result.monthKey||labelKey(result.month);
@@ -21088,7 +21153,7 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
       }
       return [label,value];
     }));
-    return {status:'ready',summary,days:result.days.filter(d=>Number(d.number)>0).map(d=>({number:Number(d.number),lines:Array.isArray(d.lines)?d.lines.map(String).filter(Boolean):[]}))};
+    return {status:'ready',summary,days:result.days.filter(d=>Number(d.number)>0).map(d=>({number:Number(d.number),lines:Array.isArray(d.lines)?d.lines.map(String).filter(Boolean):[],marks:yearCalendarDayMarks(d,result,key)}))};
   }
   function seed(kind){
     const map=cacheFor(kind);
@@ -21180,19 +21245,23 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
   }).join('');
   return `<section class="panel functionality-chart year-functionality-chart" aria-labelledby="year-functionality-title"><h2 id="year-functionality-title">Support Hours and Functionality</h2><div class="functionality-legend year-functionality-legend">${legend}</div><div class="year-functionality-plot"><svg viewBox="0 0 ${width} 445" role="img" aria-label="Monthly functionality scores and support hours for the selected year. Left axis scores, right axis hours. Dashed bars indicate missing values.">${svg}</svg></div><details><summary>Month summaries</summary><div class="functionality-week-summaries"><p class="functionality-usual-summary">Each month represents the mean of its completed weekly scores. Usual mood is 2. Usual need is 3.5, represented as 2 on the chart.</p>${summaries}</div></details></section>`;
 }
-  function monthButton(key){return `<button type="button" class="year-month-open" data-year-month="${key}" onclick="loadAppMonth('${key}')" aria-label="Open ${esc(monthLabel(key))}">${esc(journalMonths[Number(key.slice(5,7))-1])}<span aria-hidden="true">↗</span></button>`;}
+  function monthButton(key){return `<button type="button" class="year-month-open" data-year-month="${key}" onclick="loadAppMonth('${key}')" aria-label="Open ${esc(monthLabel(key))}">${esc(journalMonths[Number(key.slice(5,7))-1])}</button>`;}
   function calendarCard(key,record){
-    const [year,month]=key.split('-').map(Number);
-    const offset=(new Date(Date.UTC(year,month-1,1)).getUTCDay()+6)%7,last=new Date(Date.UTC(year,month,0)).getUTCDate(),today=melbourneToday();
-    const events=new Map((record?.days||[]).map(d=>[d.number,d.lines]));
-    const days=Array.from({length:offset},()=>'<span aria-hidden="true"></span>').concat(Array.from({length:last},(_,i)=>{
-      const d=i+1,date=key+'-'+String(d).padStart(2,'0'),lines=events.get(d)||[],isToday=date===today;
-      const label=d+' '+monthLabel(key)+(lines.length?', '+lines.join(', '):'');
-      return `<span class="year-calendar-day${lines.length?' has-events':''}${isToday?' is-today':''}" aria-label="${esc(label)}"${lines.length?` title="${esc(lines.join('\n'))}"`:''}>${d}${lines.length?'<i aria-hidden="true"></i>':''}</span>`;
-    })).join('');
-    const status=record?.status==='ready'?'':record?.status==='error'?'Events unavailable.':record?.status==='example-empty'?'No example events.':'Events not yet available.';
-    return `<article class="year-month-card" data-month="${key}">${monthButton(key)}<div class="year-mini-calendar">${['M','T','W','T','F','S','S'].map(s=>`<span class="year-weekday">${s}</span>`).join('')}${days}</div>${status?`<small class="year-unavailable">${esc(status)}</small>`:''}</article>`;
-  }
+  const [year,month]=key.split('-').map(Number);
+  const first=new Date(Date.UTC(year,month-1,1)),offset=(first.getUTCDay()+6)%7,today=melbourneToday();
+  const events=new Map((record?.days||[]).map(d=>[d.number,d]));
+  const days=Array.from({length:42},(_,i)=>{
+    const cell=new Date(Date.UTC(year,month-1,1-offset+i)),sameMonth=cell.getUTCMonth()===month-1;
+    const date=cell.toISOString().slice(0,10),d=cell.getUTCDate(),info=sameMonth?events.get(d):null,marks=info?.marks||[];
+    const labels=[...new Set(marks.map(mark=>mark.label))];
+    const fullDate=cell.toLocaleDateString('en-AU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+    const label=fullDate+(labels.length?', '+labels.join(', '):'');
+    const indicators=marks.length?`<span class="year-day-marks" aria-hidden="true">${marks.map(mark=>`<i style="background:${mark.colour}"></i>`).join('')}</span>`:'';
+    return `<span class="year-calendar-day${sameMonth?'':' adjacent-month'}${marks.length?' has-events':''}${sameMonth&&date===today?' is-today':''}" aria-label="${esc(label)}"${labels.length?` title="${esc(labels.join('\n'))}"`:''}><span class="year-date-number">${d}</span>${indicators}</span>`;
+  }).join('');
+  const status=record?.status==='error'?'<small class="year-unavailable">Events unavailable.</small>':'';
+  return `<article class="year-month-card" data-month="${key}">${monthButton(key)}<div class="year-mini-calendar">${['M','T','W','T','F','S','S'].map(s=>`<span class="year-weekday">${s}</span>`).join('')}${days}</div>${status}</article>`;
+}
   function draw(kind,year){
     if(view!==kind||selected[kind]!==year)return;
     const map=cacheFor(kind),keys=yearKeys(year),eligible=kind==='support'?keys.filter(k=>k<=melbourneToday().slice(0,7)):keys;
@@ -21206,7 +21275,7 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
     const noteScroll=content.querySelector('.support-note-list')?.scrollTop||0;
     const openDetails=new Set([...content.querySelectorAll('.year-month-card details[open]')].map(el=>el.closest('.year-month-card')?.dataset.month));
     const header=`<div class="year-overview-head"><div><h2>${year} overview</h2><p class="muted">${available} of ${eligible.length} ${kind==='calendar'?'calendar months':'months'} available${errors?'. Refresh to retry unavailable months.':'.'}</p></div><div class="year-navigation"><button class="button secondary" type="button" onclick="openAppYear(${year-1})" aria-label="Previous year" ${year<=1900?'disabled':''}>${year-1}</button><button class="button secondary" type="button" onclick="openAppYear(${year+1})" aria-label="Next year" ${year>=2100?'disabled':''}>${year+1}</button></div></div>`;
-    const body=kind==='support'?`<div class="year-functionality-layout support-records"><div class="year-support-chart-column">${yearSupportChart(keys,map)}${yearWorthNotingPanel(keys,map)}</div><div class="year-tracker-column">${yearTrackerPanel(keys,map)}</div></div>${yearMoodChart(keys,map)}`:`${yearCalendarSummary(records)}<p class="year-caption"><span class="year-calendar-key"></span> Dates with recorded calendar items. Open a month to see events and edit the calendar.</p><div class="year-month-grid year-calendar-grid">${keys.map(k=>calendarCard(k,map.get(k))).join('')}</div>`;
+    const body=kind==='support'?`<div class="year-functionality-layout support-records"><div class="year-support-chart-column">${yearSupportChart(keys,map)}${yearWorthNotingPanel(keys,map)}</div><div class="year-tracker-column">${yearTrackerPanel(keys,map)}</div></div>${yearMoodChart(keys,map)}`:`${yearCalendarSummary(records)}${yearCalendarLegend()}<div class="year-month-grid year-calendar-grid">${keys.map(k=>calendarCard(k,map.get(k))).join('')}</div>`;
     content.innerHTML=`<section class="panel app-year-view">${header}${body}</section>`;
     const noteList=content.querySelector('.support-note-list');if(noteList)noteList.scrollTop=noteScroll;
     content.querySelectorAll('.year-month-card details').forEach(el=>{if(openDetails.has(el.closest('.year-month-card')?.dataset.month))el.open=true;});
