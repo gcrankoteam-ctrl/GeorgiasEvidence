@@ -6763,3 +6763,6 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
   #app-main #content .year-tracker-table :is(th,td) { padding:6px 1px; height:28px; }
   #app-main #content .year-tracker-table thead th { font-size:9px; }
 }
+
+/* Remove the visible yearly tracker caption without affecting the mood chart. */
+#app-main #content .year-tracker-panel > .year-tracker-caption { display:none !important; }
