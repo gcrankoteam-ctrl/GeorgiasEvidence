@@ -718,7 +718,7 @@ function queuePanel(label,total,items,filter){
  return `<section id="queue-${kind}" class="sheet-queue" aria-labelledby="queue-${kind}-heading">
  <div class="queue-title"><h3 id="queue-${kind}-heading">${label}</h3><div class="queue-totals"><span>${loaded?rows.length+' '+(rows.length===1?'invoice':'invoices'):'Not loaded'}</span>${loaded?`<strong>${amount}</strong>`:''}</div>
  ${pay&&typeof expectedDepositsPanel==='function'?expectedDepositsWithAllowanceDate():''}</div>
- <div class="table-wrap"><table class="rows sheet-queue-table" role="table"><caption class="sr-only">${label} invoices</caption>
+ <div class="table-wrap" tabindex="0" role="region" aria-label="${esc(label)} invoice table"><table class="rows sheet-queue-table" role="table"><caption class="sr-only">${label} invoices</caption>
  <colgroup>${columns.map(([key])=>`<col class="queue-col-${key}">`).join('')}</colgroup>
  <thead role="rowgroup"><tr role="row">${columns.map(([key,title])=>`<th role="columnheader" scope="col" class="queue-${key}">${title}</th>`).join('')}</tr></thead>
  <tbody role="rowgroup">${rows.map(n=>{
