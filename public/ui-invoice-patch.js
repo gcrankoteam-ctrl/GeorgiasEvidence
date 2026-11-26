@@ -1330,20 +1330,53 @@ function prepareInvoiceSearchScope(register) {
       return result;
     };
   }
-  // Use each month's calendar-day count as the tracker fill scale.
+  // Draw the yearly tracker with months across the top and measures down the left.
   const trackerHost=document.getElementById('content');
   if(trackerHost){
     function formatYearlyTrackerFill(){
-      for(const row of trackerHost.querySelectorAll('.year-tracker-table tbody tr')){
-        const month=row.querySelector('.year-tracker-month')?.getAttribute('onclick')?.match(/(\d{4})-(\d{2})/);
-        if(!month)continue;
-        const days=new Date(Date.UTC(Number(month[1]),Number(month[2]),0)).getUTCDate();
-        for(const cell of row.querySelectorAll('td.year-tracker-marked')){
-          const count=Number(cell.textContent.trim());
-          if(!Number.isFinite(count)||count<=0)continue;
-          const fill=Math.min(100,Math.max(0,count/days*100));
-          cell.style.setProperty('background','linear-gradient(to right, color-mix(in srgb, var(--year-tracker-colour) 75%, white) 0%, color-mix(in srgb, var(--year-tracker-colour) 75%, white) '+fill+'%, #f6f8fb '+fill+'%, #f6f8fb 100%)','important');
+      for(const table of trackerHost.querySelectorAll('.year-tracker-table:not([data-year-axes-switched])')){
+        const oldHead=table.tHead,oldBody=table.tBodies[0];
+        const headers=Array.from(oldHead?.rows[0]?.cells||[]).slice(1);
+        const months=Array.from(oldBody?.rows||[]);
+        if(!headers.length||!months.length||months.some(row=>row.cells.length!==headers.length+1))continue;
+        const monthInfo=months.map(row=>{
+          const button=row.querySelector('.year-tracker-month');
+          const key=button?.getAttribute('onclick')?.match(/(\d{4})-(\d{2})/);
+          return {button,days:key?new Date(Date.UTC(Number(key[1]),Number(key[2]),0)).getUTCDate():31,future:row.classList.contains('year-tracker-future'),cells:Array.from(row.cells).slice(1)};
+        });
+        if(monthInfo.some(month=>!month.button))continue;
+        for(const month of monthInfo){
+          for(const cell of month.cells){
+            if(month.future)cell.classList.add('year-tracker-future');
+            if(!cell.classList.contains('year-tracker-marked'))continue;
+            const count=Number(cell.textContent.trim());
+            if(!Number.isFinite(count)||count<=0)continue;
+            const fill=Math.min(100,Math.max(0,count/month.days*100));
+            cell.style.setProperty('background','linear-gradient(to right, color-mix(in srgb, var(--year-tracker-colour) 75%, white) 0%, color-mix(in srgb, var(--year-tracker-colour) 75%, white) '+fill+'%, #f6f8fb '+fill+'%, #f6f8fb 100%)','important');
+          }
         }
+        table.dataset.yearAxesSwitched='true';
+        const cols=document.createElement('colgroup');
+        const labelCol=document.createElement('col');labelCol.style.width='24%';cols.append(labelCol);
+        for(const month of monthInfo)cols.append(document.createElement('col'));
+        const oldCols=table.querySelector(':scope > colgroup');
+        if(oldCols)oldCols.replaceWith(cols);else table.insertBefore(cols,oldHead);
+        const head=document.createElement('thead'),headRow=head.insertRow();
+        const corner=document.createElement('th');corner.scope='col';corner.textContent='Day label';headRow.append(corner);
+        for(const month of monthInfo){
+          const th=document.createElement('th');th.scope='col';
+          if(month.future)th.classList.add('year-tracker-future');
+          th.append(month.button);headRow.append(th);
+        }
+        const body=document.createElement('tbody');
+        headers.forEach((header,index)=>{
+          const row=body.insertRow(),label=document.createElement('th');
+          label.scope='row';label.textContent=header.title||header.textContent.trim();
+          label.style.textAlign='left';label.style.paddingInline='5px';label.style.fontSize='11px';
+          row.append(label);
+          for(const month of monthInfo)row.append(month.cells[index]);
+        });
+        oldHead.replaceWith(head);oldBody.replaceWith(body);
       }
     }
     const trackerFillObserver=new MutationObserver(formatYearlyTrackerFill);
