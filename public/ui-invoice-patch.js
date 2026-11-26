@@ -1330,6 +1330,45 @@ function prepareInvoiceSearchScope(register) {
       return result;
     };
   }
+  // Use the monthly funding disclosure layout for the yearly figures.
+  const yearlyFundingHeader=document.getElementById('support-funding-header');
+  if(yearlyFundingHeader){
+    const openCategories=new Map();
+    function formatYearlyFunding(){
+      const panel=yearlyFundingHeader.querySelector('.year-funding-summary');
+      if(!panel)return;
+      panel.classList.add('funding-awareness');
+      const heading=panel.querySelector(':scope > h2');
+      if(heading){
+        const head=document.createElement('div');head.className='panel-head';
+        const title=document.createElement('div');head.append(title);
+        heading.before(head);title.append(heading);
+      }
+      const stats=panel.querySelector('.year-funding-stats');
+      if(!stats)return;
+      stats.classList.add('awareness-cards','monthly-only');
+      for(const card of stats.querySelectorAll(':scope > div.year-stat')){
+        const label=card.querySelector(':scope > span'),percent=card.querySelector(':scope > strong'),track=card.querySelector(':scope > .year-funding-track'),reported=card.querySelector(':scope > small');
+        if(!label||!percent||!track||!reported)continue;
+        const category=label.textContent.trim();
+        const details=document.createElement('details');details.className='year-stat awareness-card funding-category';
+        const summary=document.createElement('summary');summary.className='funding-card-title';
+        const title=document.createElement('h3');title.textContent=category;
+        const value=document.createElement('span');value.textContent=percent.textContent;
+        const progress=document.createElement('div');progress.className='monthly-funding-progress';
+        track.classList.add('monthly-funding-track');
+        if(track.classList.contains('year-funding-over'))track.classList.add('monthly-funding-over');
+        progress.append(track);summary.append(title,value,progress);
+        details.append(summary,reported);
+        details.open=openCategories.get(category)===true;
+        details.addEventListener('toggle',()=>openCategories.set(category,details.open));
+        card.replaceWith(details);
+      }
+    }
+    const yearFundingObserver=new MutationObserver(formatYearlyFunding);
+    yearFundingObserver.observe(yearlyFundingHeader,{childList:true,subtree:true});
+    formatYearlyFunding();
+  }
   syncPageStatus();
   if (view === 'calendar') prepareCalendarAgendaLabels();
   // Remove only the initial placeholder. Real page headings still come from
