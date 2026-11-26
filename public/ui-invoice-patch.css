@@ -6793,3 +6793,8 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
   right:calc(-1 * var(--month-padding));
   pointer-events:none;
 }
+
+/* Fine day-label underlines in the yearly calendar. */
+#app-main #content .year-calendar-grid .year-day-marks { height:2px; }
+#app-main #content .year-calendar-grid .year-day-marks > i { height:2px; border-radius:1px; }
+#app-main #content .year-calendar-grid .year-day-marks > .year-marker-dotted { height:2px; border-bottom-width:2px; }
