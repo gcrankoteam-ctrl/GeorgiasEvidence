@@ -6602,3 +6602,21 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
 @container (max-width: 340px) {
   #app-main #content .functionality-chart .functionality-values-table tbody tr { grid-template-columns: minmax(0,1fr); }
 }
+
+/* Give the longer Need descriptions the largest share of Chart values. */
+#app-main #content .functionality-chart .functionality-values-table thead th:last-child {
+  width: 32% !important;
+}
+#app-main #content .functionality-chart .functionality-values-table td[data-measure="Need"] {
+  box-sizing: border-box;
+  max-width: none !important;
+  text-align: left;
+  overflow-wrap: break-word;
+}
+@container (max-width: 760px) {
+  #app-main #content .functionality-chart .functionality-values-table td[data-measure="Need"] {
+    grid-column: 1 / -1;
+    width: 100% !important;
+    justify-self: stretch;
+  }
+}
