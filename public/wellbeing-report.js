@@ -308,14 +308,71 @@
       const detail = text => '<small style="display:block;margin-top:3px;font-size:12px;line-height:1.35;color:var(--muted)">'+text+'</small>';
       const relative = (value, reference, less='Below usual', more='Above usual') =>
         value < reference ? less : value > reference ? more : 'Usual';
-      function describedCell(raw, index, complete) {
+      // A shift may contain several social activity categories. Count its row
+      // once using the same recorded outing/appointment fields as the sheet.
+      const recordsByRow = new Map();
+      for (const note of [...(data?.notes || []), ...(data?.calendar?.supportNotes || [])]) {
+        if (note?.row == null) continue;
+        const key = String(note.row);
+        recordsByRow.set(key,{...recordsByRow.get(key),...note});
+      }
+      function noteDateKey(note) {
+        const raw = String(note.day || note.dateKey || note.date || '').trim();
+        const iso = raw.match(/^\d{4}-\d{2}-\d{2}/);
+        if (iso) return iso[0];
+        const local = raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
+        if (local) return local[3]+'-'+local[2].padStart(2,'0')+'-'+local[1].padStart(2,'0');
+        const named = raw.match(/\b(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})\b/);
+        const index = named ? ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(named[2].slice(0,3).toLowerCase()) : -1;
+        return index >= 0 ? named[3]+'-'+String(index+1).padStart(2,'0')+'-'+named[1].padStart(2,'0') : '';
+      }
+      const hasField = (record,key) => Object.prototype.hasOwnProperty.call(record,key);
+      const activityText = value => String(value ?? '').trim();
+      function weekShiftCounts(first,last) {
+        const startKey = month+'-'+String(first).padStart(2,'0');
+        const endKey = month+'-'+String(last).padStart(2,'0');
+        const notes = [...recordsByRow.values()].filter(note => {
+          const key = noteDateKey(note);
+          return key >= startKey && key <= endKey;
+        });
+        const rawActivities = notes.length > 0 && notes.every(note => hasField(note,'outing') && hasField(note,'appointment'));
+        let outings=0, social=0, socialMatches=0, appointments=0;
+        const mood = {better:0,usual:0,worse:0};
+        for (const note of notes) {
+          const outing = activityText(note.outing);
+          const appointment = activityText(note.appointment);
+          if (outing) outings++;
+          if (appointment) appointments++;
+          const matches = ['saw family','social activity','professional activity','community'].filter(category => outing.toLowerCase().includes(category));
+          if (!appointment && matches.length) { social++; socialMatches+=matches.length; }
+          const answer = activityText(note.wellbeing?.mood ?? note.mood).toLowerCase();
+          if (/\bbetter\b/.test(answer)) mood.better++;
+          else if (/\bworse\b/.test(answer)) mood.worse++;
+          else if (answer === 'usual') mood.usual++;
+        }
+        return {rawActivities,shiftCount:notes.length,outings,social,socialMatches,appointments,mood};
+      }
+      const shiftText = (count, action) => count+' '+(count===1?'shift':'shifts')+' '+action;
+      function describedCell(raw, index, complete, counts) {
         if (raw === '' || !Number.isFinite(Number(raw))) return '<td>'+(complete?detail('Not recorded'):'')+'</td>';
         const value = Number(raw);
         let description;
-        if (index === 0) description = (value === 0 ? '0 or 1 outing' : (value+1)+' outings')+', '+relative(value,Number(usual)).toLowerCase();
-        else if (index === 1 || index === 2) description = relative(value,Number(usual));
-        else if (index === 3) description = relative(value,Number(usual),'Worse than usual','Better than usual');
-        else if (index === 4) description = value === 0 ? 'Not scored by current formula' : relative(value,Number(needUsual),'Less assistance than usual','More assistance than usual');
+        if (index === 0) {
+          const known = counts?.rawActivities && Math.max(0,counts.outings-1) === value;
+          description = known ? shiftText(counts.outings,'with outings') : value > 0 ? shiftText(value+1,'with outings') : '0 or 1 shift with outings';
+          description += ', '+relative(value,Number(usual)).toLowerCase();
+        } else if (index === 1) {
+          const known = counts?.rawActivities && counts.socialMatches === value;
+          description = known ? shiftText(counts.social,'with social activities') : value <= 1 ? shiftText(value,'with social activities') : value+' recorded activity category matches; distinct shift count unavailable';
+          description += ', '+(known && counts.social!==value?'score ':'')+relative(value,Number(usual)).toLowerCase();
+        } else if (index === 2) {
+          description = shiftText(value,'with supported appointments')+', '+relative(value,Number(usual)).toLowerCase();
+        } else if (index === 3) {
+          description = 'Average recorded mood rating, '+relative(value,Number(usual),'worse than usual','better than usual').toLowerCase();
+          const mood = counts?.mood;
+          if (mood && mood.better+mood.usual+mood.worse > 0) description += '. '+mood.worse+' worse, '+mood.usual+' usual, '+mood.better+' better';
+        }
+        else if (index === 4) description = value === 0 ? 'Not scored by current formula' : 'Average highest assistance rating, '+relative(value,Number(needUsual),'less assistance than usual','more assistance than usual').toLowerCase();
         else description = 'Recorded support hours';
         return '<td>'+raw+detail(description)+'</td>';
       }
@@ -328,9 +385,11 @@
         const dateLabel = knownWeek ? detail(first+' to '+last+' '+monthName+(complete?'':' (not complete)')) : '';
         const values = [...row[1].matchAll(/<td>([^<]*)<\/td>/g)].map(match=>match[1]);
         values.push(row[4].match(/<td>([^<]*)<\/td>/)?.[1] || '');
-        return '<tr><th scope="row">'+label+dateLabel+'</th>'+values.map((value,index)=>describedCell(value,index,complete)).join('')+'</tr>';
+        const counts = knownWeek && complete ? weekShiftCounts(first,last) : null;
+        return '<tr><th scope="row">'+label+dateLabel+(counts?.shiftCount?detail(shiftText(counts.shiftCount,'recorded')):'')+'</th>'+values.map((value,index)=>describedCell(value,index,complete,counts)).join('')+'</tr>';
       }).join('');
-      return start+header+middle+usualRow+describedRows+end;
+      const explanation = '<p class="muted" style="font-size:12px;line-height:1.5;margin-top:10px">Outings score counts shifts with an outing, minus one, with a minimum of zero. Social score counts the recorded family, social, professional and community activity categories without a supported appointment. One shift can contribute several categories. Appointments counts shifts with a supported appointment. Mood is the average recorded mood rating. Need is the average highest assistance rating. Hours is the sum of recorded support hours.</p>';
+      return start+header+middle+usualRow+describedRows+end.replace('</details>',explanation+'</details>');
     });
   };
 })();
