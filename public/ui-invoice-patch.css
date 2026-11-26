@@ -5591,3 +5591,20 @@ body.submit-floating #submit-shortcut:hover {
   #app-main #claims-and-payments #queue-pay .queue-col-provider { width: calc((100% - 406px) * 0.55); }
   #app-main #claims-and-payments #queue-pay .queue-col-invoice { width: calc((100% - 406px) * 0.45); }
 }
+
+/* Match the alignment of each queue heading and its values. Preserve the
+   labelled, left-aligned invoice cards on genuinely narrow screens. */
+@container (min-width: 621px) {
+  #app-main #content #claims-and-payments :is(#queue-claim, #queue-pay) .sheet-queue-table :is(th, td),
+  #app-main #content #claims-and-payments :is(#queue-claim, #queue-pay) .sheet-queue-table td :is(a, span, strong, small) {
+    text-align: center !important;
+    padding-inline: 5px !important;
+  }
+  #app-main #content #claims-and-payments :is(#queue-claim, #queue-pay) .sheet-queue-table td :is(a, span, strong, small) {
+    padding-inline: 0 !important;
+  }
+  #app-main #content #claims-and-payments #queue-pay .sheet-queue-table td.queue-paid .queue-paid-control {
+    margin-inline: auto;
+    justify-content: center;
+  }
+}
