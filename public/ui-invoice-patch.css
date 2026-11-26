@@ -5416,3 +5416,8 @@ body.submit-floating #submit-shortcut:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Centre the To Claim column headings without changing record alignment. */
+#app-main #content #claims-and-payments #queue-claim .sheet-queue-table thead th {
+  text-align: center !important;
+}
