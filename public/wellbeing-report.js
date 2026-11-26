@@ -263,12 +263,23 @@
   };
 })();
 
-/* Hours remain recorded elsewhere, but are not a functionality measure. */
-(function hideFunctionalityChartHours() {
+/* Plot support hours only after the relevant week is complete. */
+(function hideIncompleteChartHours() {
   const original = window.functionalityWeeks;
   if (typeof original !== 'function') return;
-  window.functionalityWeeks = function() {
-    return original.apply(this, arguments).map(week => ({...week,hours:null}));
+  window.functionalityWeeks = function(weeks, monthKey) {
+    const result = original.apply(this, arguments);
+    const month = String(monthKey || '');
+    const validMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(month);
+    const today = melbourneToday();
+    return result.map((week, index) => {
+      if (!validMonth) return {...week, hours:null};
+      const [year, number] = month.split('-').map(Number);
+      const lastDay = new Date(Date.UTC(year, number, 0)).getUTCDate();
+      const end = Math.min((index+1)*7, lastDay);
+      const complete = month+'-'+String(end).padStart(2,'0') < today && week.future !== true;
+      return complete ? week : {...week, hours:null};
+    });
   };
 })();
 
@@ -288,9 +299,6 @@
   };
   window.functionalityChart = function() {
     const html = original.apply(this, arguments)
-      .replace('<span><i style="background:#527e77;border-radius:50%"></i>Hours</span>','')
-      .replace(/<path d="[^"]*" fill="none" stroke="#527e77" stroke-width="4"\/>/g,'')
-      .replace('Weekly functionality scores and support hours. Left axis scores, right axis hours.','Weekly functionality scores.')
       .replace(/#[0-9a-f]{6}/gi, value => colours[value.toLowerCase()] || value);
     // The existing weekly values are scores. Put the individual usual values
     // directly under their headings, without changing the scores or the plot.
