@@ -3309,34 +3309,28 @@ body.submit-floating #submit-shortcut:hover {
   color: #216b50 !important;
 }
 #app-main #content .support-records .support-notable {
-  background-color: #f4f8f6;
-  box-shadow: inset 0 4px #319878;
+  background-color: #f6f8f9;
+  box-shadow: inset 0 3px #689a83;
 }
 #app-main #content .support-records .support-notable .worth-note {
-  --note-accent: #258f80;
-  --note-tint: #e6f5ef;
-  --note-edge: #bee4d7;
+  --note-accent: #5b9c93;
+  --note-tint: #ffffff;
+  --note-edge: #dbe5e5;
   background-color: var(--note-tint);
   border: 1px solid var(--note-edge);
-  border-left: 4px solid var(--note-accent);
+  border-left: 3px solid var(--note-accent);
   border-radius: 8px;
   margin: 0 0 8px;
   padding: 10px 12px;
 }
 #app-main #content .support-records .support-notable .worth-note:nth-of-type(4n+2) {
-  --note-accent: #437bb6;
-  --note-tint: #e8f0fb;
-  --note-edge: #c6dbf2;
+  --note-accent: #7895b5;
 }
 #app-main #content .support-records .support-notable .worth-note:nth-of-type(4n+3) {
-  --note-accent: #8069b7;
-  --note-tint: #f0eafa;
-  --note-edge: #dbcef1;
+  --note-accent: #9788af;
 }
 #app-main #content .support-records .support-notable .worth-note:nth-of-type(4n+4) {
-  --note-accent: #3d9360;
-  --note-tint: #edf6e5;
-  --note-edge: #cfe5be;
+  --note-accent: #7f9d79;
 }
 #app-main #content .support-records .support-notable .worth-note strong {
   color: #244c45;
