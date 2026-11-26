@@ -20642,8 +20642,9 @@ body,
 
 /* The twelve calendar months share one clean, white year surface. */
 #app-main #content .app-year-view:has(.year-calendar-grid) { padding:0; border:0; background:transparent; box-shadow:none; }
-#app-main #content .year-month-grid.year-calendar-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:36px 32px; padding:24px; background:#fff; border-radius:12px; }
-#app-main #content .year-calendar-grid .year-month-card { border:0; padding:0; background:transparent; box-shadow:none; border-radius:0; }
+#app-main #content .year-month-grid.year-calendar-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:24px; padding:20px; background:#fff; border-radius:12px; border:1px solid #80aeb2; }
+#app-main #content .app-year-view:has(.year-calendar-grid) .year-navigation { margin-left:auto; }
+#app-main #content .year-calendar-grid .year-month-card { border:1px solid #80aeb2; padding:12px; background:transparent; box-shadow:none; border-radius:8px; }
 #app-main #content .year-calendar-grid .year-month-open { width:fit-content; padding:0; background:transparent; color:#45494a; font-size:20px; font-weight:650; border-radius:0; margin:0 0 14px; }
 #app-main #content .year-calendar-grid .year-month-open:is(:hover,:focus-visible) { background:transparent; color:#125d66; text-decoration:underline; }
 #app-main #content .year-calendar-grid .year-mini-calendar { gap:0; grid-template-columns:repeat(7,minmax(0,1fr)); }
@@ -21296,7 +21297,7 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
     const focus=document.activeElement?.dataset?.yearMonth;
     const noteScroll=content.querySelector('.support-note-list')?.scrollTop||0;
     const openDetails=new Set([...content.querySelectorAll('.year-month-card details[open]')].map(el=>el.closest('.year-month-card')?.dataset.month));
-    const header=`<div class="year-overview-head"><div><h2>${year} overview</h2><p class="muted">${available} of ${eligible.length} ${kind==='calendar'?'calendar months':'months'} available${errors?'. Refresh to retry unavailable months.':'.'}</p></div><div class="year-navigation"><button class="button secondary" type="button" onclick="openAppYear(${year-1})" aria-label="Previous year" ${year<=1900?'disabled':''}>${year-1}</button><button class="button secondary" type="button" onclick="openAppYear(${year+1})" aria-label="Next year" ${year>=2100?'disabled':''}>${year+1}</button></div></div>`;
+    const header=`<div class="year-overview-head">${kind==='calendar'?(errors?'<p class="muted">Refresh to retry unavailable months.</p>':''):`<div><h2>${year} overview</h2><p class="muted">${available} of ${eligible.length} months available${errors?'. Refresh to retry unavailable months.':'.'}</p></div>`}<div class="year-navigation"><button class="button secondary" type="button" onclick="openAppYear(${year-1})" aria-label="Previous year" ${year<=1900?'disabled':''}>${year-1}</button><button class="button secondary" type="button" onclick="openAppYear(${year+1})" aria-label="Next year" ${year>=2100?'disabled':''}>${year+1}</button></div></div>`;
     const body=kind==='support'?`<div class="year-functionality-layout support-records"><div class="year-support-chart-column">${yearSupportChart(keys,map)}${yearWorthNotingPanel(keys,map)}</div><div class="year-tracker-column">${yearTrackerPanel(keys,map)}</div></div>${yearMoodChart(keys,map)}`:`<div class="year-month-grid year-calendar-grid">${keys.map(k=>calendarCard(k,map.get(k))).join('')}</div>`;
     content.innerHTML=`<section class="panel app-year-view">${header}${body}</section>`;
     const noteList=content.querySelector('.support-note-list');if(noteList)noteList.scrollTop=noteScroll;
