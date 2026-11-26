@@ -659,6 +659,37 @@ function invoiceDisplayFilename(value, provider='') {
   const rest = stem.replace(/^hire\s*up[\s_-]*/i,'').replace(/^invoice[\s_-]+/i,'');
   return 'HU'+(rest?' '+rest:'');
 }
+// Reuse Shift Notes terminology only for unambiguous support descriptions.
+// Do not change the stored invoice description or infer a funded service.
+function invoiceSupportDescription(value) {
+  const original=String(value??'').trim();
+  if(!original)return '';
+  const normalized=noteSupportLabel(original);
+  const key=normalized.toLowerCase().replace(/[-_/]+/g,' ').replace(/\s+/g,' ').trim();
+  const aliases={
+    'assistance with daily tasks':'Daily support',
+    'assistance with daily life':'Daily support',
+    'daily personal activities':'Daily support',
+    'assistance with self care activities':'Daily support',
+    'domestic assistance':'Daily support',
+    'household tasks':'Daily support',
+    'personal care':'Daily support',
+    'support work':'Daily support',
+    'support worker':'Daily support',
+    'social participation':'Community access',
+    'community participation':'Community access',
+    'assistance with social and community participation':'Community access',
+    'speech therapy':'Speech pathology',
+    'speech therapist':'Speech pathology',
+    'ot':'Occupational therapy',
+    'occupational therapist':'Occupational therapy',
+    'physiotherapist':'Physio',
+    'neuro physiotherapy':'Neurophysio',
+    'psychologist':'Psychology',
+    'psychological therapy':'Psychology'
+  };
+  return aliases[key]||normalized;
+}
 function invoiceAbn(invoice) {
   const raw = String(invoice?.abn ?? invoice?.ABN ?? '').trim();
   const digits = raw.replace(/\s/g, '');
@@ -699,7 +730,7 @@ function queuePanel(label,total,items,filter){
   const file=String(n.invoice||'Invoice'),url=invoice?.url||'';
   const fileLabel=`<span class="invoice-file" title="${esc(file)}">${esc(invoiceDisplayFilename(file,n.provider))}</span>`;
   const invoiceMarkup=/^https:[/][/]/i.test(url)?`<a class="invoice-file-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(file)}">${fileLabel}</a>`:fileLabel;
-  const details = pay ? '' : `<td role="cell" class="queue-abn">${esc(invoiceAbn(n)||'Not recorded')}</td><td role="cell" class="queue-allocation">${esc(n.allocation||'Not recorded')}</td><td role="cell" class="queue-support">${esc(n.support||'Not recorded')}</td>`;
+  const details = pay ? '' : `<td role="cell" class="queue-abn">${esc(invoiceAbn(n)||'Not recorded')}</td><td role="cell" class="queue-allocation">${esc(n.allocation||'Not recorded')}</td><td role="cell" class="queue-support" title="${esc(n.support||'Not recorded')}">${esc(invoiceSupportDescription(n.support)||'Not recorded')}</td>`;
   return `<tr role="row"><td role="cell" class="queue-date" title="${esc(n.date)}">${esc(n.date)}</td><td role="cell" class="queue-provider" title="${esc(n.provider)}">${esc(n.provider)}</td><td role="cell" class="queue-invoice">${invoiceMarkup}</td><td role="cell" class="queue-amount" title="${esc(n.amount)}">${esc(String(n.amount??'').trim()||'Not recorded')}</td>${pay?`<td role="cell" class="queue-claim-date" title="${esc(invoice.claimDate||'Not recorded')}">${esc(invoice.claimDate||'Not recorded')}</td><td role="cell" class="queue-claim" title="${esc(claim)}">${invoice.claimId&&/^https:[/][/]/i.test(invoice.claimUrl||'')?`<a href="${esc(invoice.claimUrl)}" target="_blank" rel="noopener noreferrer">${esc(invoice.claimId)}</a>`:esc(claim)}</td><td role="cell" class="queue-paid"><label class="queue-paid-control"><input class="invoice-paid-checkbox" type="checkbox" aria-label="Mark ${esc(n.provider)} invoice ${esc(n.invoice)} as paid" ${invoice?.paid?'checked':''} ${editable?'':'disabled'} ${editable?`onchange="setInvoicePaid(${row},this)"`:''}></label></td>`:''}${details}</tr>`;
  }).join('')||`<tr role="row"><td role="cell" class="queue-empty" colspan="${columns.length}">${loaded?'No items in this queue.':'Invoice history has not loaded. Use Refresh to try again.'}</td></tr>`}</tbody></table></div>
  </section>`;
@@ -850,7 +881,7 @@ function prepareInvoiceSearchScope(register) {
       (!state.provider || n.provider === state.provider) &&
       (!state.year || invoiceYear(n) === state.year) &&
       (!state.funding || n.allocation === state.funding) &&
-      (!query || [n.provider,n.invoice,n.date,invoiceAbn(n),n.support,n.allocation,n.claimId,n.goals,n.amount].map(v=>String(v??'')).join(' ').toLowerCase().includes(query))
+      (!query || [n.provider,n.invoice,n.date,invoiceAbn(n),n.support,invoiceSupportDescription(n.support),n.allocation,n.claimId,n.goals,n.amount].map(v=>String(v??'')).join(' ').toLowerCase().includes(query))
     ).sort((a,b)=>{
       const value = n => state.sort==='date' ? invoiceDateKey(n) : state.sort==='abn' ? invoiceAbn(n) : invoiceSortValue(n,state.sort);
       const x=value(a), y=value(b);
@@ -898,8 +929,8 @@ function prepareInvoiceSearchScope(register) {
         const paid=invoiceQueueStage(n)==='paid';
         const file=n.invoice||'No invoice linked';
         const claim=n.claimId||missingClaimLabel(n);
-        const values={date:esc(n.date||'Not recorded'),provider:esc(n.provider||'Not recorded'),abn:esc(invoiceAbn(n)||'Not recorded'),invoice:hyperlink(n.url,file,invoiceDisplayFilename(file,n.provider)),amount:esc(n.amount||'Not recorded'),support:esc(n.support||'Not recorded'),allocation:esc(n.allocation||'Not recorded'),claimId:hyperlink(n.claimUrl,claim),goals:esc(n.goals||'No goals recorded'),paid:'<label class="invoice-register-paid-control"><input type="checkbox" aria-label="Paid for '+esc(file)+'" '+(paid?'checked ':'')+(editable?'data-history-paid="'+row+'"':'disabled')+'></label>'+invoicePaidDateLabel(n)};
-        return '<tr>'+historyColumns.map(([key,label])=>'<td data-history-column="'+key+'" data-label="'+label+'">'+values[key]+'</td>').join('')+'</tr>';
+        const values={date:esc(n.date||'Not recorded'),provider:esc(n.provider||'Not recorded'),abn:esc(invoiceAbn(n)||'Not recorded'),invoice:hyperlink(n.url,file,invoiceDisplayFilename(file,n.provider)),amount:esc(n.amount||'Not recorded'),support:esc(invoiceSupportDescription(n.support)||'Not recorded'),allocation:esc(n.allocation||'Not recorded'),claimId:hyperlink(n.claimUrl,claim),goals:esc(n.goals||'No goals recorded'),paid:'<label class="invoice-register-paid-control"><input type="checkbox" aria-label="Paid for '+esc(file)+'" '+(paid?'checked ':'')+(editable?'data-history-paid="'+row+'"':'disabled')+'></label>'+invoicePaidDateLabel(n)};
+        return '<tr>'+historyColumns.map(([key,label])=>'<td data-history-column="'+key+'" data-label="'+label+'"'+(key==='support'?' title="'+esc(n.support||'Not recorded')+'"':'')+'>'+values[key]+'</td>').join('')+'</tr>';
       }).join('');
     }
     section.addEventListener('input',event=>{
@@ -1026,6 +1057,8 @@ function prepareInvoiceSearchScope(register) {
         Array.from(row.cells).forEach(field=>{
           if(!field.querySelector('input'))field.title=field.textContent.trim();
         });
+        const supportCell=row.querySelector('td[data-invoice-column="support"]');
+        if(supportCell)supportCell.textContent=invoiceSupportDescription(supportCell.textContent);
         const cell=row.cells[register.classList.contains('has-invoice-abn')?3:2];
         if(!cell)return;
         const link=cell.querySelector('a');
