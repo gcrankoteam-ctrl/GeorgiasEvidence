@@ -6368,31 +6368,24 @@ body.submit-floating #submit-shortcut:hover {
 }
 #app-main #raw-claim-single[hidden] { display: none !important; }
 
-/* Editable pasted claim previews retain the same compact table alignment. */
+/* Edit pasted claim values directly in the table, with no nested form boxes. */
 #app-main #content #raw-claims-preview .raw-claims-editable {
-  min-width: 880px !important;
+  min-width: 720px !important;
 }
 #app-main #content #raw-claims-preview .raw-claims-editable th:nth-child(3) { width: 20%; }
 #app-main #content #raw-claims-preview .raw-claims-editable th:last-child { width: 15%; }
-#app-main #content #raw-claims-preview .raw-claims-editable :is(input, textarea) {
-  box-sizing: border-box;
-  display: block;
-  width: 100%;
-  min-width: 0;
-  min-height: 34px;
-  padding: 5px 6px;
-  border: 1px solid #a9c4c4;
-  border-radius: 4px;
-  background: #fff;
+#app-main #content #raw-claims-preview .raw-claims-editable td[contenteditable] {
+  cursor: text;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+  background: transparent;
   color: #142b49;
-  font: inherit;
-  font-size: 13px;
-  line-height: 1.35;
 }
-#app-main #content #raw-claims-preview .raw-claims-editable textarea { resize: vertical; }
-#app-main #content #raw-claims-preview .raw-claims-editable :is(input, textarea):focus-visible {
+#app-main #content #raw-claims-preview .raw-claims-editable td[contenteditable]:focus {
+  background: #edf5f3;
   outline: 2px solid #126b73;
-  outline-offset: 1px;
+  outline-offset: -2px;
 }
 
 /* Align the queue headings and first data row, even when one heading wraps.
