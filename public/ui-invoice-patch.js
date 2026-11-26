@@ -673,7 +673,7 @@ function queuePanel(label,total,items,filter){
  const amounts=rows.map(item=>invoiceAmountCents(item.amount));
  const complete=amounts.every(amount=>amount!==null);
  const amount=complete?(amounts.reduce((sum,value)=>sum+value,0)/100).toLocaleString('en-AU',{style:'currency',currency:'AUD'}):'Total incomplete';
- const columns=[['date','Date'],['provider','Provider'],['invoice','Invoice'],['amount','Amount'],...(pay?[['claim-date','Claim date'],['claim','Claim ID'],['paid','Paid']]:[['abn','ABN'],['allocation','Funding allocation'],['support','Support description']])];
+ const columns=[['date','Date'],['provider','Provider'],['invoice','Invoice'],['amount','Amount'],...(pay?[['claim-date','Claimed'],['claim','Claim ID'],['paid','Paid']]:[['abn','ABN'],['allocation','Funding allocation'],['support','Support description']])];
  return `<section id="queue-${kind}" class="sheet-queue" aria-labelledby="queue-${kind}-heading">
  <div class="queue-title"><h3 id="queue-${kind}-heading">${label}</h3><div class="queue-totals"><span>${loaded?rows.length+' '+(rows.length===1?'invoice':'invoices'):'Not loaded'}</span>${loaded?`<strong>${amount}</strong>`:''}</div>
  ${pay&&typeof expectedDepositsPanel==='function'?expectedDepositsWithAllowanceDate():''}</div>
@@ -828,6 +828,101 @@ function prepareInvoiceSearchScope(register) {
     if (empty) empty.textContent = 'No matching invoices. Try another search or filter.';
   }
 }
+
+  // Render the complete loaded invoice register below the monthly register.
+  // Keep its filters independent of the monthly filters and paginate locally.
+  const historyState = {query:'', status:'all', provider:'', year:'', funding:'', page:0, sort:'date', direction:'desc'};
+  const historyColumns = [['date','Date'],['provider','Provider'],['abn','ABN'],['invoice','Invoice'],['amount','Amount'],['support','Support'],['allocation','Funding allocation'],['claimId','Claim ID'],['goals','Goals'],['paid','Paid']];
+  function historyFilteredRows(source, state) {
+    const query = state.query.trim().toLowerCase();
+    return uniqueInvoiceDisplayRows(source).filter(n =>
+      invoiceMatchesStatus(n, state.status) &&
+      (!state.provider || n.provider === state.provider) &&
+      (!state.year || invoiceYear(n) === state.year) &&
+      (!state.funding || n.allocation === state.funding) &&
+      (!query || [n.provider,n.invoice,n.date,invoiceAbn(n),n.support,n.allocation,n.claimId,n.goals,n.amount].map(v=>String(v??'')).join(' ').toLowerCase().includes(query))
+    ).sort((a,b)=>{
+      const value = n => state.sort==='date' ? invoiceDateKey(n) : state.sort==='abn' ? invoiceAbn(n) : invoiceSortValue(n,state.sort);
+      const x=value(a), y=value(b);
+      if(x===null||x==='')return y===null||y===''?0:1;
+      if(y===null||y==='')return -1;
+      const order=typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),undefined,{numeric:true});
+      return state.direction==='asc'?order:-order;
+    });
+  }
+  function renderInlineInvoiceHistory(register) {
+    if (invoiceHistoryMode || view !== 'finances' || !data?.financeUnlocked) return;
+    const source = queueHistorySource();
+    const records = uniqueInvoiceDisplayRows(source||[]);
+    const section=document.createElement('section');
+    section.id='invoice-history-panel';
+    section.className='panel invoice-history-panel';
+    section.setAttribute('aria-labelledby','inline-history-heading');
+    const options=(key,values,placeholder)=>'<option value="">'+placeholder+'</option>'+values.map(value=>'<option value="'+esc(value)+'"'+(historyState[key]===value?' selected':'')+'>'+esc(value)+'</option>').join('');
+    const distinct=values=>[...new Set(values.filter(Boolean))].sort();
+    const statusOptions=[['all','All statuses'],['to be claimed','To be claimed'],['to be paid','To be paid'],['paid','Paid']].map(([value,label])=>'<option value="'+value+'"'+(historyState.status===value?' selected':'')+'>'+label+'</option>').join('');
+    section.innerHTML='<div class="panel-head inline-history-heading"><h2 id="inline-history-heading">Invoice history</h2><div class="toolbar inline-history-filters"><input type="search" aria-label="Search invoice history" data-history-filter="query" placeholder="name or keyword" value="'+esc(historyState.query)+'"><select aria-label="Invoice history status" data-history-filter="status">'+statusOptions+'</select><select aria-label="Invoice history provider" data-history-filter="provider">'+options('provider',distinct(records.map(n=>n.provider)),'All providers')+'</select><select aria-label="Invoice history year" data-history-filter="year">'+options('year',distinct(records.map(invoiceYear)).reverse(),'All years')+'</select><select aria-label="Invoice history funding" data-history-filter="funding">'+options('funding',distinct(records.map(n=>n.allocation)),'All funding')+'</select></div><span class="tag" data-history-count role="status"></span></div><div class="table-wrap" role="region" aria-label="Invoice history records"><table class="rows" role="table"><thead><tr>'+historyColumns.map(([key,label])=>'<th scope="col" data-history-column="'+key+'"><button type="button" class="invoice-sort" data-history-sort="'+key+'">'+label+'</button></th>').join('')+'</tr></thead><tbody></tbody></table></div><p class="muted" data-history-empty hidden></p><div class="inline-history-pages"><button type="button" class="button secondary" data-history-prev>Previous</button><span data-history-page role="status"></span><button type="button" class="button secondary" data-history-next>Next</button></div>';
+    register.after(section);
+    const perPage=50;
+    const hyperlink=(url,label)=>/^https:[/][/]/i.test(url||'')?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer" title="'+esc(label)+'">'+esc(label)+'</a>':esc(label);
+    function paint() {
+      const rows=historyFilteredRows(records,historyState);
+      const totalPages=Math.max(1,Math.ceil(rows.length/perPage));
+      historyState.page=Math.min(Math.max(0,historyState.page),totalPages-1);
+      const start=historyState.page*perPage;
+      section.querySelector('[data-history-count]').textContent=source===null?'Not loaded':rows.length+' records';
+      section.querySelector('[data-history-page]').textContent='Page '+(historyState.page+1)+' of '+totalPages;
+      section.querySelector('[data-history-prev]').disabled=historyState.page===0;
+      section.querySelector('[data-history-next]').disabled=historyState.page+1>=totalPages;
+      const empty=section.querySelector('[data-history-empty]');
+      empty.hidden=rows.length>0;
+      empty.textContent=source===null?'Invoice records have not loaded. Use Refresh to try again.':'No matching invoices.';
+      section.querySelectorAll('[data-history-sort]').forEach(button=>{
+        const key=button.dataset.historySort;
+        const active=key===historyState.sort;
+        button.closest('th').setAttribute('aria-sort',active?(historyState.direction==='asc'?'ascending':'descending'):'none');
+        button.textContent=historyColumns.find(c=>c[0]===key)[1]+(active?(historyState.direction==='asc'?' ↑':' ↓'):'');
+      });
+      section.querySelector('tbody').innerHTML=rows.slice(start,start+perPage).map(n=>{
+        const row=Number(n.row),editable=Number.isInteger(row)&&row>=2&&source?.find(record=>Number(record.row)===row)===n;
+        const paid=invoiceQueueStage(n)==='paid';
+        const file=n.invoice||'No invoice linked';
+        const claim=n.claimId||missingClaimLabel(n);
+        const values={date:esc(n.date||'Not recorded'),provider:esc(n.provider||'Not recorded'),abn:esc(invoiceAbn(n)||'Not recorded'),invoice:hyperlink(n.url,file),amount:esc(n.amount||'Not recorded'),support:esc(n.support||'Not recorded'),allocation:esc(n.allocation||'Not recorded'),claimId:hyperlink(n.claimUrl,claim),goals:esc(n.goals||'No goals recorded'),paid:'<label class="invoice-register-paid-control"><input type="checkbox" aria-label="Paid for '+esc(file)+'" '+(paid?'checked ':'')+(editable?'data-history-paid="'+row+'"':'disabled')+'></label>'+invoicePaidDateLabel(n)};
+        return '<tr>'+historyColumns.map(([key,label])=>'<td data-history-column="'+key+'" data-label="'+label+'">'+values[key]+'</td>').join('')+'</tr>';
+      }).join('');
+    }
+    section.addEventListener('input',event=>{
+      if(event.target.dataset.historyFilter!=='query')return;
+      historyState.query=event.target.value;historyState.page=0;paint();
+    });
+    section.addEventListener('change',event=>{
+      const key=event.target.dataset.historyFilter;
+      if(key&&key!=='query'){historyState[key]=event.target.value;historyState.page=0;paint();}
+      if(event.target.hasAttribute('data-history-paid'))setInvoicePaid(Number(event.target.dataset.historyPaid),event.target);
+    });
+    section.addEventListener('click',event=>{
+      const button=event.target.closest('button');
+      if(!button)return;
+      if(button.hasAttribute('data-history-sort')){
+        const key=button.dataset.historySort;
+        historyState.direction=historyState.sort===key&&historyState.direction==='asc'?'desc':'asc';
+        historyState.sort=key;historyState.page=0;paint();
+      }else if(button.hasAttribute('data-history-prev')||button.hasAttribute('data-history-next')){
+        historyState.page+=button.hasAttribute('data-history-prev')?-1:1;paint();
+        section.querySelector('thead')?.scrollIntoView({block:'nearest'});
+      }
+    });
+    const nav=document.getElementById('finance-section-nav');
+    const monthly=nav?.querySelector('a[href="#invoice-register"]');
+    if(monthly&&!nav.querySelector('a[href="#invoice-history-panel"]')){
+      const link=document.createElement('a');
+      link.href='#invoice-history-panel';link.textContent='Invoice history';
+      link.addEventListener('click',event=>{event.preventDefault();section.scrollIntoView({behavior:'smooth',block:'start'});});
+      monthly.after(link);
+    }
+    paint();
+  }
   if(typeof window.finances==='function'){
     const originalFinances=window.finances;
     window.finances=function(){
@@ -848,7 +943,8 @@ function prepareInvoiceSearchScope(register) {
       if (!invoiceHistoryMode) {
         register.querySelector('.invoice-register-actions > button[onclick="refresh()"]')?.remove();
         const historyLink = register.querySelector('.invoice-register-actions > .all-invoices-button');
-        if (historyLink) placeInvoiceHistoryNavigation(historyLink, 'history');
+        historyLink?.remove();
+        document.getElementById('finance-history-nav')?.remove();
         const heading = register.querySelector(':scope > .panel-head');
         const searchRow = register.querySelector(':scope > .toolbar');
         if (heading && searchRow) {
@@ -903,6 +999,7 @@ function prepareInvoiceSearchScope(register) {
           target.appendChild(label);
         }
       });
+      renderInlineInvoiceHistory(register);
       return result;
     };
   }
@@ -910,7 +1007,7 @@ function prepareInvoiceSearchScope(register) {
   let paymentFeedback = null;
   function renderInvoicePaymentFeedback() {
     if (!paymentFeedback || !['finances','invoicehistory'].includes(view) || !data?.financeUnlocked) return;
-    const host = paymentFeedback.scope === 'queue' ? document.getElementById('claims-and-payments') : document.getElementById('invoice-register');
+    const host = document.getElementById(paymentFeedback.scope === 'queue' ? 'claims-and-payments' : paymentFeedback.scope === 'history' ? 'invoice-history-panel' : 'invoice-register');
     if (!host) return;
     let message = host.querySelector(':scope > .invoice-payment-feedback');
     if (!message) {
