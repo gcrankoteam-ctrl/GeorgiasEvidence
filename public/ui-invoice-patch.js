@@ -341,8 +341,21 @@ function formatShiftNoteDate(value) {
       const row = item.getAttribute('onclick')?.match(/selected=(\d+)/)?.[1];
       if (row) item.dataset.noteRow = row;
       item.setAttribute('aria-pressed', String(item.classList.contains('selected')));
+      const worker=item.querySelector('.note-preview-heading strong')?.textContent.trim();
+      if(worker&&worker!=='Worker not recorded'){
+        const [colour]=workerColour(worker);
+        const shadow='0 4px 0 color-mix(in srgb, '+colour+' 75%, white)';
+        item.style.setProperty('box-shadow',item.classList.contains('selected')?'inset 4px 0 '+colour+', '+shadow:shadow,'important');
+      }
+
       if (row && row === focusedRow) item.focus({preventScroll: true});
     });
+    const reader=document.querySelector('.note-layout .reader');
+    const readerWorker=reader?.querySelector('.panel-head h2')?.textContent.trim();
+    if(readerWorker&&readerWorker!=='Support note'){
+      const [colour]=workerColour(readerWorker);
+      reader.style.setProperty('box-shadow','inset 0 3px '+colour+', 0 5px 0 color-mix(in srgb, '+colour+' 75%, white)','important');
+    }
     const search = document.getElementById('note-search');
     const toolbar = search?.closest('.toolbar');
     const evidence = toolbar?.querySelector('[aria-controls="evidence-filter-menu"]')?.closest('.note-multi-filter');
