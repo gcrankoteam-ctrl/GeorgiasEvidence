@@ -140,64 +140,76 @@
   const summary = window.calendarSummaryPanel;
   if (typeof summary === 'function') {
     window.calendarSummaryPanel = function() {
-      return summary.apply(this, arguments).replace('>About day labels<','>How days are labelled<').replace('Good, mediocre and rough day labels reflect how many wellbeing factors differed from usual and by how much. Other entries show the specific factor. Worse pain is always shown.','Better means one wellbeing factor was better than usual. Good means multiple factors were better. Mediocre or rough days reflect multiple factors being worse than usual and by how much. Worse means one factor was worse than usual, with the specific factor shown. Worse pain is always shown.');
+      return summary.apply(this, arguments).replace('>About day labels<','>How days are labelled<').replace('Good, mediocre and rough day labels reflect how many wellbeing factors differed from usual and by how much. Other entries show the specific factor. Worse pain is always shown.','Better means one wellbeing factor was better than usual. Good means multiple factors were better. Mediocre or rough days reflect multiple factors being worse than usual and by how much. When just one factor is worse, the specific factor is shown. Worse pain is always shown.');
     };
   }
 })();
 
-/* Better and Worse each mean one distinct changed factor. Preserve other
-   filters and saved ratings, including Good and Rough. */
-(function singleFactorDayFilters() {
+/* Daily functioning uses Calendar's recorded classifications first. Match
+   labels to the exact note row, and use saved note labels for other months.
+   Keep the Notes names; only Better has a single-factor fallback. */
+(function calendarAlignedDayFilters() {
   const original = window.filteredNotes;
   if (typeof original !== 'function') return;
   const fields = ['mood','swallowing','anxiety','energy','cognition','pain'];
-  const phrases = {
-    Better: [/\bhigher mood\b/i, /\bless difficulty swallowing\b/i, /\blower anxiety\b/i, /\bhigher energy\b/i, /\bless difficulty thinking\b/i, /\bless pain\b/i],
-    Worse: [/\blower mood\b/i, /\bmore difficulty swallowing\b/i, /\bhigher anxiety\b/i, /\blower energy\b/i, /\bmore difficulty thinking\b/i, /\b(?:more|worse) pain\b/i]
-  };
+  const improvements = [/\bhigher mood\b/i, /\bless difficulty swallowing\b/i, /\blower anxiety\b/i, /\bhigher energy\b/i, /\bless difficulty thinking\b/i, /\bless pain\b/i];
   const baseline = /\b(?:compared with|than (?:is )?usual)\b[^.!?]*\busual(?:ly)?\b|\bthan (?:is )?usual\b/i;
-  function countChanged(note, direction) {
+  const normal = value => String(value?.text ?? value ?? '').trim().toLowerCase();
+  const rating = label => {
+    const match = normal(label).match(/^(good|better|ordinary|worse|mediocre|rough)(?: days?)?$/);
+    if (!match) return '';
+    return match[1] === 'mediocre' ? 'Worse' : match[1][0].toUpperCase()+match[1].slice(1);
+  };
+  function calendarLabelsByRow() {
+    const byRow = new Map();
+    for (const day of data?.calendar?.days || []) {
+      for (const label of day.supportLabels || []) {
+        for (const source of day.supportLabelSources?.[label] || []) {
+          if (source.row == null) continue;
+          const key = String(source.row);
+          if (!byRow.has(key)) byRow.set(key, []);
+          byRow.get(key).push(label);
+        }
+      }
+    }
+    return byRow;
+  }
+  function countImproved(note) {
     const values = note.wellbeing && typeof note.wellbeing === 'object' ? note.wellbeing : note;
     const answers = fields.map(key => String(values[key] ?? '').trim().toLowerCase());
     if (answers.some(value => /\b(?:usual|better|worse|challenge)\b/.test(value))) {
-      return answers.filter(value => direction === 'Better' ? /\bbetter\b/.test(value) : /\bworse\b/.test(value)).length;
+      return answers.filter(value => /\bbetter\b/.test(value)).length;
     }
     const sentences = String(note.text ?? '').split(/[.!?\n]+/);
     const found = new Set();
     sentences.forEach((sentence,index) => {
       if (baseline.test(sentence) || (/^\s*(?:Georgia|I|My observations|The note)\b.*\balso\b/i.test(sentence) && baseline.test(sentences[index-1] || ''))) {
-        phrases[direction].forEach((pattern, factor) => { if (pattern.test(sentence)) found.add(factor); });
+        improvements.forEach((pattern, factor) => { if (pattern.test(sentence)) found.add(factor); });
       }
     });
     return found.size || null;
   }
-  function matchesSavedLabel(note, direction) {
-    const labels = (note.dayLabels || []).map(label => String(label?.text ?? label).trim());
-    if (direction === 'Better') return labels.some(label => /^better(?: day)?$/i.test(label));
-    if (labels.some(label => /^(?:rough|mediocre)(?: day)?$/i.test(label))) return false;
-    if (labels.some(label => /^worse(?: day)?$/i.test(label))) return true;
-    // Legacy records may show the one worsening factor rather than a day rating.
-    const factorLabels = [
-      /^(?:worse|lower) mood$/i,
-      /^(?:worse swallowing|more difficulty swallowing)$/i,
-      /^(?:worse|higher) anxiety$/i,
-      /^(?:worse (?:energy|fatigue)|lower energy|increased fatigue)$/i,
-      /^(?:worse (?:cognition|thinking)|more difficulty thinking)$/i,
-      /^(?:worse|more) pain$/i
-    ];
-    return factorLabels.filter(pattern => labels.some(label => pattern.test(label))).length === 1;
+  function matchesRating(note, direction, byRow) {
+    const saved = (note.dayLabels || []).map(normal);
+    const current = (byRow.get(String(note.row)) || []).map(normal);
+    const calendarRatings = current.map(rating).filter(Boolean);
+    const savedRatings = saved.map(rating).filter(Boolean);
+    const ratings = calendarRatings.length ? calendarRatings : savedRatings;
+    if (ratings.length) return ratings.includes(direction);
+    // Worse is the Notes name for Calendar's mediocre day rating.
+    // A single worsening factor is recorded separately, not a Worse day.
+    // Better is the one-factor improvement category the user requested.
+    return direction === 'Better' && countImproved(note) === 1;
   }
   window.filteredNotes = function() {
     const direction = noteDayLabelFilter;
-    if (direction !== 'Better' && direction !== 'Worse') return original.apply(this, arguments);
+    if (!['Good','Better','Ordinary','Worse','Rough'].includes(direction)) return original.apply(this, arguments);
+    const byRow = calendarLabelsByRow();
     let rows;
     noteDayLabelFilter = '';
     try { rows = original.apply(this, arguments); }
     finally { noteDayLabelFilter = direction; }
-    return rows.filter(note => {
-      const count = countChanged(note, direction);
-      return count === null ? matchesSavedLabel(note, direction) : count === 1;
-    });
+    return rows.filter(note => matchesRating(note, direction, byRow));
   };
 })();
 
