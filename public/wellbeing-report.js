@@ -140,9 +140,45 @@
   const summary = window.calendarSummaryPanel;
   if (typeof summary === 'function') {
     window.calendarSummaryPanel = function() {
-      return summary.apply(this, arguments).replace('>About day labels<','>How days are labelled<').replace('Good, mediocre and rough day labels reflect how many wellbeing factors differed from usual and by how much. Other entries show the specific factor. Worse pain is always shown.','Days are labelled good, mediocre or rough when multiple wellbeing factors are described as better or worse than usual. When just one factor differs from usual, the specific factor is shown. Worse pain is always shown.');
+      return summary.apply(this, arguments).replace('border-bottom:2px solid #ff8800;">Worse days','border-bottom:2px solid #e0b51c;">Worse days').replace('>About day labels<','>How days are labelled<').replace('Good, mediocre and rough day labels reflect how many wellbeing factors differed from usual and by how much. Other entries show the specific factor. Worse pain is always shown.','Better means one wellbeing factor was better than usual. Good means multiple factors were better. Mediocre or rough days reflect multiple factors being worse than usual and by how much. When just one factor is worse, the specific factor is shown. Worse pain is always shown.');
     };
   }
+})();
+
+/* Better is one distinct improved factor, not the Good multi-factor rating.
+   Match the original generated comparison wording and never rewrite a saved note. */
+(function singleBetterDayFilter() {
+  const original = window.filteredNotes;
+  if (typeof original !== 'function') return;
+  const fields = ['mood','swallowing','anxiety','energy','cognition','pain'];
+  const improvements = /\b(?:higher mood|higher energy|lower anxiety|less difficulty swallowing|less difficulty thinking|less pain)\b/gi;
+  const baseline = /\b(?:compared with|than (?:is )?usual)\b[^.!?]*\busual(?:ly)?\b|\bthan (?:is )?usual\b/i;
+  function countImproved(note) {
+    const values = note.wellbeing && typeof note.wellbeing === 'object' ? note.wellbeing : note;
+    const answers = fields.map(key => String(values[key] ?? '').trim().toLowerCase());
+    if (answers.some(value => /\b(?:usual|better|worse|challenge)\b/.test(value))) return answers.filter(value => /\bbetter\b/.test(value)).length;
+    const sentences = String(note.text ?? '').split(/[.!?\n]+/);
+    const found = new Set();
+    sentences.forEach((sentence,index) => {
+      if (baseline.test(sentence) || (/^\s*(?:Georgia|I|My observations|The note)\b.*\balso\b/i.test(sentence) && baseline.test(sentences[index-1] || ''))) {
+        for (const match of sentence.matchAll(improvements)) found.add(match[0].toLowerCase());
+      }
+    });
+    return found.size || null;
+  }
+  window.filteredNotes = function() {
+    if (noteDayLabelFilter !== 'Better') return original.apply(this, arguments);
+    // Retain every other filter, but evaluate Better from the recorded factors.
+    let rows;
+    noteDayLabelFilter = '';
+    try { rows = original.apply(this, arguments); }
+    finally { noteDayLabelFilter = 'Better'; }
+    return rows.filter(note => {
+      const count = countImproved(note);
+      if (count !== null) return count === 1;
+      return (note.dayLabels || []).some(label => /^better(?: day)?$/i.test(String(label?.text ?? label).trim()));
+    });
+  };
 })();
 
 /* Past calendar events have a type-coloured underline. Funding is independent
@@ -153,6 +189,7 @@
   const normal = value => String(value ?? '').trim().toLowerCase();
   window.calendarLineStyle = function(line, day) {
     const style = original.apply(this, arguments);
+    if (/^(?:mediocre|worse)\s+days?$/i.test(String(line ?? '').trim())) return style+'border-bottom:2px solid #e0b51c;';
     const record = (data?.calendar?.days || []).find(item => Number(item.number) === Number(day));
     if (!record || calendarDateKey(Number(day)) >= melbourneToday()) return style;
     if (calendarStatusLine(line, day)) return style;
