@@ -5860,3 +5860,31 @@ body.submit-floating #submit-shortcut:hover {
     padding: 10px;
   }
 }
+
+/* The funding title and both balances belong to the same ledger card. */
+#app-main #content > #plan-expenditure {
+  box-sizing: border-box;
+  background: #fff;
+  border: 1px solid #bdcbd4;
+  border-top: 3px solid #126b73;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 16px;
+}
+#app-main #content #plan-expenditure .sheet-dashboard-heading {
+  background: #dceae7;
+  padding: 8px 12px;
+  margin-block-end: 12px;
+  align-items: center;
+}
+#app-main #content #plan-expenditure .sheet-dashboard-heading > h2 {
+  color: #125d66 !important;
+}
+#app-main #content #plan-expenditure .funding-summary-grid {
+  border: 0;
+}
+@media (max-width: 700px) {
+  #app-main #content > #plan-expenditure {
+    padding: 10px;
+  }
+}
