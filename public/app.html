@@ -20596,6 +20596,8 @@ body,
 #app-main #support-funding-header .year-funding-track > span { display:block; height:100%; background:#719ca0; border-radius:8px; }
 #app-main #support-funding-header .year-funding-track.year-funding-over > span { background:#a788a7; }
 #app-main #support-funding-header .year-funding-caption { font-size:10px; color:#526e72; margin:4px 8px 0; line-height:1.35; }
+#app-main #support-funding-header .year-funding-caption > summary { cursor:pointer; font-size:11px; font-weight:600; }
+#app-main #support-funding-header .year-funding-caption > p { margin:5px 0 0; font-size:11px; }
 #app-main #content .app-year-view:has(.year-functionality-layout) .year-overview-head { margin-bottom:4px; }
 #app-main #content .app-year-view:has(.year-functionality-layout) .year-overview-head h2 { font-size:15px; margin:0; }
 #app-main #content .app-year-view:has(.year-functionality-layout) .year-overview-head .year-navigation .button { padding:4px 9px; min-height:28px; font-size:12px; }
@@ -21193,7 +21195,7 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
     return `<div class="year-stat"><span>${esc(label)}</span><strong>${esc(percent(pct))}${pct===null?'':' spent'}</strong>${track}<small>${available.length} ${available.length===1?'month':'months'} reported</small></div>`;
   }
   function yearSupportSummary(records){
-    return `<section class="year-funding-summary" aria-label="Yearly funding"><h2>Yearly funding</h2><div class="year-stats year-funding-stats">${fundingStat('Core','core',records)}${fundingStat('Capacity Building','cb',records)}</div><p class="year-funding-caption">Percentages use combined reported monthly allocations, not the plan year balance. The current month is partial.</p></section>`;
+    return `<section class="year-funding-summary" aria-label="Yearly funding"><h2>Yearly funding</h2><div class="year-stats year-funding-stats">${fundingStat('Core','core',records)}${fundingStat('Capacity Building','cb',records)}</div><details class="year-funding-caption"><summary>How percentages are calculated</summary><p>Percentages use combined reported monthly allocations, not the plan year balance. The current month is partial.</p></details></section>`;
   }
   function yearCalendarSummary(records){
     const summaries=records.map(record=>record.summary||{});
