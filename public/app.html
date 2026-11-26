@@ -20508,6 +20508,48 @@ body,
     grid-column: 1 / -1;
   }
 }
+
+/* Calendar-year overview, shared by Support and Funding and Calendar. */
+#app-main #content .app-year-view { min-width:0; padding:16px; background:#f7fafb; }
+#app-main #content .year-overview-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:12px; }
+#app-main #content .year-overview-head h2 { margin:0 0 4px; color:#125d66; }
+#app-main #content .year-overview-head p { margin:0; font-size:13px; }
+#app-main #content .year-navigation { display:flex; gap:8px; }
+#app-main #content .year-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(155px,1fr)); gap:10px; margin-bottom:12px; }
+#app-main #content .year-stat { display:flex; flex-direction:column; gap:4px; min-width:0; padding:12px; border-radius:9px; background:#e6f0ef; }
+#app-main #content .year-stat:nth-child(3) { background:#e6eef8; }
+#app-main #content .year-stat:nth-child(4) { background:#eee9f5; }
+#app-main #content .year-stat > span,#app-main #content .year-month-metrics span { color:#526e72; font-size:13px; }
+#app-main #content .year-stat > strong { color:#174f5b; font-size:clamp(19px,2.2vw,28px); overflow-wrap:anywhere; }
+#app-main #content .year-stat > small { color:#526e72; font-size:12px; }
+#app-main #content .year-caption { display:flex; align-items:center; gap:6px; margin:8px 0 14px; font-size:13px; color:#526e72; line-height:1.45; }
+#app-main #content .year-month-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr)); gap:12px; align-items:stretch; }
+#app-main #content .year-month-card { display:flex; flex-direction:column; min-width:0; background:#fff; border:1px solid #d2e0e1; border-radius:9px; padding:10px 12px; }
+#app-main #content .year-month-open { display:flex; justify-content:space-between; align-items:center; width:100%; border:0; background:#e5f0ef; color:#176369; font-size:16px; font-weight:700; text-align:left; border-radius:6px; padding:8px 10px; margin-bottom:9px; cursor:pointer; }
+#app-main #content .year-month-open:hover,#app-main #content .year-month-open:focus-visible { background:#d6e9e6; }
+#app-main #content .year-month-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 8px; padding:3px 0; }
+#app-main #content .year-month-metrics > div { min-width:0; display:flex; flex-direction:column; gap:3px; }
+#app-main #content .year-month-metrics strong { color:#234b58; font-size:16px; overflow-wrap:anywhere; }
+#app-main #content .year-support-detail { margin-top:10px; padding-top:8px; border-top:1px solid #e0e7e7; }
+#app-main #content .year-support-detail summary { color:#176369; font-size:13px; cursor:pointer; }
+#app-main #content .year-support-detail .year-month-metrics { margin-top:8px; }
+#app-main #content .year-unavailable { margin:6px 0; color:#73878a; font-size:12px; }
+#app-main #content .year-mini-calendar { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; text-align:center; }
+#app-main #content .year-weekday { color:#657d80; font-size:11px; font-weight:650; padding:3px 0; }
+#app-main #content .year-calendar-day { display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; min-height:27px; color:#264d56; font-size:12px; border-radius:5px; padding:2px 0; }
+#app-main #content .year-calendar-day.has-events { background:#e3f2ef; }
+#app-main #content .year-calendar-day.is-today { outline:2px solid #167c83; outline-offset:-2px; font-weight:700; }
+#app-main #content .year-calendar-day i,#app-main #content .year-calendar-key { display:inline-block; width:5px; height:5px; background:#32867f; border-radius:50%; flex:0 0 auto; }
+#app-main #content .year-calendar-day i { position:absolute; bottom:2px; }
+#app-main #content .year-calendar-day.has-events { padding-bottom:7px; }
+@media(max-width:600px){
+  #app-main #content .app-year-view { padding:10px; }
+  #app-main #content .year-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #app-main #content .year-month-grid { grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr)); gap:8px; }
+  #app-main #content .year-month-card { padding:8px; }
+  #app-main #content .year-support-grid { grid-template-columns:minmax(0,1fr); }
+}
+
 </style>
 </head>
 <body class="menu-open">
@@ -20580,7 +20622,7 @@ function nav(){
   });
 }
 
-function go(v){if(v==='finances')invoiceHistoryMode=false;if(v==='invoicehistory')invoiceHistoryMode=true;if(v==='home')v='calendar';if(isSubmitting)return;if(view==='submit'&&v!=='submit'&&formDirty&&!confirm('Leave this unsaved note? Your draft will remain until you close this page.'))return;if(view==='calendar'&&v!=='calendar'&&journalLoading){journalRequest++;journalLoading=false;document.body.classList.remove('calendar-data-loading');const refreshButton=document.getElementById('refresh');if(refreshButton){refreshButton.disabled=false;refreshButton.textContent='↻ Refresh';}}if(v!=='calendar'&&data&&!data.journal)data=null;view=v;try{window.location.hash=v;}catch(hashError){}document.getElementById('title').textContent=(titles[v]||['Submit shift note',''])[0];document.getElementById('subtitle').textContent=(titles[v]||['Submit shift note',''])[1];nav();render();if(v==='submit'&&!exampleMode){connectSubmit();return;}if(v==='calendar'&&!exampleMode){refresh();return;}if(v!=='submit'&&!exampleMode&&!fullDataLoaded&&!fullDataLoading&&window.google?.script?.run)refresh();}
+function go(v){if(v==='finances')invoiceHistoryMode=false;if(v==='invoicehistory')invoiceHistoryMode=true;if(v==='home')v='calendar';if(isSubmitting)return;if(view==='submit'&&v!=='submit'&&formDirty&&!confirm('Leave this unsaved note? Your draft will remain until you close this page.'))return;if(view!==v&&yearViewActive())cancelAppYearLoad();if(view==='calendar'&&v!=='calendar'&&journalLoading){journalRequest++;journalLoading=false;document.body.classList.remove('calendar-data-loading');const refreshButton=document.getElementById('refresh');if(refreshButton){refreshButton.disabled=false;refreshButton.textContent='↻ Refresh';}}if(v!=='calendar'&&data&&!data.journal)data=null;view=v;try{window.location.hash=v;}catch(hashError){}document.getElementById('title').textContent=(titles[v]||['Submit shift note',''])[0];document.getElementById('subtitle').textContent=(titles[v]||['Submit shift note',''])[1];nav();render();if(v==='submit'&&!exampleMode){connectSubmit();return;}if(v==='calendar'&&!exampleMode){if(!yearViewActive())refresh();return;}if(v!=='submit'&&!exampleMode&&!fullDataLoaded&&!fullDataLoading&&window.google?.script?.run)refresh();}
 function metric(label,v,caption){return `<div class="card"><span class="eyebrow">${label}</span><div class="metric">${value(v)}</div><span class="muted">${caption}</span></div>`;}
 function render(){syncFloatingNoteButton();if(view!=='notes'){const controls=document.getElementById('notes-header-controls');const refreshButton=document.getElementById('refresh');if(controls.contains(refreshButton))controls.parentElement.appendChild(refreshButton);controls.hidden=true;controls.replaceChildren();}if(view!=='support'){const fundingHeader=document.getElementById('support-funding-header');fundingHeader.hidden=true;fundingHeader.replaceChildren();fundingHeader.parentElement.appendChild(document.getElementById('refresh'));}document.querySelectorAll('.intro > .calendar-summary, .intro > .calendar-input-panel, .intro > .calendar-input-column').forEach(el=>el.remove());document.querySelector('.intro').classList.remove('calendar-intro');financeSectionMenu();if(view==='support')support();if(view==='invoicehistory')historicalClaimsView();if(view==='notes')notes();if(view==='calendar')calendar();if(view==='finances'){finances();if(typeof requestAnimationFrame==='function')requestAnimationFrame(alignNeedsRows);if(data?.financeUnlocked)content.insertAdjacentHTML('beforeend',`<div class="finance-workbook-link"><a id="workbook" class="button secondary" href="${SHEET}" target="_blank" rel="noopener">Open Google Sheets ↗</a></div>`);}if(view==='submit')submitView();if(view==='handovers')handovers();if(exampleMode)document.querySelectorAll('#content a[href*="docs.google.com/spreadsheets/"]').forEach(a=>{a.removeAttribute('href');a.setAttribute('aria-disabled','true');a.title='Example record. There is no source row.';});supportMonthControl();}
 function uniqueInvoiceDisplayRows(rows){
@@ -20694,6 +20736,7 @@ function supportCardMarkup(m,i){
  return '<article class="support-overview-card"><button class="card action support-card" onclick="categoryNotes('+i+')"><span class="support-card-heading">'+esc(m.label)+'</span><span class="support-card-body"><span class="support-metric">'+esc(countText)+'</span><span class="support-total">'+esc(totalText)+'</span>'+(data&&!fullDataLoading&&!journalLoading?'<span class="muted support-related">View shift notes</span>':'')+'</span></button>'+(data&&detailMarkup?'<div class="support-card-breakdown"><div class="support-detail">'+detailMarkup+'</div></div>':'')+'</article>';
 }
 function support(){
+ if(renderAppYear())return;
  const names=['Domestic support','Community access','Appointment attendance','Emotional and social connection'];
  const metrics=data?.support?.metrics||names.map(label=>({label}));
  const cards=metrics.map((m,i)=>supportCardMarkup(m,i)).join('');
@@ -20720,7 +20763,197 @@ function journalMonthOptions(journal){if(journal.availableMonths?.length)return 
 function loadJournalMonth(key){journalMonthKey=key;journalFocus='';if(exampleMode){const [year,month]=key.split('-').map(Number),count=new Date(Date.UTC(year,month,0)).getUTCDate();const today=new Date().toLocaleDateString('en-CA',{timeZone:'Australia/Melbourne'});const days=Array.from({length:count},(_,i)=>{const date=key+'-'+String(i+1).padStart(2,'0');return {number:i+1,weekday:['S','M','T','W','T','F','S'][new Date(Date.UTC(year,month-1,i+1)).getUTCDay()],today:date===today,future:date>today};});const rows=data.journal.rows.map((row,index)=>({label:row.label,marks:days.map((d,i)=>!d.future&&(i+index*3)%(index<2?4:index+3)===0)}));data.journal={month:journalMonths[month-1]+' '+year,monthKey:key,days,rows,availableMonths:journalMonthOptions({monthKey:key})};document.getElementById('journal-container').innerHTML=journalView();return;}
 if(!window.google?.script?.run)return;const request=++journalRequest;journalLoading=true;document.getElementById('journal-container').innerHTML=journalView();google.script.run.withSuccessHandler(result=>{if(request!==journalRequest)return;journalLoading=false;data.journal=result;const panel=document.getElementById('journal-container');if(panel)panel.innerHTML=journalView();}).withFailureHandler(e=>{if(request!==journalRequest)return;journalLoading=false;const panel=document.getElementById('journal-container');if(panel){panel.innerHTML=journalView();const p=document.createElement('p');p.className='form-message error';p.textContent='Could not load that month. '+(e.message||'Try again.');panel.prepend(p);}}).SUPPORT_APP_journal(key);}
 
-function supportMonthControl(){document.getElementById('month-loading-status')?.remove();const loadStatus=document.getElementById('support-load-status'),showDayStatus=(journalLoading&&(view==='support'||view==='calendar'||view==='notes'))||(fullDataLoading&&view==='notes');if(loadStatus){loadStatus.hidden=!showDayStatus;loadStatus.textContent=showDayStatus?'Standby caller, days load so very slowly...':'';}document.getElementById('support-month-control')?.remove();document.getElementById('all-invoices-button')?.remove();if(view==='submit'||!data||(!data.journal&&view!=='calendar'&&view!=='notes'))return;if((view==='finances'||view==='invoicehistory')&&!data.financeUnlocked)return;const filters=view==='notes'?document.querySelector('#notes-header-controls > .notes-toolbar'):content.querySelector('.toolbar');if(view==='invoicehistory'){const button='<button type="button" id="all-invoices-button" class="button secondary" onclick="showInvoiceHistory(false)">Monthly invoices</button>';if(filters)filters.insertAdjacentHTML('afterbegin',button);else loadStatus?.insertAdjacentHTML('afterend',button);return;}const journal=data?.journal||{monthKey:data?.calendar?.monthKey||melbourneToday().slice(0,7)};const control=`<select id="support-month-control" class="support-month-control" aria-label="Month for this page" ${journalLoading?'disabled':''} onchange="loadAppMonth(this.value)">${view==='notes'?`<option value="all" ${notesAllMonths?'selected':''}>All months</option>`:''}${journalMonthOptions(journal).map(m=>`<option value="${m.key}" ${!(view==='notes'&&notesAllMonths)&&m.key===((view==='calendar'&&data?.calendar?.monthKey)||journalMonthKey||journal.monthKey||'2026-10')?'selected':''}>${esc(m.label)}</option>`).join('')}</select>`;if(view==='notes'&&filters?.querySelector('.notes-month-actions'))filters.querySelector('.notes-month-actions').insertAdjacentHTML('afterbegin',control);else if(filters)filters.insertAdjacentHTML('afterbegin',control);else loadStatus?.insertAdjacentHTML('afterend',control);}
+(function yearViewModule(){
+  const selected={support:null,calendar:null};
+  const caches={live:{support:new Map(),calendar:new Map()},example:{support:new Map(),calendar:new Map()}};
+  let job=null,readTail=Promise.resolve();
+  const validYear=y=>Number.isInteger(y)&&y>=1900&&y<=2100;
+  const monthKey=(y,m)=>String(y)+'-'+String(m).padStart(2,'0');
+  const yearKeys=y=>Array.from({length:12},(_,i)=>monthKey(y,i+1));
+  const cacheFor=kind=>caches[exampleMode?'example':'live'][kind];
+  function monthLabel(key){return journalMonths[Number(key.slice(5,7))-1]+' '+key.slice(0,4);}
+  function labelKey(label){
+    const text=String(label||'').trim(),year=text.match(/\b\d{4}\b/)?.[0];
+    const m=journalMonths.findIndex(name=>text.toLowerCase().includes(name.toLowerCase()));
+    return year&&m>=0?monthKey(Number(year),m+1):'';
+  }
+  function currentMonth(kind){
+    return kind==='calendar'?(data?.calendar?.monthKey||labelKey(data?.calendar?.month)):journalMonthKey||data?.selectedMonth||data?.journal?.monthKey;
+  }
+  function anchorYear(kind){return Number(String(currentMonth(kind)||melbourneToday()).slice(0,4));}
+  window.yearViewActive=()=>Object.hasOwn(selected,view)&&validYear(selected[view]);
+  window.appYearOptions=function(journal){
+    if(!Object.hasOwn(selected,view))return '';
+    const current=anchorYear(view),active=selected[view];
+    const years=[...new Set([current,active,...journalMonthOptions(journal).map(m=>Number(String(m.key).slice(0,4)))].filter(validYear))].sort((a,b)=>b-a);
+    return years.map(y=>`<option value="year:${y}" ${active===y?'selected':''}>${y} year view</option>`).join('');
+  };
+  window.appYearMonthOptions=function(journal){
+    return yearViewActive()?yearKeys(selected[view]).map(key=>({key,label:monthLabel(key)})):journalMonthOptions(journal);
+  };
+  window.cancelAppYearLoad=function(){if(job)job.cancelled=true;job=null;};
+  window.openAppYear=function(year){
+    if(!Object.hasOwn(selected,view)||!validYear(year))return;
+    cancelAppYearLoad();selected[view]=year;render();
+  };
+  window.leaveAppYear=function(){if(yearViewActive()){cancelAppYearLoad();selected[view]=null;}};
+  function asNumber(v){
+    if(v===null||v===undefined||String(v).trim()==='')return null;
+    const n=Number(String(v).replace(/[$,]/g,''));
+    return Number.isFinite(n)?n:null;
+  }
+  function completedWeeklyMean(weeks,index,key){
+    const today=melbourneToday();
+    const values=(weeks||[]).filter(w=>!w.future&&(!w.end||key+'-'+String(w.end).padStart(2,'0')<today)).map(w=>asNumber(w.values?.[index])).filter(n=>n!==null);
+    return values.length?values.reduce((s,n)=>s+n,0)/values.length:null;
+  }
+  function supportProjection(result,key){
+    if(!result||typeof result!=='object')throw Error('Month records unavailable.');
+    const actual=result.selectedMonth||result.journal?.monthKey||labelKey(result.fundingAwareness?.month)||labelKey(result.support?.month);
+    if(actual!==key)throw Error('The returned records belong to a different month.');
+    const funding=result.fundingAwareness||{},weeks=funding.weekly?.weeks;
+    const pastWeeks=Array.isArray(weeks)?weeks.filter(w=>w.future!==true):[];
+    const measured=pastWeeks.map(w=>asNumber(w.hours));
+    const hours=!funding.weekly?.hoursUnavailable&&Array.isArray(weeks)&&weeks.length>0&&measured.every(n=>n!==null)?measured.reduce((s,n)=>s+n,0):null;
+    const spent=label=>asNumber(funding.categories?.find(c=>c.label===label)?.spent);
+    const notes=Array.isArray(result.notes)?result.notes.filter(n=>appRecordMonth(n)===key).length:null;
+    const categories=(result.support?.metrics||[]).map(m=>({label:String(m.label||''),hours:String(m.hours||'')}));
+    const weekly=functionalityWeeks(result.support?.weekly||[],key);
+    return {status:'ready',hours,notes,core:spent('Core'),cb:spent('Capacity Building'),mood:completedWeeklyMean(weekly,3,key),need:completedWeeklyMean(weekly,4,key),categories};
+  }
+  function calendarProjection(result,key){
+    if(!result||!Array.isArray(result.days))throw Error('Calendar month unavailable.');
+    const actual=result.monthKey||labelKey(result.month);
+    if(actual!==key)throw Error('The returned calendar belongs to a different month.');
+    return {status:'ready',days:result.days.filter(d=>Number(d.number)>0).map(d=>({number:Number(d.number),lines:Array.isArray(d.lines)?d.lines.map(String).filter(Boolean):[]}))};
+  }
+  function seed(kind){
+    const map=cacheFor(kind);
+    if(kind==='support'){
+      for(const source of [monthSourceData,data]){
+        if(!source||Boolean(source.example)!==exampleMode)continue;
+        const key=source.selectedMonth||source.journal?.monthKey||labelKey(source.support?.month);
+        if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(key||'')||map.get(key)?.status==='ready')continue;
+        try{map.set(key,supportProjection(source,key));}catch{}
+      }
+    }else{
+      const cal=data?.calendar;
+      const key=cal?.monthKey||labelKey(cal?.month);
+      if(key&&map.get(key)?.status!=='ready'&&Boolean(data?.example)===exampleMode&&(exampleMode||cal?.source==='google-calendar-and-support-notes')){try{map.set(key,calendarProjection(cal,key));}catch{}}
+    }
+  }
+  const money=n=>n===null?'Not available':n.toLocaleString('en-AU',{style:'currency',currency:'AUD',minimumFractionDigits:0,maximumFractionDigits:2});
+  const number=n=>n===null?'Not available':n.toLocaleString('en-AU',{maximumFractionDigits:1});
+  function total(records,field){
+    const values=records.map(r=>r[field]).filter(v=>typeof v==='number'&&Number.isFinite(v));
+    return {value:values.length?values.reduce((s,n)=>s+n,0):null,count:values.length};
+  }
+  function stat(label,field,records,formatter){
+    const t=total(records,field);
+    return `<div class="year-stat"><span>${esc(label)}</span><strong>${esc(formatter(t.value))}</strong><small>${t.count} ${t.count===1?'month':'months'} reported</small></div>`;
+  }
+  function yearSupportSummary(records){
+    return `<div class="year-stats">${stat('Recorded support hours','hours',records,number)}${stat('Shift notes','notes',records,number)}${stat('Core spending','core',records,money)}${stat('Capacity Building spending','cb',records,money)}</div>`;
+  }
+  function monthButton(key){return `<button type="button" class="year-month-open" data-year-month="${key}" onclick="loadAppMonth('${key}')" aria-label="Open ${esc(monthLabel(key))}">${esc(journalMonths[Number(key.slice(5,7))-1])}<span aria-hidden="true">↗</span></button>`;}
+  function supportCard(key,record){
+    const future=key>melbourneToday().slice(0,7);
+    let body;
+    if(future)body='<p class="year-unavailable">Upcoming</p>';
+    else if(record?.status==='ready'){
+      const pair=(label,value)=>`<div><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`;
+      const details=record.categories.length||record.mood!==null||record.need!==null?`<details class="year-support-detail"><summary>Support and functionality</summary><div class="year-month-metrics">${record.categories.map(c=>pair(c.label,c.hours||'Not available')).join('')}${pair('Average weekly mood',number(record.mood))}${pair('Average weekly need',number(record.need))}</div></details>`:'';
+      body=`<div class="year-month-metrics">${pair('Support hours',number(record.hours))}${pair('Shift notes',number(record.notes))}${pair('Core spent',money(record.core))}${pair('Capacity Building spent',money(record.cb))}</div>${details}`;
+    }else body=`<p class="year-unavailable">${record?.status==='error'?'Records unavailable.':record?.status==='example-empty'?'No example records.':'Not yet available.'}</p>`;
+    return `<article class="year-month-card" data-month="${key}">${monthButton(key)}${body}</article>`;
+  }
+  function calendarCard(key,record){
+    const [year,month]=key.split('-').map(Number);
+    const offset=(new Date(Date.UTC(year,month-1,1)).getUTCDay()+6)%7,last=new Date(Date.UTC(year,month,0)).getUTCDate(),today=melbourneToday();
+    const events=new Map((record?.days||[]).map(d=>[d.number,d.lines]));
+    const days=Array.from({length:offset},()=>'<span aria-hidden="true"></span>').concat(Array.from({length:last},(_,i)=>{
+      const d=i+1,date=key+'-'+String(d).padStart(2,'0'),lines=events.get(d)||[],isToday=date===today;
+      const label=d+' '+monthLabel(key)+(lines.length?', '+lines.join(', '):'');
+      return `<span class="year-calendar-day${lines.length?' has-events':''}${isToday?' is-today':''}" aria-label="${esc(label)}"${lines.length?` title="${esc(lines.join('\n'))}"`:''}>${d}${lines.length?'<i aria-hidden="true"></i>':''}</span>`;
+    })).join('');
+    const status=record?.status==='ready'?'':record?.status==='error'?'Events unavailable.':record?.status==='example-empty'?'No example events.':'Events not yet available.';
+    return `<article class="year-month-card" data-month="${key}">${monthButton(key)}<div class="year-mini-calendar">${['M','T','W','T','F','S','S'].map(s=>`<span class="year-weekday">${s}</span>`).join('')}${days}</div>${status?`<small class="year-unavailable">${esc(status)}</small>`:''}</article>`;
+  }
+  function draw(kind,year){
+    if(view!==kind||selected[kind]!==year)return;
+    const map=cacheFor(kind),keys=yearKeys(year),eligible=kind==='support'?keys.filter(k=>k<=melbourneToday().slice(0,7)):keys;
+    const records=eligible.map(k=>map.get(k)).filter(r=>r?.status==='ready');
+    const available=records.length,errors=eligible.filter(k=>map.get(k)?.status==='error').length;
+    const focus=document.activeElement?.dataset?.yearMonth;
+    const openDetails=new Set([...content.querySelectorAll('.year-month-card details[open]')].map(el=>el.closest('.year-month-card')?.dataset.month));
+    const header=`<div class="year-overview-head"><div><h2>${year} overview</h2><p class="muted">${available} of ${eligible.length} ${kind==='calendar'?'calendar months':'months'} available${errors?'. Refresh to retry unavailable months.':'.'}</p></div><div class="year-navigation"><button class="button secondary" type="button" onclick="openAppYear(${year-1})" aria-label="Previous year" ${year<=1900?'disabled':''}>${year-1}</button><button class="button secondary" type="button" onclick="openAppYear(${year+1})" aria-label="Next year" ${year>=2100?'disabled':''}>${year+1}</button></div></div>`;
+    const body=kind==='support'?`${yearSupportSummary(records)}<p class="year-caption">Calendar year totals cover available months only. Spending follows invoice dates. The current month is partial. Functionality details use the mean of completed weekly averages.</p><div class="year-month-grid year-support-grid">${keys.map(k=>supportCard(k,map.get(k))).join('')}</div>`:`<p class="year-caption"><span class="year-calendar-key"></span> Dates with recorded calendar items. Open a month to see events and edit the calendar.</p><div class="year-month-grid year-calendar-grid">${keys.map(k=>calendarCard(k,map.get(k))).join('')}</div>`;
+    content.innerHTML=`<section class="panel app-year-view">${header}${body}</section>`;
+    content.querySelectorAll('.year-month-card details').forEach(el=>{if(openDetails.has(el.closest('.year-month-card')?.dataset.month))el.open=true;});
+    if(focus&&/^\d{4}-\d{2}$/.test(focus))content.querySelector(`[data-year-month="${focus}"]`)?.focus({preventScroll:true});
+  }
+  function rpc(kind,key){
+    return new Promise((resolve,reject)=>{
+      const run=window.google?.script?.run;
+      if(!run){reject(Error('Connection unavailable.'));return;}
+      const handler=run.withSuccessHandler(resolve).withFailureHandler(reject);
+      if(kind==='support')handler.SUPPORT_APP_data('',key);
+      else handler.SUPPORT_APP_calendarMonth(key);
+    });
+  }
+  function active(j){return job===j&&!j.cancelled&&view===j.kind&&selected[j.kind]===j.year&&exampleMode===j.example;}
+  async function fetchMonths(j,keys,map){
+    let consecutiveErrors=0;
+    for(const key of keys){
+      if(!active(j))break;
+      try{
+        // At most one year-view read can be in flight, including when switching pages.
+        const reading=readTail.catch(()=>{}).then(()=>active(j)?rpc(j.kind,key):null);
+        readTail=reading.catch(()=>{});
+        const result=await reading;
+        if(result===null)break;
+        map.set(key,j.kind==='support'?supportProjection(result,key):calendarProjection(result,key));
+        consecutiveErrors=0;
+      }catch{map.set(key,{status:'error'});consecutiveErrors++;}
+      if(active(j))draw(j.kind,j.year);
+      if(consecutiveErrors>=2)break;
+    }
+    if(job===j)job=null;
+  }
+  function ensure(kind,year){
+    const map=cacheFor(kind),keys=yearKeys(year).filter(k=>kind==='calendar'||k<=melbourneToday().slice(0,7));
+    const missing=keys.filter(k=>!map.has(k)).reverse();
+    if(exampleMode){missing.forEach(k=>map.set(k,{status:'example-empty'}));draw(kind,year);return;}
+    if(job&&active(job))return;
+    if(!missing.length)return;
+    cancelAppYearLoad();
+    job={kind,year,example:exampleMode,cancelled:false};
+    void fetchMonths(job,missing,map);
+  }
+  window.renderAppYear=function(){
+    if(!yearViewActive())return false;
+    const kind=view,year=selected[kind];
+    if(kind==='support'){
+      const funding=document.getElementById('support-funding-header');
+      funding.hidden=true;funding.replaceChildren();
+      document.getElementById('title').parentElement.appendChild(document.getElementById('refresh'));
+    }
+    seed(kind);draw(kind,year);ensure(kind,year);
+    return true;
+  };
+  window.refreshAppYear=function(){
+    if(!yearViewActive())return false;
+    const kind=view,year=selected[kind],map=cacheFor(kind);
+    cancelAppYearLoad();
+    const eligible=yearKeys(year).filter(k=>kind==='calendar'||k<=melbourneToday().slice(0,7));
+    const incomplete=eligible.some(k=>map.get(k)?.status!=='ready');
+    eligible.forEach(k=>{if(!incomplete||map.get(k)?.status!=='ready')map.delete(k);});
+    if(exampleMode)seed(kind);
+    draw(kind,year);ensure(kind,year);return true;
+  };
+})();
+
+function supportMonthControl(){document.getElementById('month-loading-status')?.remove();const loadStatus=document.getElementById('support-load-status'),showDayStatus=(journalLoading&&(view==='support'||view==='calendar'||view==='notes'))||(fullDataLoading&&view==='notes');if(loadStatus){loadStatus.hidden=!showDayStatus;loadStatus.textContent=showDayStatus?'Standby caller, days load so very slowly...':'';}document.getElementById('support-month-control')?.remove();document.getElementById('all-invoices-button')?.remove();if(view==='submit'||(!data&&!yearViewActive())||(!data?.journal&&view!=='calendar'&&view!=='notes'&&!yearViewActive()))return;if((view==='finances'||view==='invoicehistory')&&!data.financeUnlocked)return;const filters=view==='notes'?document.querySelector('#notes-header-controls > .notes-toolbar'):content.querySelector('.toolbar');if(view==='invoicehistory'){const button='<button type="button" id="all-invoices-button" class="button secondary" onclick="showInvoiceHistory(false)">Monthly invoices</button>';if(filters)filters.insertAdjacentHTML('afterbegin',button);else loadStatus?.insertAdjacentHTML('afterend',button);return;}const journal=data?.journal||{monthKey:data?.calendar?.monthKey||melbourneToday().slice(0,7)};const control=`<select id="support-month-control" class="support-month-control" aria-label="${view==='support'||view==='calendar'?'Month or year for this page':'Month for this page'}" ${journalLoading?'disabled':''} onchange="loadAppMonth(this.value)">${view==='notes'?`<option value="all" ${notesAllMonths?'selected':''}>All months</option>`:''}${appYearOptions(journal)}${appYearMonthOptions(journal).map(m=>`<option value="${m.key}" ${!yearViewActive()&&!(view==='notes'&&notesAllMonths)&&m.key===((view==='calendar'&&data?.calendar?.monthKey)||journalMonthKey||journal.monthKey||'2026-10')?'selected':''}>${esc(m.label)}</option>`).join('')}</select>`;if(view==='notes'&&filters?.querySelector('.notes-month-actions'))filters.querySelector('.notes-month-actions').insertAdjacentHTML('afterbegin',control);else if(filters)filters.insertAdjacentHTML('afterbegin',control);else loadStatus?.insertAdjacentHTML('afterend',control);}
 
 function appRecordMonth(record){
  const text=String(record.dateKey||record.date||'').trim();
@@ -20735,6 +20968,8 @@ function applyAppMonth(source,key){
  result.selectedMonth=key;return result;
 }
 function loadAppMonth(key){
+ if((view==='support'||view==='calendar')&&/^year:\d{4}$/.test(key)){openAppYear(Number(key.slice(5)));return;}
+ if(yearViewActive())leaveAppYear();
  if(view==='calendar'&&!exampleMode){loadGoogleCalendarMonth(key);return;}
  invoiceHistoryMode=false;
  if(view==='notes'&&key==='all'){notesAllMonths=true;selected=null;journalLoading=false;render();return;}
@@ -21310,7 +21545,7 @@ window.addEventListener('resize',()=>{
  if(document.querySelector('#app-main .simple-calendar-scroll .calendar-status-note'))requestAnimationFrame(fitCalendarStatusNotes);
 });
 
-function calendar(){document.querySelectorAll('.intro > .calendar-summary, .intro > .calendar-input-panel, .intro > .calendar-input-column').forEach(el=>el.remove());const days=(data?.calendar.days||[]).map(d=>({...d,today:!!d.number&&calendarDateKey(Number(d.number))===melbourneToday(),lines:calendarUniqueDisplayLines([...new Set((d.lines||[]).map(l=>String(l).trim()).filter(l=>l&&calendarVisibleLine(l,d.number)))],d.number)})).map(d=>({...d,statusLines:d.lines.filter(l=>calendarStatusLine(l,d.number)),regularLines:d.lines.filter(l=>!calendarStatusLine(l,d.number))}));const today=days.find(d=>d.number&&d.today);content.innerHTML=`${data?`<div class="calendar-with-summary">${calendarSummaryPanel()}<div class="calendar-main"><div class="simple-calendar-scroll"><div class="calendar">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<div class="weekday">${x}</div>`).join('')}${days.map(d=>`<div class="day ${d.number?'':'blank'} ${d.today?'today':''}" ${d.number?`onclick="if(!event.target.closest('button'))selectCalendarDay(${Number(d.number)})"`:''}>${d.number?`<div class="calendar-date-row"><button class="daynum day-number" aria-label="Show events for ${esc(d.number)} ${esc(data.calendar.month)}" onclick="selectCalendarDay(${Number(d.number)})">${esc(d.number)}${d.today?'<span class="calendar-today-dot" aria-label="Today"></span>':''}</button><div class="calendar-status-notes">${d.statusLines.map(l=>`<button class="calendar-status-note"${isMrPeaCancelledStatus(l,d.number)?' data-one-line-status="mr-pea-cancelled"':''}${calendarIsPlannedAppointment(l,d.number)?' data-calendar-appointment="true"':''} style="${calendarLineStyle(l,d.number)}" onclick="selectCalendarDay(${Number(d.number)})">${calendarMonthLineMarkup(l,d.number)}</button>`).join('')}</div></div>${calendarDayLines(d)}`:''}</div>`).join('')}</div></div></div></div><p class="muted" style="margin-top:12px">Select a date to see its events or add one.</p>`:''}`;const summary=content.querySelector('.calendar-summary');if(summary){const intro=document.querySelector('.intro');intro.classList.add('calendar-intro');intro.appendChild(summary);intro.insertAdjacentHTML('beforeend',`<div class="calendar-input-column"><details class="calendar-input-panel" id="calendar-input-panel" ontoggle="if(this.open&&!document.getElementById('calendar-event-form'))openCalendarEntry()"><summary>Add event or time away</summary><p class="calendar-save-feedback" role="status">${esc(calendarLastSaveMessage)}</p><div id="calendar-inline-host"></div></details><p class="calendar-input-help">Connects to our <a href="https://calendar.google.com/calendar/u/0?cid=c3196a78244332c295765696786facf5e93029a4eddd9bb158fddb15f879d6b0%40group.calendar.google.com" target="_blank" rel="noopener noreferrer">Google Calendar</a>.</p></div>`);}requestAnimationFrame(fitCalendarStatusNotes);}
+function calendar(){if(renderAppYear())return;document.querySelectorAll('.intro > .calendar-summary, .intro > .calendar-input-panel, .intro > .calendar-input-column').forEach(el=>el.remove());const days=(data?.calendar.days||[]).map(d=>({...d,today:!!d.number&&calendarDateKey(Number(d.number))===melbourneToday(),lines:calendarUniqueDisplayLines([...new Set((d.lines||[]).map(l=>String(l).trim()).filter(l=>l&&calendarVisibleLine(l,d.number)))],d.number)})).map(d=>({...d,statusLines:d.lines.filter(l=>calendarStatusLine(l,d.number)),regularLines:d.lines.filter(l=>!calendarStatusLine(l,d.number))}));const today=days.find(d=>d.number&&d.today);content.innerHTML=`${data?`<div class="calendar-with-summary">${calendarSummaryPanel()}<div class="calendar-main"><div class="simple-calendar-scroll"><div class="calendar">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<div class="weekday">${x}</div>`).join('')}${days.map(d=>`<div class="day ${d.number?'':'blank'} ${d.today?'today':''}" ${d.number?`onclick="if(!event.target.closest('button'))selectCalendarDay(${Number(d.number)})"`:''}>${d.number?`<div class="calendar-date-row"><button class="daynum day-number" aria-label="Show events for ${esc(d.number)} ${esc(data.calendar.month)}" onclick="selectCalendarDay(${Number(d.number)})">${esc(d.number)}${d.today?'<span class="calendar-today-dot" aria-label="Today"></span>':''}</button><div class="calendar-status-notes">${d.statusLines.map(l=>`<button class="calendar-status-note"${isMrPeaCancelledStatus(l,d.number)?' data-one-line-status="mr-pea-cancelled"':''}${calendarIsPlannedAppointment(l,d.number)?' data-calendar-appointment="true"':''} style="${calendarLineStyle(l,d.number)}" onclick="selectCalendarDay(${Number(d.number)})">${calendarMonthLineMarkup(l,d.number)}</button>`).join('')}</div></div>${calendarDayLines(d)}`:''}</div>`).join('')}</div></div></div></div><p class="muted" style="margin-top:12px">Select a date to see its events or add one.</p>`:''}`;const summary=content.querySelector('.calendar-summary');if(summary){const intro=document.querySelector('.intro');intro.classList.add('calendar-intro');intro.appendChild(summary);intro.insertAdjacentHTML('beforeend',`<div class="calendar-input-column"><details class="calendar-input-panel" id="calendar-input-panel" ontoggle="if(this.open&&!document.getElementById('calendar-event-form'))openCalendarEntry()"><summary>Add event or time away</summary><p class="calendar-save-feedback" role="status">${esc(calendarLastSaveMessage)}</p><div id="calendar-inline-host"></div></details><p class="calendar-input-help">Connects to our <a href="https://calendar.google.com/calendar/u/0?cid=c3196a78244332c295765696786facf5e93029a4eddd9bb158fddb15f879d6b0%40group.calendar.google.com" target="_blank" rel="noopener noreferrer">Google Calendar</a>.</p></div>`);}requestAnimationFrame(fitCalendarStatusNotes);}
 let calendarDraft={},calendarSubmissionId='',calendarSaving=false,calendarLastSaveMessage='';
 function openCalendarEntry(day){openGoogleCalendarInput(day,'',{inline:true});}
 function captureCalendarDraft(){const form=document.getElementById('calendar-event-form');if(!form)return;const fd=new FormData(form);calendarDraft=Object.fromEntries(fd.entries());calendarDraft.allDay=fd.has('allDay');}
@@ -21555,7 +21790,7 @@ function renderWorkerList(filter){
 }
 function applyDashboardResult(d){const b=document.getElementById('refresh');fullDataLoading=false;fullDataLoaded=true;const status=document.getElementById('support-load-status');if(status){status.hidden=true;status.textContent='';}monthSourceData=d;data=applyAppMonth(d,journalMonthKey||d.journal.monthKey);workerNameCache=[...new Set([...workerNameCache,...(data.notes||[]).map(n=>n.worker)].filter(Boolean))];handoverPreviewCache=data.handovers||[];if(!d.financeUnlocked)financeToken='';financeTimedOut=false;b.disabled=false;b.textContent='↻ Refresh';setConnectedStatus(d.loadedAt);render();if(d.financeUnlocked){resetFinanceTimeout();if(financeUnlockTiming){const elapsed=((performance.now()-financeUnlockTiming.started)/1000).toFixed(1);const password=(financeUnlockTiming.passwordMs/1000).toFixed(1);const server=(financeUnlockTiming.serverMs/1000).toFixed(1);const foot=document.getElementById('foot');if(foot)foot.textContent+=' Finances loaded in '+elapsed+' seconds. Password preparation '+password+' seconds. Verification '+server+' seconds.';financeUnlockTiming=null;}}}
 let dashboardRequestSerial=0,financeUnlockTiming=null;
-function refresh(force=false,strictMonth=false){if(view==='submit'&&!exampleMode){connectSubmit(true);return;}if(journalLoading)return;if(view==='calendar'&&!exampleMode){loadGoogleCalendarMonth(data?.calendar?.monthKey||'');return;}if(exampleMode){loadExamples();return;}if(fullDataLoading&&!force)return;const dashboardRequestId=++dashboardRequestSerial;clearFinanceTimeouts();if(view==='submit')captureDraft();if(!window.google?.script?.run){setup.showModal();return;}fullDataLoading=true;if(view==='notes')render();const loadStatus=document.getElementById('support-load-status');if(view==='support'&&loadStatus){loadStatus.hidden=false;loadStatus.textContent='Standby caller, days load so very slowly...';}const b=document.getElementById('refresh');b.disabled=true;b.textContent='↻ Refresh';const requestedToken=financeToken;const requestedMonth=journalMonthKey;const fastSelectedMonth=!strictMonth&&!!requestedMonth&&monthSourceData?.journal?.monthKey===requestedMonth;
+function refresh(force=false,strictMonth=false){if(refreshAppYear())return;if(view==='submit'&&!exampleMode){connectSubmit(true);return;}if(journalLoading)return;if(view==='calendar'&&!exampleMode){loadGoogleCalendarMonth(data?.calendar?.monthKey||'');return;}if(exampleMode){loadExamples();return;}if(fullDataLoading&&!force)return;const dashboardRequestId=++dashboardRequestSerial;clearFinanceTimeouts();if(view==='submit')captureDraft();if(!window.google?.script?.run){setup.showModal();return;}fullDataLoading=true;if(view==='notes')render();const loadStatus=document.getElementById('support-load-status');if(view==='support'&&loadStatus){loadStatus.hidden=false;loadStatus.textContent='Standby caller, days load so very slowly...';}const b=document.getElementById('refresh');b.disabled=true;b.textContent='↻ Refresh';const requestedToken=financeToken;const requestedMonth=journalMonthKey;const fastSelectedMonth=!strictMonth&&!!requestedMonth&&monthSourceData?.journal?.monthKey===requestedMonth;
 function superseded(){if(dashboardRequestId!==dashboardRequestSerial)return true;if(requestedToken===financeToken)return false;fullDataLoading=false;b.disabled=false;b.textContent='↻ Refresh';if(financeToken&&!data?.financeUnlocked)refresh();return true;}
 google.script.run.withSuccessHandler(d=>{if(superseded())return;if(fastSelectedMonth&&d?.journal?.monthKey!==requestedMonth){refresh(true,true);return;}applyDashboardResult(d);}).withFailureHandler(e=>{if(superseded())return;fullDataLoading=false;b.disabled=false;b.textContent='↻ Refresh';const busy=String(e.message||'').startsWith('SUPPORT_MONTH_BUSY:'),status=document.getElementById('support-load-status');if(busy&&financeToken&&(view==='finances'||view==='invoicehistory')&&!data?.financeUnlocked){content.innerHTML='<div class="panel" role="status"><p>Google Sheets is busy. Your Finances password was accepted, but the records have not loaded.</p><button class="button" type="button" onclick="refresh(true)">Retry loading Finances</button><p class="muted">This does not submit or change any claims.</p></div>';}if(status){status.hidden=!(busy&&view==='support');status.textContent=busy&&view==='support'?'Standby caller, days load so very slowly...':'';}document.getElementById('banner').hidden=busy;document.getElementById('banner-title').textContent=busy?'':'Could not refresh your records.';document.getElementById('banner-message').textContent=busy?'':(e.message||'Try again or open the original workbook.');document.getElementById('connection').textContent=data?'Refresh failed. Previous records retained.':'Connection failed';}).SUPPORT_APP_data(financeToken,fastSelectedMonth?'':requestedMonth);}
 
