@@ -6036,3 +6036,9 @@ body.submit-floating #submit-shortcut:hover {
 #app-main:has(#finance-history-nav[data-destination="monthly"]) #invoice-register > .panel-head h2 {
   text-transform: capitalize;
 }
+
+/* Finance already has a dedicated loading notice. Hide the redundant disabled
+   refresh button during that notice, and restore Refresh when loading finishes. */
+#app-main:has(#finance-load-status:not([hidden])) #refresh:disabled {
+  display: none !important;
+}
