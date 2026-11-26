@@ -1280,11 +1280,45 @@ function prepareInvoiceSearchScope(register) {
       button.prepend(label);
     });
   }
+  // During the initial calendar draw, never place old-month records below
+  // a different selected month. The worker palette and calendar layout stay unchanged.
+  function guardCalendarFirstDraw(){
+    if(view!=='calendar'||yearViewActive())return;
+    const grid=document.querySelector('.calendar-with-summary');
+    if(!grid)return;
+    const selected=document.getElementById('support-month-control')?.value;
+    const label=String(data?.calendar?.month||'');
+    const year=label.match(/\b\d{4}\b/)?.[0];
+    const month=journalMonths.findIndex(name=>label.toLowerCase().includes(name.toLowerCase()))+1;
+    const actual=year&&month?year+'-'+String(month).padStart(2,'0'):String(data?.calendar?.monthKey||'');
+    const valid=/^\d{4}-(0[1-9]|1[0-2])$/;
+    const mismatch=valid.test(selected||'')&&valid.test(actual)&&selected!==actual;
+    grid.hidden=mismatch;
+    const summary=document.querySelector('.intro > .calendar-summary');
+    if(summary)summary.hidden=mismatch;
+  }
+  if(typeof window.loadGoogleCalendarMonth==='function'){
+    const initialCalendarLoad=window.loadGoogleCalendarMonth;
+    window.loadGoogleCalendarMonth=function(key){
+      const selected=document.getElementById('support-month-control')?.value;
+      if(!key&&/^\d{4}-(0[1-9]|1[0-2])$/.test(selected||''))key=selected;
+      return initialCalendarLoad.call(this,key);
+    };
+  }
   if (typeof window.calendar === 'function') {
     const originalCalendar = window.calendar;
     window.calendar = function() {
       const result = originalCalendar.apply(this, arguments);
       prepareCalendarAgendaLabels();
+      guardCalendarFirstDraw();
+      return result;
+    };
+  }
+  if(typeof window.supportMonthControl==='function'){
+    const originalCalendarControl=window.supportMonthControl;
+    window.supportMonthControl=function(){
+      const result=originalCalendarControl.apply(this,arguments);
+      guardCalendarFirstDraw();
       return result;
     };
   }
