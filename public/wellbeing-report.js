@@ -252,25 +252,12 @@
   };
 })();
 
-/* Do not plot or scale the Functionality and Support hours series using
-   partial weeks. Month-relative weeks end on the 7th, 14th, 21st, 28th
-   or the final day of the selected month. */
-(function hideIncompleteChartHours() {
+/* Hours remain recorded elsewhere, but are not a functionality measure. */
+(function hideFunctionalityChartHours() {
   const original = window.functionalityWeeks;
   if (typeof original !== 'function') return;
-  window.functionalityWeeks = function(weeks, monthKey) {
-    const result = original.apply(this, arguments);
-    const month = String(monthKey || '');
-    const validMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(month);
-    const today = melbourneToday();
-    return result.map((week, index) => {
-      if (!validMonth) return {...week, hours:null};
-      const [year, number] = month.split('-').map(Number);
-      const lastDay = new Date(Date.UTC(year, number, 0)).getUTCDate();
-      const end = Math.min((index+1)*7, lastDay);
-      const complete = month+'-'+String(end).padStart(2,'0') < today && week.future !== true;
-      return complete ? week : {...week, hours:null};
-    });
+  window.functionalityWeeks = function() {
+    return original.apply(this, arguments).map(week => ({...week,hours:null}));
   };
 })();
 
@@ -289,7 +276,11 @@
     '#c8d9d3':'#cbd4e1'  // Grid lines
   };
   window.functionalityChart = function() {
-    const html = original.apply(this, arguments).replace(/#[0-9a-f]{6}/gi, value => colours[value.toLowerCase()] || value);
+    const html = original.apply(this, arguments)
+      .replace('<span><i style="background:#527e77;border-radius:50%"></i>Hours</span>','')
+      .replace(/<path d="[^"]*" fill="none" stroke="#527e77" stroke-width="4"\/>/g,'')
+      .replace('Weekly functionality scores and support hours. Left axis scores, right axis hours.','Weekly functionality scores.')
+      .replace(/#[0-9a-f]{6}/gi, value => colours[value.toLowerCase()] || value);
     // The existing weekly values are scores. Put the individual usual values
     // directly under their headings, without changing the scores or the plot.
     return html.replace(/(<details><summary>Chart values<\/summary><div class="functionality-scroll"><table><thead><tr>)([\s\S]*?)(<\/tr><\/thead><tbody>)([\s\S]*?)(<\/tbody><\/table><\/div><\/details>)/, (whole, start, headings, middle, body, end) => {
@@ -298,8 +289,11 @@
       if (!rows.length || !headings.includes('<th>Usual</th><th>Need usual</th>')) return whole;
       const usual = rows.find(row => row[2] !== '')?.[2] || '2';
       const needUsual = rows.find(row => row[3] !== '')?.[3] || '3.5';
-      const usualRow = '<tr class="functionality-usual-row"><th scope="row">Usual</th><td>3 outings (score '+usual+')</td><td>'+usual+'</td><td>'+usual+'</td><td>'+usual+'</td><td>'+needUsual+'</td><td>Not set</td></tr>';
-      const header = headings.replace('<th>Outings</th>','<th>Outings score</th>').replace('<th>Usual</th><th>Need usual</th>','');
+      const measures = ['Outings','Social','Appointments','Mood','Need'];
+      const taggedCell = (html,index) => html.replace('<td>','<td data-measure="'+measures[index]+'">');
+      const usualValues = ['3 shifts with outings (score '+usual+')',usual,usual,usual,needUsual];
+      const usualRow = '<tr class="functionality-usual-row"><th scope="row">Usual</th>'+usualValues.map((value,index)=>taggedCell('<td>'+value+'</td>',index)).join('')+'</tr>';
+      const header = headings.replace('<th>Outings</th>','<th>Outings score</th>').replace('<th>Usual</th><th>Need usual</th>','').replace('<th>Hours</th>','');
       const month = journalMonthKey || data?.selectedMonth || data?.journal?.monthKey || data?.fundingAwareness?.weekly?.monthKey || '';
       const validMonth = /^\d{4}-(?:0[1-9]|1[0-2])$/.test(month);
       const [year, monthNumber] = validMonth ? month.split('-').map(Number) : [0,0];
@@ -432,7 +426,7 @@
           const mood = counts?.mood;
           if (mood && mood.better+mood.usual+mood.worse > 0) description += '. '+mood.worse+' worse, '+mood.usual+' usual, '+mood.better+' better';
         }
-        else description = 'Recorded support hours';
+        else description = '';
         return '<td>'+raw+detail(description)+'</td>';
       }
       const describedRows = rows.map(row => {
@@ -443,12 +437,11 @@
         const complete = !knownWeek || month+'-'+String(last).padStart(2,'0') < melbourneToday();
         const dateLabel = knownWeek ? detail(first+' to '+last+' '+monthName+(complete?'':' (not complete)')) : '';
         const values = [...row[1].matchAll(/<td>([^<]*)<\/td>/g)].map(match=>match[1]);
-        values.push(row[4].match(/<td>([^<]*)<\/td>/)?.[1] || '');
         const counts = knownWeek && complete ? weekShiftCounts(first,last) : null;
-        return '<tr><th scope="row">'+label+dateLabel+(counts?.shiftCount?detail(shiftText(counts.shiftCount,'recorded')):'')+'</th>'+values.map((value,index)=>describedCell(value,index,complete,counts)).join('')+'</tr>';
+        return '<tr><th scope="row">'+label+dateLabel+(counts?.shiftCount?detail(shiftText(counts.shiftCount,'recorded')):'')+'</th>'+values.map((value,index)=>taggedCell(describedCell(value,index,complete,counts),index)).join('')+'</tr>';
       }).join('');
-      const explanation = '<p class="muted" style="font-size:12px;line-height:1.5;margin-top:10px">Outings score counts shifts with an outing, minus one, with a minimum of zero. Social score counts the recorded family, social, professional and community activity categories without a supported appointment. One shift can contribute several categories. Appointments counts shifts with a supported appointment. Mood is the average recorded mood rating. Need is the average highest assistance rating. Hours is the sum of recorded support hours.</p>';
-      return start+header+middle+usualRow+describedRows+end.replace('</details>',explanation+'</details>');
+      const explanation = '<p class="muted" style="font-size:12px;line-height:1.5;margin-top:10px">Outings score counts shifts with an outing, minus one, with a minimum of zero. Social score counts the recorded family, social, professional and community activity categories without a supported appointment. One shift can contribute several categories. Appointments counts shifts with a supported appointment. Mood is the average recorded mood rating. Need is the recorded highest level of assistance for each shift.</p>';
+      return start.replace('<table>','<table class="functionality-values-table">')+header+middle+usualRow+describedRows+end.replace('</details>',explanation+'</details>');
     });
   };
 })();
