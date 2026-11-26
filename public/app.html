@@ -12180,11 +12180,7 @@ input[type=radio] {
 .invoice-register .invoice-layout {
   width:100%;
 }
-@media (min-width:700px) {
-  body.menu-open .invoice-register .invoice-layout {
-    width:calc(100% + var(--shell-open-width) - var(--shell-rail-width));
-  }
-}
+
 
 .invoice-register table {
   width:100%;
@@ -19436,38 +19432,26 @@ body.menu-open #nav .shell-nav-icon {
 }
 
 
-/* Invoice history: size columns by content, including the optional ABN column. */
-.invoice-register table {
-  table-layout:auto;
-  width:100%;
-  min-width:1080px;
-}
-.invoice-register table th {
-  width:auto !important;
-  white-space:nowrap;
-}
-.invoice-register table th,
-.invoice-register table td {
-  padding:9px 7px;
-  vertical-align:top;
-  overflow-wrap:break-word;
-  word-break:normal;
-}
-.invoice-register table td:first-child,
-.invoice-register table td:nth-last-child(6),
-.invoice-register table td:last-child {
-  white-space:nowrap;
-}
-.invoice-register table td:nth-child(2) { min-width:110px; }
-.invoice-register table th:nth-child(3),
-.invoice-register table td:nth-child(3) { width:8% !important; min-width:78px; max-width:115px; overflow-wrap:anywhere; }
-.invoice-register table td:nth-last-child(5) { min-width:120px; max-width:185px; }
-.invoice-register table td:nth-last-child(4) { min-width:110px; max-width:165px; }
-.invoice-register table td:nth-last-child(3) { min-width:96px; }
-.invoice-register table th:nth-last-child(2),
-.invoice-register table td.invoice-goals { min-width:400px; width:44% !important; max-width:none; overflow-wrap:break-word; }
-.invoice-register table th:last-child,
-.invoice-register table td:last-child { width:46px !important; text-align:center; }
+/* Keep the nine invoice columns within the available register width. */
+#invoice-register .invoice-layout,
+body.menu-open #invoice-register .invoice-layout { width:100%; min-width:0; }
+#invoice-register table { table-layout:fixed; width:100%; min-width:0; }
+#invoice-register table th,
+#invoice-register table td { min-width:0; max-width:none; white-space:normal; overflow-wrap:anywhere; word-break:normal; padding:9px 6px; vertical-align:top; box-sizing:border-box; }
+#invoice-register table th:nth-child(1) { width:8% !important; }
+#invoice-register table th:nth-child(2) { width:10% !important; }
+#invoice-register table th:nth-child(3) { width:6% !important; }
+#invoice-register table th:nth-child(4) { width:7.5% !important; }
+#invoice-register table th:nth-child(5) { width:9.5% !important; }
+#invoice-register table th:nth-child(6) { width:9% !important; }
+#invoice-register table th:nth-child(7) { width:7% !important; }
+#invoice-register table th:nth-child(8) { width:37% !important; }
+#invoice-register table th:nth-child(9) { width:6% !important; }
+#invoice-register table td { width:auto !important; }
+#invoice-register table th button { min-width:0; max-width:100%; overflow-wrap:anywhere; white-space:normal; }
+#invoice-register table td.invoice-goals { white-space:pre-line; }
+#invoice-register table td:last-child { text-align:center; }
+@media(max-width:760px) { #invoice-register table { min-width:820px; } }
 
 
 /* Ordinary days legend item above Good days. */
