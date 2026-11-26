@@ -272,7 +272,7 @@
   };
 })();
 
-/* Keep the Functionality and Support chart in a distinct blue/teal palette. */
+/* Keep the Support Hours and Functionality chart in a distinct blue/teal palette. */
 (function applyFunctionalityPalette() {
   const original = window.functionalityChart;
   if (typeof original !== 'function') return;
@@ -290,7 +290,7 @@
     const html = original.apply(this, arguments)
       .replace(/#[0-9a-f]{6}/gi, value => colours[value.toLowerCase()] || value);
     // Describe each week's recorded values without changing the scores or plot.
-    return html.replace(/(<details><summary>Chart values<\/summary><div class="functionality-scroll"><table><thead><tr>)([\s\S]*?)(<\/tr><\/thead><tbody>)([\s\S]*?)(<\/tbody><\/table><\/div><\/details>)/, (whole, start, headings, middle, body, end) => {
+    return html.replace(/(<details><summary>(?:Chart values|Week summaries)<\/summary><div class="functionality-scroll"><table><thead><tr>)([\s\S]*?)(<\/tr><\/thead><tbody>)([\s\S]*?)(<\/tbody><\/table><\/div><\/details>)/, (whole, start, headings, middle, body, end) => {
       const rowPattern = /(<tr><th>[^<]*<\/th>(?:<td>[^<]*<\/td>){5})<td>([^<]*)<\/td><td>([^<]*)<\/td>(<td>[^<]*<\/td><\/tr>)/g;
       const rows = [...body.matchAll(rowPattern)];
       if (!rows.length || !headings.includes('<th>Usual</th><th>Need usual</th>')) return whole;
@@ -445,7 +445,7 @@
         const body = complete ? (counts?.shiftCount ? shiftText(counts.shiftCount,'recorded')+'. ' : '')+values.map((value,index)=>describeMeasure(value,index,counts)).join(' ') : 'Week not complete.';
         return '<p class="functionality-week-summary"><strong>'+esc(label+dateLabel)+'.</strong> '+esc(body)+'</p>';
       }).join('');
-      return '<details><summary>Chart values</summary><div class="functionality-week-summaries">'+usualParagraph+describedRows+'</div></details>';
+      return '<details><summary>Week summaries</summary><div class="functionality-week-summaries">'+usualParagraph+describedRows+'</div></details>';
     });
   };
 })();
