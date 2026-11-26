@@ -499,3 +499,15 @@
     return finalClaim ? formatted.replace(/<\/section>$/, finalClaim+'</section>') : formatted;
   };
 })();
+
+/* Keep Core-only notes out of the Capacity Building monthly funding card. */
+(function clarifyCapacityBuildingCaption() {
+  const original = window.fundingAwarenessPanel;
+  if (typeof original !== 'function') return;
+  window.fundingAwarenessPanel = function() {
+    return original.apply(this, arguments).replace(/<details class="awareness-card funding-category">[\s\S]*?<\/details>/g, card => {
+      if (!card.includes('<h3>Capacity Building</h3>')) return card;
+      return card.replace('Weekly percentages use this year’s allocation. Unspent Core funding from previous years is excluded. Missing Hireup shifts and invoices covering multiple weeks can affect the totals.','Weekly percentages use this year’s allocation. Invoices covering multiple weeks can affect the totals.');
+    });
+  };
+})();
