@@ -1280,86 +1280,14 @@ function prepareInvoiceSearchScope(register) {
       button.prepend(label);
     });
   }
-  // Keep the worker palette on the shift cards and do not show one month
-  // of records underneath another month's selection while the reader loads.
-  function calendarActualMonth(){
-    const calendar=data?.calendar;
-    const label=String(calendar?.month||'').trim();
-    const year=label.match(/\b\d{4}\b/)?.[0];
-    const month=journalMonths.findIndex(name=>label.toLowerCase().includes(name.toLowerCase()))+1;
-    if(year&&month)return year+'-'+String(month).padStart(2,'0');
-    return /^\d{4}-(0[1-9]|1[0-2])$/.test(String(calendar?.monthKey||''))?calendar.monthKey:'';
-  }
-  let calendarRequestedMonth='';
-  if(typeof window.loadGoogleCalendarMonth==='function'){
-    const originalCalendarMonth=window.loadGoogleCalendarMonth;
-    window.loadGoogleCalendarMonth=function(key){
-      if(journalLoading)return originalCalendarMonth.apply(this,arguments);
-      const valid=value=>/^\d{4}-(0[1-9]|1[0-2])$/.test(String(value||''));
-      const selected=document.getElementById('support-month-control')?.value;
-      calendarRequestedMonth=valid(key)?key:valid(journalMonthKey)?journalMonthKey:valid(selected)?selected:melbourneToday().slice(0,7);
-      return originalCalendarMonth.call(this,calendarRequestedMonth);
-    };
-  }
-  if(typeof window.refresh==='function'){
-    const originalCalendarRefresh=window.refresh;
-    window.refresh=function(){
-      if(view==='calendar'&&!exampleMode&&!yearViewActive()&&calendarRequestedMonth&&!journalLoading){
-        return window.loadGoogleCalendarMonth(calendarRequestedMonth);
-      }
-      return originalCalendarRefresh.apply(this,arguments);
-    };
-  }
-  function formatCalendarDisplay(){
-    if(view!=='calendar'||!document.querySelector('.simple-calendar-scroll'))return;
-    const key=calendarActualMonth();
-    const target=calendarRequestedMonth||key;
-    const selected=document.getElementById('support-month-control');
-    const days=data?.calendar?.days||[];
-    const first=days.findIndex(day=>Number(day.number)===1);
-    const parts=key.match(/^(\d{4})-(\d{2})$/);
-    const correctOffset=parts?(new Date(Date.UTC(Number(parts[1]),Number(parts[2])-1,1)).getUTCDay()+6)%7:-1;
-    const mismatch=!!target&&(!key||key!==target||first!==correctOffset);
-    if(selected&&target&&Array.from(selected.options).some(option=>option.value===target))selected.value=target;
-    const grid=document.querySelector('.calendar-with-summary');
-    const summary=document.querySelector('.intro > .calendar-summary');
-    if(grid)grid.hidden=mismatch;
-    if(summary)summary.hidden=mismatch;
-    for(const box of document.querySelectorAll('.calendar-shift-box')){
-      const heading=box.querySelector('.calendar-shift-heading .calendar-event-button > span');
-      if(!heading)continue;
-      const text=heading.cloneNode(true);
-      text.querySelectorAll('.calendar-time').forEach(node=>node.remove());
-      const name=text.textContent.trim();
-      if(!name)continue;
-      const worker=workerNames().find(w=>name.toLowerCase()===String(w).toLowerCase())||name;
-      const [background]=workerColour(worker);
-      box.style.setProperty('background-color',background,'important');
-      box.style.setProperty('border-color',background,'important');
-    }
-    if(mismatch&&!journalLoading){
-      const status=document.getElementById('support-load-status');
-      if(status){status.hidden=false;status.textContent='Calendar records have not loaded for the selected month. Refresh to retry.';}
-    }else if(!journalLoading&&!mismatch){calendarRequestedMonth='';}
-  }
   if (typeof window.calendar === 'function') {
     const originalCalendar = window.calendar;
     window.calendar = function() {
       const result = originalCalendar.apply(this, arguments);
       prepareCalendarAgendaLabels();
-      formatCalendarDisplay();
       return result;
     };
   }
-  if(typeof window.supportMonthControl==='function'){
-    const originalCalendarControl=window.supportMonthControl;
-    window.supportMonthControl=function(){
-      const result=originalCalendarControl.apply(this,arguments);
-      if(view==='calendar')formatCalendarDisplay();
-      return result;
-    };
-  }
-
   // A small status near the page title exposes refresh failures and cache age.
   function syncPageStatus() {
     const connection = document.getElementById('connection');
