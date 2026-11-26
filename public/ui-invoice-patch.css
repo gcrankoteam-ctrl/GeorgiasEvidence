@@ -3304,20 +3304,46 @@ body.submit-floating #submit-shortcut:hover {
   color: #62548a !important;
 }
 #app-main #content .support-records #support-notes-title {
-  background-color: #285a46;
-  border-radius: 6px;
-  padding: 8px 12px;
-  color: #ffffff !important;
+  background-color: transparent;
+  padding: 0;
+  color: #216b50 !important;
 }
 #app-main #content .support-records .support-notable {
-  background-color: #e4efe8;
-  box-shadow: none;
+  background-color: #f4f8f6;
+  box-shadow: inset 0 4px #319878;
 }
 #app-main #content .support-records .support-notable .worth-note {
-  background-color: #ffffff;
+  --note-accent: #258f80;
+  --note-tint: #e6f5ef;
+  --note-edge: #bee4d7;
+  background-color: var(--note-tint);
+  border: 1px solid var(--note-edge);
+  border-left: 4px solid var(--note-accent);
+  border-radius: 8px;
+  margin: 0 0 8px;
+  padding: 10px 12px;
+}
+#app-main #content .support-records .support-notable .worth-note:nth-of-type(4n+2) {
+  --note-accent: #437bb6;
+  --note-tint: #e8f0fb;
+  --note-edge: #c6dbf2;
+}
+#app-main #content .support-records .support-notable .worth-note:nth-of-type(4n+3) {
+  --note-accent: #8069b7;
+  --note-tint: #f0eafa;
+  --note-edge: #dbcef1;
+}
+#app-main #content .support-records .support-notable .worth-note:nth-of-type(4n+4) {
+  --note-accent: #3d9360;
+  --note-tint: #edf6e5;
+  --note-edge: #cfe5be;
 }
 #app-main #content .support-records .support-notable .worth-note strong {
-  color: #285a46;
+  color: #244c45;
+}
+#app-main #content .support-records .support-notable .worth-note:is(:hover, :focus-visible) {
+  border-color: var(--note-accent);
+  background-color: var(--note-tint);
 }
 /* Resume the original labelled invoice records at narrower content widths.
    Keep all sort buttons, links and payment inputs in the original markup. */
