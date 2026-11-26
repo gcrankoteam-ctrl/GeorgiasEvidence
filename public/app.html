@@ -20557,9 +20557,9 @@ body,
 #app-main #content .year-funding-track.year-funding-over > span { background:#a788a7; }
 #app-main #content .year-funding-caption { color:#526e72; font-size:11px; line-height:1.35; margin:5px 1px 0; }
 #app-main #content .year-support-chart-column { display:grid; gap:16px; min-width:0; }
-#app-main #content .year-support-chart-column > .year-functionality-chart { margin:0; padding:16px; background:#fff; }
+#app-main #content .year-support-chart-column > .year-functionality-chart { margin:0; padding:16px; background:#fff !important; box-shadow:none; }
 #app-main #content .year-support-chart-column > .support-notable { margin:0; min-width:0; }
-#app-main #content .year-functionality-chart > h3 { background:#167c83; color:#fff; border-radius:6px; padding:8px 12px; font-size:22px; }
+#app-main #content .year-functionality-chart > h3 { background:#fff !important; color:#174f5b !important; border-radius:6px; padding:0; font-size:22px; }
 #app-main #content .year-functionality-chart .year-functionality-plot svg { font-size:16px; }
 #app-main #content .year-tracker-panel { padding:14px; background:#f6f8fb; min-width:0; }
 #app-main #content .year-tracker-panel h3 { color:#62548a; margin:0 0 8px; font-size:20px; }
@@ -21152,7 +21152,7 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
     ].join('. ')+'.':key>melbourneToday().slice(0,7)?'Upcoming.':'No recorded values available.';
     return `<p class="functionality-week-summary"><strong>${esc(monthLabel(key))}.</strong> ${esc(text)}</p>`;
   }).join('');
-  return `<section class="panel year-functionality-chart" aria-labelledby="year-functionality-title"><h3 id="year-functionality-title">Support Hours and Functionality</h3><div class="functionality-legend year-functionality-legend">${legend}</div><div class="year-functionality-plot"><svg viewBox="0 0 ${width} 445" role="img" aria-label="Monthly functionality scores and support hours for the selected year. Left axis scores, right axis hours. Dashed bars indicate missing values.">${svg}</svg></div><details><summary>Month summaries</summary><div class="functionality-week-summaries"><p class="functionality-usual-summary">Each month represents the mean of its completed weekly scores. Usual mood is 2. Usual need is 3.5, represented as 2 on the chart.</p>${summaries}</div></details></section>`;
+  return `<section class="panel year-functionality-chart" style="background:#fff !important;box-shadow:none" aria-labelledby="year-functionality-title"><h3 id="year-functionality-title" style="background:#fff !important;color:#174f5b !important;padding:0">Support Hours and Functionality</h3><div class="functionality-legend year-functionality-legend">${legend}</div><div class="year-functionality-plot" style="background:#fff !important"><svg style="background:#fff !important" viewBox="0 0 ${width} 445" role="img" aria-label="Monthly functionality scores and support hours for the selected year. Left axis scores, right axis hours. Dashed bars indicate missing values.">${svg}</svg></div><details><summary>Month summaries</summary><div class="functionality-week-summaries"><p class="functionality-usual-summary">Each month represents the mean of its completed weekly scores. Usual mood is 2. Usual need is 3.5, represented as 2 on the chart.</p>${summaries}</div></details></section>`;
 }
   function monthButton(key){return `<button type="button" class="year-month-open" data-year-month="${key}" onclick="loadAppMonth('${key}')" aria-label="Open ${esc(monthLabel(key))}">${esc(journalMonths[Number(key.slice(5,7))-1])}<span aria-hidden="true">↗</span></button>`;}
   function calendarCard(key,record){
