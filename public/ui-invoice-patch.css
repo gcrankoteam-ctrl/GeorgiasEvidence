@@ -6766,3 +6766,6 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
 
 /* Remove the visible yearly tracker caption without affecting the mood chart. */
 #app-main #content .year-tracker-panel > .year-tracker-caption { display:none !important; }
+
+/* Leave zero-count yearly tracker cells visually blank. */
+#app-main #content .year-tracker-table td.year-tracker-zero { color:transparent !important; }
