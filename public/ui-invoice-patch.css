@@ -6420,31 +6420,69 @@ body.submit-floating #submit-shortcut:hover {
   #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-invoice { width: calc((100% - 542px) * .44); }
 }
 
-/* Keep the Paid control in view when the payment table overflows. It remains
-   the original row's checkbox, with no change to the payment handler. */
-@media (min-width: 1000px) {
-  @container (min-width: 621px) {
-    #app-main #content #claims-and-payments #queue-pay .sheet-queue-table :is(th,td).queue-paid {
-      position: sticky;
-      inset-inline-end: 0;
-      z-index: 3;
-      text-align: center !important;
-      padding-inline: 4px !important;
-      box-shadow: -1px 0 0 var(--finance-table-edge, #b5ccc6);
-    }
-    #app-main #content #claims-and-payments #queue-pay .sheet-queue-table thead th.queue-paid {
-      background: var(--finance-table-head, #d9e8e5) !important;
-      z-index: 4;
-    }
-    #app-main #content #claims-and-payments #queue-pay .sheet-queue-table tbody tr:nth-child(odd) td.queue-paid {
-      background: var(--finance-table-row, #f4f9f7) !important;
-    }
-    #app-main #content #claims-and-payments #queue-pay .sheet-queue-table tbody tr:nth-child(even) td.queue-paid {
-      background: var(--finance-table-alt, #eaf3f0) !important;
-    }
-    #app-main #content #claims-and-payments #queue-pay .sheet-queue-table tbody tr:hover td.queue-paid {
-      background: var(--finance-table-hover, #e1efed) !important;
-    }
+/* Fit all seven columns of both queues within the available card width.
+   Keep the checkbox in its own normal table column, without a sticky overlay. */
+#app-main #content #claims-and-payments :is(#queue-claim,#queue-pay) > .table-wrap,
+body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-pay) > .table-wrap {
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible !important;
+}
+#app-main #content #claims-and-payments :is(#queue-claim,#queue-pay) table.sheet-queue-table,
+body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-pay) table.sheet-queue-table {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  table-layout: fixed;
+}
+@container (max-width: 1159px) {
+  #app-main #claims-and-payments > .queue-grid,
+  body.menu-open #app-main #claims-and-payments > .queue-grid {
+    grid-template-columns: minmax(0,1fr) !important;
+    row-gap: 16px !important;
+    align-items: start;
+  }
+  #app-main #claims-and-payments .queue-grid > .sheet-queue,
+  body.menu-open #app-main #claims-and-payments .queue-grid > .sheet-queue {
+    display: block;
+    grid-row: auto;
+    grid-template-rows: none;
+  }
+}
+@container (min-width: 1160px) {
+  #app-main #claims-and-payments > .queue-grid,
+  body.menu-open #app-main #claims-and-payments > .queue-grid {
+    grid-template-columns: minmax(0,55fr) minmax(0,45fr) !important;
+  }
+}
+@container (min-width: 621px) {
+  #app-main #content #claims-and-payments :is(#queue-claim,#queue-pay) .sheet-queue-table :is(th,td) {
+    padding-inline: 4px !important;
+  }
+  #app-main #content #claims-and-payments :is(#queue-claim,#queue-pay) .sheet-queue-table tbody td {
+    font-size: 13px !important;
+  }
+  #app-main #content #claims-and-payments :is(#queue-claim,#queue-pay) .sheet-queue-table td :is(a,.invoice-file) {
+    font-size: 13px !important;
+  }
+  #app-main #claims-and-payments :is(#queue-claim,#queue-pay) .sheet-queue-table .queue-col-date { width: 66px; }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-amount { width: 74px; }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-abn { width: 90px; }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-allocation { width: 124px; }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-support { width: 108px; }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-provider { width: calc((100% - 462px) * .56); }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-invoice { width: calc((100% - 462px) * .44); }
+  #app-main #content #claims-and-payments #queue-claim .sheet-queue-table tbody td.queue-abn { font-size: 12px !important; }
+  #app-main #claims-and-payments #queue-pay .sheet-queue-table .queue-col-claim-date { width: 66px; }
+  #app-main #claims-and-payments #queue-pay .sheet-queue-table .queue-col-amount { width: 74px; }
+  #app-main #claims-and-payments #queue-pay .sheet-queue-table .queue-col-claim { width: 94px; }
+  #app-main #claims-and-payments #queue-pay .sheet-queue-table .queue-col-paid { width: 48px; }
+  #app-main #claims-and-payments #queue-pay .sheet-queue-table .queue-col-provider { width: calc((100% - 348px) * .56); }
+  #app-main #claims-and-payments #queue-pay .sheet-queue-table .queue-col-invoice { width: calc((100% - 348px) * .44); }
+  #app-main #content #claims-and-payments #queue-pay .sheet-queue-table :is(th,td).queue-paid {
+    position: static;
+    text-align: center !important;
+    padding-inline: 3px !important;
   }
 }
 #app-main #content #claims-and-payments #queue-pay .queue-paid-control {
