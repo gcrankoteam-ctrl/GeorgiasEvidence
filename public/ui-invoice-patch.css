@@ -6696,3 +6696,18 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
 #app-main #content #support-needs .sheet-needs-grid > section:nth-child(2) > h3 {
   background-color: #28747b;
 }
+
+/* Yearly functionality card uses a white surface, including its heading. */
+#app-main #content .app-year-view .year-support-chart-column > .year-functionality-chart {
+  background: #fff !important;
+  box-shadow: none;
+}
+#app-main #content .app-year-view .year-functionality-chart > #year-functionality-title {
+  background: #fff !important;
+  color: #174f5b !important;
+  padding: 0;
+}
+#app-main #content .app-year-view .year-functionality-chart .year-functionality-plot,
+#app-main #content .app-year-view .year-functionality-chart .year-functionality-plot > svg {
+  background: #fff !important;
+}
