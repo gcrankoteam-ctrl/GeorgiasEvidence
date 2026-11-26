@@ -20629,7 +20629,7 @@ body,
 /* The twelve calendar months share one clean, white year surface. */
 #app-main #content .app-year-view:has(.year-calendar-grid) { padding:0; border:0; background:transparent; box-shadow:none; }
 #app-main #content .year-month-grid.year-calendar-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:0; padding:0; background:#fff; border-radius:12px; border:1px solid #b8c9cd; border-bottom:4px solid #13869a; overflow:hidden; }
-#app-main #content .app-year-view:has(.year-calendar-grid) .year-navigation { margin-left:auto; }
+#app-main #content .app-year-view .year-navigation { margin-left:auto; }
 #app-main #content .year-calendar-grid .year-month-card { --month-padding:18px; border:0; border-top:4px solid #13869a; border-right:1px solid #b8c9cd; padding:var(--month-padding); background:#fff; box-shadow:none; border-radius:0; }
 #app-main #content .year-calendar-grid .year-month-open { width:calc(100% + var(--month-padding) + var(--month-padding)); box-sizing:border-box; padding:0 var(--month-padding) 8px; background:transparent; color:#45494a; font-size:20px; font-weight:650; text-align:left; border:0; border-bottom:3px solid #13869a; border-radius:0; margin:0 calc(-1 * var(--month-padding)) 14px; }
 #app-main #content .year-calendar-grid .year-month-open:is(:hover,:focus-visible) { background:transparent; color:#125d66; text-decoration:underline; }
@@ -21271,7 +21271,7 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
     if(view!==kind||selected[kind]!==year)return;
     const map=cacheFor(kind),keys=yearKeys(year),eligible=keys.filter(k=>k<=melbourneToday().slice(0,7));
     const records=eligible.map(k=>map.get(k)).filter(r=>r?.status==='ready');
-    const available=records.length,errors=eligible.filter(k=>map.get(k)?.status==='error').length;
+    const errors=eligible.filter(k=>map.get(k)?.status==='error').length;
     if(kind==='support'){
       const funding=document.getElementById('support-funding-header');
       if(funding){funding.innerHTML=yearSupportSummary(records);funding.hidden=false;}
@@ -21290,7 +21290,7 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
     const focus=document.activeElement?.dataset?.yearMonth;
     const noteScroll=content.querySelector('.support-note-list')?.scrollTop||0;
     const openDetails=new Set([...content.querySelectorAll('.year-month-card details[open]')].map(el=>el.closest('.year-month-card')?.dataset.month));
-    const header=`<div class="year-overview-head">${kind==='calendar'?(errors?'<p class="muted">Refresh to retry unavailable months.</p>':''):`<div><h2>${year} overview</h2><p class="muted">${available} of ${eligible.length} months available${errors?'. Refresh to retry unavailable months.':'.'}</p></div>`}<div class="year-navigation"><button class="button secondary" type="button" onclick="openAppYear(${year-1})" aria-label="Previous year" ${year<=1900?'disabled':''}>${year-1}</button><button class="button secondary" type="button" onclick="openAppYear(${year+1})" aria-label="Next year" ${year>=2100?'disabled':''}>${year+1}</button></div></div>`;
+    const header=`<div class="year-overview-head">${errors?'<p class="muted">Refresh to retry unavailable months.</p>':''}<div class="year-navigation"><button class="button secondary" type="button" onclick="openAppYear(${year-1})" aria-label="Previous year" ${year<=1900?'disabled':''}>${year-1}</button><button class="button secondary" type="button" onclick="openAppYear(${year+1})" aria-label="Next year" ${year>=2100?'disabled':''}>${year+1}</button></div></div>`;
     const body=kind==='support'?`<div class="year-functionality-layout support-records"><div class="year-support-chart-column">${yearSupportChart(keys,map)}${yearWorthNotingPanel(keys,map)}</div><div class="year-tracker-column">${yearTrackerPanel(keys,map)}</div></div>${yearMoodChart(keys,map)}`:`<div class="year-month-grid year-calendar-grid">${keys.map(k=>calendarCard(k,map.get(k))).join('')}</div>`;
     content.innerHTML=`<section class="panel app-year-view">${header}${body}</section>`;
     const noteList=content.querySelector('.support-note-list');if(noteList)noteList.scrollTop=noteScroll;
