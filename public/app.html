@@ -21109,6 +21109,7 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
   const calendarSummaryLabels=['Support Days','Support Hours','Good days','Worse days','Outings','Appointments supported','Appointments Attended'];
   function yearCalendarDayMarks(day,result,key){
   const number=Number(day.number),dateKey=key+'-'+String(number).padStart(2,'0');
+  if(dateKey>melbourneToday())return [];
   const marks=new Map(),add=(kind,label,colour)=>{const existing=marks.get(kind);if(existing){if(!existing.labels.includes(label))existing.labels.push(label);}else marks.set(kind,{kind,labels:[label],colour});};
   const lines=[...(Array.isArray(day.lines)?day.lines:[]),...(Array.isArray(day.supportLabels)?day.supportLabels:[])].map(String).filter(Boolean);
   const metadata=day.lineMetadata||{};
@@ -21265,7 +21266,7 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
   const events=new Map((record?.days||[]).map(d=>[d.number,d]));
   const days=Array.from({length:42},(_,i)=>{
     const cell=new Date(Date.UTC(year,month-1,1-offset+i)),sameMonth=cell.getUTCMonth()===month-1;
-    const date=cell.toISOString().slice(0,10),d=cell.getUTCDate(),info=sameMonth?events.get(d):null,marks=info?.marks||[];
+    const date=cell.toISOString().slice(0,10),d=cell.getUTCDate(),info=sameMonth&&date<=today?events.get(d):null,marks=info?.marks||[];
     const labels=[...new Set(marks.map(mark=>mark.label))];
     const fullDate=cell.toLocaleDateString('en-AU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
     const label=fullDate+(labels.length?', '+labels.join(', '):'');
@@ -21277,7 +21278,7 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
 }
   function draw(kind,year){
     if(view!==kind||selected[kind]!==year)return;
-    const map=cacheFor(kind),keys=yearKeys(year),eligible=kind==='support'?keys.filter(k=>k<=melbourneToday().slice(0,7)):keys;
+    const map=cacheFor(kind),keys=yearKeys(year),eligible=keys.filter(k=>k<=melbourneToday().slice(0,7));
     const records=eligible.map(k=>map.get(k)).filter(r=>r?.status==='ready');
     const available=records.length,errors=eligible.filter(k=>map.get(k)?.status==='error').length;
     if(kind==='support'){
@@ -21333,7 +21334,7 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
     if(job===j)job=null;
   }
   function ensure(kind,year){
-    const map=cacheFor(kind),keys=yearKeys(year).filter(k=>kind==='calendar'||k<=melbourneToday().slice(0,7));
+    const map=cacheFor(kind),keys=yearKeys(year).filter(k=>k<=melbourneToday().slice(0,7));
     const missing=keys.filter(k=>!map.has(k)).reverse();
     if(exampleMode){missing.forEach(k=>map.set(k,{status:'example-empty'}));draw(kind,year);return;}
     if(job&&active(job))return;
@@ -21357,7 +21358,7 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
     if(!yearViewActive())return false;
     const kind=view,year=selected[kind],map=cacheFor(kind);
     cancelAppYearLoad();
-    const eligible=yearKeys(year).filter(k=>kind==='calendar'||k<=melbourneToday().slice(0,7));
+    const eligible=yearKeys(year).filter(k=>k<=melbourneToday().slice(0,7));
     const incomplete=eligible.some(k=>map.get(k)?.status!=='ready');
     eligible.forEach(k=>{if(!incomplete||map.get(k)?.status!=='ready')map.delete(k);});
     if(exampleMode)seed(kind);
