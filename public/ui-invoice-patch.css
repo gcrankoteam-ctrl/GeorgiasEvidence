@@ -6502,3 +6502,15 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
   visibility: visible;
   opacity: 1;
 }
+
+/* Enlarge the evidence chips directly above the full note, keeping their
+   category colours and active highlight behaviour. */
+#app-main #content .note-layout > .note-support-tags {
+  gap: 8px 10px;
+}
+#app-main #content .note-layout > .note-support-tags .note-support-tag {
+  font-size: 16px !important;
+  padding: 6px 12px;
+  min-height: 36px;
+  line-height: 1.25;
+}
