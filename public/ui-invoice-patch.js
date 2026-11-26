@@ -570,15 +570,25 @@ if (typeof window.renderRawClaimsPreview === 'function') {
     const headers = [...rawClaimsPreviewLabels, 'Result'].map(label => '<th scope="col">' + esc(label) + '</th>').join('');
     const rows = rawClaimsBatch.map((row, index) => {
       const cells = rawClaimsPreviewLabels.map((label, column) => {
-        const attributes = ' aria-label="' + esc(label + ', row ' + (index + 1)) + '" data-raw-claim-row="' + index + '" data-raw-claim-column="' + column + '" oninput="editRawClaimsPreview(this)"';
+        const attributes = ' aria-label="' + esc(label + ', row ' + (index + 1)) + '" data-raw-claim-row="' + index + '" data-raw-claim-column="' + column + '" contenteditable="plaintext-only" tabindex="0" spellcheck="false" oninput="editRawClaimsPreview(this)" onkeydown="rawClaimsPreviewKey(event)"';
         const value = esc(row.source[column] ?? '');
-        return '<td>' + (column === 2 ? '<textarea rows="2"' + attributes + '>' + value + '</textarea>' : '<input type="text"' + attributes + ' value="' + value + '">') + '</td>';
+        return '<td' + attributes + '>' + value + '</td>';
       }).join('');
       return '<tr>' + cells + '<td data-raw-claim-result>' + esc(row.status) + '</td></tr>';
     }).join('');
     preview.innerHTML = '<table class="raw-claims-editable"><thead><tr>' + headers + '</tr></thead><tbody>' + rows + '</tbody></table>';
   };
 }
+window.rawClaimsPreviewKey = function(event) {
+  if (event.key !== 'Enter' || event.isComposing) return;
+  event.preventDefault();
+  const cell = event.currentTarget;
+  const row = Number(cell.dataset.rawClaimRow);
+  const column = Number(cell.dataset.rawClaimColumn);
+  const next = document.getElementById('raw-claims-preview')?.querySelector('[data-raw-claim-row="' + (row + 1) + '"][data-raw-claim-column="' + column + '"]');
+  if (next) next.focus();
+  else cell.blur();
+};
 window.editRawClaimsPreview = function(input) {
   if (!rawClaimsPreviewEditing) return;
   const row = Number(input.dataset.rawClaimRow);
@@ -586,7 +596,7 @@ window.editRawClaimsPreview = function(input) {
   if (!Number.isInteger(row) || row < 0 || row >= rawClaimsBatch.length || !Number.isInteger(column) || column < 0 || column >= 7) return;
   const rows = rawClaimsBatch.map(record => Array.from(record.source));
   while (rows[row].length < 7) rows[row].push('');
-  rows[row][column] = input.value;
+  rows[row][column] = String(input.isContentEditable ? (input.innerText ?? input.textContent ?? '') : (input.value ?? ''));
   // Include a header and harmless extra column for validation only, so the
   // parser retains blank editable rows and never mistakes a row for a header.
   const validationRows = rows.map(source => {
