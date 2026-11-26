@@ -328,6 +328,52 @@
       }
       const hasField = (record,key) => Object.prototype.hasOwnProperty.call(record,key);
       const activityText = value => String(value ?? '').trim();
+      // Prefer the recorded highest assistance answer. For older payloads
+      // without that field, recognise only exact generated assistance sentences.
+      const assistanceChoices = [
+        'Supervised','Reassured','Assisted when asked','Helped initiate tasks',
+        'Helped finish tasks','Completed tasks for Georgia','Occasional prompting',
+        'Step-by-step planning or sequencing','Keeping routines and essential things going',
+        'Mixed assistance','Helping physically so tasks take less out of Georgia',
+        'Taking over parts of tasks so Georgia can conserve energy',
+        'Doing most essential things when Georgia has very little capacity',
+        'Doing almost everything when Georgia has very little capacity to move and think',
+        'Getting Georgia started with the basics','Staying close when risks were higher',
+        'Continuous support or supervision'
+      ];
+      const assistancePhrases = {
+        Supervised:'where supervision was needed',
+        Reassured:'where reassurance was needed',
+        'Assisted when asked':'where help was given when asked',
+        'Helped initiate tasks':'where help was needed to start tasks',
+        'Helped finish tasks':'where help was needed to finish tasks',
+        'Completed tasks for Georgia':'where tasks were completed for Georgia'
+      };
+      const sentenceKey = value => String(value ?? '').trim().toLowerCase().replace(/[.!?]+$/,'').replace(/\s+/g,' ');
+      const generatedAssistance = new Map();
+      if (typeof NDISPara_assistanceSentence_ === 'function') {
+        for (const label of assistanceChoices) {
+          for (let seed=0;seed<32;seed++) {
+            const sentence = sentenceKey(NDISPara_assistanceSentence_(label,seed));
+            if (sentence) generatedAssistance.set(sentence,label);
+          }
+        }
+      }
+      function assistanceAnswer(note) {
+        for (const answer of [note.assistance, note.assistanceLevel, note.highestAssistance]) {
+          if ((typeof answer === 'string' || typeof answer === 'number') && String(answer).trim()) {
+            const value = String(answer).trim();
+            return typeof normalizeAssistanceAnswer === 'function' ? normalizeAssistanceAnswer(value) : value;
+          }
+        }
+        const text = String(note.text || note.detail || '');
+        const rating = text.match(/\bhighest level of assistance needed was rated (10|[1-9]) out of 10\b/i);
+        if (rating) return rating[1];
+        const matches = new Set(text.split(/[.!?\n]+/).map(sentence=>generatedAssistance.get(sentenceKey(sentence))).filter(Boolean));
+        if (matches.size === 1) return [...matches][0];
+        const recorded = text.match(/\bthe recorded assistance level was ([^.!?\n]+)/i);
+        return matches.size === 0 && recorded ? recorded[1].trim() : '';
+      }
       function weekShiftCounts(first,last) {
         const startKey = month+'-'+String(first).padStart(2,'0');
         const endKey = month+'-'+String(last).padStart(2,'0');
@@ -338,7 +384,10 @@
         const rawActivities = notes.length > 0 && notes.every(note => hasField(note,'outing') && hasField(note,'appointment'));
         let outings=0, social=0, socialMatches=0, appointments=0;
         const mood = {better:0,usual:0,worse:0};
+        const assistance = new Map();
         for (const note of notes) {
+          const level = assistanceAnswer(note);
+          if (level) assistance.set(level,(assistance.get(level)||0)+1);
           const outing = activityText(note.outing);
           const appointment = activityText(note.appointment);
           if (outing) outings++;
@@ -350,10 +399,21 @@
           else if (/\bworse\b/.test(answer)) mood.worse++;
           else if (answer === 'usual') mood.usual++;
         }
-        return {rawActivities,shiftCount:notes.length,outings,social,socialMatches,appointments,mood};
+        return {rawActivities,shiftCount:notes.length,outings,social,socialMatches,appointments,mood,assistance};
       }
       const shiftText = (count, action) => count+' '+(count===1?'shift':'shifts')+' '+action;
       function describedCell(raw, index, complete, counts) {
+        if (index === 4 && complete) {
+          const levels = [...(counts?.assistance || new Map())];
+          const descriptions = levels.map(([level,count]) => {
+            const label = /^(?:[1-9]|10)$/.test(level) ? 'with assistance rated '+level+' out of 10' : (assistancePhrases[level] || 'recorded as '+level);
+            return detail(esc(shiftText(count,label)));
+          }).join('');
+          const missing = Math.max(0,(counts?.shiftCount || 0)-levels.reduce((sum,[,count])=>sum+count,0));
+          const unavailable = missing ? detail(shiftText(missing,'without an identifiable assistance level in the loaded notes')) : '';
+          const score = raw === '' || !Number.isFinite(Number(raw)) || Number(raw) === 0 ? 'Current formula has not scored these answers.' : 'Weekly average score '+raw+'. '+relative(Number(raw),Number(needUsual),'Less assistance than usual','More assistance than usual')+'.';
+          return '<td>'+(descriptions || detail('No assistance descriptions available'))+unavailable+detail(score)+'</td>';
+        }
         if (raw === '' || !Number.isFinite(Number(raw))) return '<td>'+(complete?detail('Not recorded'):'')+'</td>';
         const value = Number(raw);
         let description;
@@ -372,7 +432,6 @@
           const mood = counts?.mood;
           if (mood && mood.better+mood.usual+mood.worse > 0) description += '. '+mood.worse+' worse, '+mood.usual+' usual, '+mood.better+' better';
         }
-        else if (index === 4) description = value === 0 ? 'Not scored by current formula' : 'Average highest assistance rating, '+relative(value,Number(needUsual),'less assistance than usual','more assistance than usual').toLowerCase();
         else description = 'Recorded support hours';
         return '<td>'+raw+detail(description)+'</td>';
       }
