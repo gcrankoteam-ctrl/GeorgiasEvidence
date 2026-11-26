@@ -6620,3 +6620,33 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
     justify-self: stretch;
   }
 }
+
+/* The weekly details can use the whole Support and funding grid, while the
+   chart and Monthly tracker retain their existing dimensions. */
+#app-main #content .support-records > .functionality-values-panel {
+  grid-column: 1 / -1;
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0;
+  padding: 16px;
+  margin: 0;
+  justify-self: stretch;
+  align-self: start;
+}
+#app-main #content .functionality-values-panel > details {
+  padding: 0;
+  border: 0;
+}
+#app-main #content .functionality-values-panel > details > summary {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#app-main #content .functionality-values-panel .functionality-values-table thead th:last-child {
+  width: 40% !important;
+}
+#app-main #content .functionality-values-panel .functionality-values-table td[data-measure="Need"] {
+  line-height: 1.5;
+}
