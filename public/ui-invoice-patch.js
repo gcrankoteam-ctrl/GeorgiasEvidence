@@ -842,7 +842,7 @@ function prepareInvoiceSearchScope(register) {
   // Render the complete loaded invoice register below the monthly register.
   // Keep its filters independent of the monthly filters and paginate locally.
   const historyState = {query:'', status:'all', provider:'', year:'', funding:'', page:0, sort:'date', direction:'desc'};
-  const historyColumns = [['date','Date'],['provider','Provider'],['abn','ABN'],['invoice','Invoice'],['amount','Amount'],['support','Support'],['allocation','Funding allocation'],['claimId','Claim ID'],['goals','Goals'],['paid','Paid']];
+  const historyColumns = [['date','Date'],['provider','Provider'],['abn','ABN'],['invoice','Invoice'],['amount','Amount'],['support','Support description'],['allocation','Funding allocation'],['claimId','Claim ID'],['goals','Goals'],['paid','Paid']];
   function historyFilteredRows(source, state) {
     const query = state.query.trim().toLowerCase();
     return uniqueInvoiceDisplayRows(source).filter(n =>
@@ -961,6 +961,11 @@ function prepareInvoiceSearchScope(register) {
   if(typeof window.finances==='function'){
     const originalFinances=window.finances;
     window.finances=function(){
+      // Match the register's labels to the queues and inline history.
+      for (const column of invoiceRegisterColumns) {
+        if (column[0] === 'support') column[1] = 'Support description';
+        if (column[0] === 'claimId') column[1] = 'Claim ID';
+      }
       if (!invoiceHistoryMode) finYear = '';
       const result=originalFinances.apply(this,arguments);
       // Keep portal claim entry inside the shared claims card, below both queues.
