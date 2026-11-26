@@ -344,7 +344,7 @@ function formatShiftNoteDate(value) {
       const worker=item.querySelector('.note-preview-heading strong')?.textContent.trim();
       if(worker&&worker!=='Worker not recorded'){
         const [colour]=workerColour(worker);
-        const shadow='0 1px 3px color-mix(in srgb, '+colour+' 32%, transparent)';
+        const shadow='0 1px 3px rgba(35, 48, 55, 0.12)';
         item.style.setProperty('box-shadow',shadow,'important');
         item.addEventListener('pointerenter',()=>{
           item.style.setProperty('background-color','color-mix(in srgb, '+colour+' 10%, white)','important');
