@@ -5311,3 +5311,49 @@ body.submit-floating #submit-shortcut:hover {
   font-variant-numeric: tabular-nums;
   padding-inline: 4px !important;
 }
+
+/* Size short identifiers by their content and divide the remaining width
+   between names, filenames and descriptions. Keep the existing mobile cards. */
+@container (min-width: 1160px) {
+  #app-main #claims-and-payments > .queue-grid {
+    grid-template-columns: minmax(0, 52fr) minmax(0, 48fr) !important;
+  }
+}
+@container (min-width: 621px) {
+  #app-main #content #claims-and-payments :is(#queue-claim, #queue-pay) .sheet-queue-table :is(th, td) {
+    padding-inline: 4px !important;
+  }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-date { width: 68px; }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-amount { width: 78px; }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-abn { width: 112px; }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-provider { width: calc((100% - 258px) * 0.30); }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-invoice { width: calc((100% - 258px) * 0.21); }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-allocation { width: calc((100% - 258px) * 0.22); }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-support { width: calc((100% - 258px) * 0.27); }
+
+  #app-main #claims-and-payments #queue-pay .queue-col-date { width: 64px; }
+  #app-main #claims-and-payments #queue-pay .queue-col-amount { width: 76px; }
+  #app-main #claims-and-payments #queue-pay .queue-col-claim-date { width: 100px; }
+  #app-main #claims-and-payments #queue-pay .queue-col-claim { width: 86px; }
+  #app-main #claims-and-payments #queue-pay .queue-col-paid { width: 52px; }
+  #app-main #claims-and-payments #queue-pay .queue-col-provider { width: calc((100% - 378px) * 0.55); }
+  #app-main #claims-and-payments #queue-pay .queue-col-invoice { width: calc((100% - 378px) * 0.45); }
+}
+@container (min-width: 1000px) {
+  #app-main #content #invoice-register.has-invoice-abn table.rows :is(th, td) {
+    padding-inline: 5px !important;
+  }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="date"] { width: 106px !important; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="abn"] { width: 116px !important; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="amount"] { width: 82px !important; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="claim"] { width: 90px !important; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="paid"] { width: 60px !important; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="provider"] { width: calc((100% - 454px) * 0.22) !important; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="invoice"] { width: calc((100% - 454px) * 0.18) !important; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="support"] { width: calc((100% - 454px) * 0.17) !important; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="allocation"] { width: calc((100% - 454px) * 0.17) !important; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="goals"] { width: calc((100% - 454px) * 0.26) !important; }
+  #app-main #content #invoice-register table.rows .invoice-paid-date {
+    white-space: normal !important;
+  }
+}
