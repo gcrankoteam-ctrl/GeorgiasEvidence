@@ -6768,4 +6768,4 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
 #app-main #content .year-tracker-panel > .year-tracker-caption { display:none !important; }
 
 /* Leave zero-count yearly tracker cells visually blank. */
-#app-main #content .year-tracker-table td.year-tracker-zero { color:transparent !important; }
+#app-main #content .year-tracker-table td:is(.year-tracker-zero,.year-tracker-marked) { color:transparent !important; }
