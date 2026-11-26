@@ -3297,21 +3297,27 @@ body.submit-floating #submit-shortcut:hover {
   border-color: #9bcac7;
 }
 
-/* Visual hierarchy: the chart is the primary card; secondary headings keep
-   their section colour without competing solid title bands. */
-#app-main #content .support-records .journal-panel .journal-title,
-#app-main #content .support-records #support-notes-title {
+/* Keep the chart primary, with a forest green highlight for the notes. */
+#app-main #content .support-records .journal-panel .journal-title {
   background-color: transparent;
   padding: 0;
-}
-#app-main #content .support-records .journal-panel .journal-title {
   color: #62548a !important;
 }
 #app-main #content .support-records #support-notes-title {
-  color: #285a46 !important;
+  background-color: #285a46;
+  border-radius: 6px;
+  padding: 8px 12px;
+  color: #ffffff !important;
 }
 #app-main #content .support-records .support-notable {
-  box-shadow: inset 0 3px #689a83;
+  background-color: #e4efe8;
+  box-shadow: none;
+}
+#app-main #content .support-records .support-notable .worth-note {
+  background-color: #ffffff;
+}
+#app-main #content .support-records .support-notable .worth-note strong {
+  color: #285a46;
 }
 /* Resume the original labelled invoice records at narrower content widths.
    Keep all sort buttons, links and payment inputs in the original markup. */
@@ -6636,3 +6642,22 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
 .functionality-chart .functionality-usual-summary{background:#e9f2f1;padding:12px;margin:0 0 8px;border-radius:6px;}
 .functionality-chart .functionality-week-summary{margin:0;padding:12px 0;border-bottom:1px solid #c9d9de;}
 .functionality-chart .functionality-week-summary strong{color:#126b73;font-weight:700;}
+
+/* Align the bottom of Things worth noting with the tracker on desktop. */
+@media (min-width: 1160px) {
+  #app-main #content .support-at-a-glance.support-records {
+    align-items: stretch;
+  }
+  #app-main #content .support-chart-column {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  #app-main #content .support-chart-column > .support-notable {
+    align-self: stretch;
+  }
+  #app-main #content .support-chart-column > .support-notable .support-note-list {
+    flex: 1 1 0;
+    height: 0;
+    max-height: none;
+    min-height: 0;
+  }
+}
