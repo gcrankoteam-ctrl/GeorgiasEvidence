@@ -345,6 +345,10 @@ function formatShiftNoteDate(value) {
       if(worker&&worker!=='Worker not recorded'){
         const [colour]=workerColour(worker);
         const shadow='0 2px 3px color-mix(in srgb, '+colour+' 42%, white)';
+        if(item.classList.contains('selected')){
+          item.style.setProperty('background-color','color-mix(in srgb, '+colour+' 25%, white)','important');
+          item.style.setProperty('border-color','color-mix(in srgb, '+colour+' 65%, white)','important');
+        }
         item.style.setProperty('box-shadow',item.classList.contains('selected')?'inset 2px 0 color-mix(in srgb, '+colour+' 65%, white), '+shadow:shadow,'important');
       }
 
