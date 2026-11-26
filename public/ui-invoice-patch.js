@@ -1009,7 +1009,12 @@ function prepareInvoiceSearchScope(register) {
       setOpen(monthlyInvoicesOpen);
     });
     button.addEventListener('click',()=>setOpen(!monthlyInvoicesOpen));
-    document.querySelector('#finance-section-nav a[href="#invoice-register"]')?.addEventListener('click',()=>setOpen(true));
+    header.addEventListener('click',event=>{
+      if(event.target.closest('button,a,input,select,label,textarea'))return;
+      setOpen(!monthlyInvoicesOpen);
+    });
+    header.style.cursor='pointer';
+    document.querySelector('#finance-section-nav a[href="#invoice-register"]')?.addEventListener('click',()=>setOpen(!monthlyInvoicesOpen));
     setOpen(monthlyInvoicesOpen);
   }
   if(typeof window.finances==='function'){
