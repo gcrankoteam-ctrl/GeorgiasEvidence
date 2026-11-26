@@ -6650,3 +6650,19 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
 #app-main #content .functionality-values-panel .functionality-values-table td[data-measure="Need"] {
   line-height: 1.5;
 }
+
+/* Keep the original native disclosure visible below the plot; its wide
+   detail panel is hidden until the summary is opened. */
+#app-main #content .support-records > .functionality-values-panel[hidden] {
+  display: none !important;
+}
+#app-main #content .support-chart-column > .functionality-chart > details > summary {
+  display: list-item;
+  font-weight: 650;
+  cursor: pointer;
+}
+#app-main #content .functionality-values-panel > .functionality-scroll {
+  margin-top: 12px;
+  min-width: 0;
+  overflow: visible;
+}
