@@ -291,7 +291,13 @@
       const needUsual = rows.find(row => row[3] !== '')?.[3] || '3.5';
       const measures = ['Outings','Social','Appointments','Mood','Need'];
       const taggedCell = (html,index) => html.replace('<td>','<td data-measure="'+measures[index]+'">');
-      const usualValues = ['3 shifts with outings (score '+usual+')',usual,usual,usual,needUsual];
+      const usualValues = [
+        '3 shifts with outings',
+        usual+' recorded social activity category matches',
+        usual+' shifts with supported appointments',
+        'Mood reported as usual across all shifts with a mood answer',
+        Number(needUsual) === 3.5 ? 'Between physical assistance or doing tasks for Georgia and taking over essential tasks, on the previous assistance scale.' : 'Usual highest assistance rating on the recorded scale, '+needUsual
+      ];
       const usualRow = '<tr class="functionality-usual-row"><th scope="row">Usual</th>'+usualValues.map((value,index)=>taggedCell('<td>'+value+'</td>',index)).join('')+'</tr>';
       const header = headings.replace('<th>Outings</th>','<th>Outings score</th>').replace('<th>Usual</th><th>Need usual</th>','').replace('<th>Hours</th>','');
       const month = journalMonthKey || data?.selectedMonth || data?.journal?.monthKey || data?.fundingAwareness?.weekly?.monthKey || '';
@@ -377,7 +383,7 @@
         });
         const rawActivities = notes.length > 0 && notes.every(note => hasField(note,'outing') && hasField(note,'appointment'));
         let outings=0, social=0, socialMatches=0, appointments=0;
-        const mood = {better:0,usual:0,worse:0};
+        const mood = {better:0,usual:0,worse:0,other:0,recorded:0};
         const assistance = new Map();
         for (const note of notes) {
           const level = assistanceAnswer(note);
@@ -389,9 +395,11 @@
           const matches = ['saw family','social activity','professional activity','community'].filter(category => outing.toLowerCase().includes(category));
           if (!appointment && matches.length) { social++; socialMatches+=matches.length; }
           const answer = activityText(note.wellbeing?.mood ?? note.mood).toLowerCase();
+          if (answer) mood.recorded++;
           if (/\bbetter\b/.test(answer)) mood.better++;
           else if (/\bworse\b/.test(answer)) mood.worse++;
           else if (answer === 'usual') mood.usual++;
+          else if (answer) mood.other++;
         }
         return {rawActivities,shiftCount:notes.length,outings,social,socialMatches,appointments,mood,assistance};
       }
@@ -422,9 +430,9 @@
         } else if (index === 2) {
           description = shiftText(value,'with supported appointments')+', '+relative(value,Number(usual)).toLowerCase();
         } else if (index === 3) {
-          description = 'Average recorded mood rating, '+relative(value,Number(usual),'worse than usual','better than usual').toLowerCase();
           const mood = counts?.mood;
-          if (mood && mood.better+mood.usual+mood.worse > 0) description += '. '+mood.worse+' worse, '+mood.usual+' usual, '+mood.better+' better';
+          description = (mood?.recorded ? 'Average of '+shiftText(mood.recorded,'with recorded mood') : 'Average recorded mood rating')+', '+relative(value,Number(usual),'worse than usual','better than usual').toLowerCase();
+          if (mood?.recorded) description += '. '+mood.worse+' worse, '+mood.usual+' usual, '+mood.better+' better'+(mood.other?', '+mood.other+' other answers':'');
         }
         else description = '';
         return '<td>'+raw+detail(description)+'</td>';
