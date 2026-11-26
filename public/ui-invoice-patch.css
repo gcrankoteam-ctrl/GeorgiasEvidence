@@ -2072,7 +2072,7 @@ body.submit-floating #submit-shortcut .shell-submit-glyph {
 
 #app-main #queue-claim .sheet-queue-table col { width: auto; }
 #app-main #queue-claim .sheet-queue-table .queue-col-support { width: 21%; }
-#app-main #content #claims-and-payments #queue-claim .sheet-queue-table :is(th,td):not(.queue-empty) {
+#app-main #content #claims-and-payments #queue-claim .sheet-queue-table td:not(.queue-empty) {
   padding-inline: 5px !important;
   overflow-wrap: anywhere;
   white-space: normal !important;
