@@ -984,7 +984,7 @@ function prepareInvoiceSearchScope(register) {
 
   // Render the complete loaded invoice register below the monthly register.
   // Keep its filters independent of the monthly filters and paginate locally.
-  const historyState = {query:'', status:'all', provider:'', year:'', funding:'', page:0, sort:'date', direction:'desc'};
+  const historyState = {query:'', status:'all', provider:'', year:'', funding:'', sort:'date', direction:'desc'};
   const historyColumns = [['date','Date'],['provider','Provider'],['abn','ABN'],['invoice','Invoice'],['amount','Amount'],['support','Support description'],['allocation','Funding allocation'],['claimId','Claim ID'],['goals','Goals'],['paid','Paid']];
   function historyFilteredRows(source, state) {
     const query = state.query.trim().toLowerCase();
@@ -1014,19 +1014,18 @@ function prepareInvoiceSearchScope(register) {
     const options=(key,values,placeholder)=>'<option value="">'+placeholder+'</option>'+values.map(value=>'<option value="'+esc(value)+'"'+(historyState[key]===value?' selected':'')+'>'+esc(value)+'</option>').join('');
     const distinct=values=>[...new Set(values.filter(Boolean))].sort();
     const statusOptions=[['all','All statuses'],['to be claimed','To be claimed'],['to be paid','To be paid'],['paid','Paid']].map(([value,label])=>'<option value="'+value+'"'+(historyState.status===value?' selected':'')+'>'+label+'</option>').join('');
-    section.innerHTML='<div class="panel-head inline-history-heading"><h2 id="inline-history-heading">Invoice History</h2><div class="toolbar inline-history-filters"><input type="search" aria-label="Search invoice history" data-history-filter="query" placeholder="name or keyword" value="'+esc(historyState.query)+'"><select aria-label="Invoice history status" data-history-filter="status">'+statusOptions+'</select><select aria-label="Invoice history provider" data-history-filter="provider">'+options('provider',distinct(records.map(n=>n.provider)),'All providers')+'</select><select aria-label="Invoice history year" data-history-filter="year">'+options('year',distinct(records.map(invoiceYear)).reverse(),'All years')+'</select><select aria-label="Invoice history funding" data-history-filter="funding">'+options('funding',distinct(records.map(n=>n.allocation)),'All funding')+'</select></div><span class="tag" data-history-count role="status"></span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Invoice History records"><table class="rows" role="table"><thead><tr>'+historyColumns.map(([key,label])=>'<th scope="col" data-history-column="'+key+'"><button type="button" class="invoice-sort" data-history-sort="'+key+'">'+label+'</button></th>').join('')+'</tr></thead><tbody></tbody></table></div><p class="muted" data-history-empty hidden></p><div class="inline-history-pages"><button type="button" class="button secondary" data-history-prev>Previous</button><span data-history-page role="status"></span><button type="button" class="button secondary" data-history-next>Next</button></div>';
+    section.innerHTML='<div class="panel-head inline-history-heading"><h2 id="inline-history-heading">Invoice History</h2><div class="toolbar inline-history-filters"><input type="search" aria-label="Search invoice history" data-history-filter="query" placeholder="name or keyword" value="'+esc(historyState.query)+'"><select aria-label="Invoice history status" data-history-filter="status">'+statusOptions+'</select><select aria-label="Invoice history provider" data-history-filter="provider">'+options('provider',distinct(records.map(n=>n.provider)),'All providers')+'</select><select aria-label="Invoice history year" data-history-filter="year">'+options('year',distinct(records.map(invoiceYear)).reverse(),'All years')+'</select><select aria-label="Invoice history funding" data-history-filter="funding">'+options('funding',distinct(records.map(n=>n.allocation)),'All funding')+'</select></div><span class="tag" data-history-count role="status"></span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Invoice History records"><table class="rows" role="table"><thead><tr>'+historyColumns.map(([key,label])=>'<th scope="col" data-history-column="'+key+'"><button type="button" class="invoice-sort" data-history-sort="'+key+'">'+label+'</button></th>').join('')+'</tr></thead><tbody></tbody></table></div><p class="muted" data-history-empty hidden></p>';
     register.after(section);
-    const perPage=50;
+    // Index the loaded records once so a full history render remains linear.
+    const sourceByRow = new Map();
+    for (const record of source || []) {
+      const row = Number(record.row);
+      if (!sourceByRow.has(row)) sourceByRow.set(row, record);
+    }
     const hyperlink=(url,label,displayLabel=label)=>/^https:[/][/]/i.test(url||'')?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer" title="'+esc(label)+'">'+esc(displayLabel)+'</a>':esc(displayLabel);
     function paint() {
       const rows=historyFilteredRows(records,historyState);
-      const totalPages=Math.max(1,Math.ceil(rows.length/perPage));
-      historyState.page=Math.min(Math.max(0,historyState.page),totalPages-1);
-      const start=historyState.page*perPage;
       section.querySelector('[data-history-count]').textContent=source===null?'Not loaded':rows.length+' records';
-      section.querySelector('[data-history-page]').textContent='Page '+(historyState.page+1)+' of '+totalPages;
-      section.querySelector('[data-history-prev]').disabled=historyState.page===0;
-      section.querySelector('[data-history-next]').disabled=historyState.page+1>=totalPages;
       const empty=section.querySelector('[data-history-empty]');
       empty.hidden=rows.length>0;
       empty.textContent=source===null?'Invoice records have not loaded. Use Refresh to try again.':'No matching invoices.';
@@ -1036,8 +1035,8 @@ function prepareInvoiceSearchScope(register) {
         button.closest('th').setAttribute('aria-sort',active?(historyState.direction==='asc'?'ascending':'descending'):'none');
         button.textContent=historyColumns.find(c=>c[0]===key)[1]+(active?(historyState.direction==='asc'?' ↑':' ↓'):'');
       });
-      section.querySelector('tbody').innerHTML=rows.slice(start,start+perPage).map(n=>{
-        const row=Number(n.row),editable=Number.isInteger(row)&&row>=2&&source?.find(record=>Number(record.row)===row)===n;
+      section.querySelector('tbody').innerHTML=rows.map(n=>{
+        const row=Number(n.row),editable=Number.isInteger(row)&&row>=2&&sourceByRow.get(row)===n;
         const paid=invoiceQueueStage(n)==='paid';
         const file=n.invoice||'No invoice linked';
         const claim=n.claimId||missingClaimLabel(n);
@@ -1047,11 +1046,11 @@ function prepareInvoiceSearchScope(register) {
     }
     section.addEventListener('input',event=>{
       if(event.target.dataset.historyFilter!=='query')return;
-      historyState.query=event.target.value;historyState.page=0;paint();
+      historyState.query=event.target.value;paint();section.querySelector('.table-wrap')?.scrollTo({top:0});
     });
     section.addEventListener('change',event=>{
       const key=event.target.dataset.historyFilter;
-      if(key&&key!=='query'){historyState[key]=event.target.value;historyState.page=0;paint();}
+      if(key&&key!=='query'){historyState[key]=event.target.value;paint();section.querySelector('.table-wrap')?.scrollTo({top:0});}
       if(event.target.hasAttribute('data-history-paid'))setInvoicePaid(Number(event.target.dataset.historyPaid),event.target);
     });
     section.addEventListener('click',event=>{
@@ -1060,9 +1059,7 @@ function prepareInvoiceSearchScope(register) {
       if(button.hasAttribute('data-history-sort')){
         const key=button.dataset.historySort;
         historyState.direction=historyState.sort===key&&historyState.direction==='asc'?'desc':'asc';
-        historyState.sort=key;historyState.page=0;paint();
-      }else if(button.hasAttribute('data-history-prev')||button.hasAttribute('data-history-next')){
-        historyState.page+=button.hasAttribute('data-history-prev')?-1:1;paint();
+        historyState.sort=key;paint();
         section.querySelector('.table-wrap')?.scrollTo({top:0});
       }
     });
