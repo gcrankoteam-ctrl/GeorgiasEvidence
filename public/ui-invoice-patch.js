@@ -1077,6 +1077,15 @@ function prepareInvoiceSearchScope(register) {
       }
       if (!invoiceHistoryMode) finYear = '';
       const result=originalFinances.apply(this,arguments);
+      // Use matching title case for finance navigation and section headings.
+      for (const [id, label] of [['plan-expenditure','Funding Summary'], ['funding-history','Spending Overview'], ['support-needs','Estimated Needs']]) {
+        const link = document.querySelector('#finance-section-nav a[href="#' + id + '"]');
+        if (link) link.textContent = label;
+        if (id !== 'plan-expenditure') {
+          const heading = document.querySelector('#' + id + ' > h2');
+          if (heading) heading.textContent = label;
+        }
+      }
       // Keep portal claim entry inside the shared claims card, below both queues.
       const rawClaims = document.getElementById('raw-ndis-claims');
       const queues = document.getElementById('claims-and-payments');
