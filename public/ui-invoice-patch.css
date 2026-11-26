@@ -6697,17 +6697,23 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
   background-color: #28747b;
 }
 
-/* Yearly functionality card uses a white surface, including its heading. */
+/* Yearly chart follows the same pale surface and teal title as the monthly chart. */
 #app-main #content .app-year-view .year-support-chart-column > .year-functionality-chart {
-  background: #fff !important;
-  box-shadow: none;
+  background: #f6f8fb;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: inset 0 3px #167c83;
 }
 #app-main #content .app-year-view .year-functionality-chart > #year-functionality-title {
-  background: #fff !important;
-  color: #174f5b !important;
-  padding: 0;
+  background: #167c83;
+  color: #fff !important;
+  padding: 8px 12px;
 }
 #app-main #content .app-year-view .year-functionality-chart .year-functionality-plot,
 #app-main #content .app-year-view .year-functionality-chart .year-functionality-plot > svg {
-  background: #fff !important;
+  background: transparent;
+}
+#app-main #content .app-year-view .year-functionality-chart > details {
+  padding-top: 4px;
+  border-top: 1px solid #c8dadd;
 }
