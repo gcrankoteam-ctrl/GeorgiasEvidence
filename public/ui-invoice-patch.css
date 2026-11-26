@@ -6630,3 +6630,9 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
 #app-main #content .functionality-chart .functionality-values-table thead th:last-child {
   width: 40% !important;
 }
+
+/* Weekly chart values read as paragraphs under the plot. */
+.functionality-chart .functionality-week-summaries{margin-top:10px;font-size:14px;line-height:1.55;overflow-wrap:break-word;}
+.functionality-chart .functionality-usual-summary{background:#e9f2f1;padding:12px;margin:0 0 8px;border-radius:6px;}
+.functionality-chart .functionality-week-summary{margin:0;padding:12px 0;border-bottom:1px solid #c9d9de;}
+.functionality-chart .functionality-week-summary strong{color:#126b73;font-weight:700;}
