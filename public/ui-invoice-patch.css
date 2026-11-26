@@ -5323,13 +5323,13 @@ body.submit-floating #submit-shortcut:hover {
   #app-main #content #claims-and-payments :is(#queue-claim, #queue-pay) .sheet-queue-table :is(th, td) {
     padding-inline: 4px !important;
   }
-  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-date { width: 68px; }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-date { width: 96px; }
   #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-amount { width: 78px; }
   #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-abn { width: 98px; }
-  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-provider { width: calc((100% - 244px) * 0.29); }
-  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-invoice { width: calc((100% - 244px) * 0.20); }
-  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-allocation { width: calc((100% - 244px) * 0.27); }
-  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-support { width: calc((100% - 244px) * 0.24); }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-provider { width: calc((100% - 272px) * 0.29); }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-invoice { width: calc((100% - 272px) * 0.20); }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-allocation { width: calc((100% - 272px) * 0.27); }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-support { width: calc((100% - 272px) * 0.24); }
 
   #app-main #claims-and-payments #queue-pay .queue-col-date { width: 64px; }
   #app-main #claims-and-payments #queue-pay .queue-col-amount { width: 76px; }
@@ -5361,12 +5361,12 @@ body.submit-floating #submit-shortcut:hover {
 
 /* Reserve enough room for complete column headings plus cell gutters.
    Two queues share a row only when both tables can actually fit. */
-@container (min-width: 1190px) {
+@container (min-width: 1220px) {
   #app-main #claims-and-payments > .queue-grid {
-    grid-template-columns: minmax(645px, 55fr) minmax(530px, 45fr) !important;
+    grid-template-columns: minmax(677px, 55fr) minmax(530px, 45fr) !important;
   }
 }
-@container (min-width: 1160px) and (max-width: 1189px) {
+@container (min-width: 1160px) and (max-width: 1219px) {
   #app-main #claims-and-payments > .queue-grid {
     grid-template-columns: minmax(0, 1fr) !important;
     row-gap: 18px !important;
@@ -5389,13 +5389,13 @@ body.submit-floating #submit-shortcut:hover {
     word-break: normal !important;
     font-size: 12px !important;
   }
-  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-date { width: 64px; }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-date { width: 96px; }
   #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-amount { width: 74px; }
   #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-abn { width: 108px; }
   #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-allocation { width: 120px; }
   #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-support { width: 134px; }
-  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-provider { width: calc((100% - 500px) * 0.56); }
-  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-invoice { width: calc((100% - 500px) * 0.44); }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-provider { width: calc((100% - 532px) * 0.56); }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-invoice { width: calc((100% - 532px) * 0.44); }
 }
 @container (min-width: 1440px) {
   #app-main #content #claims-and-payments #queue-claim .sheet-queue-table thead th {
@@ -5403,8 +5403,8 @@ body.submit-floating #submit-shortcut:hover {
   }
   #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-allocation { width: 132px; }
   #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-support { width: 148px; }
-  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-provider { width: calc((100% - 526px) * 0.56); }
-  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-invoice { width: calc((100% - 526px) * 0.44); }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-provider { width: calc((100% - 558px) * 0.56); }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-invoice { width: calc((100% - 558px) * 0.44); }
 }
 /* The right-hand total needs only its natural width. Give the dated claim
    and allowance the remaining space instead of reserving a large empty column. */
