@@ -1301,6 +1301,15 @@ function prepareInvoiceSearchScope(register) {
       return originalCalendarMonth.call(this,calendarRequestedMonth);
     };
   }
+  if(typeof window.refresh==='function'){
+    const originalCalendarRefresh=window.refresh;
+    window.refresh=function(){
+      if(view==='calendar'&&!exampleMode&&!yearViewActive()&&calendarRequestedMonth&&!journalLoading){
+        return window.loadGoogleCalendarMonth(calendarRequestedMonth);
+      }
+      return originalCalendarRefresh.apply(this,arguments);
+    };
+  }
   function formatCalendarDisplay(){
     if(view!=='calendar'||!document.querySelector('.simple-calendar-scroll'))return;
     const key=calendarActualMonth();
