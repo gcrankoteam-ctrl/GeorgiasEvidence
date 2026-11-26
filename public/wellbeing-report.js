@@ -300,7 +300,37 @@
       const needUsual = rows.find(row => row[3] !== '')?.[3] || '3.5';
       const usualRow = '<tr class="functionality-usual-row"><th scope="row">Usual</th><td>3 outings (score '+usual+')</td><td>'+usual+'</td><td>'+usual+'</td><td>'+usual+'</td><td>'+needUsual+'</td><td>Not set</td></tr>';
       const header = headings.replace('<th>Outings</th>','<th>Outings score</th>').replace('<th>Usual</th><th>Need usual</th>','');
-      return start+header+middle+usualRow+body.replace(rowPattern,'$1$4')+end;
+      const month = journalMonthKey || data?.selectedMonth || data?.journal?.monthKey || data?.fundingAwareness?.weekly?.monthKey || '';
+      const validMonth = /^\d{4}-(?:0[1-9]|1[0-2])$/.test(month);
+      const [year, monthNumber] = validMonth ? month.split('-').map(Number) : [0,0];
+      const lastDay = validMonth ? new Date(Date.UTC(year,monthNumber,0)).getUTCDate() : 0;
+      const monthName = validMonth ? new Date(Date.UTC(year,monthNumber-1,1)).toLocaleDateString('en-AU',{month:'short',timeZone:'UTC'}) : '';
+      const detail = text => '<small style="display:block;margin-top:3px;font-size:12px;line-height:1.35;color:var(--muted)">'+text+'</small>';
+      const relative = (value, reference, less='Below usual', more='Above usual') =>
+        value < reference ? less : value > reference ? more : 'Usual';
+      function describedCell(raw, index, complete) {
+        if (raw === '' || !Number.isFinite(Number(raw))) return '<td>'+(complete?detail('Not recorded'):'')+'</td>';
+        const value = Number(raw);
+        let description;
+        if (index === 0) description = (value === 0 ? '0 or 1 outing' : (value+1)+' outings')+', '+relative(value,Number(usual)).toLowerCase();
+        else if (index === 1 || index === 2) description = relative(value,Number(usual));
+        else if (index === 3) description = relative(value,Number(usual),'Worse than usual','Better than usual');
+        else if (index === 4) description = value === 0 ? 'Not scored by current formula' : relative(value,Number(needUsual),'Less assistance than usual','More assistance than usual');
+        else description = 'Recorded support hours';
+        return '<td>'+raw+detail(description)+'</td>';
+      }
+      const describedRows = rows.map(row => {
+        const label = row[1].match(/<tr><th>([^<]*)<\/th>/)?.[1] || '';
+        const week = Number(label.match(/\d+/)?.[0] || 0);
+        const first = (week-1)*7+1, last = Math.min(first+6,lastDay);
+        const knownWeek = validMonth && week > 0 && first <= lastDay;
+        const complete = !knownWeek || month+'-'+String(last).padStart(2,'0') < melbourneToday();
+        const dateLabel = knownWeek ? detail(first+' to '+last+' '+monthName+(complete?'':' (not complete)')) : '';
+        const values = [...row[1].matchAll(/<td>([^<]*)<\/td>/g)].map(match=>match[1]);
+        values.push(row[4].match(/<td>([^<]*)<\/td>/)?.[1] || '');
+        return '<tr><th scope="row">'+label+dateLabel+'</th>'+values.map((value,index)=>describedCell(value,index,complete)).join('')+'</tr>';
+      }).join('');
+      return start+header+middle+usualRow+describedRows+end;
     });
   };
 })();
