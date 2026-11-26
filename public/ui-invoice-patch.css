@@ -5325,11 +5325,11 @@ body.submit-floating #submit-shortcut:hover {
   }
   #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-date { width: 68px; }
   #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-amount { width: 78px; }
-  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-abn { width: 112px; }
-  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-provider { width: calc((100% - 258px) * 0.30); }
-  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-invoice { width: calc((100% - 258px) * 0.21); }
-  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-allocation { width: calc((100% - 258px) * 0.22); }
-  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-support { width: calc((100% - 258px) * 0.27); }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-abn { width: 98px; }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-provider { width: calc((100% - 244px) * 0.29); }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-invoice { width: calc((100% - 244px) * 0.20); }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-allocation { width: calc((100% - 244px) * 0.27); }
+  #app-main #claims-and-payments #queue-claim .sheet-queue-table .queue-col-support { width: calc((100% - 244px) * 0.24); }
 
   #app-main #claims-and-payments #queue-pay .queue-col-date { width: 64px; }
   #app-main #claims-and-payments #queue-pay .queue-col-amount { width: 76px; }
@@ -5344,15 +5344,15 @@ body.submit-floating #submit-shortcut:hover {
     padding-inline: 5px !important;
   }
   #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="date"] { width: 106px !important; }
-  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="abn"] { width: 116px !important; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="abn"] { width: 100px !important; }
   #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="amount"] { width: 82px !important; }
   #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="claim"] { width: 90px !important; }
   #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="paid"] { width: 60px !important; }
-  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="provider"] { width: calc((100% - 454px) * 0.22) !important; }
-  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="invoice"] { width: calc((100% - 454px) * 0.18) !important; }
-  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="support"] { width: calc((100% - 454px) * 0.17) !important; }
-  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="allocation"] { width: calc((100% - 454px) * 0.17) !important; }
-  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="goals"] { width: calc((100% - 454px) * 0.26) !important; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="provider"] { width: calc((100% - 438px) * 0.21) !important; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="invoice"] { width: calc((100% - 438px) * 0.18) !important; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="support"] { width: calc((100% - 438px) * 0.16) !important; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="allocation"] { width: calc((100% - 438px) * 0.22) !important; }
+  #app-main #content #invoice-register.has-invoice-abn table.rows [data-invoice-column="goals"] { width: calc((100% - 438px) * 0.23) !important; }
   #app-main #content #invoice-register table.rows .invoice-paid-date {
     white-space: normal !important;
   }
