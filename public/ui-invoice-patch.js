@@ -496,7 +496,7 @@ function fundingHistoryGraphs(history) {
 if (typeof window.fundingHistoryGraphs === 'function') window.fundingHistoryGraphs = fundingHistoryGraphs;
 
 // Keep claim entry collapsed, with manual entry nested under pasted rows.
-function rawClaimsPanel(){return `<section id="raw-ndis-claims" class="panel raw-claim-panel" aria-labelledby="raw-claims-label"><div class="raw-claim-options"><details id="raw-claims-bulk" class="raw-claim-section"><summary id="raw-claims-label"><span class="raw-claims-heading"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>Add raw NDIS portal claims</span></span></summary><section><label id="raw-claims-entry" class="form-field"><span class="sr-only">Paste rows from Raw NDIS Records</span><textarea id="raw-claims-paste" oninput="invalidateRawClaimsPreview()" onchange="previewRawClaimsOnChange(event)" onpaste="queueRawClaimsPreview(event)" rows="6" placeholder="Paste copied spreadsheet rows here"></textarea></label><div id="raw-claims-preview" style="overflow:auto" aria-live="polite"></div><div class="raw-claims-actions"><button id="raw-claims-edit" class="button secondary" type="button" onclick="editOrPreviewRawClaims()" hidden style="display:none">Edit pasted rows</button><button id="raw-claims-save" class="button" type="button" onclick="saveRawClaims()" disabled>Save rows</button><button id="raw-claim-manual-toggle" class="button secondary" type="button" aria-expanded="false" aria-controls="raw-claim-single" onclick="toggleManualRawClaim(this)">Manually input claim</button></div><div id="raw-claim-single" hidden><form id="raw-claim-form" onsubmit="saveRawClaim(event)"><div class="form-grid">${[['claimId','Claim ID','text'],['claimDate','Claim date','date'],['category','Support category','text'],['startDate','Support start date','date'],['endDate','Support end date','date'],['amount','Amount','number'],['status','NDIS status','text']].map(([key,label,type])=>`<label class="form-field"><span>${label}</span><input name="${key}" type="${type}" required ${type==='number'?'min="0.01" step="0.01"':''} ${key==='status'?'list="raw-claim-statuses"':''}></label>`).join('')}</div><datalist id="raw-claim-statuses"><option value="Paid"><option value="Pending"><option value="Rejected"></datalist><button class="button" type="submit">${exampleMode?'Test example claim':'Save raw claim'}</button><p id="raw-claim-result" role="status"></p></form></div></section></details></div></section>`;}
+function rawClaimsPanel(){return `<section id="raw-ndis-claims" class="panel raw-claim-panel" aria-labelledby="raw-claims-label"><div class="raw-claim-options"><details id="raw-claims-bulk" class="raw-claim-section"><summary id="raw-claims-label"><span class="raw-claims-heading"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>Add raw NDIS portal claims</span></span></summary><section><label id="raw-claims-entry" class="form-field"><span class="sr-only">Paste rows from Raw NDIS Records</span><textarea id="raw-claims-paste" oninput="invalidateRawClaimsPreview()" onchange="previewRawClaimsOnChange(event)" onpaste="queueRawClaimsPreview(event)" rows="6" placeholder="Paste copied spreadsheet rows here"></textarea></label><div id="raw-claims-preview" style="overflow:auto" aria-live="polite"></div><div class="raw-claims-actions"><button id="raw-claims-save" class="button" type="button" onclick="saveRawClaims()" disabled>Save rows</button><button id="raw-claim-manual-toggle" class="button secondary" type="button" aria-expanded="false" aria-controls="raw-claim-single" onclick="toggleManualRawClaim(this)">Manually input claim</button></div><div id="raw-claim-single" hidden><form id="raw-claim-form" onsubmit="saveRawClaim(event)"><div class="form-grid">${[['claimId','Claim ID','text'],['claimDate','Claim date','date'],['category','Support category','text'],['startDate','Support start date','date'],['endDate','Support end date','date'],['amount','Amount','number'],['status','NDIS status','text']].map(([key,label,type])=>`<label class="form-field"><span>${label}</span><input name="${key}" type="${type}" required ${type==='number'?'min="0.01" step="0.01"':''} ${key==='status'?'list="raw-claim-statuses"':''}></label>`).join('')}</div><datalist id="raw-claim-statuses"><option value="Paid"><option value="Pending"><option value="Rejected"></datalist><button class="button" type="submit">${exampleMode?'Test example claim':'Save raw claim'}</button><p id="raw-claim-result" role="status"></p></form></div></section></details></div></section>`;}
 if (typeof window.rawClaimsPanel === 'function') window.rawClaimsPanel = rawClaimsPanel;
 window.toggleManualRawClaim = function(button) {
   const panel = document.getElementById('raw-claim-single');
@@ -515,14 +515,9 @@ function showRawClaimsSave(enabled) {
 }
 function setRawClaimsPreviewVisible(show) {
   const entry = document.getElementById('raw-claims-entry');
-  const edit = document.getElementById('raw-claims-edit');
-  if (!entry || !edit) return;
+  if (!entry) return;
   entry.hidden = show;
   entry.style.display = show ? 'none' : '';
-  const correcting = !show && edit.textContent === 'Done editing';
-  edit.hidden = !show && !correcting;
-  edit.style.display = edit.hidden ? 'none' : '';
-  edit.textContent = correcting ? 'Done editing' : 'Edit pasted rows';
 }
 window.queueRawClaimsPreview = function(event) {
   const field = event.currentTarget;
@@ -534,22 +529,7 @@ window.queueRawClaimsPreview = function(event) {
 window.previewRawClaimsOnChange = function(event) {
   const field = event.currentTarget;
   const entry = document.getElementById('raw-claims-entry');
-  const edit = document.getElementById('raw-claims-edit');
-  if (!entry?.hidden && edit?.hidden && !field.disabled && field.value.trim()) window.previewRawClaims();
-};
-window.editOrPreviewRawClaims = function() {
-  const entry = document.getElementById('raw-claims-entry');
-  if (!entry?.hidden) return window.previewRawClaims();
-  setRawClaimsPreviewVisible(false);
-  window.invalidateRawClaimsPreview();
-  const field = document.getElementById('raw-claims-paste');
-  const edit = document.getElementById('raw-claims-edit');
-  if (field?.value.trim() && edit) {
-    edit.hidden = false;
-    edit.style.display = '';
-    edit.textContent = 'Done editing';
-  }
-  field?.focus();
+  if (!entry?.hidden && !field.disabled && field.value.trim()) window.previewRawClaims();
 };
 // Keep parsed rows editable until Save rows is pressed. Revalidate with the
 // original parser, so duplicate detection and date/amount rules are unchanged.
@@ -628,7 +608,7 @@ if (typeof window.previewRawClaims === 'function') {
     showRawClaimsSave(rawClaimsBatch.some(row => row.valid));
     // A parsed table replaces the editor, but malformed paste errors leave it open.
     setRawClaimsPreviewVisible(rawClaimsBatch.length > 0);
-    if (rawClaimsBatch.length > 0) document.getElementById('raw-claims-edit')?.focus();
+    if (rawClaimsBatch.length > 0) document.getElementById('raw-claims-preview')?.querySelector('[contenteditable]')?.focus();
     return result;
   };
 }
@@ -636,16 +616,11 @@ if (typeof window.saveRawClaims === 'function') {
   const originalSaveRawClaims = window.saveRawClaims;
   window.saveRawClaims = async function() {
     rawClaimsPreviewEditing = false;
-    const field = document.getElementById('raw-claims-paste');
-    const edit = document.getElementById('raw-claims-edit');
-    if (edit) edit.disabled = true;
     try { return await originalSaveRawClaims.apply(this, arguments); }
     finally {
       showRawClaimsSave(false);
-      if (edit?.isConnected) {
-        edit.disabled = false;
-        if (!field?.value.trim()) edit.textContent = 'Paste more rows';
-      }
+      // The next batch can be pasted immediately without an extra edit button.
+      setRawClaimsPreviewVisible(false);
     }
   };
 }
