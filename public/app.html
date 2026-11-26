@@ -20642,14 +20642,14 @@ body,
 
 /* The twelve calendar months share one clean, white year surface. */
 #app-main #content .app-year-view:has(.year-calendar-grid) { padding:0; border:0; background:transparent; box-shadow:none; }
-#app-main #content .year-month-grid.year-calendar-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding:0; background:#13869a; border-radius:12px; border:1px solid #13869a; overflow:hidden; }
+#app-main #content .year-month-grid.year-calendar-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:0; padding:0; background:#fff; border-radius:12px; border:1px solid #b8c9cd; border-bottom:4px solid #13869a; overflow:hidden; }
 #app-main #content .app-year-view:has(.year-calendar-grid) .year-navigation { margin-left:auto; }
-#app-main #content .year-calendar-grid .year-month-card { border:0; padding:18px; background:#fff; box-shadow:none; border-radius:0; }
+#app-main #content .year-calendar-grid .year-month-card { border:0; border-top:4px solid #13869a; border-right:1px solid #b8c9cd; padding:18px; background:#fff; box-shadow:none; border-radius:0; }
 #app-main #content .year-calendar-grid .year-month-open { width:fit-content; padding:0; background:transparent; color:#45494a; font-size:20px; font-weight:650; border-radius:0; margin:0 0 14px; }
 #app-main #content .year-calendar-grid .year-month-open:is(:hover,:focus-visible) { background:transparent; color:#125d66; text-decoration:underline; }
 #app-main #content .year-calendar-grid .year-mini-calendar { gap:0; grid-template-columns:repeat(7,minmax(0,1fr)); }
 #app-main #content .year-calendar-grid .year-weekday { font-size:13px; font-weight:500; color:#565b5d; padding:6px 0; }
-#app-main #content .year-calendar-grid .year-calendar-day { position:relative; display:flex; align-items:center; justify-content:center; flex-direction:column; min-height:34px; padding:0; background:transparent; color:#343a3c; font-size:13px; font-weight:600; border-radius:0; outline:0; }
+#app-main #content .year-calendar-grid .year-calendar-day { position:relative; display:flex; align-items:center; justify-content:center; flex-direction:column; min-height:34px; padding:0; background:#fff; color:#343a3c; font-size:13px; font-weight:600; border-radius:0; outline:0; }
 #app-main #content .year-calendar-grid .year-calendar-day.adjacent-month { color:#939a9c; font-weight:400; }
 #app-main #content .year-calendar-grid .year-date-number { display:flex; justify-content:center; align-items:center; width:26px; height:26px; border-radius:50%; }
 #app-main #content .year-calendar-grid .year-calendar-day.is-today .year-date-number { background:#0b57d0; color:#fff; font-weight:700; }
@@ -20659,6 +20659,10 @@ body,
 #app-main #content .year-calendar-legend > span { display:inline-flex; align-items:center; gap:5px; }
 #app-main #content .year-calendar-legend i { width:18px; height:4px; border-radius:3px; }
 #app-main #content .year-calendar-caption { margin:5px 0 12px; }
+@media(min-width:1051px){#app-main #content .year-calendar-grid .year-month-card:nth-child(4n){border-right:0;}}
+@media(min-width:761px) and (max-width:1050px){#app-main #content .year-calendar-grid .year-month-card:nth-child(3n){border-right:0;}}
+@media(min-width:401px) and (max-width:760px){#app-main #content .year-calendar-grid .year-month-card:nth-child(2n){border-right:0;}}
+@media(max-width:400px){#app-main #content .year-calendar-grid .year-month-card{border-right:0;}}
 @media(max-width:1050px){#app-main #content .year-month-grid.year-calendar-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }#app-main #content .year-calendar-grid .year-month-card { padding:14px; }}
 @media(max-width:760px){#app-main #content .year-month-grid.year-calendar-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }#app-main #content .year-calendar-grid .year-month-card { padding:10px; }}
 @media(max-width:400px){#app-main #content .year-month-grid.year-calendar-grid { grid-template-columns:minmax(0,1fr); }}
