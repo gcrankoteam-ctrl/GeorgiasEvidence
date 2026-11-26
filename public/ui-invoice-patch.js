@@ -817,7 +817,7 @@ function claimedQueueHeader(rows,loaded){
   const money=cents=>(cents/100).toLocaleString('en-AU',{style:'currency',currency:'AUD'});
   const today=melbourneToday();
   const date=key=>new Date(key+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',...(key.slice(0,4)!==today.slice(0,4)?{year:'numeric'}:{}),timeZone:'Australia/Melbourne'});
-  const line=(label,cents,combined=false)=>`<div class="expected-deposit-line"><span class="deposit-claimed">${esc(label)}</span><br><span class="deposit-expected">${combined?'':'Invoices '}<strong>${esc(money(cents))}</strong></span></div>`;
+  const line=(label,cents,combined=false)=>`<div class="expected-deposit-line"><span class="deposit-claimed">${esc(label)}</span>${combined?`<br><span class="deposit-expected"><strong>${esc(money(cents))}</strong></span>`:''}</div>`;
   const dates=[...grouped.keys()].sort();
   const deposits=Array.isArray(data?.expectedDeposits)?data.expectedDeposits:[];
   const allowance=deposits.find(g=>g.kind==='travelAllowance'&&/^\d{4}-\d{2}-\d{2}$/.test(String(g.date||''))&&g.date>='2026-08-12'&&g.date>=today&&invoiceAmountCents(g.amount)!==null);
