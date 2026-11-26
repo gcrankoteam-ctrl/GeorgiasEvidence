@@ -4,15 +4,25 @@
   if (typeof renderSupport !== 'function') return;
   window.support = function() {
     const result = renderSupport.apply(this, arguments);
-    // Keep the plot and tracker in their established columns, but let the
-    // expanded weekly descriptions use the full width beneath them.
+    // Keep the native Chart values disclosure directly under the plot.
+    // Only its expanded contents use the full-width row below the dashboard.
     const records = content.querySelector('.support-at-a-glance.support-records');
     const values = records?.querySelector('.support-chart-column > .functionality-chart > details');
-    if (values?.querySelector('.functionality-values-table')) {
+    const summary = values?.querySelector(':scope > summary');
+    if (summary && values.querySelector('.functionality-values-table')) {
       const panel = document.createElement('section');
+      panel.id = 'functionality-values-panel';
       panel.className = 'panel functionality-chart functionality-values-panel';
       panel.setAttribute('aria-label','Functionality and Support chart values');
-      panel.append(values);
+      panel.hidden = !values.open;
+      const heading = document.createElement('h2');
+      heading.textContent = 'Chart values';
+      panel.append(heading,...Array.from(values.children).filter(child => child !== summary));
+      summary.setAttribute('aria-controls',panel.id);
+      values.addEventListener('toggle',() => {
+        panel.hidden = !values.open;
+        if (values.open) panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+      });
       records.append(panel);
     }
     const report = data?.wellbeingReport;
