@@ -290,8 +290,7 @@
     const html = original.apply(this, arguments)
       .replace('<span><i style="background:#527e77;border-radius:50%"></i>Hours</span>','')
       .replace(/<path d="[^"]*" fill="none" stroke="#527e77" stroke-width="4"\/>/g,'')
-      .replace(/<svg viewBox="57 62 866 430" role="img" aria-label="Weekly functionality scores and support hours\. Left axis scores, right axis hours\.">([\s\S]*?)<\/svg>/, (whole, plot) =>
-        '<svg viewBox="57 62 866 460" style="aspect-ratio:866 / 460" role="img" aria-label="Weekly functionality scores. Usual mood represented as 2.">'+plot+'<text x="485" y="510" text-anchor="middle" font-size="18" fill="#304e78">Usual mood represented as 2</text></svg>')
+      .replace('Weekly functionality scores and support hours. Left axis scores, right axis hours.','Weekly functionality scores.')
       .replace(/#[0-9a-f]{6}/gi, value => colours[value.toLowerCase()] || value);
     // The existing weekly values are scores. Put the individual usual values
     // directly under their headings, without changing the scores or the plot.
