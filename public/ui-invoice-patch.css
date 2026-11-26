@@ -5925,3 +5925,42 @@ body.submit-floating #submit-shortcut:hover {
   outline: 3px solid #126b73;
   outline-offset: 2px;
 }
+
+/* Pair monthly spending and budget labels directly above their own values,
+   matching the simple funding sheet layout instead of interleaving labels. */
+#app-main #content #plan-expenditure .funding-category .sheet-month-totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto auto;
+  gap: 3px 16px;
+  align-items: start;
+  text-align: left;
+}
+#app-main #content #plan-expenditure .funding-category .sheet-month-totals th:first-child {
+  grid-column: 1;
+  grid-row: 1;
+}
+#app-main #content #plan-expenditure .funding-category .sheet-month-totals td:first-child {
+  grid-column: 1;
+  grid-row: 2;
+}
+#app-main #content #plan-expenditure .funding-category .sheet-month-totals th:last-child {
+  grid-column: 2;
+  grid-row: 1;
+}
+#app-main #content #plan-expenditure .funding-category .sheet-month-totals td:last-child {
+  grid-column: 2;
+  grid-row: 2;
+}
+#app-main #content #plan-expenditure .funding-category .sheet-month-totals th {
+  text-align: left !important;
+  font-size: 13px !important;
+  font-weight: 600;
+  line-height: 1.3;
+}
+#app-main #content #plan-expenditure .funding-category .sheet-month-totals td {
+  text-align: left !important;
+  font-size: 20px !important;
+  font-weight: 700;
+  line-height: 1.2;
+}
