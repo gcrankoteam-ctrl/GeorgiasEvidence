@@ -445,8 +445,7 @@
         const body = complete ? (counts?.shiftCount ? shiftText(counts.shiftCount,'recorded')+'. ' : '')+values.map((value,index)=>describeMeasure(value,index,counts)).join(' ') : 'Week not complete.';
         return '<p class="functionality-week-summary"><strong>'+esc(label+dateLabel)+'.</strong> '+esc(body)+'</p>';
       }).join('');
-      const explanation = '<p class="muted" style="font-size:12px;line-height:1.5;margin-top:10px">Outings score counts shifts with an outing, minus one, with a minimum of zero. Social score counts the recorded family, social, professional and community activity categories without a supported appointment. One shift can contribute several categories. Appointments counts shifts with a supported appointment. Mood is the average recorded mood rating. Need is the recorded highest level of assistance for each shift.</p>';
-      return '<details><summary>Chart values</summary><div class="functionality-week-summaries">'+usualParagraph+describedRows+explanation+'</div></details>';
+      return '<details><summary>Chart values</summary><div class="functionality-week-summaries">'+usualParagraph+describedRows+'</div></details>';
     });
   };
 })();
