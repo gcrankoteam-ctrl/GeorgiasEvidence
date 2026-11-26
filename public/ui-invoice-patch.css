@@ -6282,3 +6282,17 @@ body.submit-floating #submit-shortcut:hover {
 #app-main #content #support-needs .sheet-needs-grid > section:nth-child(-n+2) table tfoot :is(th, td) {
   color: var(--needs-heading) !important;
 }
+
+/* To Claim mirrors the two-line, right-aligned To Pay summary. */
+#app-main #content #claims-and-payments #queue-claim > .queue-title > .queue-totals {
+  display: grid;
+  justify-items: end;
+  align-self: start;
+  margin-inline-start: auto;
+  gap: 4px;
+  text-align: right;
+}
+#app-main #content #claims-and-payments #queue-claim > .queue-title > .queue-totals > strong {
+  display: block;
+  white-space: nowrap;
+}
