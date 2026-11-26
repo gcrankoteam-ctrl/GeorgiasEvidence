@@ -6101,3 +6101,50 @@ body.submit-floating #submit-shortcut:hover {
   border-radius: 6px;
   background: #f6fafb;
 }
+
+/* Match both final finance cards to the navy, teal and white page palette.
+   Keep chart series colours and existing layouts unchanged. */
+#app-main #content #funding-history {
+  --finance-section-accent: #142b49;
+  --finance-table-head: #dce5ed;
+  --finance-table-row: #fff;
+  --finance-table-alt: #f0f4f7;
+  --finance-table-hover: #e5edf3;
+  --finance-table-edge: #bdcbd4;
+  background-color: #fff;
+  border-color: #bdcbd4;
+}
+#app-main #content > .sheet-plan-details:has(#funding-history) {
+  background-color: #fff;
+  border-color: #bdcbd4;
+}
+#app-main #content #funding-history .funding-history-chart {
+  background-color: #fff;
+  border-color: #bdcbd4;
+}
+#app-main #content #funding-history .history-series-key {
+  background-color: #eaf0f5;
+  border-color: #bdcbd4;
+  color: #142b49;
+}
+#app-main #content #funding-history .funding-history-chart > h3 {
+  color: #142b49 !important;
+}
+#app-main #content #support-needs {
+  --finance-section-accent: #126b73;
+  --finance-table-head: #d7e6e5;
+  --finance-table-row: #fff;
+  --finance-table-alt: #eff6f5;
+  --finance-table-hover: #e1efed;
+  --finance-table-edge: #a9c4c4;
+  background-color: #fff;
+  border-color: #a9c4c4;
+}
+#app-main #content #support-needs .sheet-needs-grid > section {
+  background-color: #fff;
+  border-color: #a9c4c4;
+}
+#app-main #content #support-needs .sheet-needs-grid > section > h3,
+#app-main #content #support-needs table tfoot :is(th, td) {
+  color: #126b73 !important;
+}
