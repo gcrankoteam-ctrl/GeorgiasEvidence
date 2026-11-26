@@ -309,7 +309,7 @@ function placeInvoiceHistoryNavigation(button, destination) {
   host.append(nav);
   nav.dataset.destination = destination;
   button.classList.add('finance-history-link');
-  button.textContent = destination === 'history' ? 'Invoice history' : 'Back to monthly invoices';
+  button.textContent = destination === 'history' ? 'Invoice History' : 'Back to monthly invoices';
   nav.replaceChildren(button);
 }
 if (typeof window.notes === 'function') {
@@ -902,7 +902,7 @@ function prepareInvoiceSearchScope(register) {
     const options=(key,values,placeholder)=>'<option value="">'+placeholder+'</option>'+values.map(value=>'<option value="'+esc(value)+'"'+(historyState[key]===value?' selected':'')+'>'+esc(value)+'</option>').join('');
     const distinct=values=>[...new Set(values.filter(Boolean))].sort();
     const statusOptions=[['all','All statuses'],['to be claimed','To be claimed'],['to be paid','To be paid'],['paid','Paid']].map(([value,label])=>'<option value="'+value+'"'+(historyState.status===value?' selected':'')+'>'+label+'</option>').join('');
-    section.innerHTML='<div class="panel-head inline-history-heading"><h2 id="inline-history-heading">Invoice history</h2><div class="toolbar inline-history-filters"><input type="search" aria-label="Search invoice history" data-history-filter="query" placeholder="name or keyword" value="'+esc(historyState.query)+'"><select aria-label="Invoice history status" data-history-filter="status">'+statusOptions+'</select><select aria-label="Invoice history provider" data-history-filter="provider">'+options('provider',distinct(records.map(n=>n.provider)),'All providers')+'</select><select aria-label="Invoice history year" data-history-filter="year">'+options('year',distinct(records.map(invoiceYear)).reverse(),'All years')+'</select><select aria-label="Invoice history funding" data-history-filter="funding">'+options('funding',distinct(records.map(n=>n.allocation)),'All funding')+'</select></div><span class="tag" data-history-count role="status"></span></div><div class="table-wrap" role="region" aria-label="Invoice history records"><table class="rows" role="table"><thead><tr>'+historyColumns.map(([key,label])=>'<th scope="col" data-history-column="'+key+'"><button type="button" class="invoice-sort" data-history-sort="'+key+'">'+label+'</button></th>').join('')+'</tr></thead><tbody></tbody></table></div><p class="muted" data-history-empty hidden></p><div class="inline-history-pages"><button type="button" class="button secondary" data-history-prev>Previous</button><span data-history-page role="status"></span><button type="button" class="button secondary" data-history-next>Next</button></div>';
+    section.innerHTML='<div class="panel-head inline-history-heading"><h2 id="inline-history-heading">Invoice History</h2><div class="toolbar inline-history-filters"><input type="search" aria-label="Search invoice history" data-history-filter="query" placeholder="name or keyword" value="'+esc(historyState.query)+'"><select aria-label="Invoice history status" data-history-filter="status">'+statusOptions+'</select><select aria-label="Invoice history provider" data-history-filter="provider">'+options('provider',distinct(records.map(n=>n.provider)),'All providers')+'</select><select aria-label="Invoice history year" data-history-filter="year">'+options('year',distinct(records.map(invoiceYear)).reverse(),'All years')+'</select><select aria-label="Invoice history funding" data-history-filter="funding">'+options('funding',distinct(records.map(n=>n.allocation)),'All funding')+'</select></div><span class="tag" data-history-count role="status"></span></div><div class="table-wrap" role="region" aria-label="Invoice history records"><table class="rows" role="table"><thead><tr>'+historyColumns.map(([key,label])=>'<th scope="col" data-history-column="'+key+'"><button type="button" class="invoice-sort" data-history-sort="'+key+'">'+label+'</button></th>').join('')+'</tr></thead><tbody></tbody></table></div><p class="muted" data-history-empty hidden></p><div class="inline-history-pages"><button type="button" class="button secondary" data-history-prev>Previous</button><span data-history-page role="status"></span><button type="button" class="button secondary" data-history-next>Next</button></div>';
     register.after(section);
     const perPage=50;
     const hyperlink=(url,label,displayLabel=label)=>/^https:[/][/]/i.test(url||'')?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer" title="'+esc(label)+'">'+esc(displayLabel)+'</a>':esc(displayLabel);
@@ -958,7 +958,7 @@ function prepareInvoiceSearchScope(register) {
     const monthly=nav?.querySelector('a[href="#invoice-register"]');
     if(monthly&&!nav.querySelector('a[href="#invoice-history-panel"]')){
       const link=document.createElement('a');
-      link.href='#invoice-history-panel';link.textContent='Invoice history';
+      link.href='#invoice-history-panel';link.textContent='Invoice History';
       link.addEventListener('click',event=>{event.preventDefault();section.scrollIntoView({behavior:'smooth',block:'start'});});
       monthly.after(link);
     }
