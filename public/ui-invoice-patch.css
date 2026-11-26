@@ -5663,3 +5663,44 @@ body.submit-floating #submit-shortcut:hover {
 #app-main #content #invoice-register.monthly-register-collapsed > .monthly-invoice-header .invoice-register-actions {
   display: none !important;
 }
+
+/* Shared finance typography. Tables have one header and data text scale,
+   and all section headings share the same family, size and weight. */
+#app-main:has(#invoice-register) {
+  --finance-font: "Segoe UI", system-ui, sans-serif;
+  font-family: var(--finance-font);
+}
+#app-main:has(#invoice-register) :is(h1,h2,h3,h4,table,th,td,button,input,select,summary,label,.tag,.muted) {
+  font-family: var(--finance-font) !important;
+}
+#app-main #content #plan-expenditure .sheet-dashboard-heading > h2,
+#app-main #content #claims-and-payments > .claims-and-payments-header > h2,
+#app-main #content #invoice-register > .monthly-invoice-header h2,
+#app-main #content #invoice-history-panel h2,
+#app-main #content #funding-history > h2,
+#app-main #content #support-needs > h2 {
+  font-size: 23px !important;
+  font-weight: 700 !important;
+  line-height: 1.3;
+}
+#app-main #content #invoice-register .monthly-invoice-disclosure {
+  font-weight: 700 !important;
+}
+#app-main #content #claims-and-payments :is(#queue-claim,#queue-pay) .sheet-queue-table thead th,
+#app-main #content #invoice-register table.rows thead th,
+#app-main #content #invoice-register table.rows th .invoice-sort,
+#app-main #content #invoice-history-panel table.rows thead th,
+#app-main #content #invoice-history-panel table.rows th .invoice-sort {
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  line-height: 1.4;
+}
+#app-main #content #claims-and-payments :is(#queue-claim,#queue-pay) .sheet-queue-table tbody td,
+#app-main #content #invoice-register table.rows tbody td,
+#app-main #content #invoice-history-panel table.rows tbody td {
+  font-size: 14px !important;
+  font-weight: 400;
+  line-height: 1.45;
+}
+#app-main #content #invoice-register [data-invoice-column="support"] { --invoice-field-label: 'Support description'; }
+#app-main #content #invoice-register [data-invoice-column="claim"] { --invoice-field-label: 'Claim ID'; }
