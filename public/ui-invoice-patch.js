@@ -933,6 +933,31 @@ function prepareInvoiceSearchScope(register) {
     }
     paint();
   }
+
+  // Preserve the monthly disclosure state through filtering and refreshes.
+  let monthlyInvoicesOpen = false;
+  function prepareMonthlyInvoiceDisclosure(register) {
+    if (invoiceHistoryMode || view !== 'finances') return;
+    const heading=register.querySelector(':scope > .monthly-invoice-header h2');
+    if(!heading)return;
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='monthly-invoice-disclosure';
+    button.textContent=heading.textContent.trim()||'Monthly Invoices';
+    const controlled=[...register.querySelectorAll(':scope > .monthly-invoice-header > .toolbar, :scope > .table-wrap, :scope > .empty')];
+    controlled.forEach((element,index)=>{element.id='monthly-invoice-disclosure-content-'+index;});
+    button.setAttribute('aria-controls',controlled.map(element=>element.id).join(' '));
+    heading.replaceChildren(button);
+    function setOpen(open) {
+      monthlyInvoicesOpen=open;
+      register.classList.toggle('monthly-register-collapsed',!open);
+      button.setAttribute('aria-expanded',String(open));
+      controlled.forEach(element=>{element.hidden=!open;});
+    }
+    button.addEventListener('click',()=>setOpen(!monthlyInvoicesOpen));
+    document.querySelector('#finance-section-nav a[href="#invoice-register"]')?.addEventListener('click',()=>setOpen(true));
+    setOpen(monthlyInvoicesOpen);
+  }
   if(typeof window.finances==='function'){
     const originalFinances=window.finances;
     window.finances=function(){
@@ -1011,6 +1036,7 @@ function prepareInvoiceSearchScope(register) {
         const fileLabel=target.querySelector('.invoice-file');
         if(fileLabel)fileLabel.textContent=invoiceDisplayFilename(target.title,row.cells[1]?.textContent);
       });
+      prepareMonthlyInvoiceDisclosure(register);
       renderInlineInvoiceHistory(register);
       return result;
     };
