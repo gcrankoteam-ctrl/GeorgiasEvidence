@@ -6769,3 +6769,27 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
 
 /* Leave zero-count yearly tracker cells visually blank. */
 #app-main #content .year-tracker-table td:is(.year-tracker-zero,.year-tracker-marked) { color:transparent !important; }
+
+/* Month headings use the same full-width teal rule as the monthly calendar. */
+#app-main #content .year-calendar-grid .year-month-card {
+  position:relative;
+  border-top:1px solid #b8c9cd;
+}
+#app-main #content .year-calendar-grid .year-month-open {
+  position:relative;
+  width:100%;
+  margin:0 0 12px;
+  padding:0 0 12px;
+  border:0;
+  background:#fff;
+}
+#app-main #content .year-calendar-grid .year-month-open::after {
+  content:'';
+  position:absolute;
+  height:4px;
+  background:#13869a;
+  bottom:0;
+  left:calc(-1 * var(--month-padding));
+  right:calc(-1 * var(--month-padding));
+  pointer-events:none;
+}
