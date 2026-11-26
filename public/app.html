@@ -21884,10 +21884,9 @@ function syncSubmitShortcutPosition(){
   const shortcut=document.getElementById('submit-shortcut');
   const toggle=document.getElementById('sidebar-toggle');
   if(!slot||!shortcut||!toggle)return;
-  // Keep the submit action's existing scroll threshold while the menu moves.
-  // Convert the toggle's position to document coordinates so the threshold
-  // stays constant. Measure the reserved slot to prevent feedback and jumps.
-  const scrolledPast=slot.getBoundingClientRect().top<toggle.getBoundingClientRect().bottom+window.scrollY+12;
+  // Float only after the reserved submit slot has fully left the viewport.
+  // Measuring the slot prevents a floating-position feedback loop.
+  const scrolledPast=slot.getBoundingClientRect().bottom<=0;
   const inModal=shortcut.parentElement?.matches('dialog[open]')||false;
   document.body.classList.toggle('submit-floating',scrolledPast||inModal);
 }
