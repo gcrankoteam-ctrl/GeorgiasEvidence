@@ -5769,3 +5769,94 @@ body.submit-floating #submit-shortcut:hover {
     justify-content: start;
   }
 }
+
+/* Monthly and historical registers share one visual grid, but distinct
+   muted colour families make their different purposes clear. */
+#app-main #content #invoice-register,
+#app-main #content #invoice-history-panel {
+  padding: 16px;
+  border-radius: 0;
+  box-shadow: none;
+  background: #fff;
+}
+#app-main #content #invoice-register:has(.monthly-invoice-header) {
+  --finance-table-head: #dce5ed;
+  --finance-table-row: #fff;
+  --finance-table-alt: #f0f4f7;
+  --finance-table-hover: #e4edf3;
+  --finance-table-edge: #bdcbd4;
+  border-color: #bdcbd4;
+  border-top: 3px solid #405878;
+}
+#app-main #content #invoice-history-panel {
+  border-color: #a8c3bf;
+  border-top: 3px solid #126b73;
+}
+#app-main #content #invoice-register > .monthly-invoice-header,
+#app-main #content #invoice-history-panel > .inline-history-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 8px 12px;
+  margin: 0 0 12px;
+}
+#app-main #content #invoice-register > .monthly-invoice-header {
+  background: #dce5ed;
+}
+#app-main #content #invoice-history-panel > .inline-history-heading {
+  background: #dceae7;
+}
+#app-main #content #invoice-history-panel .inline-history-heading > h2 {
+  color: #125d66 !important;
+}
+#app-main #content #invoice-history-panel .inline-history-heading > .inline-history-filters {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  width: 100%;
+  background: transparent;
+}
+#app-main #content #invoice-history-panel .inline-history-heading > [data-history-count] {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+}
+#app-main #content #invoice-register :is(.monthly-filter-toggle,.monthly-register-filters input,.monthly-register-filters select),
+#app-main #content #invoice-history-panel .inline-history-filters :is(input,select) {
+  font-size: 14px !important;
+  line-height: 1.4;
+  min-height: 44px;
+}
+#app-main #content :is(#invoice-register, #invoice-history-panel) .tag {
+  font-size: 13px !important;
+  font-weight: 600;
+}
+#app-main #content #invoice-history-panel table.rows th {
+  background-color: #cbded9 !important;
+  color: #214f55 !important;
+}
+#app-main #content #invoice-history-panel table.rows th .invoice-sort {
+  color: #214f55 !important;
+}
+#app-main #content #invoice-history-panel table.rows tbody tr:nth-child(odd) {
+  background: #fff;
+}
+#app-main #content #invoice-history-panel table.rows tbody tr:nth-child(even) {
+  background: #edf5f2;
+}
+#app-main #content #invoice-history-panel table.rows tbody tr:hover {
+  background: #dfede8;
+}
+#app-main #content #invoice-history-panel table.rows :is(th,td) {
+  border-bottom-color: #bfd3cd;
+}
+#app-main #content #invoice-register.monthly-register-collapsed > .monthly-invoice-header {
+  margin-block-end: 0;
+  grid-template-columns: minmax(0,1fr);
+}
+@media (max-width: 700px) {
+  #app-main #content #invoice-register,
+  #app-main #content #invoice-history-panel {
+    padding: 10px;
+  }
+}
