@@ -6621,48 +6621,12 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
   }
 }
 
-/* The weekly details can use the whole Support and funding grid, while the
-   chart and Monthly tracker retain their existing dimensions. */
-#app-main #content .support-records > .functionality-values-panel {
-  grid-column: 1 / -1;
-  box-sizing: border-box;
-  width: 100% !important;
-  max-width: none !important;
-  min-width: 0;
-  padding: 16px;
-  margin: 0;
-  justify-self: stretch;
-  align-self: start;
-}
-#app-main #content .functionality-values-panel > details {
-  padding: 0;
-  border: 0;
-}
-#app-main #content .functionality-values-panel > details > summary {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  cursor: pointer;
-}
-#app-main #content .functionality-values-panel .functionality-values-table thead th:last-child {
-  width: 40% !important;
-}
-#app-main #content .functionality-values-panel .functionality-values-table td[data-measure="Need"] {
-  line-height: 1.5;
-}
-
-/* Keep the original native disclosure visible below the plot; its wide
-   detail panel is hidden until the summary is opened. */
-#app-main #content .support-records > .functionality-values-panel[hidden] {
-  display: none !important;
-}
+/* Keep the disclosure and its table together underneath the plot. */
 #app-main #content .support-chart-column > .functionality-chart > details > summary {
   display: list-item;
   font-weight: 650;
   cursor: pointer;
 }
-#app-main #content .functionality-values-panel > .functionality-scroll {
-  margin-top: 12px;
-  min-width: 0;
-  overflow: visible;
+#app-main #content .functionality-chart .functionality-values-table thead th:last-child {
+  width: 40% !important;
 }
