@@ -5608,3 +5608,8 @@ body.submit-floating #submit-shortcut:hover {
     justify-content: center;
   }
 }
+
+/* Keep To Claim's total legible on its navy title band. */
+#app-main #content #claims-and-payments #queue-claim > .queue-title .queue-totals strong {
+  color: #fff !important;
+}
