@@ -6042,3 +6042,24 @@ body.submit-floating #submit-shortcut:hover {
 #app-main:has(#finance-load-status:not([hidden])) #refresh:disabled {
   display: none !important;
 }
+
+/* Compact, unmistakable action for importing raw portal claims. */
+#app-main #content #raw-claims-bulk > summary {
+  background-color: #126b73;
+  color: #fff !important;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 15px !important;
+  font-weight: 650;
+  line-height: 1.35;
+}
+#app-main #content #raw-claims-bulk > summary:hover {
+  background-color: #0d525a;
+}
+#app-main #content #raw-claims-bulk > summary .raw-claims-heading > svg {
+  width: 20px;
+  height: 20px;
+  flex-basis: 20px;
+  stroke: currentColor;
+}
