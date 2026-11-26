@@ -21392,7 +21392,7 @@ function setInvoicePaid(row,checkbox){
  const invoice=monthSourceData?.invoices?.find(item=>item.row===row)||data?.invoices?.find(item=>item.row===row);
  if(!invoice){checkbox.checked=false;return;}
  const paid=checkbox.checked;
- const scope=checkbox.closest('#queue-pay')?'queue':'register';
+ const scope=checkbox.closest('#queue-pay')?'queue':checkbox.closest('#invoice-history-panel')?'history':'register';
  const feedback=(message,kind)=>window.showInvoicePaymentFeedback?.(message,kind,scope);
  checkbox.disabled=true;
  feedback('Saving payment status…','pending');
