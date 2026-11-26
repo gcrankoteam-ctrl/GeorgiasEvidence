@@ -815,30 +815,24 @@ function claimedQueueHeader(rows,loaded){
     grouped.set(key,(grouped.get(key)||0)+cents);
   }
   const money=cents=>(cents/100).toLocaleString('en-AU',{style:'currency',currency:'AUD'});
-  const date=key=>new Date(key+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric',timeZone:'Australia/Melbourne'});
-  const line=(label,cents)=>`<div class="expected-deposit-line"><span class="deposit-claimed">${esc(label)}</span><span class="deposit-expected"><strong>${esc(money(cents))}</strong></span></div>`;
+  const today=melbourneToday();
+  const date=key=>new Date(key+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',...(key.slice(0,4)!==today.slice(0,4)?{year:'numeric'}:{}),timeZone:'Australia/Melbourne'});
+  const line=(label,cents,combined=false)=>`<div class="expected-deposit-line"><span class="deposit-claimed">${esc(label)}</span><br><span class="deposit-expected">${combined?'':'Invoices '}<strong>${esc(money(cents))}</strong></span></div>`;
   const dates=[...grouped.keys()].sort();
-  let markup=dates.map(key=>line('Claimed '+date(key),grouped.get(key))).join('');
-  if(undatedCount)markup+=line('Claim date not recorded',undated);
   const deposits=Array.isArray(data?.expectedDeposits)?data.expectedDeposits:[];
-  const allowance=deposits.find(g=>g.kind==='travelAllowance'&&/^\d{4}-\d{2}-\d{2}$/.test(String(g.date||''))&&g.date>='2026-08-12'&&g.date>=melbourneToday()&&invoiceAmountCents(g.amount)!==null);
-  if(allowance){
-    const allowanceCents=invoiceAmountCents(allowance.amount);
-    markup+=line('Travel allowance expected '+date(allowance.date),allowanceCents);
-    // Retain the previous combined expected deposit when a raw claim group
-    // falls within seven days of the allowance. Do not include the allowance
-    // in any of the individual claimed-date subtotals.
-    const rawGroups=new Map();
-    for(const g of deposits){
-      if(g.kind==='travelAllowance'||!/^\d{4}-\d{2}-\d{2}$/.test(String(g.date||''))||g.date<'2026-08-12')continue;
-      const cents=invoiceAmountCents(g.amount);
-      if(cents!==null)rawGroups.set(g.date,(rawGroups.get(g.date)||0)+cents);
-    }
-    const distance=key=>Math.abs(Date.parse(key+'T12:00:00Z')-Date.parse(allowance.date+'T12:00:00Z'));
-    const nearest=[...rawGroups.keys()].sort((a,b)=>distance(a)-distance(b))[0];
-    if(nearest&&distance(nearest)<=7*86400000)markup+=line('Expected deposit including travel allowance',rawGroups.get(nearest)+allowanceCents);
-  }
-  return markup?'<section class="expected-deposits" aria-label="Outstanding claimed invoices grouped by claim date">'+markup+'</section>':'';
+  const allowance=deposits.find(g=>g.kind==='travelAllowance'&&/^\d{4}-\d{2}-\d{2}$/.test(String(g.date||''))&&g.date>='2026-08-12'&&g.date>=today&&invoiceAmountCents(g.amount)!==null);
+  const allowanceCents=allowance?invoiceAmountCents(allowance.amount):null;
+  const distance=key=>Math.abs(Date.parse(key+'T12:00:00Z')-Date.parse(allowance.date+'T12:00:00Z'));
+  const nearest=allowance?dates.slice().sort((a,b)=>distance(a)-distance(b))[0]:null;
+  const closest=nearest&&distance(nearest)<=7*86400000?nearest:null;
+  const markup=dates.map(key=>{
+    const claimed=grouped.get(key);
+    const label='Claimed '+date(key)+': '+money(claimed);
+    return closest===key?line(label+' + travel allowance (expected '+date(allowance.date)+')',claimed+allowanceCents,true):line(label,claimed);
+  });
+  if(undatedCount)markup.push(line('Claim date not recorded: '+money(undated),undated));
+  if(allowance&&!closest)markup.push(line('+ travel allowance (expected '+date(allowance.date)+')',allowanceCents,true));
+  return markup.length?'<section class="expected-deposits" aria-label="Outstanding claimed invoices grouped by claim date">'+markup.join('')+'</section>':'';
 }
 function queuePanel(label,total,items,filter){
  const source=queueHistorySource(),loaded=source!==null;
