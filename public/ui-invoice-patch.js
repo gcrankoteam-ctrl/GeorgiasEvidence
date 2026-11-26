@@ -935,7 +935,7 @@ function prepareInvoiceSearchScope(register) {
   }
 
   // Preserve the monthly disclosure state through filtering and refreshes.
-  let monthlyInvoicesOpen = false;
+  let monthlyInvoicesOpen = true;
   function prepareMonthlyInvoiceDisclosure(register) {
     if (invoiceHistoryMode || view !== 'finances') return;
     const heading=register.querySelector(':scope > .monthly-invoice-header h2');
