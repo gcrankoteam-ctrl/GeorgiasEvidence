@@ -1330,6 +1330,26 @@ function prepareInvoiceSearchScope(register) {
       return result;
     };
   }
+  // Use each month's calendar-day count as the tracker fill scale.
+  const trackerHost=document.getElementById('content');
+  if(trackerHost){
+    function formatYearlyTrackerFill(){
+      for(const row of trackerHost.querySelectorAll('.year-tracker-table tbody tr')){
+        const month=row.querySelector('.year-tracker-month')?.getAttribute('onclick')?.match(/(\d{4})-(\d{2})/);
+        if(!month)continue;
+        const days=new Date(Date.UTC(Number(month[1]),Number(month[2]),0)).getUTCDate();
+        for(const cell of row.querySelectorAll('td.year-tracker-marked')){
+          const count=Number(cell.textContent.trim());
+          if(!Number.isFinite(count)||count<=0)continue;
+          const fill=Math.min(100,Math.max(0,count/days*100));
+          cell.style.setProperty('background','linear-gradient(to right, color-mix(in srgb, var(--year-tracker-colour) 75%, white) 0%, color-mix(in srgb, var(--year-tracker-colour) 75%, white) '+fill+'%, #f6f8fb '+fill+'%, #f6f8fb 100%)','important');
+        }
+      }
+    }
+    const trackerFillObserver=new MutationObserver(formatYearlyTrackerFill);
+    trackerFillObserver.observe(trackerHost,{childList:true,subtree:true});
+    formatYearlyTrackerFill();
+  }
   // Use the monthly funding disclosure layout for the yearly figures.
   const yearlyFundingHeader=document.getElementById('support-funding-header');
   if(yearlyFundingHeader){
