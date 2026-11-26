@@ -288,6 +288,7 @@
   };
   window.functionalityChart = function() {
     const html = original.apply(this, arguments)
+      .replace('<h2>Functionality and Support</h2>','<h2>Functionality and Support</h2><p class="functionality-mood-baseline" style="margin:4px 0 8px;font-size:14px;line-height:1.35;color:var(--muted)">Usual mood represented as 2</p>')
       .replace('<span><i style="background:#527e77;border-radius:50%"></i>Hours</span>','')
       .replace(/<path d="[^"]*" fill="none" stroke="#527e77" stroke-width="4"\/>/g,'')
       .replace('Weekly functionality scores and support hours. Left axis scores, right axis hours.','Weekly functionality scores.')
