@@ -257,8 +257,6 @@ function calendarDetailLabelColor(day,label){
  if(calendarNoteAppointmentFunding(day,label))return '#082a66';
  // Match the existing Ordinary day legend blue, even if a stale line style exists.
  if(String(label||'').trim().toLowerCase()==='ordinary day')return '#347fba';
- // Worse and mediocre day labels use the same yellow as the calendar key.
- if(/^(?:mediocre|worse)\s+days?$/i.test(String(label||'').trim()))return '#e0b51c';
  const entry=day?.lineStyles?.[label]||day?.lineStyles?.[String(label).trim()];
  const colour=String(entry?.color||'');
  if(/^#[a-f0-9]{6}$/i.test(colour))return colour;
