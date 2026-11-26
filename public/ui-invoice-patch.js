@@ -296,17 +296,17 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
 
 // Keep the month beneath the page heading and Day beside Search notes.
 // Reuse the existing noteDay state, records and filtering handlers.
-// Keep the invoice destination in the same page-header location on both views.
+// Place history below the monthly register; keep the return in the page header.
 function placeInvoiceHistoryNavigation(button, destination) {
-  const intro = document.querySelector('#app-main > .intro');
-  if (!button || !intro || !data?.financeUnlocked) return;
+  const host = destination === 'history' ? document.getElementById('invoice-register') : document.querySelector('#app-main > .intro');
+  if (!button || !host || !data?.financeUnlocked) return;
   let nav = document.getElementById('finance-history-nav');
   if (!nav) {
     nav = document.createElement('nav');
     nav.id = 'finance-history-nav';
     nav.setAttribute('aria-label', 'Invoice navigation');
-    intro.append(nav);
   }
+  host.append(nav);
   nav.dataset.destination = destination;
   button.classList.add('finance-history-link');
   button.textContent = destination === 'history' ? 'Invoice history' : 'Back to monthly invoices';
