@@ -4,6 +4,17 @@
   if (typeof renderSupport !== 'function') return;
   window.support = function() {
     const result = renderSupport.apply(this, arguments);
+    // Keep the plot and tracker in their established columns, but let the
+    // expanded weekly descriptions use the full width beneath them.
+    const records = content.querySelector('.support-at-a-glance.support-records');
+    const values = records?.querySelector('.support-chart-column > .functionality-chart > details');
+    if (values?.querySelector('.functionality-values-table')) {
+      const panel = document.createElement('section');
+      panel.className = 'panel functionality-chart functionality-values-panel';
+      panel.setAttribute('aria-label','Functionality and Support chart values');
+      panel.append(values);
+      records.append(panel);
+    }
     const report = data?.wellbeingReport;
     if (!Array.isArray(report) || report.length !== 6) return result;
     const measures = [
