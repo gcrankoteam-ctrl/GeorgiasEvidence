@@ -32,7 +32,7 @@ if (typeof window.workerColour === 'function') {
   window.workerColour = function(name) {
     const normalized = String(name).trim().toLowerCase().replace(/\s+/g, ' ');
     if (normalized === 'ela' || normalized === 'elana') {
-      return originalWorkerColour.call(this, 'Mr Pea');
+      return ['#F4B36F', '#000000'];
     }
     if (normalized === 'mr pea' || normalized === 'mr. pea' || normalized === 'craig') {
       return originalWorkerColour.call(this, 'Ela');
