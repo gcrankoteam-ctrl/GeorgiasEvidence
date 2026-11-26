@@ -6341,3 +6341,59 @@ body.submit-floating #submit-shortcut:hover {
   background: #e3f0f1;
 }
 #app-main #raw-claim-single[hidden] { display: none !important; }
+
+/* Editable pasted claim previews retain the same compact table alignment. */
+#app-main #content #raw-claims-preview .raw-claims-editable {
+  min-width: 880px !important;
+}
+#app-main #content #raw-claims-preview .raw-claims-editable th:nth-child(3) { width: 20%; }
+#app-main #content #raw-claims-preview .raw-claims-editable th:last-child { width: 15%; }
+#app-main #content #raw-claims-preview .raw-claims-editable :is(input, textarea) {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 5px 6px;
+  border: 1px solid #a9c4c4;
+  border-radius: 4px;
+  background: #fff;
+  color: #142b49;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.35;
+}
+#app-main #content #raw-claims-preview .raw-claims-editable textarea { resize: vertical; }
+#app-main #content #raw-claims-preview .raw-claims-editable :is(input, textarea):focus-visible {
+  outline: 2px solid #126b73;
+  outline-offset: 1px;
+}
+
+/* Align the queue headings and first data row, even when one heading wraps.
+   Keep full claim numbers together while allowing lists to wrap at spaces. */
+@container (min-width: 621px) {
+  #app-main #content #claims-and-payments :is(#queue-claim, #queue-pay) .sheet-queue-table thead th {
+    height: 54px;
+    vertical-align: top;
+  }
+  #app-main #claims-and-payments #queue-pay .sheet-queue-table .queue-col-claim { width: 106px; }
+  #app-main #claims-and-payments #queue-pay .sheet-queue-table .queue-col-provider { width: calc((100% - 426px) * .55); }
+  #app-main #claims-and-payments #queue-pay .sheet-queue-table .queue-col-invoice { width: calc((100% - 426px) * .45); }
+  #app-main #content #claims-and-payments #queue-pay .sheet-queue-table td.queue-claim,
+  #app-main #content #claims-and-payments #queue-pay .sheet-queue-table td.queue-claim a {
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+  }
+}
+@media (min-width: 1000px) {
+  #app-main #content #claims-and-payments #queue-pay > .table-wrap {
+    overflow-x: auto !important;
+    max-width: 100%;
+    min-width: 0;
+  }
+  #app-main #content #claims-and-payments #queue-pay table.sheet-queue-table,
+  body.menu-open #app-main #content #claims-and-payments #queue-pay table.sheet-queue-table {
+    min-width: 640px !important;
+    max-width: none !important;
+  }
+}
