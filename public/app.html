@@ -20534,6 +20534,16 @@ body,
 #app-main #content .year-support-detail summary { color:#176369; font-size:13px; cursor:pointer; }
 #app-main #content .year-support-detail .year-month-metrics { margin-top:8px; }
 #app-main #content .year-unavailable { margin:6px 0; color:#73878a; font-size:12px; }
+#app-main #content .year-calendar-summary h3,#app-main #content .year-functionality-chart h3 { margin:0 0 10px; color:#174f5b; font-size:20px; }
+#app-main #content .year-calendar-stats { grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr)); }
+#app-main #content .year-functionality-chart { margin:0 0 14px; padding:16px; min-width:0; background:#edf6f5; }
+#app-main #content .year-functionality-legend { display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; margin:6px 0; }
+#app-main #content .year-functionality-legend span { display:inline-flex; align-items:center; gap:5px; font-size:13px; }
+#app-main #content .year-functionality-legend i { width:13px; height:13px; display:inline-block; border-radius:2px; }
+#app-main #content .year-functionality-plot { min-width:0; }
+#app-main #content .year-functionality-plot svg { display:block; width:100%; height:auto; font-size:13px; font-family:inherit; }
+#app-main #content .year-functionality-chart details { margin-top:8px; }
+#app-main #content .year-functionality-chart details summary { color:#176369; font-weight:650; cursor:pointer; }
 #app-main #content .year-mini-calendar { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; text-align:center; }
 #app-main #content .year-weekday { color:#657d80; font-size:11px; font-weight:650; padding:3px 0; }
 #app-main #content .year-calendar-day { display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; min-height:27px; color:#264d56; font-size:12px; border-radius:5px; padding:2px 0; }
@@ -20815,17 +20825,32 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
     const pastWeeks=Array.isArray(weeks)?weeks.filter(w=>w.future!==true):[];
     const measured=pastWeeks.map(w=>asNumber(w.hours));
     const hours=!funding.weekly?.hoursUnavailable&&Array.isArray(weeks)&&weeks.length>0&&measured.every(n=>n!==null)?measured.reduce((s,n)=>s+n,0):null;
-    const spent=label=>asNumber(funding.categories?.find(c=>c.label===label)?.spent);
+    const fundingValue=(label,field)=>asNumber(funding.categories?.find(c=>c.label===label)?.[field]);
+    const core=fundingValue('Core','spent'),cb=fundingValue('Capacity Building','spent');
+    const coreBudget=fundingValue('Core','budget'),cbBudget=fundingValue('Capacity Building','budget');
+    const pct=(spent,budget)=>spent!==null&&budget!==null&&budget>0?spent/budget*100:null;
     const notes=Array.isArray(result.notes)?result.notes.filter(n=>appRecordMonth(n)===key).length:null;
     const categories=(result.support?.metrics||[]).map(m=>({label:String(m.label||''),hours:String(m.hours||'')}));
     const weekly=functionalityWeeks(result.support?.weekly||[],key);
-    return {status:'ready',hours,notes,core:spent('Core'),cb:spent('Capacity Building'),mood:completedWeeklyMean(weekly,3,key),need:completedWeeklyMean(weekly,4,key),categories};
+    return {status:'ready',hours,notes,core,cb,coreBudget,cbBudget,corePct:pct(core,coreBudget),cbPct:pct(cb,cbBudget),outings:completedWeeklyMean(weekly,0,key),social:completedWeeklyMean(weekly,1,key),appointments:completedWeeklyMean(weekly,2,key),mood:completedWeeklyMean(weekly,3,key),need:completedWeeklyMean(weekly,4,key),categories};
   }
+  const calendarSummaryLabels=['Support Days','Support Hours','Good days','Worse days','Outings','Appointments supported','Appointments Attended'];
   function calendarProjection(result,key){
     if(!result||!Array.isArray(result.days))throw Error('Calendar month unavailable.');
     const actual=result.monthKey||labelKey(result.month);
     if(actual!==key)throw Error('The returned calendar belongs to a different month.');
-    return {status:'ready',days:result.days.filter(d=>Number(d.number)>0).map(d=>({number:Number(d.number),lines:Array.isArray(d.lines)?d.lines.map(String).filter(Boolean):[]}))};
+    const summaryRows=Array.isArray(result.summary)?result.summary:[];
+    const rowsByLabel=Object.fromEntries(summaryRows.map(r=>[String(r.label||'').trim().toLowerCase(),r.value]));
+    const summary=Object.fromEntries(calendarSummaryLabels.map(label=>{
+      const raw=rowsByLabel[label.toLowerCase()];
+      let value=asNumber(raw);
+      if(value===null&&label==='Support Hours'&&/\d+(?:\.\d+)?\s*(?:hours?|hrs?|minutes?|mins?)\b/i.test(String(raw??''))){
+        const minutes=supportDurationMinutes(raw);
+        if(Number.isFinite(minutes))value=minutes/60;
+      }
+      return [label,value];
+    }));
+    return {status:'ready',summary,days:result.days.filter(d=>Number(d.number)>0).map(d=>({number:Number(d.number),lines:Array.isArray(d.lines)?d.lines.map(String).filter(Boolean):[]}))};
   }
   function seed(kind){
     const map=cacheFor(kind);
@@ -20842,7 +20867,7 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
       if(key&&map.get(key)?.status!=='ready'&&Boolean(data?.example)===exampleMode&&(exampleMode||cal?.source==='google-calendar-and-support-notes')){try{map.set(key,calendarProjection(cal,key));}catch{}}
     }
   }
-  const money=n=>n===null?'Not available':n.toLocaleString('en-AU',{style:'currency',currency:'AUD',minimumFractionDigits:0,maximumFractionDigits:2});
+  const percent=n=>n===null||n===undefined||!Number.isFinite(n)?'Not available':Math.round(n)+'%';
   const number=n=>n===null?'Not available':n.toLocaleString('en-AU',{maximumFractionDigits:1});
   function total(records,field){
     const values=records.map(r=>r[field]).filter(v=>typeof v==='number'&&Number.isFinite(v));
@@ -20852,9 +20877,69 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
     const t=total(records,field);
     return `<div class="year-stat"><span>${esc(label)}</span><strong>${esc(formatter(t.value))}</strong><small>${t.count} ${t.count===1?'month':'months'} reported</small></div>`;
   }
-  function yearSupportSummary(records){
-    return `<div class="year-stats">${stat('Recorded support hours','hours',records,number)}${stat('Shift notes','notes',records,number)}${stat('Core spending','core',records,money)}${stat('Capacity Building spending','cb',records,money)}</div>`;
+  function fundingStat(label,field,records){
+    const available=records.filter(r=>Number.isFinite(r[field])&&Number.isFinite(r[field+'Budget'])&&r[field+'Budget']>0);
+    const spent=available.reduce((sum,r)=>sum+r[field],0),budget=available.reduce((sum,r)=>sum+r[field+'Budget'],0);
+    const pct=budget>0?spent/budget*100:null;
+    return `<div class="year-stat"><span>${esc(label)}</span><strong>${esc(percent(pct))}</strong><small>${available.length} ${available.length===1?'month':'months'} reported</small></div>`;
   }
+  function yearSupportSummary(records){
+    return `<div class="year-stats">${stat('Recorded support hours','hours',records,number)}${stat('Shift notes','notes',records,number)}${fundingStat('Core allocation used','core',records)}${fundingStat('Capacity Building allocation used','cb',records)}</div>`;
+  }
+  function yearCalendarSummary(records){
+    const summaries=records.map(record=>record.summary||{});
+    return `<section class="year-calendar-summary" aria-labelledby="year-calendar-summary-heading"><h3 id="year-calendar-summary-heading">Yearly Summary</h3><div class="year-stats year-calendar-stats">${calendarSummaryLabels.map(label=>stat(label,label,summaries,number)).join('')}</div><p class="year-caption">Totals use the monthly calendar summaries for available months.</p></section>`;
+  }
+  function yearSupportChart(keys,map){
+  const fields=['outings','social','appointments','mood','need'];
+  const labels=['Outings','Social','Appointments','Mood','Need'];
+  const colours=['#83a5c9','#689a83','#9781b4','#269c9a','#62548a'];
+  const records=keys.map(k=>{const r=map.get(k);return r?.status==='ready'?r:null;});
+  const finite=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
+  const score=(v,i)=>i===4?functionalityNeedScore(v,3.5):v;
+  const scoreMax=Math.max(6,...records.flatMap(r=>r?fields.map((f,i)=>finite(r[f])?score(r[f],i):0):[]));
+  const hoursMax=Math.max(10,Math.ceil(Math.max(0,...records.map(r=>finite(r?.hours)?r.hours:0))/10)*10);
+  const width=1050,left=45,right=52,top=30,bottom=250,plot=width-left-right;
+  const scoreY=v=>bottom-v/scoreMax*(bottom-top),hourY=v=>bottom-v/hoursMax*(bottom-top);
+  const x=i=>left+(i+.5)*plot/12;
+  let svg='';
+  for(let i=0;i<=4;i++){
+    const raw=scoreMax*i/4,py=scoreY(raw),hour=hoursMax*i/4;
+    svg+=`<line x1="${left}" x2="${width-right}" y1="${py}" y2="${py}" stroke="#cbd4e1" opacity=".65"/><text x="${left-7}" y="${py+4}" text-anchor="end" fill="#304e78">${esc(number(raw))}</text><text x="${width-right+7}" y="${py+4}" fill="#304e78">${esc(number(hour))}</text>`;
+  }
+  records.forEach((r,i)=>{
+    const cx=x(i),key=keys[i],barWidth=11,spacing=13;
+    fields.forEach((field,j)=>{
+      const raw=r?.[field],bx=cx-32+j*spacing;
+      if(!finite(raw)){
+        const yy=scoreY(2);
+        svg+=`<rect x="${bx}" y="${yy}" width="${barWidth}" height="${bottom-yy}" rx="2" fill="none" stroke="${colours[j]}" stroke-width="1.5" stroke-dasharray="3 3" opacity=".68"><title>${esc(monthLabel(key)+', '+labels[j]+': not available')}</title></rect>`;
+        return;
+      }
+      const zero=raw===0,yy=scoreY(zero?2:score(raw,j));
+      svg+=`<rect x="${bx}" y="${yy}" width="${barWidth}" height="${bottom-yy}" rx="2" fill="${zero?'none':colours[j]}" stroke="${colours[j]}" stroke-width="${zero?1.6:0}"><title>${esc(monthLabel(key)+', '+labels[j]+': '+number(raw)+(j===4?', usual need 3.5':''))}</title></rect>`;
+    });
+    svg+=`<text x="${cx}" y="${bottom+24}" text-anchor="middle" fill="#304e78">${esc(journalMonths[i].slice(0,3))}</text>`;
+  });
+  let path='',pen=false,points='';
+  records.forEach((r,i)=>{
+    if(!finite(r?.hours)){pen=false;return;}
+    const px=x(i),py=hourY(r.hours);
+    path+=(pen?'L':'M')+px+' '+py+' ';pen=true;
+    points+=`<circle cx="${px}" cy="${py}" r="4.5" fill="#4778aa"><title>${esc(monthLabel(keys[i])+', '+number(r.hours)+' support hours')}</title></circle><text x="${px}" y="${py-10}" text-anchor="middle" font-size="11" fill="#304e78">${esc(number(r.hours))}hrs</text>`;
+  });
+  svg+=`<path d="${path}" fill="none" stroke="#4778aa" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>${points}`;
+  const legend=labels.map((label,i)=>`<span><i style="background:${colours[i]}"></i>${label}</span>`).join('')+'<span><i style="background:#4778aa;border-radius:50%"></i>Hours</span>';
+  const summaries=keys.map((key,i)=>{
+    const r=records[i];
+    const text=r?[
+      ...fields.map((field,j)=>labels[j]+' '+number(r[field]??null)),
+      'Support hours '+number(r.hours??null)
+    ].join('. ')+'.':key>melbourneToday().slice(0,7)?'Upcoming.':'No recorded values available.';
+    return `<p class="functionality-week-summary"><strong>${esc(monthLabel(key))}.</strong> ${esc(text)}</p>`;
+  }).join('');
+  return `<section class="panel year-functionality-chart" aria-labelledby="year-functionality-title"><h3 id="year-functionality-title">Support Hours and Functionality</h3><div class="functionality-legend year-functionality-legend">${legend}</div><div class="year-functionality-plot"><svg viewBox="0 0 ${width} 285" role="img" aria-label="Monthly functionality scores and support hours for the selected year. Left axis scores, right axis hours. Dashed bars indicate missing values.">${svg}</svg></div><details><summary>Month summaries</summary><div class="functionality-week-summaries"><p class="functionality-usual-summary">Each month represents the mean of its completed weekly scores. Usual mood is 2. Usual need is 3.5, represented as 2 on the chart.</p>${summaries}</div></details></section>`;
+}
   function monthButton(key){return `<button type="button" class="year-month-open" data-year-month="${key}" onclick="loadAppMonth('${key}')" aria-label="Open ${esc(monthLabel(key))}">${esc(journalMonths[Number(key.slice(5,7))-1])}<span aria-hidden="true">↗</span></button>`;}
   function supportCard(key,record){
     const future=key>melbourneToday().slice(0,7);
@@ -20863,7 +20948,7 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
     else if(record?.status==='ready'){
       const pair=(label,value)=>`<div><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`;
       const details=record.categories.length||record.mood!==null||record.need!==null?`<details class="year-support-detail"><summary>Support and functionality</summary><div class="year-month-metrics">${record.categories.map(c=>pair(c.label,c.hours||'Not available')).join('')}${pair('Average weekly mood',number(record.mood))}${pair('Average weekly need',number(record.need))}</div></details>`:'';
-      body=`<div class="year-month-metrics">${pair('Support hours',number(record.hours))}${pair('Shift notes',number(record.notes))}${pair('Core spent',money(record.core))}${pair('Capacity Building spent',money(record.cb))}</div>${details}`;
+      body=`<div class="year-month-metrics">${pair('Support hours',number(record.hours))}${pair('Shift notes',number(record.notes))}${pair('Core allocation used',percent(record.corePct))}${pair('Capacity Building allocation used',percent(record.cbPct))}</div>${details}`;
     }else body=`<p class="year-unavailable">${record?.status==='error'?'Records unavailable.':record?.status==='example-empty'?'No example records.':'Not yet available.'}</p>`;
     return `<article class="year-month-card" data-month="${key}">${monthButton(key)}${body}</article>`;
   }
@@ -20887,7 +20972,7 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
     const focus=document.activeElement?.dataset?.yearMonth;
     const openDetails=new Set([...content.querySelectorAll('.year-month-card details[open]')].map(el=>el.closest('.year-month-card')?.dataset.month));
     const header=`<div class="year-overview-head"><div><h2>${year} overview</h2><p class="muted">${available} of ${eligible.length} ${kind==='calendar'?'calendar months':'months'} available${errors?'. Refresh to retry unavailable months.':'.'}</p></div><div class="year-navigation"><button class="button secondary" type="button" onclick="openAppYear(${year-1})" aria-label="Previous year" ${year<=1900?'disabled':''}>${year-1}</button><button class="button secondary" type="button" onclick="openAppYear(${year+1})" aria-label="Next year" ${year>=2100?'disabled':''}>${year+1}</button></div></div>`;
-    const body=kind==='support'?`${yearSupportSummary(records)}<p class="year-caption">Calendar year totals cover available months only. Spending follows invoice dates. The current month is partial. Functionality details use the mean of completed weekly averages.</p><div class="year-month-grid year-support-grid">${keys.map(k=>supportCard(k,map.get(k))).join('')}</div>`:`<p class="year-caption"><span class="year-calendar-key"></span> Dates with recorded calendar items. Open a month to see events and edit the calendar.</p><div class="year-month-grid year-calendar-grid">${keys.map(k=>calendarCard(k,map.get(k))).join('')}</div>`;
+    const body=kind==='support'?`${yearSupportSummary(records)}<p class="year-caption">Calendar year totals cover available months only. Funding percentages use combined monthly allocations, not the plan year balance. The current month is partial.</p>${yearSupportChart(keys,map)}<div class="year-month-grid year-support-grid">${keys.map(k=>supportCard(k,map.get(k))).join('')}</div>`:`${yearCalendarSummary(records)}<p class="year-caption"><span class="year-calendar-key"></span> Dates with recorded calendar items. Open a month to see events and edit the calendar.</p><div class="year-month-grid year-calendar-grid">${keys.map(k=>calendarCard(k,map.get(k))).join('')}</div>`;
     content.innerHTML=`<section class="panel app-year-view">${header}${body}</section>`;
     content.querySelectorAll('.year-month-card details').forEach(el=>{if(openDetails.has(el.closest('.year-month-card')?.dataset.month))el.open=true;});
     if(focus&&/^\d{4}-\d{2}$/.test(focus))content.querySelector(`[data-year-month="${focus}"]`)?.focus({preventScroll:true});
