@@ -6251,3 +6251,34 @@ body.submit-floating #submit-shortcut:hover {
   gap: 7px;
 }
 #app-main #raw-claim-single > summary::after { font-size: 15px; }
+
+/* Differentiate Core and Capacity Building within Estimated Needs,
+   using the same navy and teal families as the finance queues. */
+#app-main #content #support-needs .sheet-needs-grid > section:first-child {
+  --needs-heading: #142b49;
+  --finance-table-head: #dce5ed;
+  --finance-table-row: #fff;
+  --finance-table-alt: #f0f4f7;
+  --finance-table-hover: #e4edf3;
+  --finance-table-edge: #bdcbd4;
+  background-color: #f0f4f7;
+  border-color: #bdcbd4;
+}
+#app-main #content #support-needs .sheet-needs-grid > section:nth-child(2) {
+  --needs-heading: #126b73;
+  --finance-table-head: #d7e6e5;
+  --finance-table-row: #fff;
+  --finance-table-alt: #eff6f5;
+  --finance-table-hover: #e1efed;
+  --finance-table-edge: #a9c4c4;
+  background-color: #eff6f5;
+  border-color: #a9c4c4;
+}
+#app-main #content #support-needs .sheet-needs-grid > section:nth-child(-n+2) > h3 {
+  background-color: var(--needs-heading);
+  color: #fff !important;
+  padding: 9px 12px;
+}
+#app-main #content #support-needs .sheet-needs-grid > section:nth-child(-n+2) table tfoot :is(th, td) {
+  color: var(--needs-heading) !important;
+}
