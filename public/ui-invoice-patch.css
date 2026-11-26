@@ -5964,3 +5964,49 @@ body.submit-floating #submit-shortcut:hover {
   font-weight: 700;
   line-height: 1.2;
 }
+
+/* Both invoice registers use the same typography, including text nested in
+   buttons and links. Keep the existing blue and teal colour distinctions. */
+#app-main #content #invoice-register > .monthly-invoice-header h2,
+#app-main #content #invoice-register > .monthly-invoice-header .monthly-invoice-disclosure,
+#app-main #content #invoice-history-panel > .inline-history-heading h2 {
+  font-family: "Segoe UI", system-ui, sans-serif !important;
+  font-size: 23px !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  letter-spacing: normal !important;
+  text-align: left;
+}
+#app-main #content :is(#invoice-register, #invoice-history-panel) table.rows thead th,
+#app-main #content :is(#invoice-register, #invoice-history-panel) table.rows thead th .invoice-sort {
+  font-family: "Segoe UI", system-ui, sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  line-height: 1.4 !important;
+  letter-spacing: normal !important;
+  text-align: left !important;
+}
+#app-main #content :is(#invoice-register, #invoice-history-panel) table.rows tbody td,
+#app-main #content :is(#invoice-register, #invoice-history-panel) table.rows tbody td :is(a,span,strong,small) {
+  font-family: "Segoe UI", system-ui, sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 1.45 !important;
+  letter-spacing: normal !important;
+  text-align: left !important;
+}
+#app-main #content :is(#invoice-register, #invoice-history-panel) table.rows .invoice-paid-date {
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+}
+#app-main #content :is(#invoice-register, #invoice-history-panel) :is(.toolbar input,.toolbar select,.inline-history-pages .button,.monthly-filter-toggle) {
+  font-family: "Segoe UI", system-ui, sans-serif !important;
+  font-size: 14px !important;
+  line-height: 1.4 !important;
+}
+@container (min-width: 1000px) {
+  #app-main #content #invoice-register.has-invoice-abn table.rows :is(th,td),
+  #app-main #content #invoice-history-panel table.rows :is(th,td) {
+    padding: 10px 5px !important;
+  }
+}
