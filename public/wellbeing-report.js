@@ -264,10 +264,13 @@
     );
     const allowanceDate = allowance ? esc(new Date(allowance.date+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',timeZone:'Australia/Melbourne'})) : '';
     let index = 0;
-    return html.replace(line, (whole, date, total, included) => {
+    let includesAllowance = false;
+    const formatted = html.replace(line, (whole, date, total, included) => {
       const amount = esc((Math.round(Number(claims[index++].amount)*100)/100).toLocaleString('en-AU',{style:'currency',currency:'AUD'}));
       if (!included) return '<div class="expected-deposit-line"><span class="deposit-claimed">Claimed '+date+': '+amount+'</span><br><span class="deposit-expected">Invoices <strong>'+total+'</strong></span></div>';
-      return '<div class="expected-deposit-line"><span class="deposit-claimed">Claimed '+date+': '+amount+'<br>Travel allowance'+(allowanceDate?' (expected '+allowanceDate+')':'')+'</span><br><span class="deposit-expected"><strong>'+total+'</strong></span></div>';
+      includesAllowance = true;
+      return '<div class="expected-deposit-line"><span class="deposit-claimed">Claimed '+date+': '+amount+'</span><br><span class="deposit-expected" aria-label="Expected invoices plus travel allowance"><strong>'+total+'</strong></span></div>';
     });
+    return includesAllowance ? formatted.replace(/<\/section>$/, '<div class="expected-deposit-line"><span class="deposit-claimed">+ travel allowance'+(allowanceDate?' (expected '+allowanceDate+')':'')+'</span></div></section>') : formatted;
   };
 })();
