@@ -6745,3 +6745,8 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
   #app-main #content #invoice-register:not(.has-invoice-abn) table.rows thead th[data-invoice-column="goals"] { width:37% !important; }
   #app-main #content #invoice-register:not(.has-invoice-abn) table.rows thead th[data-invoice-column="paid"] { width:6% !important; }
 }
+
+/* Keep year navigation without the duplicate year overview or availability count. */
+#app-main #content .app-year-view .year-overview-head > div:not(.year-navigation),
+#app-main #content .app-year-view .year-overview-head > h2 { display:none !important; }
+#app-main #content .app-year-view .year-overview-head .year-navigation { margin-left:auto; }
