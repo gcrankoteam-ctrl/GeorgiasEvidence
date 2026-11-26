@@ -349,6 +349,12 @@ function formatShiftNoteDate(value) {
           item.style.setProperty('background-color','color-mix(in srgb, '+colour+' 25%, white)','important');
           item.style.setProperty('border-color','color-mix(in srgb, '+colour+' 65%, white)','important');
         }
+        item.addEventListener('pointerenter',()=>{
+          if(!item.classList.contains('selected'))item.style.setProperty('background-color','color-mix(in srgb, '+colour+' 18%, white)','important');
+        });
+        item.addEventListener('pointerleave',()=>{
+          if(!item.classList.contains('selected'))item.style.removeProperty('background-color');
+        });
         item.style.setProperty('box-shadow',item.classList.contains('selected')?'inset 2px 0 color-mix(in srgb, '+colour+' 65%, white), '+shadow:shadow,'important');
       }
 
