@@ -21917,7 +21917,7 @@ function toggleSidebar(){setSidebar(document.body.classList.contains('menu-open'
 // Clicking outside the rail collapses it without consuming the click or jumping to the top.
 document.addEventListener('click',event=>{
   if(!document.body.classList.contains('menu-open')||!(event.target instanceof Element))return;
-  if(event.target.closest('#app-sidebar,#sidebar-toggle,#submit-shortcut,dialog[open]'))return;
+  if(event.target.closest('#app-sidebar,#sidebar-toggle,#submit-shortcut,dialog[open],#claims-and-payments .sheet-queue .table-wrap'))return;
   setSidebar(true,true);
 });
 
