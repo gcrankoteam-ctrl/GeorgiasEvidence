@@ -344,28 +344,17 @@ function formatShiftNoteDate(value) {
       const worker=item.querySelector('.note-preview-heading strong')?.textContent.trim();
       if(worker&&worker!=='Worker not recorded'){
         const [colour]=workerColour(worker);
-        const shadow='0 2px 3px color-mix(in srgb, '+colour+' 42%, white)';
-        if(item.classList.contains('selected')){
-          item.style.setProperty('background-color','color-mix(in srgb, '+colour+' 25%, white)','important');
-          item.style.setProperty('border-color','color-mix(in srgb, '+colour+' 65%, white)','important');
-        }
+        const shadow='0 1px 3px color-mix(in srgb, '+colour+' 32%, transparent)';
+        item.style.setProperty('box-shadow',shadow,'important');
         item.addEventListener('pointerenter',()=>{
-          if(!item.classList.contains('selected'))item.style.setProperty('background-color','color-mix(in srgb, '+colour+' 18%, white)','important');
+          item.style.setProperty('background-color','color-mix(in srgb, '+colour+' 10%, white)','important');
         });
         item.addEventListener('pointerleave',()=>{
-          if(!item.classList.contains('selected'))item.style.removeProperty('background-color');
+          item.style.removeProperty('background-color');
         });
-        item.style.setProperty('box-shadow',item.classList.contains('selected')?'inset 2px 0 color-mix(in srgb, '+colour+' 65%, white), '+shadow:shadow,'important');
       }
-
       if (row && row === focusedRow) item.focus({preventScroll: true});
     });
-    const reader=document.querySelector('.note-layout .reader');
-    const readerWorker=reader?.querySelector('.panel-head h2')?.textContent.trim();
-    if(readerWorker&&readerWorker!=='Support note'){
-      const [colour]=workerColour(readerWorker);
-      reader.style.setProperty('box-shadow','inset 0 2px color-mix(in srgb, '+colour+' 55%, white), 0 3px 5px color-mix(in srgb, '+colour+' 38%, white)','important');
-    }
     const search = document.getElementById('note-search');
     const toolbar = search?.closest('.toolbar');
     const evidence = toolbar?.querySelector('[aria-controls="evidence-filter-menu"]')?.closest('.note-multi-filter');
