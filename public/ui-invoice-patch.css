@@ -6682,42 +6682,18 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
   }
 }
 
-/* Lighter heading bands on Financial claims, retaining the navy and teal distinction. */
+/* Keep the original solid finance headings in slightly lighter shades. */
 #app-main #content #claims-and-payments #queue-claim > .queue-title {
-  --queue-heading-ink: #294b69;
-  background: #e4edf5 !important;
-  border-color: #c3d4e2;
+  background: #3b587a !important;
+  border-color: #3b587a;
 }
 #app-main #content #claims-and-payments #queue-pay > .queue-title {
-  --queue-heading-ink: #225f61;
-  background: #dfeeea !important;
-  border-color: #bfd8d1;
-}
-#app-main #content #claims-and-payments :is(#queue-claim, #queue-pay) > .queue-title,
-#app-main #content #claims-and-payments :is(#queue-claim, #queue-pay) > .queue-title :is(h3, span, strong, .queue-totals, .expected-deposits, .expected-deposit-line, .muted),
-#app-main #content #claims-and-payments #queue-pay .queue-title .expected-deposits,
-#app-main #content #claims-and-payments #queue-pay .queue-title .expected-deposit-line :is(.deposit-claimed, .deposit-expected, span, strong),
-#app-main #content #claims-and-payments #queue-pay .queue-title .deposit-expected strong {
-  color: var(--queue-heading-ink) !important;
+  background: #28747b !important;
+  border-color: #28747b;
 }
 #app-main #content #support-needs .sheet-needs-grid > section:first-child > h3 {
-  background-color: #e4edf5;
-  color: var(--needs-heading) !important;
+  background-color: #3b587a;
 }
 #app-main #content #support-needs .sheet-needs-grid > section:nth-child(2) > h3 {
-  background-color: #dfeeea;
-  color: var(--needs-heading) !important;
-}
-#app-main #content #plan-expenditure .sheet-dashboard-heading {
-  background-color: #eef5f3;
-}
-#app-main #content #plan-expenditure .sheet-dashboard-heading > h2 {
-  background-color: transparent;
-  color: #125d66 !important;
-}
-#app-main #content #invoice-register > .monthly-invoice-header {
-  background-color: #edf3f8;
-}
-#app-main #content #invoice-history-panel > .inline-history-heading {
-  background-color: #eef5f3;
+  background-color: #28747b;
 }
