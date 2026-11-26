@@ -6752,14 +6752,14 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
 #app-main #content .app-year-view .year-overview-head .year-navigation { margin-left:auto; }
 
 /* Larger yearly tracker cells, while keeping the support chart slightly wider. */
-#app-main #content .year-tracker-table { font-size:14px; }
-#app-main #content .year-tracker-table :is(th,td) { padding:12px 2px; height:42px; box-sizing:border-box; }
+#app-main #content .year-tracker-table { font-size:13px; }
+#app-main #content .year-tracker-table :is(th,td) { padding:9px 2px; height:35px; box-sizing:border-box; }
 #app-main #content .year-tracker-table thead th { font-size:11px; }
 @media(min-width:1160px) {
-  #app-main #content .year-functionality-layout { grid-template-columns:minmax(0,56fr) minmax(400px,44fr); }
+  #app-main #content .year-functionality-layout { grid-template-columns:minmax(0,60fr) minmax(370px,40fr); }
 }
 @media(max-width:700px) {
   #app-main #content .year-tracker-table { font-size:10px; }
-  #app-main #content .year-tracker-table :is(th,td) { padding:8px 1px; height:32px; }
+  #app-main #content .year-tracker-table :is(th,td) { padding:6px 1px; height:28px; }
   #app-main #content .year-tracker-table thead th { font-size:9px; }
 }
