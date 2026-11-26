@@ -6010,3 +6010,29 @@ body.submit-floating #submit-shortcut:hover {
     padding: 10px 5px !important;
   }
 }
+
+/* Keep the full history panel compact; scroll records vertically below the
+   stationary filters and sticky header. Pagination remains accessible. */
+#app-main #content #invoice-history-panel > .table-wrap {
+  max-height: clamp(320px, 62vh, 640px);
+  min-height: 0;
+  overflow-y: auto !important;
+  overflow-x: auto !important;
+  overscroll-behavior-block: contain;
+}
+#app-main #content #invoice-history-panel > .table-wrap:focus-visible {
+  outline: 3px solid #126b73;
+  outline-offset: 2px;
+}
+@container (min-width: 1000px) {
+  #app-main #content #invoice-history-panel table.rows thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+}
+/* Capitalisation is also consistent on the original standalone history view. */
+#app-main:has(#finance-history-nav[data-destination="monthly"]) > .intro #title,
+#app-main:has(#finance-history-nav[data-destination="monthly"]) #invoice-register > .panel-head h2 {
+  text-transform: capitalize;
+}
