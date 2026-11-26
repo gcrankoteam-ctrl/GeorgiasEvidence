@@ -5888,3 +5888,40 @@ body.submit-floating #submit-shortcut:hover {
     padding: 10px;
   }
 }
+
+/* With the desktop rail expanded, keep the two queues beside one another
+   and scroll their tables locally rather than squeezing or stacking them. */
+@media (min-width: 1000px) {
+  body.menu-open #app-main #claims-and-payments > .queue-grid {
+    grid-template-columns: minmax(0, 55fr) minmax(0, 45fr) !important;
+    align-items: stretch;
+    row-gap: 0 !important;
+  }
+  body.menu-open #app-main #claims-and-payments .queue-grid > .sheet-queue {
+    display: grid;
+    grid-row: 1 / span 5;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+  body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-pay) > .table-wrap {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto !important;
+    overscroll-behavior-inline: contain;
+  }
+  body.menu-open #app-main #content #claims-and-payments #queue-claim table.sheet-queue-table {
+    min-width: 700px !important;
+    max-width: none !important;
+    table-layout: fixed;
+  }
+  body.menu-open #app-main #content #claims-and-payments #queue-pay table.sheet-queue-table {
+    min-width: 620px !important;
+    max-width: none !important;
+    table-layout: fixed;
+  }
+}
+#app-main #content #claims-and-payments .table-wrap:focus-visible {
+  outline: 3px solid #126b73;
+  outline-offset: 2px;
+}
