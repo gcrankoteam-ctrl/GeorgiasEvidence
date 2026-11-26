@@ -289,7 +289,19 @@
     '#c8d9d3':'#cbd4e1'  // Grid lines
   };
   window.functionalityChart = function() {
-    return original.apply(this, arguments).replace(/#[0-9a-f]{6}/gi, value => colours[value.toLowerCase()] || value);
+    const html = original.apply(this, arguments).replace(/#[0-9a-f]{6}/gi, value => colours[value.toLowerCase()] || value);
+    // The existing weekly values are scores. Put the individual usual values
+    // directly under their headings, without changing the scores or the plot.
+    return html.replace(/(<details><summary>Chart values<\/summary><div class="functionality-scroll"><table><thead><tr>)([\s\S]*?)(<\/tr><\/thead><tbody>)([\s\S]*?)(<\/tbody><\/table><\/div><\/details>)/, (whole, start, headings, middle, body, end) => {
+      const rowPattern = /(<tr><th>[^<]*<\/th>(?:<td>[^<]*<\/td>){5})<td>([^<]*)<\/td><td>([^<]*)<\/td>(<td>[^<]*<\/td><\/tr>)/g;
+      const rows = [...body.matchAll(rowPattern)];
+      if (!rows.length || !headings.includes('<th>Usual</th><th>Need usual</th>')) return whole;
+      const usual = rows.find(row => row[2] !== '')?.[2] || '2';
+      const needUsual = rows.find(row => row[3] !== '')?.[3] || '3.5';
+      const usualRow = '<tr class="functionality-usual-row"><th scope="row">Usual</th><td>3 outings (score '+usual+')</td><td>'+usual+'</td><td>'+usual+'</td><td>'+usual+'</td><td>'+needUsual+'</td><td>Not set</td></tr>';
+      const header = headings.replace('<th>Outings</th>','<th>Outings score</th>').replace('<th>Usual</th><th>Need usual</th>','');
+      return start+header+middle+usualRow+body.replace(rowPattern,'$1$4')+end;
+    });
   };
 })();
 
