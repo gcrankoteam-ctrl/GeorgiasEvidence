@@ -551,7 +551,60 @@ window.editOrPreviewRawClaims = function() {
   }
   field?.focus();
 };
+// Keep parsed rows editable until Save rows is pressed. Revalidate with the
+// original parser, so duplicate detection and date/amount rules are unchanged.
+let rawClaimsPreviewEditing = false;
+const rawClaimsPreviewLabels = ['Claim ID','Claim date','Category','Start','End','Amount','Status'];
+function rawClaimsSourceText(rows) {
+  return rows.map(row => row.map(value => {
+    const text = String(value ?? '');
+    return /[\t\r\n"]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+  }).join('\t')).join('\n');
+}
+if (typeof window.renderRawClaimsPreview === 'function') {
+  const originalRawClaimsRenderer = window.renderRawClaimsPreview;
+  window.renderRawClaimsPreview = function() {
+    if (!rawClaimsPreviewEditing) return originalRawClaimsRenderer.apply(this, arguments);
+    const preview = document.getElementById('raw-claims-preview');
+    if (!preview) return;
+    const headers = [...rawClaimsPreviewLabels, 'Result'].map(label => '<th scope="col">' + esc(label) + '</th>').join('');
+    const rows = rawClaimsBatch.map((row, index) => {
+      const cells = rawClaimsPreviewLabels.map((label, column) => {
+        const attributes = ' aria-label="' + esc(label + ', row ' + (index + 1)) + '" data-raw-claim-row="' + index + '" data-raw-claim-column="' + column + '" oninput="editRawClaimsPreview(this)"';
+        const value = esc(row.source[column] ?? '');
+        return '<td>' + (column === 2 ? '<textarea rows="2"' + attributes + '>' + value + '</textarea>' : '<input type="text"' + attributes + ' value="' + value + '">') + '</td>';
+      }).join('');
+      return '<tr>' + cells + '<td data-raw-claim-result>' + esc(row.status) + '</td></tr>';
+    }).join('');
+    preview.innerHTML = '<table class="raw-claims-editable"><thead><tr>' + headers + '</tr></thead><tbody>' + rows + '</tbody></table>';
+  };
+}
+window.editRawClaimsPreview = function(input) {
+  if (!rawClaimsPreviewEditing) return;
+  const row = Number(input.dataset.rawClaimRow);
+  const column = Number(input.dataset.rawClaimColumn);
+  if (!Number.isInteger(row) || row < 0 || row >= rawClaimsBatch.length || !Number.isInteger(column) || column < 0 || column >= 7) return;
+  const rows = rawClaimsBatch.map(record => Array.from(record.source));
+  while (rows[row].length < 7) rows[row].push('');
+  rows[row][column] = input.value;
+  // Include a header and harmless extra column for validation only, so the
+  // parser retains blank editable rows and never mistakes a row for a header.
+  const validationRows = rows.map(source => {
+    const copy = Array.from(source);
+    while (copy.length < 7) copy.push('');
+    copy.push('preview');
+    return copy;
+  });
+  rawClaimsBatch = parseRawClaims('Claim ID\n' + rawClaimsSourceText(validationRows)).map((record, index) => ({...record, source: rows[index]}));
+  const field = document.getElementById('raw-claims-paste');
+  if (field) field.value = rawClaimsSourceText(rows);
+  document.getElementById('raw-claims-preview')?.querySelectorAll('[data-raw-claim-result]').forEach((cell, index) => {
+    if (cell.textContent !== rawClaimsBatch[index].status) cell.textContent = rawClaimsBatch[index].status;
+  });
+  showRawClaimsSave(rawClaimsBatch.some(record => record.valid));
+};
 window.invalidateRawClaimsPreview = function() {
+  rawClaimsPreviewEditing = false;
   rawClaimsBatch = [];
   showRawClaimsSave(false);
   document.getElementById('raw-claims-preview')?.replaceChildren();
@@ -559,7 +612,9 @@ window.invalidateRawClaimsPreview = function() {
 if (typeof window.previewRawClaims === 'function') {
   const originalPreviewRawClaims = window.previewRawClaims;
   window.previewRawClaims = function() {
+    rawClaimsPreviewEditing = true;
     const result = originalPreviewRawClaims.apply(this, arguments);
+    if (!rawClaimsBatch.length) rawClaimsPreviewEditing = false;
     showRawClaimsSave(rawClaimsBatch.some(row => row.valid));
     // A parsed table replaces the editor, but malformed paste errors leave it open.
     setRawClaimsPreviewVisible(rawClaimsBatch.length > 0);
@@ -570,6 +625,7 @@ if (typeof window.previewRawClaims === 'function') {
 if (typeof window.saveRawClaims === 'function') {
   const originalSaveRawClaims = window.saveRawClaims;
   window.saveRawClaims = async function() {
+    rawClaimsPreviewEditing = false;
     const field = document.getElementById('raw-claims-paste');
     const edit = document.getElementById('raw-claims-edit');
     if (edit) edit.disabled = true;
