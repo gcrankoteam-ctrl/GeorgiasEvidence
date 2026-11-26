@@ -6310,3 +6310,34 @@ body.submit-floating #submit-shortcut:hover {
   word-break: normal !important;
   hyphens: none !important;
 }
+
+/* Keep the manual claim action alongside Save rows; its form opens below. */
+#app-main #raw-claims-bulk .raw-claims-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: 12px;
+}
+#app-main #raw-claims-bulk .raw-claims-actions > button {
+  flex: 0 0 auto;
+  min-height: 42px;
+  margin: 0;
+  padding: 10px 16px;
+  font-size: 14px;
+  border-radius: 7px;
+}
+#app-main #raw-claims-bulk .raw-claims-actions > #raw-claim-manual-toggle {
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid #126b73;
+  border-radius: 6px;
+  color: #126b73;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 650;
+}
+#app-main #raw-claim-manual-toggle:is(:hover, [aria-expanded="true"]) {
+  background: #e3f0f1;
+}
+#app-main #raw-claim-single[hidden] { display: none !important; }
