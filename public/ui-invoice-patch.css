@@ -5613,3 +5613,45 @@ body.submit-floating #submit-shortcut:hover {
 #app-main #content #claims-and-payments #queue-claim > .queue-title .queue-totals strong {
   color: #fff !important;
 }
+
+/* Monthly Invoices expands in place, without hiding the separate history. */
+#app-main #content #invoice-register .monthly-invoice-disclosure {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #142b49 !important;
+  font: inherit !important;
+  font-weight: 750 !important;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: none;
+}
+#app-main #content #invoice-register .monthly-invoice-disclosure::after {
+  content: '';
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  margin-block-start: -4px;
+}
+#app-main #content #invoice-register .monthly-invoice-disclosure[aria-expanded="true"]::after {
+  transform: rotate(225deg);
+  margin-block-start: 4px;
+}
+#app-main #content #invoice-register .monthly-invoice-disclosure:focus-visible {
+  outline: 3px solid #126b73;
+  outline-offset: 4px;
+}
+#app-main #content #invoice-register.monthly-register-collapsed > .monthly-invoice-header {
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-block-end: 0;
+}
+#app-main #content #invoice-register [id^="monthly-invoice-disclosure-content-"][hidden] {
+  display: none !important;
+}
