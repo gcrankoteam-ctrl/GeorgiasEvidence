@@ -6242,11 +6242,11 @@ body.submit-floating #submit-shortcut:hover {
   #app-main #content :is(#invoice-register.has-invoice-abn, #invoice-history-panel) table.rows th:is([data-invoice-column="amount"],[data-history-column="amount"]) { width: 92px !important; }
   #app-main #content :is(#invoice-register.has-invoice-abn, #invoice-history-panel) table.rows th:is([data-invoice-column="claim"],[data-history-column="claimId"]) { width: 98px !important; }
   #app-main #content :is(#invoice-register.has-invoice-abn, #invoice-history-panel) table.rows th:is([data-invoice-column="paid"],[data-history-column="paid"]) { width: 64px !important; }
-  #app-main #content :is(#invoice-register.has-invoice-abn, #invoice-history-panel) table.rows th:is([data-invoice-column="provider"],[data-history-column="provider"]) { width: calc((100% - 476px) * .21) !important; }
-  #app-main #content :is(#invoice-register.has-invoice-abn, #invoice-history-panel) table.rows th:is([data-invoice-column="invoice"],[data-history-column="invoice"]) { width: calc((100% - 476px) * .20) !important; }
-  #app-main #content :is(#invoice-register.has-invoice-abn, #invoice-history-panel) table.rows th:is([data-invoice-column="support"],[data-history-column="support"]) { width: calc((100% - 476px) * .16) !important; }
-  #app-main #content :is(#invoice-register.has-invoice-abn, #invoice-history-panel) table.rows th:is([data-invoice-column="allocation"],[data-history-column="allocation"]) { width: calc((100% - 476px) * .18) !important; }
-  #app-main #content :is(#invoice-register.has-invoice-abn, #invoice-history-panel) table.rows th:is([data-invoice-column="goals"],[data-history-column="goals"]) { width: calc((100% - 476px) * .25) !important; }
+  #app-main #content :is(#invoice-register.has-invoice-abn, #invoice-history-panel) table.rows th:is([data-invoice-column="provider"],[data-history-column="provider"]) { width: calc((100% - 476px) * .18) !important; }
+  #app-main #content :is(#invoice-register.has-invoice-abn, #invoice-history-panel) table.rows th:is([data-invoice-column="invoice"],[data-history-column="invoice"]) { width: calc((100% - 476px) * .12) !important; }
+  #app-main #content :is(#invoice-register.has-invoice-abn, #invoice-history-panel) table.rows th:is([data-invoice-column="support"],[data-history-column="support"]) { width: calc((100% - 476px) * .14) !important; }
+  #app-main #content :is(#invoice-register.has-invoice-abn, #invoice-history-panel) table.rows th:is([data-invoice-column="allocation"],[data-history-column="allocation"]) { width: calc((100% - 476px) * .14) !important; }
+  #app-main #content :is(#invoice-register.has-invoice-abn, #invoice-history-panel) table.rows th:is([data-invoice-column="goals"],[data-history-column="goals"]) { width: calc((100% - 476px) * .42) !important; }
   #app-main #content :is(#invoice-register, #invoice-history-panel) table.rows td:is([data-invoice-column="abn"],[data-history-column="abn"],[data-invoice-column="amount"],[data-history-column="amount"],[data-invoice-column="claim"],[data-history-column="claimId"]) {
     white-space: nowrap !important;
     font-variant-numeric: tabular-nums;
@@ -6716,4 +6716,32 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
 #app-main #content .app-year-view .year-functionality-chart > details {
   padding-top: 4px;
   border-top: 1px solid #c8dadd;
+}
+
+/* Use compact, fully visible goals in both actual invoice tables. */
+#app-main #content :is(#invoice-register, #invoice-history-panel) table.rows tbody td:is([data-invoice-column="goals"],[data-history-column="goals"],.invoice-goals) {
+  font-size:11px !important;
+  line-height:1.4 !important;
+  white-space:pre-line !important;
+  overflow-wrap:break-word !important;
+  overflow:visible !important;
+  text-overflow:clip !important;
+  vertical-align:top !important;
+}
+#app-main #content :is(#invoice-register, #invoice-history-panel) table.rows tbody td:is([data-invoice-column="goals"],[data-history-column="goals"],.invoice-goals) :is(a,span,strong,small) {
+  font-size:11px !important;
+  line-height:1.4 !important;
+  white-space:normal !important;
+}
+@media (min-width:1000px) {
+  #app-main #content :is(#invoice-register, #invoice-history-panel) table.rows { min-width:0 !important; }
+  #app-main #content #invoice-register:not(.has-invoice-abn) table.rows thead th[data-invoice-column="date"] { width:8% !important; }
+  #app-main #content #invoice-register:not(.has-invoice-abn) table.rows thead th[data-invoice-column="provider"] { width:10% !important; }
+  #app-main #content #invoice-register:not(.has-invoice-abn) table.rows thead th[data-invoice-column="invoice"] { width:6% !important; }
+  #app-main #content #invoice-register:not(.has-invoice-abn) table.rows thead th[data-invoice-column="amount"] { width:7.5% !important; }
+  #app-main #content #invoice-register:not(.has-invoice-abn) table.rows thead th[data-invoice-column="support"] { width:9.5% !important; }
+  #app-main #content #invoice-register:not(.has-invoice-abn) table.rows thead th[data-invoice-column="allocation"] { width:9% !important; }
+  #app-main #content #invoice-register:not(.has-invoice-abn) table.rows thead th[data-invoice-column="claim"] { width:7% !important; }
+  #app-main #content #invoice-register:not(.has-invoice-abn) table.rows thead th[data-invoice-column="goals"] { width:37% !important; }
+  #app-main #content #invoice-register:not(.has-invoice-abn) table.rows thead th[data-invoice-column="paid"] { width:6% !important; }
 }
