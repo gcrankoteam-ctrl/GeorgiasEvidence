@@ -289,8 +289,7 @@
   window.functionalityChart = function() {
     const html = original.apply(this, arguments)
       .replace(/#[0-9a-f]{6}/gi, value => colours[value.toLowerCase()] || value);
-    // The existing weekly values are scores. Put the individual usual values
-    // directly under their headings, without changing the scores or the plot.
+    // Describe each week's recorded values without changing the scores or plot.
     return html.replace(/(<details><summary>Chart values<\/summary><div class="functionality-scroll"><table><thead><tr>)([\s\S]*?)(<\/tr><\/thead><tbody>)([\s\S]*?)(<\/tbody><\/table><\/div><\/details>)/, (whole, start, headings, middle, body, end) => {
       const rowPattern = /(<tr><th>[^<]*<\/th>(?:<td>[^<]*<\/td>){5})<td>([^<]*)<\/td><td>([^<]*)<\/td>(<td>[^<]*<\/td><\/tr>)/g;
       const rows = [...body.matchAll(rowPattern)];
@@ -298,22 +297,12 @@
       const usual = rows.find(row => row[2] !== '')?.[2] || '2';
       const needUsual = rows.find(row => row[3] !== '')?.[3] || '3.5';
       const measures = ['Outings','Social','Appointments','Mood','Need'];
-      const taggedCell = (html,index) => html.replace('<td>','<td data-measure="'+measures[index]+'">');
-      const usualValues = [
-        '3 shifts with outings',
-        usual+' recorded social activity category matches',
-        usual+' shifts with supported appointments',
-        'Usual mood represented as 2',
-        Number(needUsual) === 3.5 ? 'Between physical assistance or doing tasks for Georgia and taking over essential tasks, on the previous assistance scale.' : 'Usual highest assistance rating on the recorded scale, '+needUsual
-      ];
-      const usualRow = '<tr class="functionality-usual-row"><th scope="row">Usual</th>'+usualValues.map((value,index)=>taggedCell('<td>'+value+'</td>',index)).join('')+'</tr>';
-      const header = headings.replace('<th>Outings</th>','<th>Outings score</th>').replace('<th>Usual</th><th>Need usual</th>','').replace('<th>Hours</th>','');
+      const usualParagraph = '<p class="functionality-usual-summary"><strong>Usual.</strong> 3 shifts with outings, '+esc(usual)+' recorded social activity category matches, and '+esc(usual)+' shifts with supported appointments. Usual mood represented as 2. '+(Number(needUsual) === 3.5 ? 'Usual assistance falls between physical assistance or doing tasks for Georgia and taking over essential tasks, on the previous assistance scale.' : 'Usual highest assistance rating on the recorded scale is '+esc(needUsual)+'.')+'</p>';
       const month = journalMonthKey || data?.selectedMonth || data?.journal?.monthKey || data?.fundingAwareness?.weekly?.monthKey || '';
       const validMonth = /^\d{4}-(?:0[1-9]|1[0-2])$/.test(month);
       const [year, monthNumber] = validMonth ? month.split('-').map(Number) : [0,0];
       const lastDay = validMonth ? new Date(Date.UTC(year,monthNumber,0)).getUTCDate() : 0;
       const monthName = validMonth ? new Date(Date.UTC(year,monthNumber-1,1)).toLocaleDateString('en-AU',{month:'short',timeZone:'UTC'}) : '';
-      const detail = text => '<small style="display:block;margin-top:3px;font-size:12px;line-height:1.35;color:var(--muted)">'+text+'</small>';
       const relative = (value, reference, less='Below usual', more='Above usual') =>
         value < reference ? less : value > reference ? more : 'Usual';
       // A shift may contain several social activity categories. Count its row
@@ -412,19 +401,19 @@
         return {rawActivities,shiftCount:notes.length,outings,social,socialMatches,appointments,mood,assistance};
       }
       const shiftText = (count, action) => count+' '+(count===1?'shift':'shifts')+' '+action;
-      function describedCell(raw, index, complete, counts) {
-        if (index === 4 && complete) {
+      function describeMeasure(raw, index, counts) {
+        if (index === 4) {
           const levels = [...(counts?.assistance || new Map())];
           const descriptions = levels.map(([level,count]) => {
             const label = /^(?:[1-9]|10)$/.test(level) ? 'with assistance rated '+level+' out of 10' : (assistancePhrases[level] || 'recorded as '+level);
-            return detail(esc(shiftText(count,label)));
-          }).join('');
+            return shiftText(count,label);
+          });
           const missing = Math.max(0,(counts?.shiftCount || 0)-levels.reduce((sum,[,count])=>sum+count,0));
-          const unavailable = missing ? detail(shiftText(missing,'without an identifiable assistance level in the loaded notes')) : '';
-          const score = raw === '' || !Number.isFinite(Number(raw)) || Number(raw) === 0 ? 'Current formula has not scored these answers.' : 'Weekly average score '+raw+'. '+relative(Number(raw),Number(needUsual),'Less assistance than usual','More assistance than usual')+'.';
-          return '<td>'+(descriptions || detail('No assistance descriptions available'))+unavailable+detail(score)+'</td>';
+          if (missing) descriptions.push(shiftText(missing,'without an identifiable assistance level in the loaded notes'));
+          const score = raw === '' || !Number.isFinite(Number(raw)) || Number(raw) === 0 ? 'Current formula has not scored these answers.' : 'Weekly assistance average '+raw+', '+relative(Number(raw),Number(needUsual),'less assistance than usual','more assistance than usual').toLowerCase()+'.';
+          return (descriptions.length ? 'Assistance: '+descriptions.join('; ')+'.' : 'No assistance descriptions available.')+' '+score;
         }
-        if (raw === '' || !Number.isFinite(Number(raw))) return '<td>'+(complete?detail('Not recorded'):'')+'</td>';
+        if (raw === '' || !Number.isFinite(Number(raw))) return measures[index]+' not recorded.';
         const value = Number(raw);
         let description;
         if (index === 0) {
@@ -433,17 +422,16 @@
           description += ', '+relative(value,Number(usual)).toLowerCase();
         } else if (index === 1) {
           const known = counts?.rawActivities && counts.socialMatches === value;
-          description = known ? shiftText(counts.social,'with social activities') : value <= 1 ? shiftText(value,'with social activities') : value+' recorded activity category matches; distinct shift count unavailable';
+          description = known ? shiftText(counts.social,'with social activities') : value <= 1 ? shiftText(value,'with social activities') : value+' recorded social activity category matches; distinct shift count unavailable';
           description += ', '+(known && counts.social!==value?'score ':'')+relative(value,Number(usual)).toLowerCase();
         } else if (index === 2) {
           description = shiftText(value,'with supported appointments')+', '+relative(value,Number(usual)).toLowerCase();
-        } else if (index === 3) {
+        } else {
           const mood = counts?.mood;
-          description = (mood?.recorded ? 'Average of '+shiftText(mood.recorded,'with recorded mood') : 'Average recorded mood rating')+', '+relative(value,Number(usual),'worse than usual','better than usual').toLowerCase();
+          description = 'Mood averaged '+raw+(mood?.recorded?' across '+shiftText(mood.recorded,'with recorded mood'):'')+', '+relative(value,Number(usual),'worse than usual','better than usual').toLowerCase();
           if (mood?.recorded) description += '. '+mood.worse+' worse, '+mood.usual+' usual, '+mood.better+' better'+(mood.other?', '+mood.other+' other answers':'');
         }
-        else description = '';
-        return '<td>'+raw+detail(description)+'</td>';
+        return description.charAt(0).toUpperCase()+description.slice(1)+'.';
       }
       const describedRows = rows.map(row => {
         const label = row[1].match(/<tr><th>([^<]*)<\/th>/)?.[1] || '';
@@ -451,13 +439,14 @@
         const first = (week-1)*7+1, last = Math.min(first+6,lastDay);
         const knownWeek = validMonth && week > 0 && first <= lastDay;
         const complete = !knownWeek || month+'-'+String(last).padStart(2,'0') < melbourneToday();
-        const dateLabel = knownWeek ? detail(first+' to '+last+' '+monthName+(complete?'':' (not complete)')) : '';
+        const dateLabel = knownWeek ? ', '+first+' to '+last+' '+monthName : '';
         const values = [...row[1].matchAll(/<td>([^<]*)<\/td>/g)].map(match=>match[1]);
         const counts = knownWeek && complete ? weekShiftCounts(first,last) : null;
-        return '<tr><th scope="row">'+label+dateLabel+(counts?.shiftCount?detail(shiftText(counts.shiftCount,'recorded')):'')+'</th>'+values.map((value,index)=>taggedCell(describedCell(value,index,complete,counts),index)).join('')+'</tr>';
+        const body = complete ? (counts?.shiftCount ? shiftText(counts.shiftCount,'recorded')+'. ' : '')+values.map((value,index)=>describeMeasure(value,index,counts)).join(' ') : 'Week not complete.';
+        return '<p class="functionality-week-summary"><strong>'+esc(label+dateLabel)+'.</strong> '+esc(body)+'</p>';
       }).join('');
       const explanation = '<p class="muted" style="font-size:12px;line-height:1.5;margin-top:10px">Outings score counts shifts with an outing, minus one, with a minimum of zero. Social score counts the recorded family, social, professional and community activity categories without a supported appointment. One shift can contribute several categories. Appointments counts shifts with a supported appointment. Mood is the average recorded mood rating. Need is the recorded highest level of assistance for each shift.</p>';
-      return start.replace('<table>','<table class="functionality-values-table">')+header+middle+usualRow+describedRows+end.replace('</details>',explanation+'</details>');
+      return '<details><summary>Chart values</summary><div class="functionality-week-summaries">'+usualParagraph+describedRows+explanation+'</div></details>';
     });
   };
 })();
