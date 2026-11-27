@@ -222,7 +222,6 @@
   const worse = [/\blower mood\b/i, /\bmore difficulty swallowing\b/i, /\bhigher anxiety\b/i, /\blower energy\b/i, /\bmore difficulty thinking\b/i, /\b(?:more|worse) pain\b/i];
   const baseline = /\b(?:compared with|than (?:is )?usual)\b[^.!?]*\busual(?:ly)?\b|\bthan (?:is )?usual\b/i;
   const normal = value => String(value?.text ?? value ?? '').trim().toLowerCase();
-  const aggregate = label => /^(good|better|ordinary|worse|mediocre|rough)(?: day)?$/.test(normal(label));
   function singleLabel(note) {
     const values = note.wellbeing && typeof note.wellbeing === 'object' ? note.wellbeing : note;
     const answers = fields.map(key => normal(values[key]));
@@ -250,10 +249,17 @@
     window.noteRecords = function() {
       return notes.apply(this, arguments).map(note => {
         const label = singleLabel(note);
-        return label ? {...note,dayLabels:[label,...(note.dayLabels || []).filter(item => !aggregate(item))]} : note;
+        return label ? {...note,dayLabels:[{text:'',colour:label.colour,cornerOnly:true},...(note.dayLabels || [])]} : note;
       });
     };
   }
+  const preview = window.notePreviewDayDotMarkup;
+  if (typeof preview === 'function') {
+    window.notePreviewDayDotMarkup = function(labels,showText=false) {
+      return preview.call(this,showText ? (labels || []).filter(label => !label.cornerOnly) : labels,showText);
+    };
+  }
+  let renderedCorners = null;
   const layout = window.calendarDayLayout;
   if (typeof layout === 'function') {
     window.calendarDayLayout = function(day) {
@@ -268,7 +274,7 @@
         if (entry.kind !== 'shift') continue;
         for (const group of entry.item.noteGroups || []) {
           const label = group.row == null ? null : byRow.get(String(group.row));
-          if (label) group.lines = [label.text,...group.lines.filter(line => !aggregate(line))];
+          if (label) entry.item.singleFactorCorner = label;
         }
       }
       // Some single-factor improvements have no existing calendar label group.
@@ -288,19 +294,31 @@
         const key = workerKey(note.worker);
         const matches = shifts.filter(shift => key && workerKey(shift.title) === key);
         if (matches.length !== 1 || [...rows.values()].filter(other => workerKey(other.worker) === key).length !== 1) continue;
-        matches[0].noteGroups.push({worker:note.worker,row:note.row,lines:[byRow.get(row).text]});
+        matches[0].singleFactorCorner = byRow.get(row);
       }
+      if (renderedCorners) renderedCorners.push(...[...shifts.filter(shift => shift.allDay),...shifts.filter(shift => !shift.allDay)].map(shift => shift.singleFactorCorner || null));
       return result;
     };
   }
-  const lineStyle = window.calendarLineStyle;
-  if (typeof lineStyle === 'function') {
-    window.calendarLineStyle = function(line, day) {
-      const style = lineStyle.apply(this, arguments);
-      const key = normal(line);
-      if (key === 'better day') return style+'border-bottom:2px solid #387c3b;';
-      if (key === 'worse day') return style+'border-bottom:2px solid #ff8800;';
-      return style;
+  const render = window.calendarDayLines;
+  if (typeof render === 'function' && typeof preview === 'function') {
+    window.calendarDayLines = function() {
+      const previous = renderedCorners;
+      const corners = [];
+      renderedCorners = corners;
+      let html;
+      try { html = render.apply(this,arguments); }
+      finally { renderedCorners = previous; }
+      const opening = '<section class="calendar-shift-box">';
+      const parts = html.split(opening);
+      if (parts.length - 1 !== corners.length) return html;
+      return parts[0] + parts.slice(1).map((part,index) => {
+        const label = corners[index];
+        if (!label) return opening + part;
+        return '<section class="calendar-shift-box" style="position:relative">' +
+          preview.call(this,[label]) +
+          part.replace('<div class="calendar-shift-heading">','<div class="calendar-shift-heading" style="padding-top:11px">');
+      }).join('');
     };
   }
 })();
