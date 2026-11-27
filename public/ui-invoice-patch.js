@@ -1514,6 +1514,8 @@ function prepareInvoiceSearchScope(register) {
     native.style.setProperty('display','none','important');
     native.replaceWith(row);
     row.append(native,prev,strip,next);
+    const title = document.getElementById('title');
+    if (title) title.after(row);
     const updateArrows = () => {
       prev.disabled = native.disabled || strip.scrollTop <= 1;
       next.disabled = native.disabled || strip.scrollTop + strip.clientHeight >= strip.scrollHeight - 1;
