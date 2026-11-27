@@ -7463,3 +7463,13 @@ body.menu-open #nav,
 body:not(.menu-open) #nav {
   top: var(--shell-open-submit-top) !important;
 }
+
+/* The form has its own validated submission action, not a navigation shortcut. */
+body:has(#note-form) #submit-shortcut,
+body.menu-open:not(.submit-floating):has(#note-form) #submit-shortcut,
+body.submit-floating:has(#note-form) #submit-shortcut {
+  display: none !important;
+}
+#app-main #note-form .wizard-footer #save-note:not([hidden]) {
+  display: inline-flex !important;
+}
