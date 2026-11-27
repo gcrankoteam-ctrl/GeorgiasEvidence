@@ -195,13 +195,24 @@ if (typeof window.noteTaskSentences === 'function' && typeof NDISPara_variant_ =
     'Professional participation': ['professional participation','work-related activities','professional activities'],
     'Self-care': ['self care','self care tasks','personal care']
   };
-  window.noteTaskSentences = function(value,seed) {
+  window.noteTaskSentences = function(value,seed,assistance) {
     const selected = String(value || '').split(/,\s*/).map(x => x.trim()).filter(Boolean);
     const known = [], other = [];
     for (const task of [...new Set(selected)]) {
       if (Object.prototype.hasOwnProperty.call(taskPhrases,task)) known.push(NDISPara_variant_(taskPhrases[task],seed,'task phrase '+task));
       else other.push(NDISPara_sentence_(task));
     }
+    const level = NDISPara_normalise_(assistance);
+    // The form records the highest assistance across the shift, not per task.
+    // Attribute that level to the shift, not to each individual activity.
+    const levelOpenings = {
+      'supervised': ['I provided support around {items} during a shift where supervision was needed.','Activities supported during the shift included {items}.'],
+      'reassured': ['I supported Georgia with {items} during a shift that included reassurance.','My support covered {items}.'],
+      'assisted when asked': ['I supported Georgia with {items}, providing assistance when requested during the shift.','The shift included support with {items}.'],
+      'helped initiate tasks': ['Support during the shift included {items}.','I provided assistance around {items} during the shift.'],
+      'helped finish tasks': ['The shift included practical support with {items}.','I provided support across {items}.'],
+      'completed tasks for georgia': ['My support during the shift covered {items}.','The activities covered by my assistance included {items}.']
+    };
     const openings = [
       'I helped Georgia with {items}.',
       'My support included {items}.',
@@ -221,23 +232,32 @@ if (typeof window.noteTaskSentences === 'function' && typeof NDISPara_variant_ =
     const size = NDISPara_variant_([2,3,4],seed,'task sentence length');
     const sentences = [], used = new Set();
     for (let i=0;i<known.length;i+=size) {
-      const choices = (i ? continuations : openings).filter(wording => !used.has(wording));
+      const choices = (i ? continuations : (levelOpenings[level] || openings)).filter(wording => !used.has(wording));
       const wording = NDISPara_variant_(choices.length ? choices : continuations,seed,'task sentence '+i);
       used.add(wording);
       sentences.push(wording.replace('{items}',NDISPara_list_(known.slice(i,i+size))));
     }
     return sentences.concat(other).filter(Boolean).join(' ');
   };
+  if (typeof window.noteSentenceSections === 'function') {
+    const originalNoteSections = window.noteSentenceSections;
+    window.noteSentenceSections = function(draft) {
+      const sections = originalNoteSections.apply(this,arguments);
+      const seed = NDISPara_seed_([sentenceEditorState.stamp,draft.worker,draft.date,draft.tasks,draft.difficulties,draft.assistance].join('|'));
+      sections.tasks = [window.noteTaskSentences(draft.tasks,seed,draft.assistance),NDISPara_sentence_(draft.taskDetails||'')].filter(Boolean).join(' ');
+      return sections;
+    };
+  }
 }
 if (typeof window.NDISPara_assistanceSentence_ === 'function') {
   const originalAssistanceWording = window.NDISPara_assistanceSentence_;
   const variants = {
-    'supervised': ['I supervised Georgia.','My role included supervision.','I provided supervision during the shift.'],
-    'reassured': ['I offered reassurance to Georgia.','Part of the support involved reassurance.','I reassured Georgia during the shift.'],
-    'assisted when asked': ['I helped Georgia when they asked.','I provided assistance at Georgia’s request.','Georgia asked for help and I assisted as requested.'],
-    'helped initiate tasks': ['I helped Georgia get started with tasks.','My assistance included helping Georgia begin tasks.','I supported Georgia to make a start on tasks.'],
-    'helped finish tasks': ['I helped Georgia finish tasks.','My assistance included helping Georgia complete tasks.','I supported Georgia through to the completion of tasks.'],
-    'completed tasks for georgia': ['I completed tasks for Georgia.','My assistance included carrying out tasks for Georgia.','I did tasks on Georgia’s behalf.']
+    'supervised': ['Supervision was the highest level of assistance needed during the shift.','At the point of greatest need, Georgia required supervision.','The highest level of support I provided was supervision.'],
+    'reassured': ['The highest level of assistance needed was reassurance.','At the point of greatest need, Georgia required reassurance.','Reassurance was the highest level of support I provided during the shift.'],
+    'assisted when asked': ['The highest level of assistance needed was help when Georgia requested it.','At the point of greatest need, I assisted Georgia when they asked.','During the shift, the highest level of support involved assisting Georgia on request.'],
+    'helped initiate tasks': ['At the point of greatest need, Georgia required help getting tasks started.','The highest level of assistance involved helping Georgia initiate tasks.','Georgia needed support to get started with tasks at the point when they needed the most help.'],
+    'helped finish tasks': ['At the point of greatest need, Georgia required help finishing tasks.','The highest level of assistance involved helping Georgia complete tasks.','At the point when Georgia needed the most help, I assisted them to finish tasks.'],
+    'completed tasks for georgia': ['At the point of greatest need, I completed tasks on Georgia’s behalf.','The highest level of assistance involved carrying out tasks for Georgia.','At the point when Georgia needed the most support, tasks needed to be completed for them.']
   };
   window.NDISPara_assistanceSentence_ = function(value,seed) {
     const key = NDISPara_normalise_(value);
