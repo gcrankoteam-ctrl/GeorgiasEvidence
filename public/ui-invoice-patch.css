@@ -7185,12 +7185,18 @@ body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
   color: #203e51 !important;
 }
 
-/* Brighter, distinct queue titles against the neutral card bodies. */
-#app-main #content #claims-and-payments #queue-claim > .queue-title {
-  background: #b7d9ee !important;
-  border-color: #7aa9c7;
+/* Larger single-option month selector, without changing its navigation. */
+#app-main > .intro > div > #title + #support-month-control.month-scroll-control {
+  width: 100% !important;
+  max-width: 270px !important;
+  height: 56px !important;
+  min-height: 56px !important;
 }
-#app-main #content #claims-and-payments #queue-pay > .queue-title {
-  background: #b2dfd9 !important;
-  border-color: #74b3ab;
+#app-main > .intro #support-month-control.month-scroll-control .month-scroll-option {
+  font-size: 18px !important;
+}
+#app-main > .intro > div > #title + .month-scroll-control .month-scroll-arrow {
+  min-height: 20px !important;
+  height: 20px !important;
+  font-size: 22px !important;
 }
