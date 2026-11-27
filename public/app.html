@@ -21095,9 +21095,10 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
     const coreBudget=fundingValue('Core','budget'),cbBudget=fundingValue('Capacity Building','budget');
     const pct=(spent,budget)=>spent!==null&&budget!==null&&budget>0?spent/budget*100:null;
     const notes=Array.isArray(result.notes)?result.notes.filter(n=>appRecordMonth(n)===key).length:null;
-    const categories=(result.support?.metrics||[]).map(m=>({label:String(m.label||''),hours:String(m.hours||'')}));
+    const categories=(result.support?.metrics||[]).map(m=>({label:String(m.label||''),hours:String(m.hours??''),detail:String(m.detail||'')}));
+    const stories=(result.support?.stories||[]).map(value=>String(value||'').trim());
     const weekly=functionalityWeeks(result.support?.weekly||[],key);
-    return {status:'ready',hours,notes,core,cb,coreBudget,cbBudget,corePct:pct(core,coreBudget),cbPct:pct(cb,cbBudget),outings:completedWeeklyMean(weekly,0,key),social:completedWeeklyMean(weekly,1,key),appointments:completedWeeklyMean(weekly,2,key),mood:completedWeeklyMean(weekly,3,key),need:completedWeeklyMean(weekly,4,key),categories,tracker:trackerProjection(result,key),moodCounts:moodProjection(result,key),worthNotes:yearWorthNotesProjection(result,key),worthNotingFallback:String(result.support?.worthNoting||'').trim().replace(/^No additional notes recorded\.?$/i,'')};
+    return {status:'ready',hours,notes,stories,core,cb,coreBudget,cbBudget,corePct:pct(core,coreBudget),cbPct:pct(cb,cbBudget),outings:completedWeeklyMean(weekly,0,key),social:completedWeeklyMean(weekly,1,key),appointments:completedWeeklyMean(weekly,2,key),mood:completedWeeklyMean(weekly,3,key),need:completedWeeklyMean(weekly,4,key),categories,tracker:trackerProjection(result,key),moodCounts:moodProjection(result,key),worthNotes:yearWorthNotesProjection(result,key),worthNotingFallback:String(result.support?.worthNoting||'').trim().replace(/^No additional notes recorded\.?$/i,'')};
   }
   const calendarSummaryLabels=['Support Days','Support Hours','Good days','Worse days','Outings','Appointments supported','Appointments Attended'];
   function yearCalendarDayMarks(day,result,key){
@@ -21253,6 +21254,50 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
   return `<section class="panel functionality-chart year-functionality-chart" aria-labelledby="year-functionality-title"><h2 id="year-functionality-title">Support Hours and Functionality</h2><div class="functionality-legend year-functionality-legend">${legend}</div><div class="year-functionality-plot"><svg viewBox="0 0 ${width} 445" role="img" aria-label="Monthly functionality scores and support hours for the selected year. Left axis scores, right axis hours. Dashed bars indicate missing values.">${svg}</svg></div><details><summary>Month summaries</summary><div class="functionality-week-summaries"><p class="functionality-usual-summary">Each month represents the mean of its completed weekly scores. Usual mood is 2. Usual need is 3.5, represented as 2 on the chart.</p>${summaries}</div></details></section>`;
 }
   function monthButton(key){return `<button type="button" class="year-month-open" data-year-month="${key}" onclick="loadAppMonth('${key}')" aria-label="Open ${esc(monthLabel(key))}">${esc(journalMonths[Number(key.slice(5,7))-1])}</button>`;}
+  // Aggregate the same monthly breakdowns used by the existing monthly cards.
+  const yearSupportCategories=['Domestic support','Community access','Appointment attendance','Emotional and social connection'];
+  function yearSupportBreakdown(keys,map){
+    const available=keys.filter(key=>map.get(key)?.status==='ready');
+    const records=available.map(key=>map.get(key));
+    const cards=yearSupportCategories.map((label,index)=>{
+      const metrics=records.flatMap(record=>(record.categories||[]).filter(metric=>metric.label.toLowerCase()===label.toLowerCase()));
+      const minutes=metrics.filter(metric=>metric.hours.trim()!=='').map(metric=>supportDurationMinutes(metric.hours)).filter(Number.isFinite);
+      const groups=new Map(),unparsed=new Set();
+      for(const metric of metrics){
+        for(const row of supportDetailRows(metric.detail)){
+          if(!Number.isFinite(row.count)){if(row.text&&row.text!=='Example only.')unparsed.add(row.text);continue;}
+          const tail=String(row.tail||'shifts').replace(/\bshifts?\b/gi,'shifts');
+          const key=[row.label.toLowerCase(),tail.toLowerCase(),row.note||''].join('|');
+          if(!groups.has(key))groups.set(key,{...row,tail,count:0});
+          groups.get(key).count+=row.count;
+        }
+      }
+      const detail=[...groups.values()].map(row=>row.label+': '+row.count+' '+(row.count===1?row.tail.replace(/\bshifts\b/gi,'shift'):row.tail)+(row.note?'\n'+row.note:'')).concat([...unparsed]).join('\n');
+      if(!metrics.length)return '<article class="support-overview-card"><div class="card support-card"><span class="support-card-heading">'+esc(label)+'</span><span class="support-card-body"><span class="support-total">Not reported</span></span></div></article>';
+      return supportCardMarkup({label,hours:minutes.length?supportDurationText(minutes.reduce((a,b)=>a+b,0)):'Not reported',detail},index)
+        .replace('onclick="categoryNotes('+index+')"','onclick="openYearSupportCategory('+index+')"');
+    }).join('');
+    const storyNames=['Support continuity','Goals','Risks'];
+    const stories=storyNames.map((title,index)=>{
+      const entries=available.map(key=>[key,map.get(key)?.stories?.[index]]).filter(([,story])=>story);
+      return '<section class="panel"><h2>'+title+'</h2>'+ (entries.length?entries.map(([key,story])=>'<details style="margin-top:8px"><summary>'+esc(monthLabel(key))+'</summary><p>'+esc(index===1?goalDisplayText(story):story)+'</p></details>').join(''):'<p>Not reported.</p>')+'</section>';
+    }).join('');
+    const eligible=keys.filter(key=>key<=melbourneToday().slice(0,7)).length;
+    const coverage=available.length<eligible?'<p class="muted">Totals reflect reported months only.</p>':'';
+    const explanation='<details><summary>How support time is calculated</summary><p>Year totals combine the monthly estimates. Individual activities may occur in the same shift, so activity counts are not unique shift counts. Domestic and community time use the existing task allowances, appointment time uses recorded or estimated durations, and emotional and social connection is the remaining recorded shift time.</p></details>';
+    return '<section class="panel support-category-section" aria-labelledby="year-support-breakdown-title" style="padding:12px;min-width:0"><div class="panel-head"><h2 id="year-support-breakdown-title">Support breakdown</h2></div>'+coverage+'<div class="support-grid">'+cards+'</div><div class="support-time-explanation" style="margin-top:10px;padding:4px 4px 0">'+explanation+'</div></section><div class="story-grid">'+stories+'</div>';
+  }
+  window.openYearSupportCategory=function(index){
+    if(view!=='support'||!yearViewActive())return;
+    const year=selected.support,map=cacheFor('support');
+    const keys=yearKeys(year).filter(key=>map.get(key)?.status==='ready');
+    let dialog=document.getElementById('year-support-category-notes');
+    if(!dialog){dialog=document.createElement('dialog');dialog.id='year-support-category-notes';dialog.style.cssText='width:min(430px,94vw);max-height:85vh;overflow:auto;border:1px solid #cbd2d5;border-radius:10px;background:white;color:#234e52;padding:18px';document.body.append(dialog);}
+    dialog.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><h2>'+esc(yearSupportCategories[index]||'Shift notes')+'</h2><button type="button" class="textbutton">Close</button></div><p>Select a month to view its shift notes.</p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'+keys.map(key=>'<button type="button" class="button secondary" data-note-month="'+key+'">'+esc(monthLabel(key))+'</button>').join('')+'</div>';
+    dialog.querySelector('.textbutton').onclick=()=>dialog.close();
+    dialog.querySelectorAll('[data-note-month]').forEach(button=>button.onclick=()=>{dialog.close();categoryNotes(index);loadAppMonth(button.dataset.noteMonth);});
+    if(!dialog.open)dialog.showModal();
+  };
   function calendarCard(key,record){
   const [year,month]=key.split('-').map(Number);
   const first=new Date(Date.UTC(year,month-1,1)),offset=(first.getUTCDay()+6)%7,today=melbourneToday();
@@ -21293,7 +21338,7 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
     const noteScroll=content.querySelector('.support-note-list')?.scrollTop||0;
     const openDetails=new Set([...content.querySelectorAll('.year-month-card details[open]')].map(el=>el.closest('.year-month-card')?.dataset.month));
     const header=`<div class="year-overview-head">${errors?'<p class="muted">Refresh to retry unavailable months.</p>':''}<div class="year-navigation"><button class="button secondary" type="button" onclick="openAppYear(${year-1})" aria-label="Previous year" ${year<=1900?'disabled':''}>${year-1}</button><button class="button secondary" type="button" onclick="openAppYear(${year+1})" aria-label="Next year" ${year>=2100?'disabled':''}>${year+1}</button></div></div>`;
-    const body=kind==='support'?`<div class="year-functionality-layout support-records"><div class="year-support-chart-column">${yearSupportChart(keys,map)}${yearWorthNotingPanel(keys,map)}</div><div class="year-tracker-column">${yearTrackerPanel(keys,map)}</div></div>${yearMoodChart(keys,map)}`:`<div class="year-month-grid year-calendar-grid">${keys.map(k=>calendarCard(k,map.get(k))).join('')}</div>`;
+    const body=kind==='support'?`<div class="year-functionality-layout support-records"><div class="year-support-chart-column">${yearSupportChart(keys,map)}${yearWorthNotingPanel(keys,map)}</div><div class="year-tracker-column">${yearTrackerPanel(keys,map)}</div></div>${yearSupportBreakdown(keys,map)}${yearMoodChart(keys,map)}`:`<div class="year-month-grid year-calendar-grid">${keys.map(k=>calendarCard(k,map.get(k))).join('')}</div>`;
     content.innerHTML=`<section class="panel app-year-view">${header}${body}</section>`;
     const noteList=content.querySelector('.support-note-list');if(noteList)noteList.scrollTop=noteScroll;
     content.querySelectorAll('.year-month-card details').forEach(el=>{if(openDetails.has(el.closest('.year-month-card')?.dataset.month))el.open=true;});
