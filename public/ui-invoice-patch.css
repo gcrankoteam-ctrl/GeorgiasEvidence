@@ -7304,3 +7304,19 @@ body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
     grid-template-rows: max-content 0px 0px max-content auto auto !important;
   }
 }
+
+/* Keep the month selection visually subordinate to the page heading. */
+#app-main > .intro > div > #title + #support-month-control.month-scroll-control {
+  width: 218px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+}
+#app-main > .intro #support-month-control.month-scroll-control .month-scroll-option,
+#app-main > .intro.calendar-intro #support-month-control.month-scroll-control .month-scroll-option {
+  font-size: 16px !important;
+}
+#app-main > .intro > div > #title + .month-scroll-control .month-scroll-arrow {
+  min-height: 15px !important;
+  height: 15px !important;
+  font-size: 16px !important;
+}
