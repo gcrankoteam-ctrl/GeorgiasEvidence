@@ -1469,7 +1469,15 @@ function prepareInvoiceSearchScope(register) {
       arrow.className = 'month-scroll-arrow';
       arrow.setAttribute('aria-label',label);
       arrow.textContent = symbol;
-      arrow.addEventListener('click',() => strip.scrollBy({top:direction * Math.max(70,strip.clientHeight * 0.75),behavior:'smooth'}));
+      arrow.addEventListener('click',() => {
+        if (native.disabled) return;
+        const index = options.findIndex(option=>option.value===native.value);
+        const candidate = options[index+direction];
+        if (candidate && !candidate.disabled) {
+          native.value = candidate.value;
+          native.dispatchEvent(new Event('change',{bubbles:true}));
+        }
+      });
       return arrow;
     };
     const strip = document.createElement('div');
@@ -1507,10 +1515,23 @@ function prepareInvoiceSearchScope(register) {
     native.replaceWith(row);
     row.append(native,prev,strip,next);
     const updateArrows = () => {
-      prev.disabled = strip.scrollTop <= 1;
-      next.disabled = strip.scrollTop + strip.clientHeight >= strip.scrollHeight - 1;
+      prev.disabled = native.disabled || strip.scrollTop <= 1;
+      next.disabled = native.disabled || strip.scrollTop + strip.clientHeight >= strip.scrollHeight - 1;
     };
-    strip.addEventListener('scroll',updateArrows,{passive:true});
+    let settleTimer;
+    strip.addEventListener('scroll',() => {
+      updateArrows();
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(() => {
+        if (!row.isConnected || native.disabled || !strip.clientHeight) return;
+        const index = Math.max(0,Math.min(options.length-1,Math.round(strip.scrollTop/strip.clientHeight)));
+        const candidate = options[index];
+        if (candidate && !candidate.disabled && candidate.value!==native.value) {
+          native.value = candidate.value;
+          native.dispatchEvent(new Event('change',{bubbles:true}));
+        }
+      },180);
+    },{passive:true});
     requestAnimationFrame(() => {
       if (!row.isConnected) return;
       const active = buttons.find(button=>button.dataset.monthValue===native.value);
