@@ -1439,7 +1439,12 @@ function prepareInvoiceSearchScope(register) {
       if (nameNode.length > name.length) nameNode.splitText(name.length);
       const highlight = document.createElement('span');
       highlight.className = 'calendar-worker-highlight';
-      highlight.style.cssText = 'background:color-mix(in srgb,'+colour+' 45%,white);border-radius:4px;padding:1px 4px;box-decoration-break:clone;-webkit-box-decoration-break:clone';
+      highlight.style.cssText = 'background:transparent;border-radius:4px;padding:1px 4px;box-decoration-break:clone;-webkit-box-decoration-break:clone';
+      const shift = heading.closest('.calendar-shift-box');
+      if (shift) {
+        shift.addEventListener('pointerenter',event => { if (event.pointerType !== 'touch') highlight.style.background = 'color-mix(in srgb,'+colour+' 45%,white)'; });
+        shift.addEventListener('pointerleave',() => { highlight.style.background = 'transparent'; });
+      }
       nameNode.parentNode.insertBefore(highlight,nameNode);
       highlight.append(nameNode);
     });
