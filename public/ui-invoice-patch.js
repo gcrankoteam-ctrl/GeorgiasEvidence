@@ -180,6 +180,73 @@ if (typeof window.loadNextVisitor === 'function') {
   };
 }
 
+// Vary the generated wording for new shift notes without adding observations.
+if (typeof window.noteTaskSentences === 'function' && typeof NDISPara_variant_ === 'function') {
+  const taskPhrases = {
+    'Cleaning and tidying': ['cleaning and tidying','household cleaning and tidying','domestic cleaning tasks'],
+    'Laundry': ['laundry','the laundry','laundry tasks'],
+    'Changed sheets': ['changing the sheets','changing bed linen','changing the bed sheets'],
+    'Food preparation': ['food preparation','preparing food','getting food ready'],
+    'Admin': ['administrative tasks','admin tasks','administrative work'],
+    'Organising': ['organising tasks','organisation','organising'],
+    'Dog walking': ['walking Myra','taking Myra for a walk','dog walking'],
+    'Communication': ['communication','communicating','communication tasks'],
+    'Social activity': ['social activities','social participation','taking part in social activities'],
+    'Professional participation': ['professional participation','work-related activities','professional activities'],
+    'Self-care': ['self care','self care tasks','personal care']
+  };
+  window.noteTaskSentences = function(value,seed) {
+    const selected = String(value || '').split(/,\s*/).map(x => x.trim()).filter(Boolean);
+    const known = [], other = [];
+    for (const task of [...new Set(selected)]) {
+      if (Object.prototype.hasOwnProperty.call(taskPhrases,task)) known.push(NDISPara_variant_(taskPhrases[task],seed,'task phrase '+task));
+      else other.push(NDISPara_sentence_(task));
+    }
+    const openings = [
+      'I helped Georgia with {items}.',
+      'My support included {items}.',
+      'I provided assistance with {items}.',
+      'During the shift, I helped with {items}.',
+      'Part of my role during this shift involved {items}.',
+      'Georgia received support with {items}.',
+      'The shift involved assistance with {items}.',
+      'I supported Georgia with {items}.'
+    ];
+    const continuations = [
+      'I also helped with {items}.',
+      'Other support included {items}.',
+      'I assisted with {items} as well.',
+      'The shift also involved help with {items}.'
+    ];
+    const size = NDISPara_variant_([2,3,4],seed,'task sentence length');
+    const sentences = [], used = new Set();
+    for (let i=0;i<known.length;i+=size) {
+      const choices = (i ? continuations : openings).filter(wording => !used.has(wording));
+      const wording = NDISPara_variant_(choices.length ? choices : continuations,seed,'task sentence '+i);
+      used.add(wording);
+      sentences.push(wording.replace('{items}',NDISPara_list_(known.slice(i,i+size))));
+    }
+    return sentences.concat(other).filter(Boolean).join(' ');
+  };
+}
+if (typeof window.NDISPara_assistanceSentence_ === 'function') {
+  const originalAssistanceWording = window.NDISPara_assistanceSentence_;
+  const variants = {
+    'supervised': ['I supervised Georgia.','My role included supervision.','I provided supervision during the shift.'],
+    'reassured': ['I offered reassurance to Georgia.','Part of the support involved reassurance.','I reassured Georgia during the shift.'],
+    'assisted when asked': ['I helped Georgia when they asked.','I provided assistance at Georgia’s request.','Georgia asked for help and I assisted as requested.'],
+    'helped initiate tasks': ['I helped Georgia get started with tasks.','My assistance included helping Georgia begin tasks.','I supported Georgia to make a start on tasks.'],
+    'helped finish tasks': ['I helped Georgia finish tasks.','My assistance included helping Georgia complete tasks.','I supported Georgia through to the completion of tasks.'],
+    'completed tasks for georgia': ['I completed tasks for Georgia.','My assistance included carrying out tasks for Georgia.','I did tasks on Georgia’s behalf.']
+  };
+  window.NDISPara_assistanceSentence_ = function(value,seed) {
+    const key = NDISPara_normalise_(value);
+    return Object.prototype.hasOwnProperty.call(variants,key)
+      ? NDISPara_variant_(variants[key],seed,'assistance wording')
+      : originalAssistanceWording.apply(this,arguments);
+  };
+}
+
 // Review follows the final notes on Finish. Edit uses the original fields and
 // draft, and the existing final validation and save handler remain in place.
 if (typeof window.submitView === 'function' && typeof window.shiftStep === 'function') {
