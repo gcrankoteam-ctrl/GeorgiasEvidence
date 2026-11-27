@@ -905,7 +905,7 @@ function expectedDepositsWithAllowanceDate() {
   if (!allowance) return markup;
   const expectedDate = new Date(allowance.date + 'T12:00:00Z').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', timeZone: 'Australia/Melbourne' });
   return markup.replace('Includes travel allowance</span>', 'Includes travel allowance, expected ' + esc(expectedDate) + '</span>')
-    .replace('<span>Travel allowance ', '<span>Travel allowance expected ');
+    .replace(/<span>Travel allowance ([^<]+)<\/span>/, '<span>Travel allowance (expected $1)</span>');
 }
 function claimedQueueHeader(rows,loaded){
   if(!loaded||!rows.length)return typeof expectedDepositsWithAllowanceDate==='function'?expectedDepositsWithAllowanceDate():'';
@@ -935,7 +935,7 @@ function claimedQueueHeader(rows,loaded){
     return closest===key?line(label+' + travel allowance (expected '+date(allowance.date)+')',claimed+allowanceCents,true):line(label,claimed);
   });
   if(undatedCount)markup.push(line('Claim date not recorded: '+money(undated),undated));
-  if(allowance&&!closest)markup.push(line('+ travel allowance (expected '+date(allowance.date)+')',allowanceCents,true));
+  if(allowance&&!closest)markup.push(line('Travel allowance (expected '+date(allowance.date)+')',allowanceCents,true));
   return markup.length?'<section class="expected-deposits" aria-label="Outstanding claimed invoices grouped by claim date">'+markup.join('')+'</section>':'';
 }
 function queuePanel(label,total,items,filter){
