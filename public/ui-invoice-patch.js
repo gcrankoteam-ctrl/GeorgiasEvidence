@@ -1077,8 +1077,7 @@ if (typeof window.go === 'function') {
 if (typeof window.invoiceMonthRows === 'function') {
   const originalInvoiceMonthRows = window.invoiceMonthRows;
   window.invoiceMonthRows = function() {
-    if (!invoiceHistoryMode && searchAllInvoiceRecords) return (queueHistorySource() || []).filter(record => !invoiceRegisterYear || appRecordMonth(record).slice(0,4) === invoiceRegisterYear);
-    if (!invoiceHistoryMode && invoiceRegisterMonth) return (queueHistorySource() || []).filter(record=>appRecordMonth(record)===invoiceRegisterMonth);
+    if (!invoiceHistoryMode && searchAllInvoiceRecords) return (queueHistorySource() || []).filter(record => (!invoiceRegisterYear || appRecordMonth(record).slice(0,4) === invoiceRegisterYear));
     return originalInvoiceMonthRows.apply(this, arguments);
   };
 }
@@ -1097,9 +1096,10 @@ function prepareInvoiceSearchScope(register) {
   register.classList.toggle('invoice-all-scope',searchAllInvoiceRecords);
   register.querySelector('#fin-year')?.remove();
   const filters = register.querySelector('.toolbar');
-  if (!filters) return;
-  const key = invoiceRegisterMonth || journalMonthKey || data?.selectedMonth || data?.journal?.monthKey || melbourneToday().slice(0,7);
-  const selectedYear = searchAllInvoiceRecords ? (invoiceRegisterYear || 'all') : key.slice(0,4);
+  const actions = register.querySelector('.invoice-register-actions');
+  if (!filters || !actions) return;
+  const key = journalMonthKey || data?.selectedMonth || data?.journal?.monthKey || melbourneToday().slice(0,7);
+  const selectedYear = invoiceRegisterYear || 'all';
   const validMonth = value => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(value||''));
   const keys = [key,melbourneToday().slice(0,7),...(queueHistorySource()||[]).map(appRecordMonth),...journalMonthOptions(data?.journal||{monthKey:key}).map(item=>item.key)].filter(validMonth);
   const years = [...new Set(keys.map(month=>month.slice(0,4)).concat(selectedYear==='all'?[]:[selectedYear]))].sort().reverse();
@@ -1114,33 +1114,31 @@ function prepareInvoiceSearchScope(register) {
     select.value=current;
     return select;
   };
-  const year=dropdown('invoice-year-scope','Invoice year',[...years.map(value=>[value,value]),['all','All years']],selectedYear);
-  const months=selectedYear==='all'?[]:Array.from({length:12},(_,index)=>{
-    const month=String(index+1).padStart(2,'0'),monthKey=selectedYear+'-'+month;
-    return [monthKey,new Date(monthKey+'-01T12:00:00Z').toLocaleDateString('en-AU',{month:'long',timeZone:'Australia/Melbourne'})];
-  });
-  const scope=dropdown('invoice-scope','Invoice month',[...months,['all','All months']],searchAllInvoiceRecords?'all':key);
-  scope.disabled=selectedYear==='all';
-  filters.prepend(year,scope);
-  const renderScope = id => {
+  const monthLabel = validMonth(key) ? new Date(key+'-01T12:00:00Z').toLocaleDateString('en-AU',{month:'long',year:'numeric',timeZone:'Australia/Melbourne'}) : 'Current month';
+  const mode=dropdown('invoice-scope-mode','Invoice date scope',[['month',monthLabel],['all','All invoices']],searchAllInvoiceRecords?'all':'month');
+  actions.prepend(mode);
+  const renderScope = (id,keepFilters) => {
     finYear='';
     monthlyInvoicesOpen=true;
-    monthlyFiltersOpen=true;
+    if(keepFilters) monthlyFiltersOpen=true;
     window.render();
     document.getElementById(id)?.focus({preventScroll:true});
   };
-  year.addEventListener('change', () => {
-    invoiceRegisterYear=year.value==='all'?'':year.value;
+  mode.addEventListener('change',()=>{
+    searchAllInvoiceRecords=mode.value==='all';
+    invoiceRegisterYear='';
     invoiceRegisterMonth='';
-    searchAllInvoiceRecords=true;
-    renderScope('invoice-year-scope');
+    renderScope('invoice-scope-mode',false);
   });
-  scope.addEventListener('change', () => {
-    invoiceRegisterYear=selectedYear==='all'?'':selectedYear;
-    searchAllInvoiceRecords=scope.value==='all';
-    invoiceRegisterMonth=searchAllInvoiceRecords?'':scope.value;
-    renderScope('invoice-scope');
-  });
+  if(searchAllInvoiceRecords) {
+    const year=dropdown('invoice-year-scope','Invoice year',[['all','All years'],...years.map(value=>[value,value])],selectedYear);
+    filters.prepend(year);
+    year.addEventListener('change',()=>{
+      invoiceRegisterYear=year.value==='all'?'':year.value;
+      invoiceRegisterMonth='';
+      renderScope('invoice-year-scope',true);
+    });
+  }
   const heading = register.querySelector('h2');
   if (heading) heading.textContent = 'Invoices';
   const nav = document.querySelector('#finance-section-nav a[href="#invoice-register"]');
@@ -1262,7 +1260,7 @@ function prepareInvoiceSearchScope(register) {
       filterButton=document.createElement('button');
       filterButton.type='button';
       filterButton.className='monthly-filter-toggle';
-      const active=[!!finQuery.trim(),financeFilter!=='all',!!finProvider,!!finAllocation,searchAllInvoiceRecords||!!invoiceRegisterMonth].filter(Boolean).length;
+      const active=[!!finQuery.trim(),financeFilter!=='all',!!finProvider,!!finAllocation,!!invoiceRegisterYear].filter(Boolean).length;
       filterButton.textContent=active?'Filters ('+active+')':'Filters';
       filterButton.setAttribute('aria-controls',toolbar.id);
       actions.prepend(filterButton);
