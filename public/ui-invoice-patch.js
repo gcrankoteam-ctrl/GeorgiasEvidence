@@ -503,7 +503,7 @@ function formatShiftNoteDate(value) {
     const originalLoadAppMonth = window.loadAppMonth;
     window.loadAppMonth = function(key) {
       if (view === 'notes' && (key === 'all' || /^\d{4}-(0[1-9]|1[0-2])$/.test(key))) noteDay = '';
-      if (view === 'finances' && /^\d{4}-(0[1-9]|1[0-2])$/.test(key)) { searchAllInvoiceRecords = false; finYear = ''; }
+      if (view === 'finances' && /^\d{4}-(0[1-9]|1[0-2])$/.test(key)) { searchAllInvoiceRecords = false; invoiceRegisterMonth = ''; finYear = ''; }
       return originalLoadAppMonth.apply(this, arguments);
     };
   }
@@ -1052,6 +1052,7 @@ function prepareInvoiceProviderForm() {
 // Widen the monthly search to the same loaded records as Invoice history.
 // The existing status, provider, funding and future-date rules still apply.
 let searchAllInvoiceRecords = false;
+let invoiceRegisterMonth = '';
 // Old history links open the unified register in its all-invoices scope.
 if (typeof window.go === 'function') {
   const originalInvoiceRoute = window.go;
@@ -1068,6 +1069,7 @@ if (typeof window.invoiceMonthRows === 'function') {
   const originalInvoiceMonthRows = window.invoiceMonthRows;
   window.invoiceMonthRows = function() {
     if (!invoiceHistoryMode && searchAllInvoiceRecords) return (queueHistorySource() || []).slice();
+    if (!invoiceHistoryMode && invoiceRegisterMonth) return (queueHistorySource() || []).filter(record=>appRecordMonth(record)===invoiceRegisterMonth);
     return originalInvoiceMonthRows.apply(this, arguments);
   };
 }
@@ -1075,6 +1077,7 @@ if (typeof window.showInvoiceHistory === 'function') {
   const originalShowInvoiceHistory = window.showInvoiceHistory;
   window.showInvoiceHistory = function(history) {
     searchAllInvoiceRecords = !!history;
+    invoiceRegisterMonth = '';
     finYear = '';
     return window.go('finances');
   };
@@ -1093,20 +1096,29 @@ function prepareInvoiceSearchScope(register) {
   scope.id = 'invoice-scope';
   scope.className = 'invoice-scope-select';
   scope.setAttribute('aria-label','Invoice date scope');
-  const key = journalMonthKey || data?.selectedMonth || data?.journal?.monthKey;
-  const month = /^\d{4}-\d{2}$/.test(String(key||''))
-    ? new Date(key+'-01T12:00:00Z').toLocaleDateString('en-AU',{month:'long',year:'numeric',timeZone:'Australia/Melbourne'})
-    : 'Selected month';
-  for (const [value,label] of [['month',month],['all','All invoices']]) {
+  const key = invoiceRegisterMonth || journalMonthKey || data?.selectedMonth || data?.journal?.monthKey || melbourneToday().slice(0,7);
+  const validMonth = value => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(value||''));
+  const monthKeys = [key, melbourneToday().slice(0,7), ...(queueHistorySource()||[]).map(appRecordMonth), ...journalMonthOptions(data?.journal||{monthKey:key}).map(item=>item.key)].filter(validMonth).sort();
+  const months = [];
+  if (monthKeys.length) {
+    const [firstYear,firstMonth] = monthKeys[0].split('-').map(Number);
+    const [lastYear,lastMonth] = monthKeys[monthKeys.length-1].split('-').map(Number);
+    for (let index=lastYear*12+lastMonth-1;index>=firstYear*12+firstMonth-1;index--) {
+      months.push(String(Math.floor(index/12)).padStart(4,'0')+'-'+String(index%12+1).padStart(2,'0'));
+    }
+  }
+  const labelFor = month => new Date(month+'-01T12:00:00Z').toLocaleDateString('en-AU',{month:'long',year:'numeric',timeZone:'Australia/Melbourne'});
+  for (const [value,label] of [...months.map(month=>[month,labelFor(month)]),['all','All invoices']]) {
     const option = document.createElement('option');
     option.value = value;
     option.textContent = label;
     scope.append(option);
   }
-  scope.value = searchAllInvoiceRecords ? 'all' : 'month';
+  scope.value = searchAllInvoiceRecords ? 'all' : key;
   actions.prepend(scope);
   scope.addEventListener('change', () => {
     searchAllInvoiceRecords = scope.value === 'all';
+    invoiceRegisterMonth = searchAllInvoiceRecords ? '' : scope.value;
     finYear = '';
     monthlyInvoicesOpen = true;
     window.render();
