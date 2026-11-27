@@ -1855,6 +1855,81 @@ function prepareInvoiceSearchScope(register) {
       return result;
     };
   }
+  // Keep year calendar month boundaries light and open notes without leaving the year.
+  const yearCalendarHost = document.getElementById('content');
+  if (yearCalendarHost) {
+    let noteRequest = 0;
+    function prepareYearCalendarDays() {
+      for (const card of yearCalendarHost.querySelectorAll('.year-calendar-grid .year-month-card')) {
+        card.style.setProperty('border','1px solid #cbd2d5','important');
+        card.style.setProperty('box-sizing','border-box');
+        const month = card.dataset.month;
+        if (!/^\d{4}-\d{2}$/.test(month || '')) continue;
+        for (const cell of card.querySelectorAll('.year-calendar-day:not(.adjacent-month)')) {
+          if (cell.dataset.yearNoteDate) continue;
+          const day = Number(cell.querySelector('.year-date-number')?.textContent);
+          if (!Number.isInteger(day) || day < 1 || day > 31) continue;
+          cell.dataset.yearNoteDate = month+'-'+String(day).padStart(2,'0');
+          cell.tabIndex = 0;
+          cell.setAttribute('role','button');
+          cell.style.cursor = 'pointer';
+          cell.addEventListener('pointerenter',()=>{cell.style.backgroundColor='#edf4f5';});
+          cell.addEventListener('pointerleave',()=>{cell.style.removeProperty('background-color');});
+        }
+      }
+    }
+    function monthKey(calendar) {
+      if (/^\d{4}-\d{2}$/.test(calendar?.monthKey || '')) return calendar.monthKey;
+      const label = String(calendar?.month || '');
+      const year = label.match(/\b\d{4}\b/)?.[0];
+      const month = journalMonths.findIndex(name=>label.toLowerCase().includes(name.toLowerCase()))+1;
+      return year && month ? year+'-'+String(month).padStart(2,'0') : '';
+    }
+    function showYearDayNotes(date) {
+      const request = ++noteRequest;
+      const key = date.slice(0,7);
+      let dialog = document.getElementById('year-calendar-note-detail');
+      if (!dialog) {
+        dialog = document.createElement('dialog');
+        dialog.id = 'year-calendar-note-detail';
+        dialog.style.cssText = 'box-sizing:border-box;width:min(660px,94vw);max-height:85vh;overflow:auto;border:1px solid #cbd2d5;border-radius:10px;background:white;color:#234e52;padding:18px';
+        dialog.addEventListener('close',()=>{noteRequest++;});
+        document.body.append(dialog);
+      }
+      const title = new Date(date+'T12:00:00Z').toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+      dialog.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 style="margin:0">'+esc(title)+'</h2><button class="textbutton" type="button">Close</button></div><div class="year-day-note-results" aria-live="polite"></div>';
+      dialog.querySelector('button').addEventListener('click',()=>dialog.close());
+      const result = dialog.querySelector('.year-day-note-results');
+      function message(text) { if (request===noteRequest && dialog.open) result.textContent=text; }
+      function display(calendar) {
+        if (request!==noteRequest || !dialog.open) return;
+        if (monthKey(calendar)!==key || !Array.isArray(calendar.supportNotes)) {message('Shift notes could not be loaded for this month.');return;}
+        const notes = calendar.supportNotes.filter(note=>String(note.day || note.dateKey || '').slice(0,10)===date && String(note.text || note.detail || '').trim());
+        result.innerHTML = notes.length ? notes.map(note=>'<article style="border:1px solid #dce5e7;border-radius:7px;padding:13px;margin-top:12px"><h3 style="margin:0 0 5px">'+esc(note.worker || 'Support note')+'</h3>'+(note.hours!==null&&note.hours!==undefined&&note.hours!==''?'<small>'+esc(note.hours)+' hours</small>':'')+'<p style="white-space:pre-wrap;margin-bottom:0">'+esc(note.text || note.detail)+'</p></article>').join('') : '<p>No shift notes recorded for this date.</p>';
+      }
+      if (!dialog.open) dialog.showModal();
+      if (date > melbourneToday()) {message('No shift notes recorded for this future date.');return;}
+      if (monthKey(data?.calendar)===key && Array.isArray(data.calendar.supportNotes)) {display(data.calendar);return;}
+      if (exampleMode) {message('No example shift notes recorded for this date.');return;}
+      const run = window.google?.script?.run;
+      if (!run) {message('Shift notes could not be loaded. Check the connection.');return;}
+      message('Loading shift notes…');
+      run.withSuccessHandler(display).withFailureHandler(()=>message('Shift notes could not be loaded. Please try again.')).SUPPORT_APP_calendarMonth(key);
+    }
+    yearCalendarHost.addEventListener('click',event=>{
+      const cell = event.target.closest('[data-year-note-date]');
+      if (cell) showYearDayNotes(cell.dataset.yearNoteDate);
+    });
+    yearCalendarHost.addEventListener('keydown',event=>{
+      const cell = event.target.closest('[data-year-note-date]');
+      if (cell && (event.key==='Enter' || event.key===' ')) {
+        event.preventDefault();
+        showYearDayNotes(cell.dataset.yearNoteDate);
+      }
+    });
+    new MutationObserver(prepareYearCalendarDays).observe(yearCalendarHost,{childList:true,subtree:true});
+    prepareYearCalendarDays();
+  }
   // Fill each month-row tracker cell vertically by its marked day count.
   const trackerHost=document.getElementById('content');
   if(trackerHost){
