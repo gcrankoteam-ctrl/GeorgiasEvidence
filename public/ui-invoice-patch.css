@@ -7063,10 +7063,10 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
 :root {
   --unified-canvas: #dce9f2;
   --unified-surface: #f6f8fb;
-  --unified-tint: #e6e8f4;
-  --unified-selected: #d9ddeb;
-  --unified-edge: #9eafc2;
-  --unified-accent: #62548a;
+  --unified-tint: #dce9ef;
+  --unified-selected: #cfe3e7;
+  --unified-edge: #9cb8c2;
+  --unified-accent: #167c83;
   --unified-heading: #125d66;
   --unified-action: #167c83;
 }
@@ -7163,4 +7163,14 @@ body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
 #app-main #content #claims-and-payments #queue-pay > .queue-title {
   background: #dcecea !important;
   border-color: #85ada7;
+}
+
+/* Keep a restrained lavender accent for Notes itself. */
+#nav .shell-nav-link[data-view="notes"] {
+  --shell-icon-accent: #62548a;
+  background-color: #e6e8f4;
+}
+#nav .shell-nav-link[data-view="notes"][aria-current="page"] {
+  background-color: #62548a;
+  --shell-icon-accent: #fff;
 }
