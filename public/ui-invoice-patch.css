@@ -6856,8 +6856,8 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
   width: min(310px,calc(100vw - 128px)) !important;
   max-width: 100% !important;
   min-width: 0 !important;
-  height: 150px !important;
-  min-height: 150px !important;
+  height: 58px !important;
+  min-height: 58px !important;
   padding: 5px !important;
   box-sizing: border-box;
   border: 1px solid var(--view-edge) !important;
@@ -6877,10 +6877,11 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
   grid-row: 1 / 3;
   min-width: 0;
   min-height: 0;
-  gap: 4px;
+  gap: 0;
+  scroll-snap-type: y mandatory;
   overflow-x: hidden;
   overflow-y: auto;
-  scrollbar-width: thin;
+  scrollbar-width: none;
   overscroll-behavior-y: contain;
   align-items: stretch;
   touch-action: pan-y;
@@ -6903,12 +6904,20 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
   font-weight: 600;
 }
 #app-main .month-scroll-control .month-scroll-option {
-  text-align: left;
+  text-align: center;
   width: 100%;
+  flex: 0 0 100%;
+  height: 100% !important;
+  min-height: 100% !important;
+  box-sizing: border-box;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
 }
 #app-main .month-scroll-control .month-scroll-arrow {
   grid-column: 2;
   width: 30px;
+  min-height: 20px !important;
+  height: 20px !important;
   padding: 0 !important;
   font-size: 23px !important;
   line-height: 1;
@@ -6924,15 +6933,15 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
 }
 #app-main .month-scroll-control button:disabled { opacity: 0.45; cursor: default; }
 #app-main .month-scroll-control button:focus-visible { outline: 2px solid #16777e; outline-offset: -2px; }
-/* Keep the calendar summary aligned while allowing the taller month control. */
+/* Keep the calendar summary aligned with the single-row month control. */
 #app-main > .intro.calendar-intro:has(#support-month-control.month-scroll-control) {
-  grid-template-rows: var(--calendar-heading-row) 0px 150px minmax(0,1fr) !important;
+  grid-template-rows: var(--calendar-heading-row) 0px 58px minmax(0,1fr) !important;
 }
 @media (max-width: 900px) {
   #app-main > .intro.calendar-intro:has(#support-month-control.month-scroll-control) {
-    grid-template-rows: var(--calendar-heading-row) 0px 150px auto auto !important;
+    grid-template-rows: var(--calendar-heading-row) 0px 58px auto auto !important;
   }
   #app-main > .intro.calendar-intro:has(#support-month-control.month-scroll-control):has(#support-load-status:not([hidden])) {
-    grid-template-rows: var(--calendar-heading-row) 0px 150px max-content auto auto !important;
+    grid-template-rows: var(--calendar-heading-row) 0px 58px max-content auto auto !important;
   }
 }
