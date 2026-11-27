@@ -477,7 +477,7 @@ function formatShiftNoteDate(value) {
         if (month && title) {
           month.classList.add('finance-month-control');
           month.setAttribute('aria-label', 'Month for financial claims');
-          month.disabled = !!journalLoading || searchAllInvoiceRecords;
+          month.disabled = !!journalLoading;
           title.after(month);
         }
       } else if (view === 'invoicehistory') {
@@ -503,6 +503,7 @@ function formatShiftNoteDate(value) {
     const originalLoadAppMonth = window.loadAppMonth;
     window.loadAppMonth = function(key) {
       if (view === 'notes' && (key === 'all' || /^\d{4}-(0[1-9]|1[0-2])$/.test(key))) noteDay = '';
+      if (view === 'finances' && /^\d{4}-(0[1-9]|1[0-2])$/.test(key)) { searchAllInvoiceRecords = false; finYear = ''; }
       return originalLoadAppMonth.apply(this, arguments);
     };
   }
@@ -1051,6 +1052,18 @@ function prepareInvoiceProviderForm() {
 // Widen the monthly search to the same loaded records as Invoice history.
 // The existing status, provider, funding and future-date rules still apply.
 let searchAllInvoiceRecords = false;
+// Old history links open the unified register in its all-invoices scope.
+if (typeof window.go === 'function') {
+  const originalInvoiceRoute = window.go;
+  window.go = function(destination) {
+    if (destination === 'invoicehistory') {
+      searchAllInvoiceRecords = true;
+      finYear = '';
+      return originalInvoiceRoute.call(this,'finances');
+    }
+    return originalInvoiceRoute.apply(this,arguments);
+  };
+}
 if (typeof window.invoiceMonthRows === 'function') {
   const originalInvoiceMonthRows = window.invoiceMonthRows;
   window.invoiceMonthRows = function() {
@@ -1061,42 +1074,50 @@ if (typeof window.invoiceMonthRows === 'function') {
 if (typeof window.showInvoiceHistory === 'function') {
   const originalShowInvoiceHistory = window.showInvoiceHistory;
   window.showInvoiceHistory = function(history) {
-    if (!history) searchAllInvoiceRecords = false;
-    return originalShowInvoiceHistory.apply(this, arguments);
+    searchAllInvoiceRecords = !!history;
+    finYear = '';
+    return window.go('finances');
   };
 }
 function prepareInvoiceSearchScope(register) {
   if (invoiceHistoryMode) return;
+  register.classList.toggle('invoice-all-scope',searchAllInvoiceRecords);
   const year = register.querySelector('#fin-year');
-  if (!year) return;
-  const label = document.createElement('label');
-  label.className = 'invoice-search-scope';
-  const checkbox = document.createElement('input');
-  checkbox.type = 'checkbox';
-  checkbox.id = 'invoice-search-all';
-  checkbox.checked = searchAllInvoiceRecords;
-  checkbox.setAttribute('aria-controls', 'invoice-register');
-  const text = document.createElement('span');
-  text.textContent = 'Include other months';
-  label.append(checkbox, text);
-  year.replaceWith(label);
-  // Keep the scope checkbox with its search field, including after rerenders.
-  const search = register.querySelector('#fin-search');
-  if (search) {
-    const group = document.createElement('div');
-    group.className = 'invoice-search-group';
-    search.before(group);
-    group.append(search, label);
+  if (year) {
+    year.hidden = !searchAllInvoiceRecords;
+    if (!searchAllInvoiceRecords) year.style.setProperty('display','none','important');
   }
-  checkbox.addEventListener('change', () => {
-    searchAllInvoiceRecords = checkbox.checked;
+  const actions = register.querySelector('.invoice-register-actions');
+  if (!actions) return;
+  const scope = document.createElement('select');
+  scope.id = 'invoice-scope';
+  scope.className = 'invoice-scope-select';
+  scope.setAttribute('aria-label','Invoice date scope');
+  const key = journalMonthKey || data?.selectedMonth || data?.journal?.monthKey;
+  const month = /^\d{4}-\d{2}$/.test(String(key||''))
+    ? new Date(key+'-01T12:00:00Z').toLocaleDateString('en-AU',{month:'long',year:'numeric',timeZone:'Australia/Melbourne'})
+    : 'Selected month';
+  for (const [value,label] of [['month',month],['all','All invoices']]) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = label;
+    scope.append(option);
+  }
+  scope.value = searchAllInvoiceRecords ? 'all' : 'month';
+  actions.prepend(scope);
+  scope.addEventListener('change', () => {
+    searchAllInvoiceRecords = scope.value === 'all';
     finYear = '';
+    monthlyInvoicesOpen = true;
     window.render();
-    document.getElementById('invoice-search-all')?.focus();
+    document.getElementById('invoice-scope')?.focus({preventScroll:true});
   });
+  const heading = register.querySelector('h2');
+  if (heading) heading.textContent = 'Invoices';
+  const nav = document.querySelector('#finance-section-nav a[href="#invoice-register"]');
+  if (nav) nav.textContent = 'Invoices';
+  document.querySelector('#finance-section-nav a[href="#invoice-history-panel"]')?.remove();
   if (searchAllInvoiceRecords) {
-    const heading = register.querySelector('h2');
-    if (heading) heading.textContent = 'Invoices across months';
     const empty = register.querySelector('.empty');
     if (empty) empty.textContent = 'No matching invoices. Try another search or filter.';
   }
@@ -1212,7 +1233,7 @@ function prepareInvoiceSearchScope(register) {
       filterButton=document.createElement('button');
       filterButton.type='button';
       filterButton.className='monthly-filter-toggle';
-      const active=[!!finQuery.trim(),financeFilter!=='all',!!finProvider,!!finAllocation,searchAllInvoiceRecords].filter(Boolean).length;
+      const active=[!!finQuery.trim(),financeFilter!=='all',!!finProvider,!!finAllocation,!!finYear].filter(Boolean).length;
       filterButton.textContent=active?'Filters ('+active+')':'Filters';
       filterButton.setAttribute('aria-controls',toolbar.id);
       actions.prepend(filterButton);
@@ -1254,7 +1275,7 @@ function prepareInvoiceSearchScope(register) {
         if (column[0] === 'support') column[1] = 'Support description';
         if (column[0] === 'claimId') column[1] = 'Claim ID';
       }
-      if (!invoiceHistoryMode) finYear = '';
+      if (!invoiceHistoryMode && !searchAllInvoiceRecords) finYear = '';
       const result=originalFinances.apply(this,arguments);
       // Use matching title case for finance navigation and section headings.
       for (const [id, label] of [['plan-expenditure','Funding Summary'], ['funding-history','Spending Overview'], ['support-needs','Estimated Needs']]) {
@@ -1341,7 +1362,7 @@ function prepareInvoiceSearchScope(register) {
         if(fileLabel)fileLabel.textContent=invoiceDisplayFilename(target.title,row.cells[1]?.textContent);
       });
       prepareMonthlyInvoiceDisclosure(register);
-      renderInlineInvoiceHistory(register);
+      // The single register now switches between the selected month and all invoices.
       return result;
     };
   }
@@ -1688,6 +1709,7 @@ function prepareInvoiceSearchScope(register) {
     yearFundingObserver.observe(yearlyFundingHeader,{childList:true,subtree:true});
     formatYearlyFunding();
   }
+  if (view === 'invoicehistory') window.go('invoicehistory');
   syncPageStatus();
   if (view === 'calendar') prepareCalendarAgendaLabels();
   // Remove only the initial placeholder. Real page headings still come from
