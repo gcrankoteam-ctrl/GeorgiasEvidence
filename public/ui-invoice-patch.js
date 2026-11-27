@@ -1096,8 +1096,8 @@ function prepareInvoiceSearchScope(register) {
   if (invoiceHistoryMode) return;
   register.classList.toggle('invoice-all-scope',searchAllInvoiceRecords);
   register.querySelector('#fin-year')?.remove();
-  const actions = register.querySelector('.invoice-register-actions');
-  if (!actions) return;
+  const filters = register.querySelector('.toolbar');
+  if (!filters) return;
   const key = invoiceRegisterMonth || journalMonthKey || data?.selectedMonth || data?.journal?.monthKey || melbourneToday().slice(0,7);
   const selectedYear = searchAllInvoiceRecords ? (invoiceRegisterYear || 'all') : key.slice(0,4);
   const validMonth = value => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(value||''));
@@ -1121,10 +1121,11 @@ function prepareInvoiceSearchScope(register) {
   });
   const scope=dropdown('invoice-scope','Invoice month',[...months,['all','All months']],searchAllInvoiceRecords?'all':key);
   scope.disabled=selectedYear==='all';
-  actions.prepend(year,scope);
+  filters.prepend(year,scope);
   const renderScope = id => {
     finYear='';
     monthlyInvoicesOpen=true;
+    monthlyFiltersOpen=true;
     window.render();
     document.getElementById(id)?.focus({preventScroll:true});
   };
@@ -1261,7 +1262,7 @@ function prepareInvoiceSearchScope(register) {
       filterButton=document.createElement('button');
       filterButton.type='button';
       filterButton.className='monthly-filter-toggle';
-      const active=[!!finQuery.trim(),financeFilter!=='all',!!finProvider,!!finAllocation,!!finYear].filter(Boolean).length;
+      const active=[!!finQuery.trim(),financeFilter!=='all',!!finProvider,!!finAllocation,searchAllInvoiceRecords||!!invoiceRegisterMonth].filter(Boolean).length;
       filterButton.textContent=active?'Filters ('+active+')':'Filters';
       filterButton.setAttribute('aria-controls',toolbar.id);
       actions.prepend(filterButton);
