@@ -1455,6 +1455,9 @@ function prepareInvoiceSearchScope(register) {
     const connection = document.getElementById('connection');
     const refresh = document.getElementById('refresh');
     if (!connection || !refresh) return;
+    // Keep the original button in the top header across all view renders.
+    const headerActions = connection.parentElement;
+    if (refresh.parentElement !== headerActions) headerActions.append(refresh);
     connection.setAttribute('role','status');
     connection.setAttribute('aria-live','polite');
     let status = document.getElementById('page-sync-status');
@@ -1475,6 +1478,15 @@ function prepareInvoiceSearchScope(register) {
     status.dataset.kind = failed ? 'error' : busy ? 'pending' : 'ready';
     if (status.textContent !== message) status.textContent = message;
   }
+  // Some original view functions move Refresh into their page-specific toolbar.
+  // Restore its header placement after those synchronous renders, without
+  // replacing the button or its existing click, loading and finance handlers.
+  const intro = document.querySelector('#app-main > .intro');
+  if (intro) new MutationObserver(() => {
+    const refresh = document.getElementById('refresh');
+    const connection = document.getElementById('connection');
+    if (refresh && connection && refresh.parentElement !== connection.parentElement) syncPageStatus();
+  }).observe(intro,{childList:true,subtree:true});
   const statusObserver = new MutationObserver(syncPageStatus);
   for (const id of ['refresh','connection','support-load-status']) {
     const el = document.getElementById(id);
