@@ -1547,9 +1547,138 @@ function prepareInvoiceSearchScope(register) {
   // Replace only the presentation of the existing month selector. Keep its
   // selected value, disabled state, and original change handler.
   let monthStripResize;
+  // Keep the original select as the source of available periods and loading.
+  function mountMonthGrid(native) {
+    const options = Array.from(native.options);
+    const monthOptions = options.filter(option => /^\d{4}-(0[1-9]|1[0-2])$/.test(option.value));
+    const years = [...new Set(options.flatMap(option => {
+      const match = option.value.match(/^(?:year:)?(\d{4})(?:-\d{2})?$/);
+      return match ? [Number(match[1])] : [];
+    }))].sort((a,b) => a-b);
+    if (!years.length) return false;
+    const selectedYear = () => Number(native.value.match(/\d{4}/)?.[0]) || Number(melbourneToday().slice(0,4));
+    let year = years.includes(selectedYear()) ? selectedYear() : years[years.length-1];
+    const row = document.createElement('div');
+    row.id = native.id;
+    row.className = native.className + ' month-scroll-control month-grid-control';
+    row.style.setProperty('display','flex','important');
+    row.style.setProperty('align-items','center','important');
+    row.setAttribute('role','group');
+    row.setAttribute('aria-label',native.getAttribute('aria-label') || 'Select month');
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'month-grid-trigger';
+    trigger.setAttribute('aria-haspopup','dialog');
+    trigger.setAttribute('aria-expanded','false');
+    trigger.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:100%;min-width:0;padding:0 10px;border:0;border-radius:5px;background:var(--unified-accent,#16777e);color:white;font-size:16px;font-weight:700;cursor:pointer';
+    const panel = document.createElement('div');
+    panel.setAttribute('popover','auto');
+    panel.setAttribute('role','dialog');
+    panel.setAttribute('aria-label','Choose month or year');
+    panel.style.cssText = 'position:fixed;inset:auto;margin:0;box-sizing:border-box;width:min(310px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;padding:14px;background:#fff;color:#245263;border:1px solid #b9d0da;border-radius:10px;box-shadow:0 8px 24px #183e5226;z-index:1000';
+    if (typeof panel.showPopover !== 'function') return false;
+    const makeButton = (text, label, callback) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = text;
+      button.setAttribute('aria-label',label);
+      button.style.cssText = 'min-height:38px;padding:7px 6px;border:1px solid transparent;border-radius:5px;background:transparent;color:#245263;font:inherit;font-weight:600;cursor:pointer';
+      button.addEventListener('click',callback);
+      return button;
+    };
+    function select(option) {
+      if (!option || native.disabled || option.disabled) return;
+      panel.hidePopover();
+      if (native.value === option.value) return;
+      native.value = option.value;
+      native.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    function draw() {
+      panel.replaceChildren();
+      const header = document.createElement('div');
+      header.style.cssText = 'display:grid;grid-template-columns:40px 1fr 40px;align-items:center;text-align:center;margin-bottom:8px;font-size:20px';
+      const index = years.indexOf(year);
+      const prev = makeButton('‹','Previous year',() => { year = years[index-1]; draw(); });
+      const next = makeButton('›','Next year',() => { year = years[index+1]; draw(); });
+      prev.disabled = index <= 0;
+      next.disabled = index >= years.length-1;
+      const heading = document.createElement('strong');
+      heading.textContent = year;
+      header.append(prev,heading,next);
+      panel.append(header);
+      const grid = document.createElement('div');
+      grid.style.cssText = 'display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px';
+      for (let month=1;month<=12;month++) {
+        const key = year+'-'+String(month).padStart(2,'0');
+        const option = monthOptions.find(item => item.value === key);
+        const date = new Date(Date.UTC(year,month-1,1));
+        const short = date.toLocaleDateString('en-AU',{month:'short',timeZone:'UTC'});
+        const long = date.toLocaleDateString('en-AU',{month:'long',year:'numeric',timeZone:'UTC'});
+        const button = makeButton(short,long,() => select(option));
+        button.disabled = !option || native.disabled || option.disabled;
+        button.setAttribute('aria-pressed',String(key===native.value));
+        if (key===native.value) { button.style.background='#16777e'; button.style.color='white'; }
+        if (button.disabled) { button.style.opacity='.35'; button.style.cursor='default'; }
+        grid.append(button);
+      }
+      panel.append(grid);
+      const extras = options.filter(option => option.value === 'year:'+year || option.value === 'all');
+      if (extras.length) {
+        const footer = document.createElement('div');
+        footer.style.cssText = 'display:flex;gap:6px;border-top:1px solid #dce6e9;padding-top:8px;margin-top:10px';
+        extras.forEach(option => {
+          const button = makeButton(option.value==='all'?'All months':'View '+year,option.textContent,() => select(option));
+          button.style.flex='1';
+          button.disabled = native.disabled || option.disabled;
+          button.setAttribute('aria-pressed',String(option.value===native.value));
+          if (option.value===native.value) { button.style.background='#16777e'; button.style.color='white'; }
+          footer.append(button);
+        });
+        panel.append(footer);
+      }
+    }
+    function sync() {
+      trigger.replaceChildren();
+      const label = document.createElement('span');
+      label.textContent = native.selectedOptions[0]?.textContent || 'Select month';
+      const icon = document.createElement('span');
+      icon.setAttribute('aria-hidden','true');
+      icon.textContent = '▾';
+      trigger.append(label,icon);
+      trigger.disabled = native.disabled;
+      if (native.disabled && panel.matches(':popover-open')) panel.hidePopover();
+    }
+    trigger.addEventListener('click',() => {
+      if (native.disabled) return;
+      if (panel.matches(':popover-open')) { panel.hidePopover(); return; }
+      year = years.includes(selectedYear()) ? selectedYear() : years[years.length-1];
+      draw();
+      const rect = trigger.getBoundingClientRect();
+      panel.style.left = Math.max(12,Math.min(rect.left,window.innerWidth-Math.min(310,window.innerWidth-24)-12))+'px';
+      panel.style.top = '12px';
+      panel.showPopover();
+      const height = panel.getBoundingClientRect().height;
+      panel.style.top = Math.max(12,Math.min(rect.bottom+6,window.innerHeight-height-12))+'px';
+    });
+    panel.addEventListener('toggle',() => trigger.setAttribute('aria-expanded',String(panel.matches(':popover-open'))));
+    Object.defineProperties(row,{
+      value:{get:()=>native.value,set:value=>{native.value=value;sync();}},
+      disabled:{get:()=>native.disabled,set:value=>{native.disabled=Boolean(value);sync();}}
+    });
+    native.removeAttribute('id');
+    native.hidden=true;
+    native.style.setProperty('display','none','important');
+    native.replaceWith(row);
+    row.append(native,trigger,panel);
+    const title = document.getElementById('title');
+    if (title) title.after(row);
+    sync();
+    return true;
+  }
   function mountMonthScroll() {
     const native = document.getElementById('support-month-control');
     if (!native || native.tagName !== 'SELECT') return;
+    if (['calendar','notes','support'].includes(view) && mountMonthGrid(native)) return;
     const options = Array.from(native.options);
     if (!options.length) return;
     const row = document.createElement('div');
