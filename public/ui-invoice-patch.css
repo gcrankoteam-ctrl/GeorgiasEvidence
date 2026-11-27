@@ -7184,3 +7184,13 @@ body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
 #app-main #content #claims-and-payments #queue-pay .queue-title .expected-deposit-line :is(span,strong) {
   color: #203e51 !important;
 }
+
+/* Brighter, distinct queue titles against the neutral card bodies. */
+#app-main #content #claims-and-payments #queue-claim > .queue-title {
+  background: #b7d9ee !important;
+  border-color: #7aa9c7;
+}
+#app-main #content #claims-and-payments #queue-pay > .queue-title {
+  background: #b2dfd9 !important;
+  border-color: #74b3ab;
+}
