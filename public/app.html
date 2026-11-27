@@ -21097,8 +21097,17 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
     const notes=Array.isArray(result.notes)?result.notes.filter(n=>appRecordMonth(n)===key).length:null;
     const categories=(result.support?.metrics||[]).map(m=>({label:String(m.label||''),hours:String(m.hours??''),detail:String(m.detail||'')}));
     const stories=(result.support?.stories||[]).map(value=>String(value||'').trim());
+    const supportDates=[...new Set((Array.isArray(result.notes)?result.notes:[]).flatMap(note=>{
+      if(appRecordMonth(note)!==key)return [];
+      const raw=String(note.dateKey||note.date||'').trim();
+      const iso=raw.match(/^\d{4}-\d{2}-(\d{2})/);
+      const local=raw.match(/^(\d{1,2})(?:[\/.]|\s)/);
+      const day=Number(iso?.[1]||local?.[1]);
+      const date=key+'-'+String(day).padStart(2,'0');
+      return day>0&&day<=new Date(Date.UTC(Number(key.slice(0,4)),Number(key.slice(5,7)),0)).getUTCDate()&&date<=melbourneToday()?[date]:[];
+    }))];
     const weekly=functionalityWeeks(result.support?.weekly||[],key);
-    return {status:'ready',hours,notes,stories,core,cb,coreBudget,cbBudget,corePct:pct(core,coreBudget),cbPct:pct(cb,cbBudget),outings:completedWeeklyMean(weekly,0,key),social:completedWeeklyMean(weekly,1,key),appointments:completedWeeklyMean(weekly,2,key),mood:completedWeeklyMean(weekly,3,key),need:completedWeeklyMean(weekly,4,key),categories,tracker:trackerProjection(result,key),moodCounts:moodProjection(result,key),worthNotes:yearWorthNotesProjection(result,key),worthNotingFallback:String(result.support?.worthNoting||'').trim().replace(/^No additional notes recorded\.?$/i,'')};
+    return {status:'ready',hours,notes,stories,supportDates,core,cb,coreBudget,cbBudget,corePct:pct(core,coreBudget),cbPct:pct(cb,cbBudget),outings:completedWeeklyMean(weekly,0,key),social:completedWeeklyMean(weekly,1,key),appointments:completedWeeklyMean(weekly,2,key),mood:completedWeeklyMean(weekly,3,key),need:completedWeeklyMean(weekly,4,key),categories,tracker:trackerProjection(result,key),moodCounts:moodProjection(result,key),worthNotes:yearWorthNotesProjection(result,key),worthNotingFallback:String(result.support?.worthNoting||'').trim().replace(/^No additional notes recorded\.?$/i,'')};
   }
   const calendarSummaryLabels=['Support Days','Support Hours','Good days','Worse days','Outings','Appointments supported','Appointments Attended'];
   function yearCalendarDayMarks(day,result,key){
@@ -21278,10 +21287,82 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
         .replace('onclick="categoryNotes('+index+')"','onclick="openYearSupportCategory('+index+')"');
     }).join('');
     const storyNames=['Support continuity','Goals','Risks'];
-    const stories=storyNames.map((title,index)=>{
-      const entries=available.map(key=>[key,map.get(key)?.stories?.[index]]).filter(([,story])=>story);
-      return '<section class="panel"><h2>'+title+'</h2>'+ (entries.length?entries.map(([key,story])=>'<details style="margin-top:8px"><summary>'+esc(monthLabel(key))+'</summary><p>'+esc(index===1?goalDisplayText(story):story)+'</p></details>').join(''):'<p>Not reported.</p>')+'</section>';
-    }).join('');
+    const dateKeys=[...new Set(records.flatMap(record=>record.supportDates||[]))].sort();
+    let longest=0,run=0,previous=null,longestEnd='';
+    for(const date of dateKeys){
+      const timestamp=Date.parse(date+'T00:00:00Z');
+      run=previous!==null&&timestamp-previous===86400000?run+1:1;
+      if(run>longest){longest=run;longestEnd=date;}
+      previous=timestamp;
+    }
+    const reportedDays=records.map(record=>{
+      const match=String(record.stories?.[0]||'').match(/\b(?:support (?:has been |was )?(?:needed|recorded|provided) on|support on)\s+(\d+)\s+days?\b/i);
+      return match?Number(match[1]):(record.supportDates?.length||null);
+    }).filter(Number.isFinite);
+    const totalDays=reportedDays.reduce((sum,count)=>sum+count,0);
+    const moodDays=records.map(record=>String(record.stories?.[0]||'').match(/mood (?:has been|was) harder than usual on (\d+) (?:of those )?(?:support )?days?/i)).filter(Boolean).map(match=>Number(match[1]));
+    const dateLabel=date=>new Date(date+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+    let continuity=reportedDays.length?'Support was recorded on '+totalDays+' '+(totalDays===1?'day':'days')+' in the reported months of '+keys[0].slice(0,4)+'.':'No support-day totals reported.';
+    if(longest>0){
+      const first=new Date(Date.parse(longestEnd+'T00:00:00Z')-(longest-1)*86400000).toISOString().slice(0,10);
+      continuity+=' The longest continuous period confirmed by saved note dates was '+longest+' '+(longest===1?'day':'days')+', from '+dateLabel(first)+' to '+dateLabel(longestEnd)+'.';
+    }
+    if(moodDays.length)continuity+=' Mood was recorded as harder than usual on '+moodDays.reduce((a,b)=>a+b,0)+' support days in the available monthly summaries.';
+    function priorities(index){
+      const counts=new Map();
+      for(const record of records){
+        const source=goalDisplayText(record.stories?.[index]||'');
+        const sentences=source.split(/(?<=[.!?])\s+/).map(text=>text.trim().replace(/[.!?]+$/,'')).filter(Boolean);
+        const found=new Set();
+        for(const sentence of sentences){
+          if(index===1){
+            const match=sentence.match(/\b(?:the )?(?:main |primary )?goals? (?:have been|has been|were|was|included|include|focused on|focused around)\s*:?\s*(.+)$/i);
+            if(match)found.add(match[1].trim());
+            else if(/\bgoal(s)?\b/i.test(sentence)&&!/\b(?:no goals?|not reported|not recorded)\b/i.test(sentence))found.add(sentence.replace(/^goals?\s*:\s*/i,''));
+          }else{
+            const match=sentence.match(/^(.+?)\s+(?:was|were|has been|have been)\s+(?:most often |most frequently )?at risk without support\b/i);
+            const alternate=sentence.match(/^(?:the )?(?:main |primary |most common )?risks? (?:were|was|included|include|have been|has been)\s*:?\s*(.+)$/i);
+            if(match||alternate)found.add((match||alternate)[1].trim());
+            else if(/\brisks?\b/i.test(sentence)&&!/\b(?:no risks?|not reported|not recorded)\b/i.test(sentence))found.add(sentence.replace(/^risks?\s*:\s*/i,''));
+          }
+        }
+        const categories=index===1?[
+          ['Complete daily activities safely and consistently',/daily activit|self care|everyday tasks/i],
+          ['Maintain a safe, stable and suitable home',/home safe|safe.{0,15}(?:stable|suitable).{0,15}home|maintain.{0,25}home|keeping.{0,20}home/i],
+          ['Maintain physical function and health',/physical (?:function|health)|physical wellbeing|maintain.{0,20}movement/i],
+          ['Communicate and be understood in daily life',/communicat.{0,35}(?:understood|daily life)|be understood/i],
+          ['Improve psychosocial wellbeing and work on effective communication strategies',/psychosocial wellbeing|emotional regulation and mental health|emotional wellbeing/i],
+          ['Maintain relationships and community connection',/relationships|community connection|social connection/i],
+          ['Build economic, skill development or creative participation',/economic|skill development|creative participation|professional.{0,20}creative/i]
+        ]:[
+          ['Mental health and fatigue',/mental health|fatigue|worsening mood/i],
+          ['Self care and nutrition',/self care|nutrition|eating|drinking|swallow/i],
+          ['Communication and control',/communication|autonomy|control/i],
+          ['Household tasks',/household|domestic|home/i],
+          ['Physical safety',/physical safety|injury|physical wellbeing/i],
+          ['Relationships and social connection',/relationship|isolation|social connection|community participation/i],
+          ['Appointments',/appointment/i]
+        ];
+        const grouped=new Set();
+        for(const phrase of found){
+          const matches=categories.filter(([,pattern])=>pattern.test(phrase));
+          if(matches.length)matches.forEach(([label])=>grouped.add(label));
+          else grouped.add(phrase);
+        }
+        for(const phrase of grouped){
+          const key=phrase.toLowerCase().replace(/\s+/g,' ');
+          if(!counts.has(key))counts.set(key,{phrase,count:0});
+          counts.get(key).count++;
+        }
+      }
+      return [...counts.values()].sort((a,b)=>b.count-a.count||a.phrase.localeCompare(b.phrase));
+    }
+    const priorityText=(index)=> {
+      const rows=priorities(index);
+      if(!rows.length)return '<p>No yearly '+(index===1?'goal':'risk')+' summary available from the reported months.</p>';
+      return '<p>'+(index===1?'Goals identified in the monthly support summaries for this year.':'Risks identified in the monthly support summaries for this year.')+'</p>'+rows.map(row=>'<p style="margin:8px 0 0">'+esc(row.phrase.charAt(0).toUpperCase()+row.phrase.slice(1))+(row.count>1?' <small class="muted">('+row.count+' months)</small>':'')+'.</p>').join('');
+    };
+    const stories=storyNames.map((title,index)=>'<section class="panel"><h2>'+title+'</h2>'+(index===0?'<p>'+esc(continuity)+'</p>':priorityText(index))+'</section>').join('');
     const eligible=keys.filter(key=>key<=melbourneToday().slice(0,7)).length;
     const coverage=available.length<eligible?'<p class="muted">Totals reflect reported months only.</p>':'';
     const explanation='<details><summary>How support time is calculated</summary><p>Year totals combine the monthly estimates. Individual activities may occur in the same shift, so activity counts are not unique shift counts. Domestic and community time use the existing task allowances, appointment time uses recorded or estimated durations, and emotional and social connection is the remaining recorded shift time.</p></details>';
