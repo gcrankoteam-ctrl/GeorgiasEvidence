@@ -7348,3 +7348,39 @@ body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
   top: 0;
   z-index: 1;
 }
+
+/* Distinguish the four navigation destinations without changing page colours. */
+#nav .shell-nav-link[data-view="support"] {
+  --nav-icon-colour: #167c83;
+  --nav-icon-tint: #d5e9e5;
+  --nav-icon-edge: #83ada9;
+}
+#nav .shell-nav-link[data-view="calendar"] {
+  --nav-icon-colour: #4778aa;
+  --nav-icon-tint: #d3e3f1;
+  --nav-icon-edge: #83a5c9;
+}
+#nav .shell-nav-link[data-view="notes"] {
+  --nav-icon-colour: #62548a;
+  --nav-icon-tint: #e6e8f4;
+  --nav-icon-edge: #9eafcc;
+}
+#nav .shell-nav-link[data-view="finances"] {
+  --nav-icon-colour: #304e78;
+  --nav-icon-tint: #cbd9eb;
+  --nav-icon-edge: #8198b7;
+}
+#nav .shell-nav-link[data-view]:not([aria-current="page"]) {
+  --menu-tint: var(--nav-icon-tint);
+  --menu-accent: var(--nav-icon-edge);
+  --shell-icon-accent: var(--nav-icon-colour);
+  background-color: var(--nav-icon-tint);
+  border-color: var(--nav-icon-edge);
+}
+#nav .shell-nav-link[data-view][aria-current="page"] {
+  --menu-accent: var(--nav-icon-edge);
+  --shell-icon-accent: #fff;
+  background-color: var(--nav-icon-colour);
+  border-color: var(--nav-icon-edge);
+  color: #fff;
+}
