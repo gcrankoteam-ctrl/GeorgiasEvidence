@@ -7272,3 +7272,35 @@ body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
     font-size: 16px !important;
   }
 }
+
+/* Place the selected month directly below each page heading. */
+#app-main > .intro > div:has(> #title + .month-scroll-control) {
+  grid-template-columns: minmax(0,1fr) !important;
+  grid-template-rows: max-content max-content auto !important;
+  align-items: start !important;
+  gap: 8px 0 !important;
+}
+#app-main > .intro > div:has(> #title + .month-scroll-control) > #title {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+}
+#app-main > .intro > div:has(> #title + .month-scroll-control) > #support-month-control.month-scroll-control {
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+  justify-self: start !important;
+}
+#app-main > .intro > div:has(> #title + .month-scroll-control) > :is(#subtitle,#support-load-status):not([hidden]) {
+  grid-column: 1 !important;
+  grid-row: auto !important;
+}
+#app-main > .intro.calendar-intro:has(#title + .month-scroll-control) {
+  grid-template-rows: max-content 0px 0px minmax(0,1fr) !important;
+}
+@media (max-width: 900px) {
+  #app-main > .intro.calendar-intro:has(#title + .month-scroll-control) {
+    grid-template-rows: max-content 0px 0px auto auto !important;
+  }
+  #app-main > .intro.calendar-intro:has(#title + .month-scroll-control):has(#support-load-status:not([hidden])) {
+    grid-template-rows: max-content 0px 0px max-content auto auto !important;
+  }
+}
