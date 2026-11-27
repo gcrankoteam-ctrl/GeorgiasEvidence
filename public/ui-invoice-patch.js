@@ -1292,6 +1292,50 @@ function prepareInvoiceSearchScope(register) {
       button.prepend(label);
     });
   }
+  // The calendar can retain its old title briefly after a note has been saved.
+  // Remove the display marker only when the authoritative day model links a saved
+  // Sheet row to that exact shift. The actual Calendar title is reconciled separately.
+  const missingShiftTitle=/\bMISSING NOTES?\b/i;
+  function withoutMissingShiftTitle(value){
+    return String(value||'').replace(/\s*[-:!?]?\s*\bMISSING NOTES?\b\s*[!:]?\s*/gi,' ').trim();
+  }
+  function shiftHasSavedNote(model,shift){
+    return (model.notesByEvent.get(shift)||[]).some(note=>Number.isInteger(Number(note.row))&&Number(note.row)>=2);
+  }
+  if(typeof window.calendarDayDisplayModel==='function'){
+    const originalCalendarDayModel=window.calendarDayDisplayModel;
+    window.calendarDayDisplayModel=function(day){
+      const model=originalCalendarDayModel.apply(this,arguments);
+      const replacements=new Map();
+      for(const shift of model.shifts){
+        if(missingShiftTitle.test(String(shift.title||''))&&shiftHasSavedNote(model,shift)){
+          replacements.set(shift,{...shift,title:withoutMissingShiftTitle(shift.title)});
+        }
+      }
+      if(!replacements.size)return model;
+      const replace=event=>replacements.get(event)||event;
+      return {...model,events:model.events.map(replace),shifts:model.shifts.map(replace),
+        notesByEvent:new Map([...model.notesByEvent].map(([event,notes])=>[replace(event),notes])),
+        labelsByEvent:new Map([...model.labelsByEvent].map(([event,labels])=>[replace(event),labels]))};
+    };
+    if(typeof window.calendarLineMarkup==='function'){
+      const originalCalendarLineMarkup=window.calendarLineMarkup;
+      window.calendarLineMarkup=function(line,dayNumber){
+        const markup=originalCalendarLineMarkup.apply(this,arguments);
+        if(!missingShiftTitle.test(String(line||'')))return markup;
+        const day=(data?.calendar?.days||[]).find(d=>Number(d.number)===Number(dayNumber));
+        if(!day)return markup;
+        const model=originalCalendarDayModel.call(this,day);
+        const meta=day.lineMetadata?.[line]||{};
+        const id=String(meta.eventId||meta.id||'');
+        const lineTitle=String(meta.title||String(line).split(/[·•]/)[0]);
+        const shifts=model.shifts.filter(event=>id?String(event.id||'')===id:
+          missingShiftTitle.test(String(event.title||''))&&calendarWorkerMatch(event.title,lineTitle));
+        return shifts.length===1&&shiftHasSavedNote(model,shifts[0])?
+          withoutMissingShiftTitle(markup):markup;
+      };
+    }
+  }
   // During the initial calendar draw, never place old-month records below
   // a different selected month. The worker palette and calendar layout stay unchanged.
   function guardCalendarFirstDraw(){
