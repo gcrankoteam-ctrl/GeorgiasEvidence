@@ -7384,3 +7384,28 @@ body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
   border-color: var(--nav-icon-edge);
   color: #fff;
 }
+
+/* Submit shift note is the menu's primary action, not another destination. */
+body.menu-open:not(.submit-floating) #submit-shortcut,
+body:not(.menu-open) #submit-shortcut,
+body.submit-floating #submit-shortcut {
+  background: #087f82 !important;
+  color: #ffffff !important;
+  border: 2px solid #a7ded6 !important;
+  box-shadow: 0 3px 8px rgba(13,54,60,.22);
+}
+body.menu-open:not(.submit-floating) #submit-shortcut .shell-submit-glyph,
+body:not(.menu-open) #submit-shortcut .shell-submit-glyph,
+body.submit-floating #submit-shortcut .shell-submit-glyph {
+  color: #ffffff !important;
+}
+body.menu-open:not(.submit-floating) #submit-shortcut .shell-submit-label > span {
+  color: #ffffff;
+  font-weight: 750;
+}
+body.menu-open:not(.submit-floating) #submit-shortcut:hover,
+body:not(.menu-open) #submit-shortcut:hover,
+body.submit-floating #submit-shortcut:hover {
+  background: #09676b !important;
+  border-color: #ffffff !important;
+}
