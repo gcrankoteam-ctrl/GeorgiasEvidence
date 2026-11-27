@@ -346,12 +346,17 @@ function formatShiftNoteDate(value) {
         const [colour]=workerColour(worker);
         const shadow='0 1px 3px rgba(35, 48, 55, 0.12)';
         item.style.setProperty('box-shadow',shadow,'important');
+        const highlight=()=>{
+          if(item.classList.contains('selected')){
+            item.style.setProperty('background-color','color-mix(in srgb, '+colour+' 16%, white)','important');
+            item.style.setProperty('border-color','color-mix(in srgb, '+colour+' 42%, white)','important');
+          }else item.style.removeProperty('background-color');
+        };
+        highlight();
         item.addEventListener('pointerenter',()=>{
           item.style.setProperty('background-color','color-mix(in srgb, '+colour+' 10%, white)','important');
         });
-        item.addEventListener('pointerleave',()=>{
-          item.style.removeProperty('background-color');
-        });
+        item.addEventListener('pointerleave',highlight);
       }
       if (row && row === focusedRow) item.focus({preventScroll: true});
     });
