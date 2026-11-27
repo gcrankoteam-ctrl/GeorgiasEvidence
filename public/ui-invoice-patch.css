@@ -6798,3 +6798,21 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
 #app-main #content .year-calendar-grid .year-day-marks { height:2px; }
 #app-main #content .year-calendar-grid .year-day-marks > i { height:2px; border-radius:1px; }
 #app-main #content .year-calendar-grid .year-day-marks > .year-marker-dotted { height:2px; border-bottom-width:2px; }
+
+/* Loading feedback must not participate in the calendar header's intrinsic
+   column sizing. The month controls determine the left-column width whether
+   the notice is visible or hidden, leaving the summary at its normal width. */
+#app-main > .intro.calendar-intro #support-load-status.standby-load-message:not([hidden]) {
+  contain:inline-size;
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  max-width:min(100%,340px);
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+#app-main > .intro.calendar-intro > .calendar-summary {
+  min-width:0;
+  box-sizing:border-box;
+  align-self:start;
+}
