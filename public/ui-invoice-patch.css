@@ -7174,3 +7174,13 @@ body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
   background-color: #62548a;
   --shell-icon-accent: #fff;
 }
+
+/* Pale queue header backgrounds require dark, readable labels and totals. */
+#app-main #content #claims-and-payments :is(#queue-claim,#queue-pay) > .queue-title,
+#app-main #content #claims-and-payments :is(#queue-claim,#queue-pay) > .queue-title :is(h2,h3,strong,span,.queue-totals,.expected-deposits,.expected-deposit-line,.deposit-claimed,.deposit-expected,.muted),
+#app-main #content #claims-and-payments #queue-claim > .queue-title > .queue-totals > strong,
+#app-main #content #claims-and-payments #queue-pay > .queue-title > .queue-totals > strong,
+#app-main #content #claims-and-payments #queue-pay .queue-title .deposit-expected strong,
+#app-main #content #claims-and-payments #queue-pay .queue-title .expected-deposit-line :is(span,strong) {
+  color: #203e51 !important;
+}
