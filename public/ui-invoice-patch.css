@@ -6996,3 +6996,20 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
     grid-template-rows: minmax(46px,max-content) 0px 0px max-content auto auto !important;
   }
 }
+
+/* Centre the picker and its visible label against the heading. */
+#app-main > .intro > div:has(> #title + .month-scroll-control) > #support-month-control.month-scroll-control {
+  align-self: center !important;
+  justify-self: center !important;
+}
+#app-main .month-scroll-control .month-scroll-option {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+}
+#app-main .month-scroll-control .month-scroll-arrow {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
