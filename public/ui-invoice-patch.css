@@ -7013,3 +7013,47 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
   align-items: center !important;
   justify-content: center !important;
 }
+
+/* Keep heading and month control in one row even in the compact calendar column. */
+#app-main > .intro > div:has(> #title + .month-scroll-control) {
+  display: grid !important;
+  grid-template-columns: max-content minmax(0,1fr) !important;
+  grid-template-rows: auto auto !important;
+  align-items: center !important;
+  gap: 8px 10px !important;
+}
+#app-main > .intro > div:has(> #title + .month-scroll-control) > #title {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  width: auto !important;
+  white-space: nowrap;
+}
+#app-main > .intro > div:has(> #title + .month-scroll-control) > #support-month-control.month-scroll-control {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  width: 100% !important;
+  max-width: 230px !important;
+  min-width: 0 !important;
+  justify-self: start !important;
+  grid-template-columns: minmax(0,1fr) 22px;
+  padding: 3px !important;
+}
+#app-main > .intro > div:has(> #title + .month-scroll-control) > :is(#subtitle,#support-load-status):not([hidden]) {
+  grid-column: 1 / -1 !important;
+  grid-row: 2 !important;
+}
+#app-main > .intro.calendar-intro #support-month-control.month-scroll-control .month-scroll-option {
+  font-size: 14px !important;
+  padding: 3px 5px !important;
+}
+#app-main > .intro #support-month-control.month-scroll-control .month-scroll-arrow {
+  width: 22px !important;
+}
+@media (max-width: 550px) {
+  #app-main > .intro > div:has(> #title + .month-scroll-control) {
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important;
+  }
+  #app-main > .intro > div:has(> #title + .month-scroll-control) > #title {
+    white-space: normal;
+  }
+}
