@@ -1418,6 +1418,32 @@ function prepareInvoiceSearchScope(register) {
 
   // Use the existing calendar records and event buttons in the narrow agenda.
   function prepareCalendarAgendaLabels() {
+    // Share the note preview corner without replacing the calendar label lines.
+    const noteColours = new Map();
+    for (const note of (typeof noteRecords === 'function' ? noteRecords() : [])) {
+      for (const label of (note.dayLabels || [])) {
+        if (/^#[a-f0-9]{6}$/i.test(label.colour)) {
+          noteColours.set(String(label.text).trim().toLowerCase().replace(/ day$/, ''), label.colour);
+        }
+      }
+    }
+    document.querySelectorAll('.calendar-shift-box').forEach(box => {
+      if (box.querySelector('.note-preview-day-dot')) return;
+      const labels = [...box.querySelectorAll(':scope > .calendar-note-box > .calendar-event-button')]
+        .map(button => ({button, text: button.textContent.trim()}))
+        .filter(({text}) => /^(good|better|ordinary|mediocre|worse|rough) day$|^worse mood$/i.test(text));
+      if (!labels.length || typeof notePreviewDayDotMarkup !== 'function') return;
+      const markerLabels = labels.map(({button,text}) => {
+        const key = text.toLowerCase().replace(/ day$/, '');
+        const colour = noteColours.get(key) || noteColours.get(key === 'mediocre' || key === 'worse mood' ? 'worse' : key) ||
+          ({good:'#387c3b',better:'#387c3b',ordinary:'#327cb5',mediocre:'#ff8800',worse:'#ff8800','worse mood':'#ff8800',rough:'#ff0000'})[key];
+        return {text,colour};
+      });
+      box.style.position = 'relative';
+      const heading = box.querySelector('.calendar-shift-heading');
+      if (heading) heading.style.paddingTop = '11px';
+      box.insertAdjacentHTML('afterbegin', notePreviewDayDotMarkup(markerLabels));
+    });
     document.querySelectorAll('.simple-calendar-scroll .day:not(.blank) .day-number').forEach(button => {
       if (button.querySelector('.mobile-calendar-weekday')) return;
       const day = parseInt(button.textContent, 10);
