@@ -19,11 +19,11 @@ if (typeof window.loadExamples === 'function') {
     return result;
   };
 }
-// Support and Funding uses the supplied people-and-magnifier design.
+// Support and Funding uses three people and an upward trend arrow.
 // The existing button supplies its accessible name and teal icon colour.
 const supportIcon = document.querySelector('#nav [data-view="support"] .shell-nav-icon');
 if (supportIcon) {
-  supportIcon.innerHTML = '<svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><circle cx="5.5" cy="5" r="2.5"/><circle cx="16" cy="5" r="2.5"/><circle cx="10.7" cy="9" r="2.5"/><path d="M5.5 9H3.7a2 2 0 0 0-2 2v4h3.8M15 9h2.8a2 2 0 0 1 2 2M13 13H8.4a2.2 2.2 0 0 0-2.2 2.2V19h5.3"/><circle cx="17" cy="16.5" r="3.8"/><path d="m19.8 19.3 3 3"/></svg>';
+  supportIcon.innerHTML = '<svg viewBox="0 0 100 100" focusable="false" aria-hidden="true" style="width:100%;height:auto;stroke-width:4.3"><path d="M13 39 L35 20 L52 31 L85 6 M71 7 L85 6 L82 20"/><circle cx="19" cy="67" r="10"/><circle cx="50" cy="58" r="13"/><circle cx="81" cy="67" r="10"/><path d="M4 94 V89 Q4 79 19 79 Q27 79 31 85 M96 94 V89 Q96 79 81 79 Q73 79 69 85 M31 94 V85 Q31 73 50 73 Q69 73 69 85 V94 M4 94 H96"/></svg>';
 }
 // Swap the two existing worker colours wherever the shared palette is used.
 // Keep the app's alternate names mapped to the same people.
