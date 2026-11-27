@@ -1469,7 +1469,7 @@ function prepareInvoiceSearchScope(register) {
       arrow.className = 'month-scroll-arrow';
       arrow.setAttribute('aria-label',label);
       arrow.textContent = symbol;
-      arrow.addEventListener('click',() => strip.scrollBy({left:direction * Math.max(100,strip.clientWidth * 0.75),behavior:'smooth'}));
+      arrow.addEventListener('click',() => strip.scrollBy({top:direction * Math.max(70,strip.clientHeight * 0.75),behavior:'smooth'}));
       return arrow;
     };
     const strip = document.createElement('div');
@@ -1483,8 +1483,7 @@ function prepareInvoiceSearchScope(register) {
       button.setAttribute('aria-label',option.textContent);
       button.setAttribute('aria-pressed',String(option.value === native.value));
       button.title = option.textContent;
-      const key = /^(\d{4})-(\d{2})$/.exec(option.value);
-      button.textContent = key ? journalMonths[Number(key[2])-1].slice(0,3)+' '+key[1] : option.textContent;
+      button.textContent = option.textContent;
       button.disabled = native.disabled || option.disabled;
       button.addEventListener('click',() => {
         if (native.disabled || option.disabled || native.value===option.value) return;
@@ -1494,8 +1493,8 @@ function prepareInvoiceSearchScope(register) {
       strip.append(button);
       return button;
     });
-    const prev = makeArrow(-1,'Scroll to earlier options','‹');
-    const next = makeArrow(1,'Scroll to later options','›');
+    const prev = makeArrow(-1,'Scroll up through months','⌃');
+    const next = makeArrow(1,'Scroll down through months','⌄');
     // Existing calendar guards read the id's value. Expose the same live
     // value without changing the option list or selection logic.
     Object.defineProperties(row,{
@@ -1508,14 +1507,14 @@ function prepareInvoiceSearchScope(register) {
     native.replaceWith(row);
     row.append(native,prev,strip,next);
     const updateArrows = () => {
-      prev.disabled = strip.scrollLeft <= 1;
-      next.disabled = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 1;
+      prev.disabled = strip.scrollTop <= 1;
+      next.disabled = strip.scrollTop + strip.clientHeight >= strip.scrollHeight - 1;
     };
     strip.addEventListener('scroll',updateArrows,{passive:true});
     requestAnimationFrame(() => {
       if (!row.isConnected) return;
       const active = buttons.find(button=>button.dataset.monthValue===native.value);
-      if (active) strip.scrollLeft = Math.max(0,strip.scrollLeft + active.getBoundingClientRect().left - strip.getBoundingClientRect().left - (strip.clientWidth-active.offsetWidth)/2);
+      if (active) strip.scrollTop = Math.max(0,strip.scrollTop + active.getBoundingClientRect().top - strip.getBoundingClientRect().top - (strip.clientHeight-active.offsetHeight)/2);
       updateArrows();
     });
     if (typeof ResizeObserver === 'function') {
