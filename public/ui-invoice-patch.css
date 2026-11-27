@@ -6819,6 +6819,7 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
 
 /* Keep Refresh alongside the connection status, rather than in page controls. */
 #app-main > .topbar .connection > #refresh {
+  order: -1;
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
@@ -6831,5 +6832,16 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
   font-size: 13px !important;
   line-height: 1.2;
   white-space: nowrap !important;
-  border-radius: 6px;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: inherit;
+}
+#app-main > .topbar .connection > #refresh:hover:not(:disabled) {
+  text-decoration: underline;
+}
+#app-main > .topbar .connection > #refresh:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
