@@ -1450,6 +1450,89 @@ function prepareInvoiceSearchScope(register) {
       return result;
     };
   }
+  // Replace only the presentation of the existing month selector. Keep its
+  // selected value, disabled state, and original change handler.
+  let monthStripResize;
+  function mountMonthScroll() {
+    const native = document.getElementById('support-month-control');
+    if (!native || native.tagName !== 'SELECT') return;
+    const options = Array.from(native.options);
+    if (!options.length) return;
+    const row = document.createElement('div');
+    row.id = native.id;
+    row.className = native.className + ' month-scroll-control';
+    row.setAttribute('role','group');
+    row.setAttribute('aria-label',native.getAttribute('aria-label') || 'Select month');
+    const makeArrow = (direction,label,symbol) => {
+      const arrow = document.createElement('button');
+      arrow.type = 'button';
+      arrow.className = 'month-scroll-arrow';
+      arrow.setAttribute('aria-label',label);
+      arrow.textContent = symbol;
+      arrow.addEventListener('click',() => strip.scrollBy({left:direction * Math.max(100,strip.clientWidth * 0.75),behavior:'smooth'}));
+      return arrow;
+    };
+    const strip = document.createElement('div');
+    strip.className = 'month-scroll-strip';
+    strip.dataset.monthStrip = 'true';
+    const buttons = options.map(option => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'month-scroll-option';
+      button.dataset.monthValue = option.value;
+      button.setAttribute('aria-label',option.textContent);
+      button.setAttribute('aria-pressed',String(option.value === native.value));
+      button.title = option.textContent;
+      const key = /^(\d{4})-(\d{2})$/.exec(option.value);
+      button.textContent = key ? journalMonths[Number(key[2])-1].slice(0,3)+' '+key[1] : option.textContent;
+      button.disabled = native.disabled || option.disabled;
+      button.addEventListener('click',() => {
+        if (native.disabled || option.disabled || native.value===option.value) return;
+        native.value = option.value;
+        native.dispatchEvent(new Event('change',{bubbles:true}));
+      });
+      strip.append(button);
+      return button;
+    });
+    const prev = makeArrow(-1,'Scroll to earlier options','‹');
+    const next = makeArrow(1,'Scroll to later options','›');
+    // Existing calendar guards read the id's value. Expose the same live
+    // value without changing the option list or selection logic.
+    Object.defineProperties(row,{
+      value:{get:()=>native.value,set:value=>{native.value=value;buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.monthValue===native.value)));}},
+      disabled:{get:()=>native.disabled,set:value=>{native.disabled=Boolean(value);buttons.forEach((button,index)=>button.disabled=native.disabled||options[index].disabled);}}
+    });
+    native.removeAttribute('id');
+    native.hidden = true;
+    native.style.setProperty('display','none','important');
+    native.replaceWith(row);
+    row.append(native,prev,strip,next);
+    const updateArrows = () => {
+      prev.disabled = strip.scrollLeft <= 1;
+      next.disabled = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 1;
+    };
+    strip.addEventListener('scroll',updateArrows,{passive:true});
+    requestAnimationFrame(() => {
+      if (!row.isConnected) return;
+      const active = buttons.find(button=>button.dataset.monthValue===native.value);
+      if (active) strip.scrollLeft = Math.max(0,strip.scrollLeft + active.getBoundingClientRect().left - strip.getBoundingClientRect().left - (strip.clientWidth-active.offsetWidth)/2);
+      updateArrows();
+    });
+    if (typeof ResizeObserver === 'function') {
+      monthStripResize = new ResizeObserver(updateArrows);
+      monthStripResize.observe(strip);
+    }
+  }
+  if (typeof window.supportMonthControl === 'function') {
+    const originalScrollingMonthControl = window.supportMonthControl;
+    window.supportMonthControl = function() {
+      monthStripResize?.disconnect();
+      const result = originalScrollingMonthControl.apply(this,arguments);
+      mountMonthScroll();
+      return result;
+    };
+    mountMonthScroll();
+  }
   // A small status near the page title exposes refresh failures and cache age.
   function syncPageStatus() {
     const connection = document.getElementById('connection');
