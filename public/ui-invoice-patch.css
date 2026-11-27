@@ -7175,14 +7175,14 @@ body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
   --shell-icon-accent: #fff;
 }
 
-/* Pale queue header backgrounds require dark, readable labels and totals. */
+/* White labels and totals on the dark queue headers. */
 #app-main #content #claims-and-payments :is(#queue-claim,#queue-pay) > .queue-title,
 #app-main #content #claims-and-payments :is(#queue-claim,#queue-pay) > .queue-title :is(h2,h3,strong,span,.queue-totals,.expected-deposits,.expected-deposit-line,.deposit-claimed,.deposit-expected,.muted),
 #app-main #content #claims-and-payments #queue-claim > .queue-title > .queue-totals > strong,
 #app-main #content #claims-and-payments #queue-pay > .queue-title > .queue-totals > strong,
 #app-main #content #claims-and-payments #queue-pay .queue-title .deposit-expected strong,
 #app-main #content #claims-and-payments #queue-pay .queue-title .expected-deposit-line :is(span,strong) {
-  color: #203e51 !important;
+  color: #ffffff !important;
 }
 
 /* Larger single-option month selector, without changing its navigation. */
@@ -7201,14 +7201,14 @@ body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
   font-size: 22px !important;
 }
 
-/* Clearer blue and teal queue headers with contrasting dark text. */
+/* Navy claims and muted blue teal payments with white text. */
 #app-main #content #claims-and-payments #queue-claim > .queue-title {
-  background: #8cc2e7 !important;
-  border-color: #5794c2;
+  background: #304e78 !important;
+  border-color: #304e78;
 }
 #app-main #content #claims-and-payments #queue-pay > .queue-title {
-  background: #87d3c7 !important;
-  border-color: #429b91;
+  background: #44788a !important;
+  border-color: #44788a;
 }
 /* The fallback allowance-only renderer has a direct span and strong. */
 #app-main #content #claims-and-payments #queue-pay .queue-title .expected-deposits {
