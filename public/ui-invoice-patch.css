@@ -7057,3 +7057,110 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
     white-space: normal;
   }
 }
+
+/* Shared interface palette, derived from the Notes view.
+   Worker names, day labels, evidence tags and chart series retain their own colours. */
+:root {
+  --unified-canvas: #dce9f2;
+  --unified-surface: #f6f8fb;
+  --unified-tint: #e6e8f4;
+  --unified-selected: #d9ddeb;
+  --unified-edge: #9eafc2;
+  --unified-accent: #62548a;
+  --unified-heading: #125d66;
+  --unified-action: #167c83;
+}
+#app-main,
+#app-main:has(.support-records),
+#app-main:has(.calendar-intro),
+body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
+#app-main:has(.finance-lock, #invoice-register),
+#app-main:has(#notes-header-controls:not([hidden])),
+#app-main:has(#note-form),
+#nav .shell-nav-link[data-view] {
+  --view-tint: var(--unified-tint);
+  --view-edge: var(--unified-edge);
+  --view-accent: var(--unified-accent);
+  --app-control-line: var(--unified-edge);
+}
+#app-main,
+#app-main:has(#note-form),
+#app-main:has(#invoice-register) {
+  background-color: var(--unified-canvas) !important;
+}
+#nav .shell-nav-link[data-view] {
+  --menu-tint: var(--unified-tint);
+  --menu-accent: var(--unified-edge);
+  --shell-icon-accent: var(--unified-accent);
+  background-color: var(--unified-tint);
+  border-color: var(--unified-edge);
+}
+#nav .shell-nav-link[data-view][aria-current="page"] {
+  background-color: var(--unified-accent);
+  color: #fff;
+  border-color: var(--unified-edge);
+  --shell-icon-accent: #fff;
+}
+#app-main > .intro h1,
+#app-main:has(#invoice-register) > .intro h1 {
+  color: var(--unified-heading) !important;
+}
+#app-main > .topbar { border-bottom-color: var(--unified-edge); }
+#app-main > .intro #support-month-control.month-scroll-control {
+  background: var(--unified-surface) !important;
+  border-color: var(--unified-edge) !important;
+  color: var(--unified-accent);
+}
+#app-main .month-scroll-control button[aria-pressed="true"] {
+  background: var(--unified-accent) !important;
+  color: white !important;
+}
+#app-main .month-scroll-control button:not(:disabled):not([aria-pressed="true"]):hover {
+  background: var(--unified-selected) !important;
+}
+#app-main #content .support-records :is(.functionality-chart,.journal-panel,.support-notable),
+#app-main .calendar-summary,
+#app-main #note-form :is(.form-section,.next-visitor-box) {
+  background-color: var(--unified-surface) !important;
+  border-color: var(--unified-edge);
+  box-shadow: inset 0 3px var(--unified-accent);
+}
+#app-main #content .support-records .functionality-chart > h2 {
+  background-color: var(--unified-accent) !important;
+  color: #fff !important;
+}
+#app-main #content .support-records :is(.journal-title,#support-notes-title) {
+  color: var(--unified-accent) !important;
+}
+#app-main .intro.calendar-intro .calendar-summary-metric.is-primary {
+  background-color: var(--unified-accent) !important;
+  border-color: var(--unified-accent);
+  color: #fff !important;
+}
+#app-main #content :is(#plan-expenditure,#claims-and-payments,#invoice-register,#funding-history,#support-needs) {
+  --finance-section-accent: var(--unified-accent);
+  --finance-table-head: var(--unified-accent);
+  --finance-table-edge: var(--unified-edge);
+}
+#app-main #content :is(#plan-expenditure,#claims-and-payments,#invoice-register,#support-needs) {
+  background-color: var(--unified-surface) !important;
+  border-color: var(--unified-edge);
+}
+#app-main #content #plan-expenditure .sheet-dashboard-heading > h2 {
+  background-color: var(--unified-tint) !important;
+  color: var(--unified-accent) !important;
+}
+#app-main #content :is(#claims-and-payments,#invoice-register) table thead th {
+  background: var(--unified-tint) !important;
+  color: #304e78 !important;
+}
+#app-main #content #claims-and-payments #queue-claim,
+#app-main #content #claims-and-payments #queue-claim > .queue-title {
+  background: var(--unified-tint) !important;
+  border-color: var(--unified-edge);
+}
+#app-main #content #claims-and-payments #queue-pay,
+#app-main #content #claims-and-payments #queue-pay > .queue-title {
+  background: #dcecea !important;
+  border-color: #85ada7;
+}
