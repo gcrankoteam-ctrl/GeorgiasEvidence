@@ -214,6 +214,97 @@
   };
 })();
 
+/* Give a single reported wellbeing change the same colour in Notes and Calendar.
+   Only derive display labels; retain the specific observations and saved records. */
+(function singleFactorDayColours() {
+  const fields = ['mood','swallowing','anxiety','energy','cognition','pain'];
+  const better = [/\bhigher mood\b/i, /\bless difficulty swallowing\b/i, /\blower anxiety\b/i, /\bhigher energy\b/i, /\bless difficulty thinking\b/i, /\bless pain\b/i];
+  const worse = [/\blower mood\b/i, /\bmore difficulty swallowing\b/i, /\bhigher anxiety\b/i, /\blower energy\b/i, /\bmore difficulty thinking\b/i, /\b(?:more|worse) pain\b/i];
+  const baseline = /\b(?:compared with|than (?:is )?usual)\b[^.!?]*\busual(?:ly)?\b|\bthan (?:is )?usual\b/i;
+  const normal = value => String(value?.text ?? value ?? '').trim().toLowerCase();
+  const aggregate = label => /^(good|better|ordinary|worse|mediocre|rough)(?: day)?$/.test(normal(label));
+  function singleLabel(note) {
+    const values = note.wellbeing && typeof note.wellbeing === 'object' ? note.wellbeing : note;
+    const answers = fields.map(key => normal(values[key]));
+    let improved = new Set(), declined = new Set();
+    if (answers.some(value => /\b(?:usual|better|worse|challenge)\b/.test(value))) {
+      if (answers.some(value => /\bchallenge\b/.test(value) && !/\b(?:better|worse)\b/.test(value))) return null;
+      answers.forEach((value,index) => {
+        if (/\bbetter\b/.test(value)) improved.add(index);
+        if (/\bworse\b/.test(value)) declined.add(index);
+      });
+    } else {
+      const sentences = String(note.text ?? note.detail ?? '').split(/[.!?\n]+/);
+      sentences.forEach((sentence,index) => {
+        if (!baseline.test(sentence) && !(/^\s*(?:Georgia|I|My observations|The note)\b.*\balso\b/i.test(sentence) && baseline.test(sentences[index-1] || ''))) return;
+        better.forEach((pattern,factor) => { if (pattern.test(sentence)) improved.add(factor); });
+        worse.forEach((pattern,factor) => { if (pattern.test(sentence)) declined.add(factor); });
+      });
+    }
+    if (improved.size === 1 && !declined.size) return {text:'Better day',colour:'#387c3b'};
+    if (declined.size === 1 && !improved.size) return {text:'Worse day',colour:'#ff8800'};
+    return null;
+  }
+  const notes = window.noteRecords;
+  if (typeof notes === 'function') {
+    window.noteRecords = function() {
+      return notes.apply(this, arguments).map(note => {
+        const label = singleLabel(note);
+        return label ? {...note,dayLabels:[label,...(note.dayLabels || []).filter(item => !aggregate(item))]} : note;
+      });
+    };
+  }
+  const layout = window.calendarDayLayout;
+  if (typeof layout === 'function') {
+    window.calendarDayLayout = function(day) {
+      const result = layout.apply(this, arguments);
+      const byRow = new Map();
+      for (const note of [...(data?.notes || []), ...(data?.calendar?.supportNotes || [])]) {
+        if (note.row == null) continue;
+        const label = singleLabel(note);
+        if (label) byRow.set(String(note.row),label);
+      }
+      for (const entry of result.entries) {
+        if (entry.kind !== 'shift') continue;
+        for (const group of entry.item.noteGroups || []) {
+          const label = group.row == null ? null : byRow.get(String(group.row));
+          if (label) group.lines = [label.text,...group.lines.filter(line => !aggregate(line))];
+        }
+      }
+      // Some single-factor improvements have no existing calendar label group.
+      // Use only a unique recorded worker/date match to supply that display group.
+      const shifts = result.entries.filter(entry => entry.kind === 'shift').map(entry => entry.item);
+      const date = calendarDateKey(Number(day.number));
+      const workerKey = name => {
+        const key = String(name || '').replace(/\bMISSING NOTES?\b/gi,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+        return key === 'elana' ? 'ela' : key === 'craig' ? 'mr pea' : key;
+      };
+      const rows = new Map();
+      for (const note of [...(data?.notes || []), ...(data?.calendar?.supportNotes || [])]) {
+        if (note.row != null && String(note.dateKey || note.day || '').slice(0,10) === date && byRow.has(String(note.row))) rows.set(String(note.row),note);
+      }
+      for (const [row,note] of rows) {
+        if (shifts.some(shift => (shift.noteGroups || []).some(group => String(group.row) === row))) continue;
+        const key = workerKey(note.worker);
+        const matches = shifts.filter(shift => key && workerKey(shift.title) === key);
+        if (matches.length !== 1 || [...rows.values()].filter(other => workerKey(other.worker) === key).length !== 1) continue;
+        matches[0].noteGroups.push({worker:note.worker,row:note.row,lines:[byRow.get(row).text]});
+      }
+      return result;
+    };
+  }
+  const lineStyle = window.calendarLineStyle;
+  if (typeof lineStyle === 'function') {
+    window.calendarLineStyle = function(line, day) {
+      const style = lineStyle.apply(this, arguments);
+      const key = normal(line);
+      if (key === 'better day') return style+'border-bottom:2px solid #387c3b;';
+      if (key === 'worse day') return style+'border-bottom:2px solid #ff8800;';
+      return style;
+    };
+  }
+})();
+
 /* Past calendar events have a type-coloured underline. Funding is independent
    of whether a support worker attended an appointment. */
 (function stylePastCalendarEvents() {
