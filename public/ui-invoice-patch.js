@@ -1418,35 +1418,28 @@ function prepareInvoiceSearchScope(register) {
 
   // Use the existing calendar records and event buttons in the narrow agenda.
   function prepareCalendarAgendaLabels() {
-    // Tint only the worker name, leaving times, observations and corners intact.
+    // Use the existing worker palette on the whole shift, only during hover.
     const names = [...new Set([...workerNames(),'Ela','Elana','Mr Pea','Mr. Pea','Craig','Fab','Freya','Hannah','Ruby'])]
       .map(name => String(name).trim()).filter(Boolean).sort((a,b) => b.length-a.length);
-    document.querySelectorAll('.calendar-shift-heading .calendar-event-button > span').forEach(heading => {
-      if (heading.querySelector('.calendar-worker-highlight')) return;
-      const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
-      const node = walker.nextNode();
-      if (!node || node.parentElement.closest('.calendar-time')) return;
-      const text = node.textContent;
-      const leading = text.match(/^\s*/)[0].length;
-      const name = names.find(worker => {
-        const remaining = text.slice(leading);
-        return remaining.slice(0,worker.length).toLowerCase() === worker.toLowerCase() &&
-          !/[\p{L}\p{N}]/u.test(remaining[worker.length] || '');
-      });
+    document.querySelectorAll('.calendar-shift-box').forEach(shift => {
+      if (shift.dataset.workerHover === 'true') return;
+      const heading = shift.querySelector('.calendar-shift-heading .calendar-event-button > span');
+      if (!heading) return;
+      const text = heading.textContent.trim();
+      const name = names.find(worker => text.slice(0,worker.length).toLowerCase() === worker.toLowerCase() &&
+        !/[\p{L}\p{N}]/u.test(text[worker.length] || ''));
       if (!name) return;
       const [colour] = workerColour(name);
-      const nameNode = leading ? node.splitText(leading) : node;
-      if (nameNode.length > name.length) nameNode.splitText(name.length);
-      const highlight = document.createElement('span');
-      highlight.className = 'calendar-worker-highlight';
-      highlight.style.cssText = 'background:transparent;border-radius:4px;padding:1px 4px;box-decoration-break:clone;-webkit-box-decoration-break:clone';
-      const shift = heading.closest('.calendar-shift-box');
-      if (shift) {
-        shift.addEventListener('pointerenter',event => { if (event.pointerType !== 'touch') highlight.style.background = 'color-mix(in srgb,'+colour+' 45%,white)'; });
-        shift.addEventListener('pointerleave',() => { highlight.style.background = 'transparent'; });
-      }
-      nameNode.parentNode.insertBefore(highlight,nameNode);
-      highlight.append(nameNode);
+      const prior = shift.style.getPropertyValue('background-color');
+      const priority = shift.style.getPropertyPriority('background-color');
+      shift.dataset.workerHover = 'true';
+      shift.addEventListener('pointerenter',event => {
+        if (event.pointerType !== 'touch') shift.style.setProperty('background-color','color-mix(in srgb,'+colour+' 22%,white)','important');
+      });
+      shift.addEventListener('pointerleave',() => {
+        if (prior) shift.style.setProperty('background-color',prior,priority);
+        else shift.style.removeProperty('background-color');
+      });
     });
     // Share the note preview corner without replacing the calendar label lines.
     const noteColours = new Map();
