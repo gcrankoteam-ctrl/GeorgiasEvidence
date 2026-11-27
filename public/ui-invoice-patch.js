@@ -1418,6 +1418,31 @@ function prepareInvoiceSearchScope(register) {
 
   // Use the existing calendar records and event buttons in the narrow agenda.
   function prepareCalendarAgendaLabels() {
+    // Tint only the worker name, leaving times, observations and corners intact.
+    const names = [...new Set([...workerNames(),'Ela','Elana','Mr Pea','Mr. Pea','Craig','Fab','Freya','Hannah','Ruby'])]
+      .map(name => String(name).trim()).filter(Boolean).sort((a,b) => b.length-a.length);
+    document.querySelectorAll('.calendar-shift-heading .calendar-event-button > span').forEach(heading => {
+      if (heading.querySelector('.calendar-worker-highlight')) return;
+      const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+      const node = walker.nextNode();
+      if (!node || node.parentElement.closest('.calendar-time')) return;
+      const text = node.textContent;
+      const leading = text.match(/^\s*/)[0].length;
+      const name = names.find(worker => {
+        const remaining = text.slice(leading);
+        return remaining.slice(0,worker.length).toLowerCase() === worker.toLowerCase() &&
+          !/[\p{L}\p{N}]/u.test(remaining[worker.length] || '');
+      });
+      if (!name) return;
+      const [colour] = workerColour(name);
+      const nameNode = leading ? node.splitText(leading) : node;
+      if (nameNode.length > name.length) nameNode.splitText(name.length);
+      const highlight = document.createElement('span');
+      highlight.className = 'calendar-worker-highlight';
+      highlight.style.cssText = 'background:color-mix(in srgb,'+colour+' 45%,white);border-radius:4px;padding:1px 4px;box-decoration-break:clone;-webkit-box-decoration-break:clone';
+      nameNode.parentNode.insertBefore(highlight,nameNode);
+      highlight.append(nameNode);
+    });
     // Share the note preview corner without replacing the calendar label lines.
     const noteColours = new Map();
     for (const note of (typeof noteRecords === 'function' ? noteRecords() : [])) {
