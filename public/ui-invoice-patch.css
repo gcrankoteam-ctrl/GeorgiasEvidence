@@ -7571,3 +7571,18 @@ body.submit-floating:has(#note-form) #submit-shortcut {
   #app-main > .intro.calendar-intro .calendar-summary .calendar-colour-key > div:not(.calendar-other-key) { min-height:0 !important; padding:1px 2px 2px !important; font-size:10px !important; line-height:1.15 !important; white-space:normal !important; }
   #app-main > .intro.calendar-intro .calendar-key-explanation > summary { font-size:11px !important; padding:2px 0 !important; line-height:1.2; }
 }
+
+/* A visible calendar action before the month on phones. */
+@media (max-width: 699px) {
+  #app-main:has(#content .calendar-with-summary) > .intro > .calendar-input-column { order:4; }
+  #app-main:has(#content .calendar-with-summary) > #content { order:5; }
+  #app-main > .intro.calendar-intro > .calendar-input-column { width:100%; max-width:100%; margin:0 !important; }
+  #app-main > .intro.calendar-intro .calendar-input-panel { width:100%; max-width:100%; padding:0 !important; border:1px solid #167c83; border-radius:9px; overflow:hidden; }
+  #app-main > .intro.calendar-intro .calendar-input-panel > summary { display:flex; align-items:center; gap:8px; min-height:46px; padding:9px 12px; background:#167c83; color:#fff !important; font-size:15px !important; font-weight:700; list-style:none; }
+  #app-main > .intro.calendar-intro .calendar-input-panel > summary::-webkit-details-marker { display:none; }
+  #app-main > .intro.calendar-intro .calendar-input-panel > summary::before { content:'+'; font-size:24px; font-weight:600; line-height:1; }
+  #app-main > .intro.calendar-intro .calendar-input-panel > summary::after { content:'⌄'; margin-left:auto; }
+  #app-main > .intro.calendar-intro .calendar-input-panel[open] > summary::after { content:'⌃'; }
+  #app-main > .intro.calendar-intro .calendar-input-panel[open] > :not(summary) { margin:10px; }
+  #app-main > .intro.calendar-intro .calendar-input-column > .calendar-input-help { font-size:11px !important; margin:3px 2px 0; line-height:1.25; }
+}
