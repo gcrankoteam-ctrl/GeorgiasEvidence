@@ -20695,13 +20695,13 @@ body,
   #app-main #content .calendar-date-row > .calendar-status-notes,
   #app-main #content .calendar-day-timeline { display:none !important; }
   #app-main #content .calendar-compact-day { display:flex; flex-direction:column; gap:3px; min-width:0; margin-top:var(--mobile-away-space,0px); }
-  #app-main #content .calendar-mobile-away-span { display:block; position:relative; grid-column:var(--mobile-away-start) / var(--mobile-away-end); grid-row:var(--mobile-away-row); align-self:start; min-width:0; height:13px; margin:calc(32px + var(--mobile-away-lane) * 14px) 2px 0; padding:0 2px 1px; box-shadow:inset 0 -1px #727d92; color:#133f52; font-size:10px; font-weight:650; line-height:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; z-index:2; pointer-events:none; }
+  #app-main #content .calendar-mobile-away-span { display:block; position:relative; grid-column:var(--mobile-away-start) / var(--mobile-away-end); grid-row:var(--mobile-away-row); align-self:start; min-width:0; min-height:12px; height:auto; margin:calc(32px + var(--mobile-away-offset,0px)) 2px 0; padding:0 2px 1px; box-shadow:inset 0 -1px #727d92; color:#133f52; font-size:10px; font-weight:650; line-height:11px; white-space:normal; overflow-wrap:anywhere; overflow:visible; z-index:2; pointer-events:none; }
   #app-main #content .calendar-compact-entry { display:-webkit-box !important; -webkit-box-orient:vertical; -webkit-line-clamp:2; min-width:0; max-width:100%; min-height:19px; padding:2px 3px 2px 4px; border-radius:4px; font-size:clamp(11px,2.9vw,13px); font-weight:650; line-height:1.22; white-space:normal !important; overflow:hidden; overflow-wrap:anywhere; text-align:left !important; box-sizing:border-box; background-color:color-mix(in srgb,var(--compact-accent,#133f52) 15%,white) !important; box-shadow:inset 2px 0 var(--compact-accent,#133f52); }
   #app-main #content .calendar-compact-entry:is(.calendar-compact-appointment,.calendar-compact-nonfunded) { background:transparent !important; box-shadow:inset 0 -2px #082a66; border-radius:0; min-height:15px; padding:0 1px 3px; font-size:clamp(10px,2.7vw,12px); font-weight:600; border-bottom:0 !important; }
   #app-main #content .calendar-compact-entry.calendar-compact-nonfunded { position:relative; box-shadow:none; }
   #app-main #content .calendar-compact-entry.calendar-compact-nonfunded::after { content:''; position:absolute; bottom:1px; left:0; right:0; border-bottom:2px dotted #082a66; pointer-events:none; }
   #app-main #content .calendar-compact-entry.calendar-compact-status { font-size:clamp(10px,2.8vw,12px); }
-  #app-main #content .calendar-compact-entry:is(.calendar-compact-away,.calendar-compact-cancelled) { display:block !important; background:transparent !important; box-shadow:inset 0 -1px var(--compact-accent); border-radius:0; min-height:12px; height:12px; padding:0 1px 1px; font-size:clamp(9px,2.6vw,11px); font-weight:600; line-height:11px; white-space:nowrap !important; overflow:hidden; text-overflow:ellipsis; }
+  #app-main #content .calendar-compact-entry:is(.calendar-compact-away,.calendar-compact-cancelled) { display:block !important; background:transparent !important; box-shadow:inset 0 -1px var(--compact-accent); border-radius:0; min-height:0; height:auto; padding:0 1px 2px; font-size:clamp(9px,2.6vw,11px); font-weight:600; line-height:1.05; white-space:normal !important; overflow-wrap:anywhere; overflow:visible; text-overflow:clip; }
   #app-main #content .calendar-compact-entry.calendar-compact-missing { font-weight:750; }
   #app-main #content .calendar-compact-entry.calendar-compact-shift { outline:1px solid var(--compact-accent,#133f52); outline-offset:-1px; box-shadow:none; border-bottom:0 !important; }
   #app-main #content .calendar-compact-entry.calendar-compact-day-outlined { outline:2px solid var(--compact-day-outline); outline-offset:-2px; box-shadow:none; border-bottom:0 !important; padding:3px 4px; }
@@ -22012,7 +22012,7 @@ function calendarCompactDayLabel(line){
  if(/^(?:rough(?: day)?|a challenge)$/.test(text))return {label,colour:'#ff0000',rank:4};
  if(/^(?:mediocre|worse)(?: day| than usual)?$/.test(text))return {label,colour:'#ff8800',rank:3};
  if(/^(?:good|better)(?: day| than usual)?$/.test(text))return {label,colour:'#387c3b',rank:2};
- if(/^(?:ordinary day|usual mood|ordinary mood)$/.test(text))return {label,colour:'#347fba',rank:1};
+ if(/^(?:ordinary(?: day| mood)?|usual mood)$/.test(text))return {label,colour:'#347fba',rank:1};
  return null;
 }
 function calendarCompactFactorLabel(line){
@@ -22021,6 +22021,56 @@ function calendarCompactFactorLabel(line){
  if(match)return {...calendarCompactDayLabel(match[1]),label};
  if(/^increased\s+fatigue\b/i.test(label))return {...calendarCompactDayLabel('Worse'),label};
  return null;
+}
+// Calendar labels can be incomplete even when a shift note contains
+// explicit wellbeing answers. Only use notes identified with this shift.
+function calendarCompactNoteDate(note){
+ for(const value of [note.dateKey,note.day,note.date]){
+  const text=String(value??'').trim(),iso=text.match(/^\d{4}-\d{2}-\d{2}/);
+  if(iso)return iso[0];
+  const local=text.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})\b/);
+  if(local)return local[3]+'-'+local[2].padStart(2,'0')+'-'+local[1].padStart(2,'0');
+  const named=text.match(/\b(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})\b/);
+  if(named){const month=journalMonths.findIndex(name=>name.slice(0,3).toLowerCase()===named[2].slice(0,3).toLowerCase())+1;if(month)return named[3]+'-'+String(month).padStart(2,'0')+'-'+named[1].padStart(2,'0');}
+ }
+ return '';
+}
+function calendarCompactRecordedDayLabels(day,item,layout){
+ const date=calendarDateKey(Number(day.number));
+ const rowIds=new Set(item.noteGroups.map(group=>group.row).filter(row=>row!=null&&String(row).trim()!=='').map(String));
+ const normal=value=>String(value||'').replace(/\bMISSING NOTES?\b/gi,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ const matches=(a,b)=>typeof calendarWorkerMatch==='function'?calendarWorkerMatch(a,b):Boolean(normal(a)&&normal(b)&&(normal(a)===normal(b)||normal(a).startsWith(normal(b)+' ')||normal(b).startsWith(normal(a)+' ')));
+ const shifts=layout.entries.filter(entry=>entry.kind==='shift');
+ const candidates=[...(data?.calendar?.supportNotes||[]),...(data?.notes||[]),...(monthSourceData?.notes||[])];
+ const labels=[];
+ for(const note of candidates){
+  const noteDate=calendarCompactNoteDate(note);
+  if(noteDate&&noteDate!==date)continue;
+  const rowMatch=note.row!=null&&rowIds.has(String(note.row));
+  if(!rowMatch){
+   if(noteDate!==date||!matches(item.title,note.worker))continue;
+   if(shifts.filter(entry=>matches(entry.item.title,note.worker)).length!==1)continue;
+  }
+  const rawLabels=Array.isArray(note.dayLabels)?note.dayLabels:[note.dayLabel].filter(Boolean);
+  const explicit=rawLabels.map(value=>calendarCompactDayLabel(typeof value==='object'?value?.text:value)).filter(Boolean);
+  if(explicit.length){labels.push(...explicit);continue;}
+  const values=note.wellbeing&&typeof note.wellbeing==='object'?note.wellbeing:note;
+  const changed=[];
+  for(const field of ['mood','anxiety','cognition','energy','swallowing','pain']){
+   const answer=String(values[field]??'').trim().toLowerCase();
+   if(/\bworse\b/.test(answer))changed.push({...calendarCompactDayLabel('Worse'),label:'Worse '+field});
+   else if(/\bbetter\b/.test(answer))changed.push({...calendarCompactDayLabel('Better'),label:'Better '+field});
+  }
+  if(changed.length){labels.push(...changed);continue;}
+  // The Notes page already recognizes generated comparative wording.
+  const text=String(note.text||note.detail||''),sentences=text.split(/[.!?\n]+/);
+  const baseline=/\b(?:compared with|than (?:is )?usual)\b[^.!?]*\busual(?:ly)?\b|\bthan (?:is )?usual\b/i;
+  const worse=/\b(?:lower mood|lower energy|higher anxiety|more difficulty swallowing|more difficulty thinking|more pain)\b/i;
+  const isWorse=sentences.some((sentence,index)=>worse.test(sentence)&&(baseline.test(sentence)||(/^\s*(?:Georgia|I|My observations|The note)\b.*\balso\b/i.test(sentence)&&baseline.test(sentences[index-1]||''))));
+  if(isWorse)labels.push(calendarCompactDayLabel('Worse'));
+  else if(noteHasImprovedWellbeing(text))labels.push(calendarCompactDayLabel('Better'));
+ }
+ return labels.filter(Boolean);
 }
 function calendarCompactNestedEventLabel(line,day){
  const text=String(line||'').trim();
@@ -22037,6 +22087,19 @@ function calendarMobileAwayName(title){
 }
 function calendarMobileAwayNameMatches(a,b){
  return Boolean(a&&b&&(a===b||(typeof calendarWorkerMatch==='function'&&calendarWorkerMatch(a,b))));
+}
+function calendarMobileAwayLineHeight(label,columns){
+ const screenWidth=typeof window==='undefined'?375:window.innerWidth;
+ const contentWidth=typeof document==='undefined'?0:document.getElementById('content')?.clientWidth||0;
+ const width=screenWidth<700?Math.max(260,Math.min(screenWidth,360)-20):Math.max(260,contentWidth||screenWidth-140);
+ const chars=Math.max(1,Math.floor((width*columns/7-8)/5.5));
+ let lines=1,used=0;
+ for(const word of String(label||'').split(/\s+/).filter(Boolean)){
+  if(used&&used+1+word.length>chars){lines++;used=0;}
+  if(word.length>chars){lines+=Math.floor((word.length-1)/chars);used=(word.length-1)%chars+1;}
+  else used+=(used?1:0)+word.length;
+ }
+ return Math.max(14,lines*11+3);
 }
 function calendarMobileAwayLayout(days,calendar){
  const groups=new Map(),slots=days.map((day,index)=>({col:index%7+1,row:Math.floor(index/7)+2,space:0,names:[]}));
@@ -22091,19 +22154,24 @@ function calendarMobileAwayLayout(days,calendar){
  }
  for(const [week,segments] of byWeek){
   segments.sort((a,b)=>a.first-b.first||b.last-a.last||a.label.localeCompare(b.label));
-  const laneEnds=[];
+  const laneEnds=[],laneHeights=[],placed=[];
   for(const segment of segments){
    let lane=laneEnds.findIndex(end=>end<segment.first);
    if(lane<0)lane=laneEnds.length;
    laneEnds[lane]=segment.last;
-   spans.push({...segment,lane,colStart:segment.first%7+1,colEnd:segment.last%7+2,row:week+2});
+   const colStart=segment.first%7+1,colEnd=segment.last%7+2;
+   laneHeights[lane]=Math.max(laneHeights[lane]||0,calendarMobileAwayLineHeight(segment.label,colEnd-colStart));
+   placed.push({...segment,lane,colStart,colEnd,row:week+2});
   }
-  for(let index=week*7;index<Math.min(days.length,(week+1)*7);index++)slots[index].space=laneEnds.length*14;
+  const offsets=laneHeights.map((height,lane)=>laneHeights.slice(0,lane).reduce((sum,value)=>sum+value,0));
+  for(const span of placed)spans.push({...span,offset:offsets[span.lane]});
+  const space=laneHeights.reduce((sum,height)=>sum+height,0);
+  for(let index=week*7;index<Math.min(days.length,(week+1)*7);index++)slots[index].space=space;
  }
  return {slots,spans};
 }
 function calendarMobileAwayMarkup(spans){
- return spans.map(span=>'<span class="calendar-mobile-away-span" title="'+esc(span.label+', '+span.start+' to '+span.end)+'" style="--mobile-away-start:'+span.colStart+';--mobile-away-end:'+span.colEnd+';--mobile-away-row:'+span.row+';--mobile-away-lane:'+span.lane+';">'+esc(span.label)+'</span>').join('');
+ return spans.map(span=>'<span class="calendar-mobile-away-span" title="'+esc(span.label+', '+span.start+' to '+span.end)+'" style="--mobile-away-start:'+span.colStart+';--mobile-away-end:'+span.colEnd+';--mobile-away-row:'+span.row+';--mobile-away-offset:'+span.offset+'px;">'+esc(span.label)+'</span>').join('');
 }
 function calendarCompactDayMarkup(day,layout){
  const items=[],seen=new Set(),shiftOutlines=new Map(),collapsedEvents=new Map(),shiftPain=new Map(),shiftSocial=new Map();
@@ -22117,7 +22185,7 @@ function calendarCompactDayMarkup(day,layout){
  for(const entry of ordered)if(entry.kind==='shift'){
   const labels=entry.item.noteGroups.flatMap(group=>group.lines),dayLabels=labels.map(calendarCompactDayLabel).filter(Boolean),factors=labels.map(calendarCompactFactorLabel).filter(Boolean);
   const shiftKey=String(entry.item.line).trim(),nested=collapsedEvents.get(shiftKey),pain=[],social=[];
-  if(!dayLabels.length&&factors.length)dayLabels.push(...factors);
+  if(!dayLabels.length){const recorded=calendarCompactRecordedDayLabels(day,entry.item,layout);if(recorded.length)dayLabels.push(...recorded);else if(factors.length)dayLabels.push(...factors);}
   if(!dayLabels.length&&!factors.length&&calendarOrdinaryDay(day,entry.item.title)&&!layout.dayLabels.some(line=>calendarCompactDayLabel(line)||calendarCompactFactorLabel(line)))dayLabels.push(calendarCompactDayLabel('Ordinary day'));
   for(const line of labels)if(!calendarCompactDayLabel(line)){
    if(/\b(?:pain|headache)\b/i.test(String(line)))pain.push(String(line).trim());
