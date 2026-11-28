@@ -7586,3 +7586,8 @@ body.submit-floating:has(#note-form) #submit-shortcut {
   #app-main > .intro.calendar-intro .calendar-input-panel[open] > :not(summary) { margin:10px; }
   #app-main > .intro.calendar-intro .calendar-input-column > .calendar-input-help { font-size:11px !important; margin:3px 2px 0; line-height:1.25; }
 }
+
+/* Hide the connection badge on the mobile calendar, not Refresh. */
+@media (max-width: 699px) {
+  #app-main:has(> .intro.calendar-intro) > .topbar .connection > :is(#connection,#dot) { display:none !important; }
+}
