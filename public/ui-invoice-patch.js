@@ -1595,6 +1595,30 @@ function prepareInvoiceSearchScope(register) {
   // selected value, disabled state, and original change handler.
   let monthStripResize;
   // Keep the original select as the source of available periods and loading.
+  // The calendar can browse the full year range already accepted by its router.
+  // Expand only its choices; other pages retain their recorded-month lists.
+  function extendCalendarPeriods(native) {
+    if(view!=='calendar')return;
+    const previous=native.value,existing=new Set(Array.from(native.options,option=>option.value));
+    const fragment=document.createDocumentFragment();
+    for(let year=1900;year<=2100;year++){
+      const yearValue='year:'+year;
+      if(!existing.has(yearValue)){
+        const option=document.createElement('option');
+        option.value=yearValue;option.textContent=year+' year view';
+        fragment.append(option);
+      }
+      for(let month=1;month<=12;month++){
+        const key=year+'-'+String(month).padStart(2,'0');
+        if(existing.has(key))continue;
+        const option=document.createElement('option');
+        option.value=key;option.textContent=journalMonths[month-1]+' '+year;
+        fragment.append(option);
+      }
+    }
+    native.append(fragment);
+    if(previous)native.value=previous;
+  }
   function mountMonthGrid(native) {
     const options = Array.from(native.options);
     const monthOptions = options.filter(option => /^\d{4}-(0[1-9]|1[0-2])$/.test(option.value));
@@ -1649,8 +1673,20 @@ function prepareInvoiceSearchScope(register) {
       const next = makeButton('›','Next year',() => { year = years[index+1]; draw(); });
       prev.disabled = index <= 0;
       next.disabled = index >= years.length-1;
-      const heading = document.createElement('strong');
-      heading.textContent = year;
+      let heading;
+      if(view==='calendar'){
+        heading=document.createElement('select');
+        heading.setAttribute('aria-label','Choose calendar year');
+        heading.style.cssText='min-width:0;width:100%;text-align:center;font:inherit;font-weight:700;color:#245263;background:#fff;border:1px solid #b9d0da;border-radius:5px;padding:5px';
+        for(const value of years){
+          const choice=document.createElement('option');choice.value=String(value);choice.textContent=String(value);heading.append(choice);
+        }
+        heading.value=String(year);
+        heading.addEventListener('change',()=>{year=Number(heading.value);draw();});
+      }else{
+        heading=document.createElement('strong');
+        heading.textContent=year;
+      }
       header.append(prev,heading,next);
       panel.append(header);
       const grid = document.createElement('div');
@@ -1725,6 +1761,7 @@ function prepareInvoiceSearchScope(register) {
   function mountMonthScroll() {
     const native = document.getElementById('support-month-control');
     if (!native || native.tagName !== 'SELECT') return;
+    extendCalendarPeriods(native);
     if (['calendar','notes','support'].includes(view) && mountMonthGrid(native)) return;
     const options = Array.from(native.options);
     if (!options.length) return;
