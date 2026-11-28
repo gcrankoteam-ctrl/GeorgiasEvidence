@@ -7648,3 +7648,76 @@ body.submit-floating:has(#note-form) #submit-shortcut {
 
 /* Hide connection and cache status in every view, without hiding Refresh. */
 #app-main > .topbar .connection > :is(#connection,#dot,#page-sync-status) { display:none !important; }
+
+/* Keep the summary beside the page heading on tablet and phone widths. */
+@media (max-width:900px) {
+  #app-main:has(#content) > .intro.calendar-intro:has(> .calendar-summary):has(> div > #title) {
+    display:grid !important;
+    grid-template-columns:minmax(84px,27%) minmax(0,1fr) !important;
+    grid-template-rows:auto auto auto !important;
+    gap:5px 7px !important;
+    align-items:start !important;
+    order:1;
+    margin:4px 0 !important;
+  }
+  #app-main:has(#content) > .intro.calendar-intro:has(> .calendar-summary) > div:has(> #title) {
+    display:flex !important;
+    flex-direction:column;
+    align-items:flex-start !important;
+    grid-column:1 !important;
+    grid-row:1 !important;
+    gap:5px !important;
+    margin:0 !important;
+    min-width:0;
+  }
+  #app-main:has(#content) > .intro.calendar-intro:has(> .calendar-summary) > .calendar-summary {
+    grid-column:2 !important;
+    grid-row:1 !important;
+    grid-template-columns:minmax(0,1fr) !important;
+    align-self:start;
+    margin:0 !important;
+    min-width:0 !important;
+    max-width:100% !important;
+  }
+  #app-main > .intro.calendar-intro > .calendar-summary > h2 { grid-area:1/1 !important; }
+  #app-main > .intro.calendar-intro > .calendar-summary > .calendar-summary-metrics { grid-area:2/1 !important; }
+  #app-main > .intro.calendar-intro > .calendar-summary > .calendar-key-stack { grid-area:3/1 !important; }
+  #app-main:has(#content) > .intro.calendar-intro:has(> .calendar-summary) > .calendar-input-column {
+    grid-column:1/-1 !important;
+    grid-row:2 !important;
+    margin:0 !important;
+    min-width:0;
+  }
+  #app-main:has(#content) > .intro.calendar-intro:has(> .calendar-summary) > #refresh {
+    grid-column:1 !important;
+    grid-row:3 !important;
+  }
+}
+@media (max-width:699px) {
+  #app-main:has(#content) > .intro.calendar-intro:has(> .calendar-summary) #title {
+    font-size:clamp(16px,4.6vw,22px) !important;
+    margin:0 !important;
+    max-width:100%;
+    white-space:normal !important;
+  }
+  #app-main:has(#content) > .intro.calendar-intro:has(> .calendar-summary) > div > #support-month-control.month-scroll-control {
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    grid-template-columns:minmax(0,1fr) 16px;
+    padding:2px !important;
+    gap:1px;
+  }
+  #app-main:has(#content) > .intro.calendar-intro:has(> .calendar-summary) .month-scroll-option {
+    font-size:12px !important;
+    padding:0 1px !important;
+    white-space:normal !important;
+    overflow-wrap:normal !important;
+  }
+  #app-main:has(#content) > .intro.calendar-intro:has(> .calendar-summary) .month-scroll-arrow { width:16px !important; }
+  #app-main > .intro.calendar-intro .calendar-summary .calendar-colour-key { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
+}
+@media (max-width:380px) {
+  #app-main > .intro.calendar-intro .calendar-summary .calendar-colour-key { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+  #app-main > .intro.calendar-intro .calendar-summary-metric > span { font-size:10px !important; overflow-wrap:anywhere !important; }
+}
