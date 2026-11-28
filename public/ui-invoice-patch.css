@@ -7589,5 +7589,5 @@ body.submit-floating:has(#note-form) #submit-shortcut {
 
 /* Hide the connection badge on the mobile calendar, not Refresh. */
 @media (max-width: 699px) {
-  #app-main:has(> .intro.calendar-intro) > .topbar .connection > :is(#connection,#dot) { display:none !important; }
+  #app-main:has(> .intro.calendar-intro) > .topbar .connection > :is(#connection,#dot,#page-sync-status[data-kind="ready"]) { display:none !important; }
 }
