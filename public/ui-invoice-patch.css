@@ -7555,3 +7555,18 @@ body.submit-floating:has(#note-form) #submit-shortcut {
 @media (max-width: 600px) {
   #app-main #content .year-month-grid.year-calendar-grid { grid-template-columns:minmax(0,1fr); }
 }
+
+/* Compact mobile calendar summary, preserving every total and key. */
+@media (max-width: 699px) {
+  #app-main > .intro.calendar-intro > .calendar-summary { padding:6px 8px !important; margin-top:2px !important; gap:4px !important; }
+  #app-main > .intro.calendar-intro .calendar-summary > h2 { font-size:16px !important; line-height:1.2 !important; padding:0 0 3px !important; }
+  #app-main > .intro.calendar-intro .calendar-summary-metrics { gap:4px !important; }
+  #app-main > .intro.calendar-intro .calendar-summary-metric:nth-child(n) { min-height:0 !important; padding:3px 4px !important; gap:1px !important; }
+  #app-main > .intro.calendar-intro .calendar-summary-metric > span { font-size:11px !important; line-height:1.15 !important; }
+  #app-main > .intro.calendar-intro .calendar-summary-metric > strong { font-size:17px !important; line-height:1.1 !important; }
+  #app-main > .intro.calendar-intro .calendar-key-stack { gap:3px !important; }
+  #app-main > .intro.calendar-intro .calendar-summary .calendar-colour-key { grid-template-columns:repeat(3,minmax(0,1fr)) !important; gap:3px 6px !important; }
+  #app-main > .intro.calendar-intro .calendar-summary .calendar-colour-key > .calendar-ordinary-key { grid-column:auto !important; grid-row:auto !important; width:100%; justify-self:stretch; }
+  #app-main > .intro.calendar-intro .calendar-summary .calendar-colour-key > div:not(.calendar-other-key) { min-height:0 !important; padding:1px 2px 2px !important; font-size:10px !important; line-height:1.15 !important; white-space:normal !important; }
+  #app-main > .intro.calendar-intro .calendar-key-explanation > summary { font-size:11px !important; padding:2px 0 !important; line-height:1.2; }
+}
