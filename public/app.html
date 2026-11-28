@@ -21903,7 +21903,7 @@ function calendarDayLayout(day){
  // Wellbeing and pain labels belong to shift notes, not separate events.
  // Attach source-identified labels to their worker, or to the only shift
  // on the day. Leave ambiguous labels separate rather than guessing.
- const wellbeingLabel=line=>Boolean(calendarCompactDayLabel(line)||calendarCompactFactorLabel(line))||/^(?:good|mediocre|rough|better|worse)\s+day\b|\b(?:headache|pain|worse mood|swallowing risk)\b/i.test(String(line||''));
+ const wellbeingLabel=line=>{const type=String(day.lineMetadata?.[line]?.type||'').toLowerCase();return !/appointment|activity|outing|regular|shift|away|cancel|missed/.test(type)&&(Boolean(calendarCompactDayLabel(line)||calendarCompactFactorLabel(line))||/^(?:good|mediocre|rough|better|worse)\s+day\b|\b(?:headache|pain|worse mood|swallowing risk)\b/i.test(String(line||'')));};
  const notes=new Set([...(day.supportLabels||[]),...(day.regularLines||[]).filter(wellbeingLabel)]),shifts=[],events=[];let labels=[];
  const normal=value=>{const key=String(value||'').replace(/\bMISSING NOTE\b/gi,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();return key==='elana'?'ela':key==='craig'?'mr pea':key;};
  const matchingName=(title,name)=>name&&(' '+normal(title)+' ').includes(' '+normal(name)+' ');
@@ -22015,16 +22015,30 @@ function calendarCompactDayLabel(line){
  if(/^(?:ordinary(?: day| mood)?|usual mood)$/.test(text))return {label,colour:'#347fba',rank:1};
  return null;
 }
+function calendarCompactFactorName(line){
+ return /\b(?:general mood|mood|anxiety|cognition|thinking|energy|fatigue|swallowing|pain|headache|sleep|movement|mobility|dystonia|spasticity|wellbeing)\b/i.test(String(line||''));
+}
 function calendarCompactFactorLabel(line){
  const label=String(line||'').trim();
  const factor='(?:general mood|mood|anxiety|cognition|thinking|energy|fatigue|swallowing|pain|headache|sleep|movement|mobility|dystonia|spasticity|wellbeing)';
  const forward=label.match(new RegExp('^(?:(?:much|a bit)\\s+)?(better|worse)(?: than usual)?\\s+'+factor+'\\b','i'));
  const reverse=label.match(new RegExp('^'+factor+'\\s*(?:[:,-]\\s*)?(?:(?:much|a bit)\\s+)?(better|worse)\\b','i'));
- const match=forward||reverse;
+ const match=forward||reverse||(calendarCompactFactorName(label)?label.match(/\b(better|worse)\b/i):null);
  if(match)return {...calendarCompactDayLabel(match[1]),label};
  if(/^(?:(?:much\s+)?(?:higher mood|higher energy|lower anxiety)|less (?:difficulty swallowing|difficulty thinking|pain|fatigue)|reduced fatigue)\b/i.test(label))return {...calendarCompactDayLabel('Better'),label};
  if(/^(?:(?:much\s+)?(?:lower mood|lower energy|higher anxiety|more difficulty swallowing|more difficulty thinking|more pain|more fatigue)|increased fatigue)\b/i.test(label))return {...calendarCompactDayLabel('Worse'),label};
+ if(/^(?:cognition|thinking)\s+(?:easier|improved)\b|^anxiety\s+(?:lower|reduced)\b/i.test(label))return {...calendarCompactDayLabel('Better'),label};
+ if(/^(?:cognition|thinking)\s+(?:harder|more difficult)\b|^anxiety\s+(?:higher|increased)\b/i.test(label))return {...calendarCompactDayLabel('Worse'),label};
  return null;
+}
+function calendarCompactFactorText(line,day){
+ const text=String(line||'').trim();
+ const type=String(day.lineMetadata?.[line]?.type||'').toLowerCase();
+ const recorded=(day.supportLabels||[]).includes(line)||Boolean(day.supportLabelSources?.[line]?.length);
+ if(!recorded&&/appointment|activity|outing|regular|shift|away|cancel|missed/.test(type))return false;
+ if(calendarCompactFactorLabel(text))return true;
+ if(/\bswallowing risk\b/i.test(text))return false;
+ return calendarCompactFactorName(text)&&(recorded||/^(?:general mood|mood|anxiety|cognition|thinking|energy|fatigue|swallowing|pain|headache|sleep|movement|mobility|dystonia|spasticity|wellbeing)\b/i.test(text));
 }
 // Calendar labels can be incomplete even when a shift note contains
 // explicit wellbeing answers. Only use notes identified with this shift.
@@ -22211,7 +22225,7 @@ function calendarCompactDayMarkup(day,layout){
  const unassignedPain=[];
  for(let index=items.length-1;index>=0;index--){
   const line=items[index],comparison=/^(?:(?:much|a bit)\s+)?(?:better|worse)\b/i.test(line),recordedLabel=(day.supportLabels||[]).includes(line);
-  if(!collapsedEvents.has(line)&&(calendarCompactFactorLabel(line)||(comparison&&(calendarCompactDayLabel(line)||recordedLabel)))){
+  if(!collapsedEvents.has(line)&&(calendarCompactFactorText(line,day)||(comparison&&(calendarCompactDayLabel(line)||recordedLabel)))){
    if(/\b(?:pain|headache)\b/i.test(line))unassignedPain.push(line);
    items.splice(index,1);
   }
