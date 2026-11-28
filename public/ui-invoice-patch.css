@@ -8442,7 +8442,7 @@ body:has(#app-main > .intro.calendar-intro) #submit-shortcut { display:inline-fl
     -webkit-line-clamp:unset;
     line-clamp:unset;
     overflow:visible;
-    overflow-wrap:anywhere !important;
+    overflow-wrap:normal !important;
   }
   #app-main #content .calendar-with-summary .calendar-compact-entry.calendar-compact-shift {
     padding-top:3px;
@@ -8543,12 +8543,26 @@ body:has(#app-main > .intro.calendar-intro) #submit-shortcut { display:inline-fl
   background:transparent !important;
 }
 
-/* Calendar labels wrap between words, never through a name or status word. */
-#app-main > .intro.calendar-intro > .calendar-input-column > button.calendar-floating-add,
+
+/* Whole-word wrapping throughout the calendar, including year and detail views. */
+#app-main > .intro.calendar-intro,
+#app-main > .intro.calendar-intro *,
 #app-main > .intro.calendar-intro > .calendar-input-column > button.calendar-floating-add::after,
-#app-main > .intro.calendar-intro > .calendar-input-column > .calendar-input-panel > summary,
-#app-main > .intro.calendar-intro .calendar-summary :is(.calendar-summary-metric > span,.calendar-colour-key > div),
-#app-main #content .calendar-with-summary :is(.calendar-compact-entry,.calendar-compact-shift-primary,.calendar-mobile-away-span,.calendar-event-button,.calendar-status-note,.calendar-event-button > span) {
+#app-main #content .calendar-with-summary,
+#app-main #content .calendar-with-summary .simple-calendar-scroll .calendar,
+#app-main #content .calendar-with-summary .simple-calendar-scroll .calendar *,
+#app-main #content .year-calendar-grid,
+#app-main #content .year-calendar-grid *,
+#app-main #content .year-calendar-summary,
+#app-main #content .year-calendar-summary *,
+:is(#calendar-day-detail,#year-calendar-note-detail,#calendar-entry),
+:is(#calendar-day-detail,#year-calendar-note-detail,#calendar-entry) * {
+  overflow-wrap:normal !important;
+  word-break:normal !important;
+  hyphens:none !important;
+}
+#app-main > .intro.calendar-intro .calendar-summary .calendar-summary-metrics > .calendar-summary-metric > span,
+#app-main > .intro.calendar-intro .calendar-summary .calendar-colour-key > div {
   overflow-wrap:normal !important;
   word-break:normal !important;
   hyphens:none !important;
