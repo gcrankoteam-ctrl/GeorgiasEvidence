@@ -7998,15 +7998,47 @@ body.submit-floating:has(#note-form) #submit-shortcut {
   line-height:1.35;
   text-align:center;
 }
+#app-main #note-form .context-assistance .slider-key > .assistance-level:nth-child(1),
+#app-main #note-form .context-assistance:has(.assistance-level:nth-child(1).selected-level) #assistance-description {
+  --assistance-tint:#e5f1e4; --assistance-active:#c8e3c6; --assistance-border:#699b69; --assistance-ink:#315e36;
+}
+#app-main #note-form .context-assistance .slider-key > .assistance-level:nth-child(2),
+#app-main #note-form .context-assistance:has(.assistance-level:nth-child(2).selected-level) #assistance-description {
+  --assistance-tint:#edf2dc; --assistance-active:#dee8be; --assistance-border:#879954; --assistance-ink:#465c28;
+}
+#app-main #note-form .context-assistance .slider-key > .assistance-level:nth-child(3),
+#app-main #note-form .context-assistance:has(.assistance-level:nth-child(3).selected-level) #assistance-description {
+  --assistance-tint:#f7f2d9; --assistance-active:#f1e6b5; --assistance-border:#b39d4e; --assistance-ink:#6d571d;
+}
+#app-main #note-form .context-assistance .slider-key > .assistance-level:nth-child(4),
+#app-main #note-form .context-assistance:has(.assistance-level:nth-child(4).selected-level) #assistance-description {
+  --assistance-tint:#f8ead6; --assistance-active:#f3d9b3; --assistance-border:#c18c4b; --assistance-ink:#795022;
+}
+#app-main #note-form .context-assistance .slider-key > .assistance-level:nth-child(5),
+#app-main #note-form .context-assistance:has(.assistance-level:nth-child(5).selected-level) #assistance-description {
+  --assistance-tint:#f8e0d4; --assistance-active:#f1c9b5; --assistance-border:#c77b5c; --assistance-ink:#813f29;
+}
+#app-main #note-form .context-assistance .slider-key > .assistance-level:nth-child(6),
+#app-main #note-form .context-assistance:has(.assistance-level:nth-child(6).selected-level) #assistance-description {
+  --assistance-tint:#f5dadd; --assistance-active:#eec3c8; --assistance-border:#bd606b; --assistance-ink:#852e3b;
+}
 #app-main #note-form .context-assistance .slider-key > .assistance-level {
   white-space:normal;
   overflow-wrap:normal;
+  background-color:var(--assistance-tint,#eef6f3) !important;
+  border-color:var(--assistance-border,#c7dad5) !important;
+  color:var(--assistance-ink,#285a48) !important;
 }
 #app-main #note-form .context-assistance .slider-key > .assistance-level.selected-level {
-  border-color:#527d6d !important;
-  background:#deeee5 !important;
-  box-shadow:inset 0 0 0 1px #527d6d;
-  color:#285442;
+  border-color:var(--assistance-border,#527d6d) !important;
+  background-color:var(--assistance-active,#deeee5) !important;
+  box-shadow:inset 0 0 0 2px var(--assistance-border,#527d6d) !important;
+  color:var(--assistance-ink,#285442) !important;
+}
+#app-main #note-form .context-assistance #assistance-description {
+  background-color:var(--assistance-tint,#eef6f3) !important;
+  border-color:var(--assistance-border,#c7dad5) !important;
+  color:var(--assistance-ink,#285a48) !important;
 }
 @media (max-width:699px) {
   #app-main #note-form .context-assistance .slider-key {
