@@ -22025,6 +22025,8 @@ function calendarCompactFactorLabel(line){
  const reverse=label.match(new RegExp('^'+factor+'\\s*(?:[:,-]\\s*)?(?:(?:much|a bit)\\s+)?(better|worse)\\b','i'));
  const match=forward||reverse||(calendarCompactFactorName(label)?label.match(/\b(better|worse)\b/i):null);
  if(match)return {...calendarCompactDayLabel(match[1]),label};
+ if(/^(?:(?:much|slightly|a bit)\s+)?(?:less anxious|less tired|less fatigued|less confused|more alert|more energetic|clearer thinking|easier thinking|easier to swallow)\b/i.test(label)||/^(?:thinking|swallowing)\s+(?:clearer|easier)\b/i.test(label))return {...calendarCompactDayLabel('Better'),label};
+ if(/^(?:(?:much|slightly|a bit)\s+)?(?:more anxious|more tired|more fatigued|more confused|less alert|less energetic|harder thinking|harder to swallow)\b/i.test(label)||/^(?:thinking|swallowing)\s+harder\b/i.test(label))return {...calendarCompactDayLabel('Worse'),label};
  if(/^(?:(?:much\s+)?(?:higher mood|higher energy|lower anxiety)|less (?:difficulty swallowing|difficulty thinking|pain|fatigue)|reduced fatigue)\b/i.test(label))return {...calendarCompactDayLabel('Better'),label};
  if(/^(?:(?:much\s+)?(?:lower mood|lower energy|higher anxiety|more difficulty swallowing|more difficulty thinking|more pain|more fatigue)|increased fatigue)\b/i.test(label))return {...calendarCompactDayLabel('Worse'),label};
  if(/^(?:cognition|thinking)\s+(?:easier|improved)\b|^anxiety\s+(?:lower|reduced)\b/i.test(label))return {...calendarCompactDayLabel('Better'),label};
