@@ -22203,6 +22203,7 @@ function calendarCompactDayMarkup(day,layout){
  }
  // Labels with no definite shift association stay visible as entries.
  layout.dayLabels.forEach(add);
+ for(let index=items.length-1;index>=0;index--){const line=items[index];if(!collapsedEvents.has(line)&&/^(?:better|worse)\b/i.test(line)&&(calendarCompactDayLabel(line)||calendarCompactFactorLabel(line))&&!/\b(?:pain|headache)\b/i.test(line))items.splice(index,1);}
  const limit=3;
  const presentations=new Map(items.map(line=>[line,calendarCompactPresentation(line,day)]));
  const away=items.filter(line=>presentations.get(line).kind==='away'&&!(day.mobileAwayNames||[]).some(name=>calendarMobileAwayNameMatches(name,calendarMobileAwayName(day.lineMetadata?.[line]?.title||line))));
