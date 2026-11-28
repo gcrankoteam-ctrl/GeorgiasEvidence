@@ -8525,3 +8525,20 @@ body:has(#app-main > .intro.calendar-intro) #submit-shortcut { display:inline-fl
     padding-inline:0 !important;
   }
 }
+
+/* Use the same white and teal appearance for both calendar event entry controls. */
+#app-main > .intro.calendar-intro > .calendar-input-column > button.calendar-floating-add,
+#app-main > .intro.calendar-intro > .calendar-input-column > .calendar-input-panel > summary {
+  background:#fff !important;
+  background-color:#fff !important;
+  background-image:none !important;
+  color:#167c83 !important;
+  border-color:#167c83 !important;
+}
+#app-main > .intro.calendar-intro > .calendar-input-column > button.calendar-floating-add::after,
+#app-main > .intro.calendar-intro > .calendar-input-column > button.calendar-floating-add > .calendar-floating-add-icon,
+#app-main > .intro.calendar-intro > .calendar-input-column > .calendar-input-panel > summary::before,
+#app-main > .intro.calendar-intro > .calendar-input-column > .calendar-input-panel > summary::after {
+  color:#167c83 !important;
+  background:transparent !important;
+}
