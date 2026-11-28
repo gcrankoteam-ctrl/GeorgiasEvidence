@@ -20701,6 +20701,7 @@ body,
   #app-main #content .calendar-compact-entry.calendar-compact-status { font-size:clamp(10px,2.8vw,12px); }
   #app-main #content .calendar-compact-entry.calendar-compact-away { background:transparent !important; box-shadow:inset 0 -2px var(--compact-accent); border-radius:0; min-height:15px; padding:0 1px 3px; font-size:clamp(10px,2.7vw,12px); font-weight:600; }
   #app-main #content .calendar-compact-entry.calendar-compact-missing { font-weight:750; }
+  #app-main #content .calendar-compact-entry.calendar-compact-shift { outline:1px solid var(--compact-accent,#133f52); outline-offset:-1px; box-shadow:none; border-bottom:0 !important; }
   #app-main #content .calendar-compact-entry.calendar-compact-day-outlined { outline:2px solid var(--compact-day-outline); outline-offset:-2px; box-shadow:none; border-bottom:0 !important; padding:3px 4px; }
   #app-main #content .calendar-compact-entry .calendar-time { display:none; }
   #app-main #content .calendar-compact-shift-count { display:inline-block; margin-left:2px; font-size:0.8em; font-weight:700; white-space:nowrap; vertical-align:baseline; }
@@ -22135,7 +22136,7 @@ function calendarCompactDayMarkup(day,layout){
   const count=nested.length?'<span class="calendar-compact-shift-count" aria-label="'+nested.length+' events during shift">+'+nested.length+'</span>':'';
   const indicators=(pain.length?'<span class="calendar-compact-shift-pain">'+esc(pain.join(', '))+'</span>':'')+(social.length?'<span class="calendar-compact-shift-social">'+esc(social.join(', '))+'</span>':'');
   const text=indicators?'<span class="calendar-compact-shift-primary">'+label.label+count+'</span>'+indicators:label.label+count;
-  return '<span class="calendar-compact-entry'+(/^ordinary day$/i.test(line)?' calendar-ordinary-day':'')+(label.kind?' calendar-compact-'+label.kind:'')+(outline?' calendar-compact-day-outlined':'')+(indicators?' calendar-compact-with-indicators':'')+'" title="'+esc(title)+'" style="'+label.style+(outline?'--compact-day-outline:'+outline.colour+';':'')+'">'+text+'</span>';
+  return '<span class="calendar-compact-entry'+(/^ordinary day$/i.test(line)?' calendar-ordinary-day':'')+(label.kind?' calendar-compact-'+label.kind:'')+(collapsedEvents.has(line)?' calendar-compact-shift':'')+(outline?' calendar-compact-day-outlined':'')+(indicators?' calendar-compact-with-indicators':'')+'" title="'+esc(title)+'" style="'+label.style+(outline?'--compact-day-outline:'+outline.colour+';':'')+'">'+text+'</span>';
  }).join('');
  return '<div class="calendar-compact-day">'+previews+(events.length>limit?'<span class="calendar-compact-more" aria-label="'+(events.length-limit)+' additional entries">+'+(events.length-limit)+'</span>':'')+'</div>';
 }
