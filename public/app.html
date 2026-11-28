@@ -20678,6 +20678,40 @@ body,
 
 /* Invoice goal text is compact in the register and claim queue. */
 #app-main #content .invoice-goals { font-size:11px !important; line-height:1.4 !important; }
+
+/* Mobile month overview: retain the current palette and day detail dialog.
+   Use the compact preview only on phones and tablets; desktop stays intact. */
+.calendar-compact-day { display:none; }
+@media (max-width: 900px) {
+  #app-main #content .simple-calendar-scroll { width:100%; min-width:0; max-width:100%; overflow:visible; }
+  #app-main #content .simple-calendar-scroll .calendar { display:grid !important; grid-template-columns:repeat(7,minmax(0,1fr)) !important; grid-template-rows:32px; grid-auto-rows:minmax(108px,auto); width:100% !important; min-width:0 !important; max-width:100%; gap:0 !important; }
+  #app-main #content .simple-calendar-scroll .calendar > .weekday { display:grid !important; place-items:center; min-width:0; padding:4px 0 !important; font-size:11px; }
+  #app-main #content .simple-calendar-scroll .calendar > .day.blank { display:block !important; }
+  #app-main #content .simple-calendar-scroll .calendar > .day { min-width:0 !important; min-height:108px !important; height:auto !important; padding:3px 2px 5px !important; border-top-width:1px !important; overflow:hidden; border-right:1px solid var(--line,#cbdce0); cursor:pointer; }
+  #app-main #content .simple-calendar-scroll .calendar-date-row { grid-template-columns:minmax(0,1fr) !important; gap:0; margin:0 0 3px !important; padding:0; }
+  #app-main #content .simple-calendar-scroll .calendar-date-row > .day-number { width:100% !important; min-width:0 !important; min-height:26px !important; padding:2px 0 !important; justify-content:center; text-align:center; font-size:13px !important; }
+  #app-main #content .mobile-calendar-weekday,
+  #app-main #content .calendar-date-row > .calendar-status-notes,
+  #app-main #content .calendar-day-timeline { display:none !important; }
+  #app-main #content .calendar-compact-day { display:flex; flex-direction:column; gap:3px; min-width:0; }
+  #app-main #content .calendar-compact-entry { display:block; min-width:0; max-width:100%; min-height:17px; padding:1px 2px; border-radius:3px; font-size:clamp(10px,2.7vw,12px); font-weight:600; line-height:1.35; white-space:nowrap !important; overflow:hidden; text-overflow:ellipsis; text-align:left !important; box-sizing:border-box; }
+  #app-main #content .calendar-compact-entry .calendar-time { display:none; }
+  #app-main #content .calendar-compact-entry.calendar-ordinary-day { border-bottom:2px solid #347fba !important; }
+  #app-main #content .calendar-compact-more { display:block; font-size:11px; font-weight:650; padding-left:2px; }
+}
+@media (max-width:699px) {
+  /* Keep the month in view before the existing summary and event form. */
+  #app-main:has(#content .calendar-with-summary) { display:flex !important; flex-direction:column; gap:8px; }
+  #app-main:has(#content .calendar-with-summary) > .topbar { order:0; }
+  #app-main:has(#content .calendar-with-summary) > .intro.calendar-intro { display:contents !important; }
+  #app-main:has(#content .calendar-with-summary) > .intro > div:has(> #title) { display:flex !important; flex-direction:column; align-items:flex-start; order:1; gap:6px; min-width:0; margin:6px 0; }
+  #app-main:has(#content .calendar-with-summary) > .intro > #refresh { order:1; align-self:flex-start; }
+  #app-main:has(#content .calendar-with-summary) > .banner { order:2; }
+  #app-main:has(#content .calendar-with-summary) > #content { order:3; min-width:0; }
+  #app-main:has(#content .calendar-with-summary) > .intro > .calendar-summary { order:4; }
+  #app-main:has(#content .calendar-with-summary) > .intro > .calendar-input-column { order:5; }
+  #app-main:has(#content .calendar-with-summary) > #foot { order:6; }
+}
 </style>
 </head>
 <body class="menu-open">
@@ -21933,7 +21967,25 @@ function calendarDayLines(day){
  const allDay=layout.entries.filter(entry=>entry.item.allDay).map(entry=>entry.kind==='shift'?shiftMarkup(entry):outsideMarkup(entry)).join('');
  const shifts=layout.entries.filter(entry=>entry.kind==='shift'&&!entry.item.allDay).map(shiftMarkup).join('');
  const outside=layout.entries.filter(entry=>entry.kind==='event'&&!entry.item.allDay).map(outsideMarkup).join('');
- return `<div class="calendar-day-timeline">${allDay}${shifts}${labels}${outside}</div>`;
+ return `<div class="calendar-day-timeline">${allDay}${shifts}${labels}${outside}</div>`+calendarCompactDayMarkup(day,layout);
+}
+
+// Compact phone preview. The existing detailed day and its dialog remain the
+// source of truth, including all shift notes, status changes and appointments.
+function calendarCompactDayMarkup(day,layout){
+ const items=[],seen=new Set();
+ const add=line=>{line=String(line||'').trim();if(line&&!seen.has(line)){seen.add(line);items.push(line);}};
+ (day.statusLines||[]).forEach(add);
+ const ordered=[...layout.entries.filter(e=>e.item.allDay),...layout.entries.filter(e=>!e.item.allDay&&e.kind==='shift'),...layout.entries.filter(e=>!e.item.allDay&&e.kind==='event')];
+ for(const entry of ordered){add(entry.item.line);if(entry.kind==='shift')entry.item.events.forEach(event=>add(event.line));}
+ for(const entry of ordered)if(entry.kind==='shift'){
+  entry.item.noteGroups.forEach(group=>group.lines.forEach(add));
+  if(calendarOrdinaryDay(day,entry.item.title)&&!layout.dayLabels.some(line=>/^(good|mediocre|rough|worse|better)\s+day|worse mood/i.test(String(line))))add('Ordinary day');
+ }
+ layout.dayLabels.forEach(add);
+ const limit=3;
+ const previews=items.slice(0,limit).map(line=>'<span class="calendar-compact-entry'+(/^ordinary day$/i.test(line)?' calendar-ordinary-day':'')+'" title="'+esc(line)+'" style="'+calendarLineStyle(line,day.number)+'">'+calendarMonthLineMarkup(line,day.number)+'</span>').join('');
+ return '<div class="calendar-compact-day">'+previews+(items.length>limit?'<span class="calendar-compact-more" aria-label="'+(items.length-limit)+' additional entries">+'+(items.length-limit)+'</span>':'')+'</div>';
 }
 
 function calendarDisplayCancellation(line){
