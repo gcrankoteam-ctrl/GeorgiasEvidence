@@ -22010,16 +22010,20 @@ function calendarCompactDayLabel(line){
  const label=String(line||'').trim();
  const text=label.toLowerCase().replace(/[.!]+$/,'');
  if(/^(?:rough(?: day)?|a challenge)$/.test(text))return {label,colour:'#ff0000',rank:4};
- if(/^(?:mediocre|worse)(?: day| than usual)?$/.test(text))return {label,colour:'#ff8800',rank:3};
- if(/^(?:good|better)(?: day| than usual)?$/.test(text))return {label,colour:'#387c3b',rank:2};
+ if(/^(?:(?:much|a bit)\s+)?(?:mediocre|worse)(?: day| than usual)?$/.test(text))return {label,colour:'#ff8800',rank:3};
+ if(/^(?:(?:much|a bit)\s+)?(?:good|better)(?: day| than usual)?$/.test(text))return {label,colour:'#387c3b',rank:2};
  if(/^(?:ordinary(?: day| mood)?|usual mood)$/.test(text))return {label,colour:'#347fba',rank:1};
  return null;
 }
 function calendarCompactFactorLabel(line){
  const label=String(line||'').trim();
- const match=label.match(/^(better|worse)\s+(?:mood|anxiety|cognition|energy|fatigue|swallowing|pain|sleep)\b/i);
+ const factor='(?:general mood|mood|anxiety|cognition|thinking|energy|fatigue|swallowing|pain|headache|sleep|movement|mobility|dystonia|spasticity|wellbeing)';
+ const forward=label.match(new RegExp('^(?:(?:much|a bit)\\s+)?(better|worse)(?: than usual)?\\s+'+factor+'\\b','i'));
+ const reverse=label.match(new RegExp('^'+factor+'\\s*(?:[:,-]\\s*)?(?:(?:much|a bit)\\s+)?(better|worse)\\b','i'));
+ const match=forward||reverse;
  if(match)return {...calendarCompactDayLabel(match[1]),label};
- if(/^increased\s+fatigue\b/i.test(label))return {...calendarCompactDayLabel('Worse'),label};
+ if(/^(?:(?:much\s+)?(?:higher mood|higher energy|lower anxiety)|less (?:difficulty swallowing|difficulty thinking|pain|fatigue)|reduced fatigue)\b/i.test(label))return {...calendarCompactDayLabel('Better'),label};
+ if(/^(?:(?:much\s+)?(?:lower mood|lower energy|higher anxiety|more difficulty swallowing|more difficulty thinking|more pain|more fatigue)|increased fatigue)\b/i.test(label))return {...calendarCompactDayLabel('Worse'),label};
  return null;
 }
 // Calendar labels can be incomplete even when a shift note contains
@@ -22204,7 +22208,14 @@ function calendarCompactDayMarkup(day,layout){
  }
  // Labels with no definite shift association stay visible as entries.
  layout.dayLabels.forEach(add);
- for(let index=items.length-1;index>=0;index--){const line=items[index];if(!collapsedEvents.has(line)&&/^(?:better|worse)\b/i.test(line)&&(calendarCompactDayLabel(line)||calendarCompactFactorLabel(line))&&!/\b(?:pain|headache)\b/i.test(line))items.splice(index,1);}
+ const unassignedPain=[];
+ for(let index=items.length-1;index>=0;index--){
+  const line=items[index],comparison=/^(?:(?:much|a bit)\s+)?(?:better|worse)\b/i.test(line),recordedLabel=(day.supportLabels||[]).includes(line);
+  if(!collapsedEvents.has(line)&&(calendarCompactFactorLabel(line)||(comparison&&(calendarCompactDayLabel(line)||recordedLabel)))){
+   if(/\b(?:pain|headache)\b/i.test(line))unassignedPain.push(line);
+   items.splice(index,1);
+  }
+ }
  const limit=3;
  const presentations=new Map(items.map(line=>[line,calendarCompactPresentation(line,day)]));
  const away=items.filter(line=>presentations.get(line).kind==='away'&&!(day.mobileAwayNames||[]).some(name=>calendarMobileAwayNameMatches(name,calendarMobileAwayName(day.lineMetadata?.[line]?.title||line))));
@@ -22220,7 +22231,8 @@ function calendarCompactDayMarkup(day,layout){
   const text=indicators?'<span class="calendar-compact-shift-primary">'+label.label+count+'</span>'+indicators:label.label+count;
   return '<span class="calendar-compact-entry'+(/^ordinary day$/i.test(line)?' calendar-ordinary-day':'')+(label.kind?' calendar-compact-'+label.kind:'')+(collapsedEvents.has(line)?' calendar-compact-shift':outsideEvents.has(line)?' calendar-compact-outside':'')+(outline?' calendar-compact-day-outlined':'')+(indicators?' calendar-compact-with-indicators':'')+'" title="'+esc(title)+'" style="'+label.style+(outline?'--compact-day-outline:'+outline.colour+';':'')+'">'+text+'</span>';
  }).join('');
- return '<div class="calendar-compact-day">'+previews+(otherEvents.length>limit?'<span class="calendar-compact-more" aria-label="'+(otherEvents.length-limit)+' additional entries">+'+(otherEvents.length-limit)+'</span>':'')+'</div>';
+ const painLine=unassignedPain.length?'<span class="calendar-compact-shift-pain" title="'+esc(unassignedPain.join(', '))+'">'+esc(unassignedPain.join(', '))+'</span>':'';
+ return '<div class="calendar-compact-day">'+painLine+previews+(otherEvents.length>limit?'<span class="calendar-compact-more" aria-label="'+(otherEvents.length-limit)+' additional entries">+'+(otherEvents.length-limit)+'</span>':'')+'</div>';
 }
 
 function calendarDisplayCancellation(line){
