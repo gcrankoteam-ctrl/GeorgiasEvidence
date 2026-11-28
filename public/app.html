@@ -21235,7 +21235,8 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
     if(/\bworse fatigue\b|\bincreased fatigue\b/.test(lower)){add('fatigue','Worse fatigue','#9aaab8');continue;}
     if(/\bswallow(?:ing)? risk\b/.test(lower)){add('swallow','Swallow risk','#678f9a');continue;}
     if(/\bsheet change\b/.test(lower)){add('sheet','Sheet change','#97b2b6');continue;}
-    if(/away|missed|cancel/.test(type)||/\b(?:away|missed|cancelled|canceled)\b|\bdid not happen\b|\bnot needed\b/.test(lower)){add('change',line,'#df3037');continue;}
+    if(/missed|cancel/.test(type)||/\b(?:missed|cancelled|canceled)\b|\bdid not happen\b|\bnot needed\b/.test(lower)){add('change',line,'#df3037');continue;}
+    if(/away/.test(type)||/\baway\b/.test(lower))continue;
     if(meta.isShift||/^(?:regular|shift|additional|changed|additional shift|shift time change)$/.test(type))continue;
     if(/non.ndis|non.?funded appointment/.test(type)||/\bnon.ndis\b|crisis team/.test(lower)){add('nonfunded',line,'#082a66');continue;}
     if(/appointment/.test(type)||/\bappointment\b|\brebecca\b|\bot\b|\bphysio(?:therapy)?\b|\bpsych(?:ology|iatry)?\b|\bdentist\b|\bspecialist\b|\bgp\b/.test(lower)){add('appointment',line,'#082a66');continue;}
@@ -21259,7 +21260,7 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
   return [...marks.values()].map(mark=>({kind:mark.kind,colour:mark.colour,label:mark.labels.join(', ')}));
 }
   function yearCalendarExtraKey(){
-    const extras=[['Worse fatigue','#9aaab8'],['Swallow risk','#678f9a'],['Sheet change','#97b2b6'],['Away or cancelled','#df3037']];
+    const extras=[['Worse fatigue','#9aaab8'],['Swallow risk','#678f9a'],['Sheet change','#97b2b6'],['Cancelled or missed','#df3037']];
     return `<div class="year-calendar-extra-key">${extras.map(([label,colour])=>`<span><i style="background:${colour}"></i>${esc(label)}</span>`).join('')}</div>`;
   }
   function calendarProjection(result,key){
