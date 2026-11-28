@@ -20697,6 +20697,7 @@ body,
   #app-main #content .calendar-compact-entry { display:-webkit-box !important; -webkit-box-orient:vertical; -webkit-line-clamp:2; min-width:0; max-width:100%; min-height:19px; padding:2px 3px 2px 4px; border-radius:4px; font-size:clamp(11px,2.9vw,13px); font-weight:650; line-height:1.22; white-space:normal !important; overflow:hidden; overflow-wrap:anywhere; text-align:left !important; box-sizing:border-box; background-color:color-mix(in srgb,var(--compact-accent,#133f52) 15%,white) !important; box-shadow:inset 2px 0 var(--compact-accent,#133f52); }
   #app-main #content .calendar-compact-entry.calendar-compact-nonfunded { box-shadow:none; border-bottom:2px dotted #082a66 !important; }
   #app-main #content .calendar-compact-entry.calendar-compact-status { font-size:clamp(10px,2.8vw,12px); }
+  #app-main #content .calendar-compact-entry.calendar-compact-away { background:transparent !important; box-shadow:inset 0 -2px var(--compact-accent); border-radius:0; min-height:15px; padding:0 1px 3px; font-size:clamp(10px,2.7vw,12px); font-weight:600; }
   #app-main #content .calendar-compact-entry.calendar-compact-missing { font-weight:750; }
   #app-main #content .calendar-compact-entry.calendar-compact-day-outlined { outline:2px solid var(--compact-day-outline); outline-offset:-2px; box-shadow:none; border-bottom:0 !important; padding:3px 4px; }
   #app-main #content .calendar-compact-entry .calendar-time { display:none; }
@@ -21984,7 +21985,7 @@ function calendarCompactPresentation(line,day){
  const funding=typeof calendarAppointmentFunding==='function'?calendarAppointmentFunding(type,title):'';
  let accent='#133f52',kind='';
  if(/\bmissing notes?\b/i.test(text)){accent='#df3037';kind='missing';}
- else if(/away/.test(type)||/\baway\b/i.test(text)){accent='#727d92';kind='status';}
+ else if(/away/.test(type)||/\baway\b/i.test(text)){accent='#727d92';kind='away';}
  else if(/missed/.test(type)||/\bmissed\b/i.test(text)){accent='#a1845a';kind='status';}
  else if(/cancel/.test(type)||/\b(?:cancelled|canceled|did not happen|not needed)\b/i.test(text)){accent='#a16e7a';kind='status';}
  else if(/^ordinary day$/i.test(text)){accent='#347fba';}
@@ -22038,13 +22039,15 @@ function calendarCompactDayMarkup(day,layout){
  // Labels with no definite shift association stay visible as entries.
  layout.dayLabels.forEach(add);
  const limit=3;
- const previews=items.slice(0,limit).map(line=>{
-  const label=calendarCompactPresentation(line,day),outline=shiftOutlines.get(line),nested=[...(collapsedEvents.get(line)||[])];
+ const presentations=new Map(items.map(line=>[line,calendarCompactPresentation(line,day)]));
+ const away=items.filter(line=>presentations.get(line).kind==='away'),events=items.filter(line=>presentations.get(line).kind!=='away');
+ const previews=[...away,...events.slice(0,limit)].map(line=>{
+  const label=presentations.get(line),outline=shiftOutlines.get(line),nested=[...(collapsedEvents.get(line)||[])];
   const title=[line,...(outline?outline.labels:[]),...nested].join(' · ');
   const count=nested.length?'<span class="calendar-compact-shift-count" aria-label="'+nested.length+' events during shift">+'+nested.length+'</span>':'';
   return '<span class="calendar-compact-entry'+(/^ordinary day$/i.test(line)?' calendar-ordinary-day':'')+(label.kind?' calendar-compact-'+label.kind:'')+(outline?' calendar-compact-day-outlined':'')+'" title="'+esc(title)+'" style="'+label.style+(outline?'--compact-day-outline:'+outline.colour+';':'')+'">'+label.label+count+'</span>';
  }).join('');
- return '<div class="calendar-compact-day">'+previews+(items.length>limit?'<span class="calendar-compact-more" aria-label="'+(items.length-limit)+' additional entries">+'+(items.length-limit)+'</span>':'')+'</div>';
+ return '<div class="calendar-compact-day">'+previews+(events.length>limit?'<span class="calendar-compact-more" aria-label="'+(events.length-limit)+' additional entries">+'+(events.length-limit)+'</span>':'')+'</div>';
 }
 
 function calendarDisplayCancellation(line){
