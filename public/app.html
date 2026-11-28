@@ -21903,7 +21903,7 @@ function calendarDayLayout(day){
  // Wellbeing and pain labels belong to shift notes, not separate events.
  // Attach source-identified labels to their worker, or to the only shift
  // on the day. Leave ambiguous labels separate rather than guessing.
- const wellbeingLabel=line=>/^(?:good|mediocre|rough|better|worse)\s+day\b|\b(?:headache|pain|worse mood|swallowing risk)\b/i.test(String(line||''));
+ const wellbeingLabel=line=>Boolean(calendarCompactDayLabel(line)||calendarCompactFactorLabel(line))||/^(?:good|mediocre|rough|better|worse)\s+day\b|\b(?:headache|pain|worse mood|swallowing risk)\b/i.test(String(line||''));
  const notes=new Set([...(day.supportLabels||[]),...(day.regularLines||[]).filter(wellbeingLabel)]),shifts=[],events=[];let labels=[];
  const normal=value=>{const key=String(value||'').replace(/\bMISSING NOTE\b/gi,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();return key==='elana'?'ela':key==='craig'?'mr pea':key;};
  const matchingName=(title,name)=>name&&(' '+normal(title)+' ').includes(' '+normal(name)+' ');
@@ -21997,7 +21997,7 @@ function calendarCompactPresentation(line,day){
  else if(/away/.test(type)||/\baway\b/i.test(text)){accent='#727d92';kind='away';}
  else if(/\b(?:cancelled|canceled|did not happen|not needed)\b/i.test(text)||(/cancel/.test(type)&&!/\bmissed\b/i.test(text))){accent='#a16e7a';kind='cancelled';}
  else if(/missed/.test(type)||/\bmissed\b/i.test(text)){accent='#a1845a';kind='status';}
- else if(/^ordinary day$/i.test(text)){accent='#347fba';}
+ else if(calendarCompactDayLabel(text)){accent=calendarCompactDayLabel(text).colour;}
  else if(funding==='nonfunded-appointment'||/non.ndis|non.?funded appointment/.test(type)){accent='#082a66';kind='nonfunded';}
  else if(funding==='funded-appointment'||/appointment/.test(type)){accent='#082a66';kind='appointment';}
  else if(/^(?:other|other activity|other activities)$/.test(type)||(/activity|outing/.test(type)&&String(meta.support||'').toLowerCase()==='unsupported'))accent='#94c5df';
@@ -22010,9 +22010,16 @@ function calendarCompactDayLabel(line){
  const label=String(line||'').trim();
  const text=label.toLowerCase().replace(/[.!]+$/,'');
  if(/^(?:rough(?: day)?|a challenge)$/.test(text))return {label,colour:'#ff0000',rank:4};
- if(/^(?:mediocre|worse)(?: day)?$/.test(text))return {label,colour:'#ff8800',rank:3};
- if(/^(?:good|better)(?: day)?$/.test(text))return {label,colour:'#387c3b',rank:2};
+ if(/^(?:mediocre|worse)(?: day| than usual)?$/.test(text))return {label,colour:'#ff8800',rank:3};
+ if(/^(?:good|better)(?: day| than usual)?$/.test(text))return {label,colour:'#387c3b',rank:2};
  if(/^(?:ordinary day|usual mood|ordinary mood)$/.test(text))return {label,colour:'#347fba',rank:1};
+ return null;
+}
+function calendarCompactFactorLabel(line){
+ const label=String(line||'').trim();
+ const match=label.match(/^(better|worse)\s+(?:mood|anxiety|cognition|energy|fatigue|swallowing|pain|sleep)\b/i);
+ if(match)return {...calendarCompactDayLabel(match[1]),label};
+ if(/^increased\s+fatigue\b/i.test(label))return {...calendarCompactDayLabel('Worse'),label};
  return null;
 }
 function calendarCompactNestedEventLabel(line,day){
@@ -22108,23 +22115,22 @@ function calendarCompactDayMarkup(day,layout){
   if(entry.kind==='shift')collapsedEvents.set(String(entry.item.line).trim(),new Set(entry.item.events.map(event=>String(event.line||'').trim()).filter(Boolean)));
  }
  for(const entry of ordered)if(entry.kind==='shift'){
-  const labels=entry.item.noteGroups.flatMap(group=>group.lines),dayLabels=labels.map(calendarCompactDayLabel).filter(Boolean);
+  const labels=entry.item.noteGroups.flatMap(group=>group.lines),dayLabels=labels.map(calendarCompactDayLabel).filter(Boolean),factors=labels.map(calendarCompactFactorLabel).filter(Boolean);
   const shiftKey=String(entry.item.line).trim(),nested=collapsedEvents.get(shiftKey),pain=[],social=[];
+  if(!dayLabels.length&&factors.length)dayLabels.push(...factors);
+  if(!dayLabels.length&&!factors.length&&calendarOrdinaryDay(day,entry.item.title)&&!layout.dayLabels.some(line=>calendarCompactDayLabel(line)||calendarCompactFactorLabel(line)))dayLabels.push(calendarCompactDayLabel('Ordinary day'));
   for(const line of labels)if(!calendarCompactDayLabel(line)){
    if(/\b(?:pain|headache)\b/i.test(String(line)))pain.push(String(line).trim());
    else if(/\bsociali[sz](?:ed|ing|ation)\b|\bsocial activity\b|^social(?: connection)?$/i.test(String(line).trim()))social.push(String(line).trim());
+   else if(calendarCompactFactorLabel(line)&&dayLabels.length)continue;
    else if(calendarCompactNestedEventLabel(line,day)){if(![...nested].some(event=>calendarSameEvent(event,line)))nested.add(String(line).trim());}
    else add(line);
   }
   if(pain.length)shiftPain.set(shiftKey,[...new Set(pain)]);
   if(social.length)shiftSocial.set(shiftKey,[...new Set(social)]);
-
-  const singleFactor=[...new Set(labels.filter(line=>/^(?:better|worse)\s+(?:mood|anxiety|cognition|energy|fatigue|swallowing|pain|sleep)\b/i.test(String(line).trim())))];
-  if(!dayLabels.length&&singleFactor.length===1)dayLabels.push(calendarCompactDayLabel(/^worse/i.test(singleFactor[0])?'Worse':'Better'));
-  if(!dayLabels.length&&!singleFactor.length&&calendarOrdinaryDay(day,entry.item.title)&&!layout.dayLabels.some(line=>/^(good|mediocre|rough|worse|better)\s+day|worse mood/i.test(String(line))))dayLabels.push(calendarCompactDayLabel('Ordinary day'));
   if(dayLabels.length){
    dayLabels.sort((a,b)=>b.rank-a.rank);
-   shiftOutlines.set(String(entry.item.line).trim(),{colour:dayLabels[0].colour,labels:[...new Set(dayLabels.map(label=>label.label))]});
+   shiftOutlines.set(shiftKey,{colour:dayLabels[0].colour,labels:[...new Set([...dayLabels,...factors].map(label=>label.label))]});
   }
  }
  // Labels with no definite shift association stay visible as entries.
