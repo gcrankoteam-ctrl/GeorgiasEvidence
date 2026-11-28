@@ -20700,6 +20700,7 @@ body,
   #app-main #content .calendar-compact-entry.calendar-compact-missing { font-weight:750; }
   #app-main #content .calendar-compact-entry.calendar-compact-day-outlined { outline:2px solid var(--compact-day-outline); outline-offset:-2px; box-shadow:none; border-bottom:0 !important; padding:3px 4px; }
   #app-main #content .calendar-compact-entry .calendar-time { display:none; }
+  #app-main #content .calendar-compact-shift-count { display:inline-block; margin-left:2px; font-size:0.8em; font-weight:700; white-space:nowrap; vertical-align:baseline; }
   #app-main #content .calendar-compact-entry.calendar-ordinary-day { border-bottom:2px solid #347fba !important; }
   #app-main #content .calendar-compact-more { display:block; font-size:11px; font-weight:650; padding-left:2px; }
 }
@@ -22004,15 +22005,28 @@ function calendarCompactDayLabel(line){
  if(/^(?:ordinary day|usual mood|ordinary mood)$/.test(text))return {label,colour:'#347fba',rank:1};
  return null;
 }
+function calendarCompactNestedEventLabel(line,day){
+ const text=String(line||'').trim();
+ if(calendarCompactDayLabel(text)||/^(?:better|worse|increased)\b|\b(?:pain|fatigue|swallowing risk|mood)\b/i.test(text))return false;
+ const type=String(day.lineMetadata?.[line]?.type||'').toLowerCase();
+ if(/appointment|activity|outing/.test(type))return true;
+ if(typeof calendarNoteAppointmentFunding==='function'&&calendarNoteAppointmentFunding(day,line))return true;
+ return /^(?:appointment|appt|errands?|grocer(?:y|ies)|(?:dog |myra )?walk(?:ing)?|social(?:ising| activity)|family (?:activity|outing|visit)|community (?:activity|access|outing)|professional (?:activity|participation|outing))\b/i.test(text);
+}
 function calendarCompactDayMarkup(day,layout){
- const items=[],seen=new Set(),shiftOutlines=new Map();
+ const items=[],seen=new Set(),shiftOutlines=new Map(),collapsedEvents=new Map();
  const add=line=>{line=String(line||'').trim();if(line&&!seen.has(line)){seen.add(line);items.push(line);}};
  (day.statusLines||[]).forEach(add);
  const ordered=[...layout.entries.filter(e=>e.item.allDay),...layout.entries.filter(e=>!e.item.allDay&&e.kind==='shift'),...layout.entries.filter(e=>!e.item.allDay&&e.kind==='event')];
- for(const entry of ordered){add(entry.item.line);if(entry.kind==='shift')entry.item.events.forEach(event=>add(event.line));}
+ for(const entry of ordered){
+  add(entry.item.line);
+  if(entry.kind==='shift')collapsedEvents.set(String(entry.item.line).trim(),new Set(entry.item.events.map(event=>String(event.line||'').trim()).filter(Boolean)));
+ }
  for(const entry of ordered)if(entry.kind==='shift'){
   const labels=entry.item.noteGroups.flatMap(group=>group.lines),dayLabels=labels.map(calendarCompactDayLabel).filter(Boolean);
-  for(const line of labels)if(!calendarCompactDayLabel(line))add(line);
+  const nested=collapsedEvents.get(String(entry.item.line).trim());
+  for(const line of labels)if(!calendarCompactDayLabel(line)){if(calendarCompactNestedEventLabel(line,day)){if(![...nested].some(event=>calendarSameEvent(event,line)))nested.add(String(line).trim());}else add(line);}
+
   const singleFactor=[...new Set(labels.filter(line=>/^(?:better|worse)\s+(?:mood|anxiety|cognition|energy|fatigue|swallowing|pain|sleep)\b/i.test(String(line).trim())))];
   if(!dayLabels.length&&singleFactor.length===1)dayLabels.push(calendarCompactDayLabel(/^worse/i.test(singleFactor[0])?'Worse':'Better'));
   if(!dayLabels.length&&!singleFactor.length&&calendarOrdinaryDay(day,entry.item.title)&&!layout.dayLabels.some(line=>/^(good|mediocre|rough|worse|better)\s+day|worse mood/i.test(String(line))))dayLabels.push(calendarCompactDayLabel('Ordinary day'));
@@ -22025,9 +22039,10 @@ function calendarCompactDayMarkup(day,layout){
  layout.dayLabels.forEach(add);
  const limit=3;
  const previews=items.slice(0,limit).map(line=>{
-  const label=calendarCompactPresentation(line,day),outline=shiftOutlines.get(line);
-  const title=outline?line+' · '+outline.labels.join(', '):line;
-  return '<span class="calendar-compact-entry'+(/^ordinary day$/i.test(line)?' calendar-ordinary-day':'')+(label.kind?' calendar-compact-'+label.kind:'')+(outline?' calendar-compact-day-outlined':'')+'" title="'+esc(title)+'" style="'+label.style+(outline?'--compact-day-outline:'+outline.colour+';':'')+'">'+label.label+'</span>';
+  const label=calendarCompactPresentation(line,day),outline=shiftOutlines.get(line),nested=[...(collapsedEvents.get(line)||[])];
+  const title=[line,...(outline?outline.labels:[]),...nested].join(' · ');
+  const count=nested.length?'<span class="calendar-compact-shift-count" aria-label="'+nested.length+' events during shift">+'+nested.length+'</span>':'';
+  return '<span class="calendar-compact-entry'+(/^ordinary day$/i.test(line)?' calendar-ordinary-day':'')+(label.kind?' calendar-compact-'+label.kind:'')+(outline?' calendar-compact-day-outlined':'')+'" title="'+esc(title)+'" style="'+label.style+(outline?'--compact-day-outline:'+outline.colour+';':'')+'">'+label.label+count+'</span>';
  }).join('');
  return '<div class="calendar-compact-day">'+previews+(items.length>limit?'<span class="calendar-compact-more" aria-label="'+(items.length-limit)+' additional entries">+'+(items.length-limit)+'</span>':'')+'</div>';
 }
