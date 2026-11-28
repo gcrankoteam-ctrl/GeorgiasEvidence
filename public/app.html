@@ -20695,13 +20695,13 @@ body,
   #app-main #content .calendar-date-row > .calendar-status-notes,
   #app-main #content .calendar-day-timeline { display:none !important; }
   #app-main #content .calendar-compact-day { display:flex; flex-direction:column; gap:3px; min-width:0; margin-top:var(--mobile-away-space,0px); }
-  #app-main #content .calendar-mobile-away-span { display:block; position:relative; grid-column:var(--mobile-away-start) / var(--mobile-away-end); grid-row:var(--mobile-away-row); align-self:start; min-width:0; height:17px; margin:calc(32px + var(--mobile-away-lane) * 19px) 2px 0; padding:0 3px 2px; box-shadow:inset 0 -2px #727d92; color:#133f52; font-size:11px; font-weight:650; line-height:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; z-index:2; pointer-events:none; }
+  #app-main #content .calendar-mobile-away-span { display:block; position:relative; grid-column:var(--mobile-away-start) / var(--mobile-away-end); grid-row:var(--mobile-away-row); align-self:start; min-width:0; height:13px; margin:calc(32px + var(--mobile-away-lane) * 14px) 2px 0; padding:0 2px 1px; box-shadow:inset 0 -1px #727d92; color:#133f52; font-size:10px; font-weight:650; line-height:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; z-index:2; pointer-events:none; }
   #app-main #content .calendar-compact-entry { display:-webkit-box !important; -webkit-box-orient:vertical; -webkit-line-clamp:2; min-width:0; max-width:100%; min-height:19px; padding:2px 3px 2px 4px; border-radius:4px; font-size:clamp(11px,2.9vw,13px); font-weight:650; line-height:1.22; white-space:normal !important; overflow:hidden; overflow-wrap:anywhere; text-align:left !important; box-sizing:border-box; background-color:color-mix(in srgb,var(--compact-accent,#133f52) 15%,white) !important; box-shadow:inset 2px 0 var(--compact-accent,#133f52); }
   #app-main #content .calendar-compact-entry:is(.calendar-compact-appointment,.calendar-compact-nonfunded) { background:transparent !important; box-shadow:inset 0 -2px #082a66; border-radius:0; min-height:15px; padding:0 1px 3px; font-size:clamp(10px,2.7vw,12px); font-weight:600; border-bottom:0 !important; }
   #app-main #content .calendar-compact-entry.calendar-compact-nonfunded { position:relative; box-shadow:none; }
   #app-main #content .calendar-compact-entry.calendar-compact-nonfunded::after { content:''; position:absolute; bottom:1px; left:0; right:0; border-bottom:2px dotted #082a66; pointer-events:none; }
   #app-main #content .calendar-compact-entry.calendar-compact-status { font-size:clamp(10px,2.8vw,12px); }
-  #app-main #content .calendar-compact-entry:is(.calendar-compact-away,.calendar-compact-cancelled) { background:transparent !important; box-shadow:inset 0 -2px var(--compact-accent); border-radius:0; min-height:15px; padding:0 1px 3px; font-size:clamp(10px,2.7vw,12px); font-weight:600; }
+  #app-main #content .calendar-compact-entry:is(.calendar-compact-away,.calendar-compact-cancelled) { display:block !important; background:transparent !important; box-shadow:inset 0 -1px var(--compact-accent); border-radius:0; min-height:12px; height:12px; padding:0 1px 1px; font-size:clamp(9px,2.6vw,11px); font-weight:600; line-height:11px; white-space:nowrap !important; overflow:hidden; text-overflow:ellipsis; }
   #app-main #content .calendar-compact-entry.calendar-compact-missing { font-weight:750; }
   #app-main #content .calendar-compact-entry.calendar-compact-shift { outline:1px solid var(--compact-accent,#133f52); outline-offset:-1px; box-shadow:none; border-bottom:0 !important; }
   #app-main #content .calendar-compact-entry.calendar-compact-day-outlined { outline:2px solid var(--compact-day-outline); outline-offset:-2px; box-shadow:none; border-bottom:0 !important; padding:3px 4px; }
@@ -22098,7 +22098,7 @@ function calendarMobileAwayLayout(days,calendar){
    laneEnds[lane]=segment.last;
    spans.push({...segment,lane,colStart:segment.first%7+1,colEnd:segment.last%7+2,row:week+2});
   }
-  for(let index=week*7;index<Math.min(days.length,(week+1)*7);index++)slots[index].space=laneEnds.length*19;
+  for(let index=week*7;index<Math.min(days.length,(week+1)*7);index++)slots[index].space=laneEnds.length*14;
  }
  return {slots,spans};
 }
