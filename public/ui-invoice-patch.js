@@ -1599,9 +1599,14 @@ function prepareInvoiceSearchScope(register) {
   // Expand only its choices; other pages retain their recorded-month lists.
   function extendCalendarPeriods(native) {
     if(view!=='calendar')return;
-    const previous=native.value,existing=new Set(Array.from(native.options,option=>option.value));
+    const previous=native.value;
+    for(const option of Array.from(native.options)){
+      const year=Number(option.value.match(/^(?:year:)?(\d{4})(?:-\d{2})?$/)?.[1]);
+      if(year&&(year<2021||year>2030))option.remove();
+    }
+    const existing=new Set(Array.from(native.options,option=>option.value));
     const fragment=document.createDocumentFragment();
-    for(let year=1900;year<=2100;year++){
+    for(let year=2021;year<=2030;year++){
       const yearValue='year:'+year;
       if(!existing.has(yearValue)){
         const option=document.createElement('option');
