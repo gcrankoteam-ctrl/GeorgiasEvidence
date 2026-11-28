@@ -8223,3 +8223,22 @@ body.submit-floating:has(#note-form) #submit-shortcut {
   #app-main #note-form .duration-arrows .duration-arrow { width:21px; }
   #app-main #note-form .duration-wheel button { padding-right:21px !important; padding-left:3px !important; }
 }
+
+/* Give the monthly calendar itself a small inset without moving its summary. */
+#app-main #content .calendar-with-summary .simple-calendar-scroll {
+  padding:8px;
+  box-sizing:border-box;
+}
+#app-main #content .calendar-with-summary .simple-calendar-scroll .calendar > .day {
+  padding:7px 11px 12px !important;
+}
+@media (max-width:900px) {
+  #app-main #content .calendar-with-summary .simple-calendar-scroll { padding:4px; }
+  #app-main #content .calendar-with-summary .simple-calendar-scroll .calendar > .day {
+    padding:3px 3px 7px !important;
+  }
+  #app-main #content .calendar-with-summary .calendar-mobile-away-span {
+    margin-left:3px;
+    margin-right:3px;
+  }
+}
