@@ -20694,7 +20694,10 @@ body,
   #app-main #content .calendar-date-row > .calendar-status-notes,
   #app-main #content .calendar-day-timeline { display:none !important; }
   #app-main #content .calendar-compact-day { display:flex; flex-direction:column; gap:3px; min-width:0; }
-  #app-main #content .calendar-compact-entry { display:block; min-width:0; max-width:100%; min-height:17px; padding:1px 2px; border-radius:3px; font-size:clamp(10px,2.7vw,12px); font-weight:600; line-height:1.35; white-space:nowrap !important; overflow:hidden; text-overflow:ellipsis; text-align:left !important; box-sizing:border-box; }
+  #app-main #content .calendar-compact-entry { display:-webkit-box !important; -webkit-box-orient:vertical; -webkit-line-clamp:2; min-width:0; max-width:100%; min-height:19px; padding:2px 3px 2px 4px; border-radius:4px; font-size:clamp(11px,2.9vw,13px); font-weight:650; line-height:1.22; white-space:normal !important; overflow:hidden; overflow-wrap:anywhere; text-align:left !important; box-sizing:border-box; background-color:color-mix(in srgb,var(--compact-accent,#133f52) 15%,white) !important; box-shadow:inset 2px 0 var(--compact-accent,#133f52); }
+  #app-main #content .calendar-compact-entry.calendar-compact-nonfunded { box-shadow:none; border-bottom:2px dotted #082a66 !important; }
+  #app-main #content .calendar-compact-entry.calendar-compact-status { font-size:clamp(10px,2.8vw,12px); }
+  #app-main #content .calendar-compact-entry.calendar-compact-missing { font-weight:750; }
   #app-main #content .calendar-compact-entry .calendar-time { display:none; }
   #app-main #content .calendar-compact-entry.calendar-ordinary-day { border-bottom:2px solid #347fba !important; }
   #app-main #content .calendar-compact-more { display:block; font-size:11px; font-weight:650; padding-left:2px; }
@@ -21972,6 +21975,25 @@ function calendarDayLines(day){
 
 // Compact phone preview. The existing detailed day and its dialog remain the
 // source of truth, including all shift notes, status changes and appointments.
+function calendarCompactPresentation(line,day){
+ const meta=day.lineMetadata?.[line]||{},type=String(meta.type||'').toLowerCase();
+ const text=String(line||''),title=String(meta.title||text.split(/[·•]/)[0]).trim();
+ const style=calendarLineStyle(line,day.number),hue=style.match(/border-bottom:[^;]*?(#[a-f0-9]{6})\b/i)?.[1];
+ const funding=typeof calendarAppointmentFunding==='function'?calendarAppointmentFunding(type,title):'';
+ let accent='#133f52',kind='';
+ if(/\bmissing notes?\b/i.test(text)){accent='#df3037';kind='missing';}
+ else if(/away/.test(type)||/\baway\b/i.test(text)){accent='#727d92';kind='status';}
+ else if(/missed/.test(type)||/\bmissed\b/i.test(text)){accent='#a1845a';kind='status';}
+ else if(/cancel/.test(type)||/\b(?:cancelled|canceled|did not happen|not needed)\b/i.test(text)){accent='#a16e7a';kind='status';}
+ else if(/^ordinary day$/i.test(text)){accent='#347fba';}
+ else if(funding==='nonfunded-appointment'||/non.ndis|non.?funded appointment/.test(type)){accent='#082a66';kind='nonfunded';}
+ else if(funding==='funded-appointment'||/appointment/.test(type)){accent='#082a66';}
+ else if(/^(?:other|other activity|other activities)$/.test(type)||(/activity|outing/.test(type)&&String(meta.support||'').toLowerCase()==='unsupported'))accent='#94c5df';
+ else if(hue&&hue.toLowerCase()!=='#ffffff')accent=hue;
+ else if(/activity|outing/.test(type))accent='#a84b8f';
+ const label=calendarMonthLineMarkup(line,day.number).replace(/\bMISSING NOTES?\b/gi,'!');
+ return {style:style+';--compact-accent:'+accent+';',kind,label};
+}
 function calendarCompactDayMarkup(day,layout){
  const items=[],seen=new Set();
  const add=line=>{line=String(line||'').trim();if(line&&!seen.has(line)){seen.add(line);items.push(line);}};
@@ -21984,7 +22006,7 @@ function calendarCompactDayMarkup(day,layout){
  }
  layout.dayLabels.forEach(add);
  const limit=3;
- const previews=items.slice(0,limit).map(line=>'<span class="calendar-compact-entry'+(/^ordinary day$/i.test(line)?' calendar-ordinary-day':'')+'" title="'+esc(line)+'" style="'+calendarLineStyle(line,day.number)+'">'+calendarMonthLineMarkup(line,day.number)+'</span>').join('');
+ const previews=items.slice(0,limit).map(line=>{const label=calendarCompactPresentation(line,day);return '<span class="calendar-compact-entry'+(/^ordinary day$/i.test(line)?' calendar-ordinary-day':'')+(label.kind?' calendar-compact-'+label.kind:'')+'" title="'+esc(line)+'" style="'+label.style+'">'+label.label+'</span>';}).join('');
  return '<div class="calendar-compact-day">'+previews+(items.length>limit?'<span class="calendar-compact-more" aria-label="'+(items.length-limit)+' additional entries">+'+(items.length-limit)+'</span>':'')+'</div>';
 }
 
