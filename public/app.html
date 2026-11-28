@@ -20697,7 +20697,7 @@ body,
   #app-main #content .calendar-compact-day { display:flex; flex-direction:column; gap:3px; min-width:0; margin-top:var(--mobile-away-space,0px); }
   #app-main #content .calendar-mobile-away-span { display:block; position:relative; grid-column:var(--mobile-away-start) / var(--mobile-away-end); grid-row:var(--mobile-away-row); align-self:start; min-width:0; min-height:12px; height:auto; margin:calc(32px + var(--mobile-away-offset,0px)) 2px 0; padding:0 2px 1px; box-shadow:inset 0 -1px #727d92; color:#133f52; font-size:10px; font-weight:650; line-height:11px; white-space:normal; overflow-wrap:anywhere; overflow:visible; z-index:2; pointer-events:none; }
   #app-main #content .calendar-compact-entry { display:-webkit-box !important; -webkit-box-orient:vertical; -webkit-line-clamp:2; min-width:0; max-width:100%; min-height:19px; padding:2px 3px 2px 4px; border-radius:4px; font-size:clamp(11px,2.9vw,13px); font-weight:650; line-height:1.22; white-space:normal !important; overflow:hidden; overflow-wrap:anywhere; text-align:left !important; box-sizing:border-box; background-color:color-mix(in srgb,var(--compact-accent,#133f52) 15%,white) !important; box-shadow:inset 2px 0 var(--compact-accent,#133f52); }
-  #app-main #content .calendar-compact-entry:is(.calendar-compact-appointment,.calendar-compact-nonfunded) { background:transparent !important; box-shadow:inset 0 -2px #082a66; border-radius:0; min-height:15px; padding:0 1px 3px; font-size:clamp(10px,2.7vw,12px); font-weight:600; border-bottom:0 !important; }
+  #app-main #content .calendar-compact-entry:is(.calendar-compact-appointment,.calendar-compact-nonfunded,.calendar-compact-outside) { background:transparent !important; box-shadow:inset 0 -2px var(--compact-accent,#082a66); border-radius:0; min-height:15px; padding:0 1px 3px; font-size:clamp(10px,2.7vw,12px); font-weight:600; border-bottom:0 !important; }
   #app-main #content .calendar-compact-entry.calendar-compact-nonfunded { position:relative; box-shadow:none; }
   #app-main #content .calendar-compact-entry.calendar-compact-nonfunded::after { content:''; position:absolute; bottom:1px; left:0; right:0; border-bottom:2px dotted #082a66; pointer-events:none; }
   #app-main #content .calendar-compact-entry.calendar-compact-status { font-size:clamp(10px,2.8vw,12px); }
@@ -22178,6 +22178,7 @@ function calendarCompactDayMarkup(day,layout){
  const add=line=>{line=String(line||'').trim();if(line&&!seen.has(line)){seen.add(line);items.push(line);}};
  (day.statusLines||[]).forEach(add);
  const ordered=[...layout.entries.filter(e=>e.item.allDay),...layout.entries.filter(e=>!e.item.allDay&&e.kind==='shift'),...layout.entries.filter(e=>!e.item.allDay&&e.kind==='event')];
+ const outsideEvents=new Set(ordered.filter(entry=>entry.kind==='event').map(entry=>String(entry.item.line||'').trim()));
  for(const entry of ordered){
   add(entry.item.line);
   if(entry.kind==='shift')collapsedEvents.set(String(entry.item.line).trim(),new Set(entry.item.events.map(event=>String(event.line||'').trim()).filter(Boolean)));
@@ -22209,15 +22210,15 @@ function calendarCompactDayMarkup(day,layout){
  const away=items.filter(line=>presentations.get(line).kind==='away'&&!(day.mobileAwayNames||[]).some(name=>calendarMobileAwayNameMatches(name,calendarMobileAwayName(day.lineMetadata?.[line]?.title||line))));
  const cancelled=items.filter(line=>presentations.get(line).kind==='cancelled');
  const events=items.filter(line=>!['away','cancelled'].includes(presentations.get(line).kind));
- const isAppointment=line=>['appointment','nonfunded'].includes(presentations.get(line).kind);
- const otherEvents=events.filter(line=>!isAppointment(line)),visibleEvents=new Set(otherEvents.slice(0,limit));
- const previews=[...away,...cancelled,...events.filter(line=>isAppointment(line)||visibleEvents.has(line))].map(line=>{
+ const isLineEvent=line=>!collapsedEvents.has(line)&&(outsideEvents.has(line)||['appointment','nonfunded'].includes(presentations.get(line).kind));
+ const otherEvents=events.filter(line=>!isLineEvent(line)),visibleEvents=new Set(otherEvents.slice(0,limit));
+ const previews=[...away,...cancelled,...events.filter(line=>isLineEvent(line)||visibleEvents.has(line))].map(line=>{
   const label=presentations.get(line),outline=shiftOutlines.get(line),nested=[...(collapsedEvents.get(line)||[])],pain=shiftPain.get(line)||[],social=shiftSocial.get(line)||[];
   const title=[line,...(outline?outline.labels:[]),...pain,...social,...nested].join(' · ');
   const count=nested.length?'<span class="calendar-compact-shift-count" aria-label="'+nested.length+' events during shift">+'+nested.length+'</span>':'';
   const indicators=(pain.length?'<span class="calendar-compact-shift-pain">'+esc(pain.join(', '))+'</span>':'')+(social.length?'<span class="calendar-compact-shift-social">'+esc(social.join(', '))+'</span>':'');
   const text=indicators?'<span class="calendar-compact-shift-primary">'+label.label+count+'</span>'+indicators:label.label+count;
-  return '<span class="calendar-compact-entry'+(/^ordinary day$/i.test(line)?' calendar-ordinary-day':'')+(label.kind?' calendar-compact-'+label.kind:'')+(collapsedEvents.has(line)?' calendar-compact-shift':'')+(outline?' calendar-compact-day-outlined':'')+(indicators?' calendar-compact-with-indicators':'')+'" title="'+esc(title)+'" style="'+label.style+(outline?'--compact-day-outline:'+outline.colour+';':'')+'">'+text+'</span>';
+  return '<span class="calendar-compact-entry'+(/^ordinary day$/i.test(line)?' calendar-ordinary-day':'')+(label.kind?' calendar-compact-'+label.kind:'')+(collapsedEvents.has(line)?' calendar-compact-shift':outsideEvents.has(line)?' calendar-compact-outside':'')+(outline?' calendar-compact-day-outlined':'')+(indicators?' calendar-compact-with-indicators':'')+'" title="'+esc(title)+'" style="'+label.style+(outline?'--compact-day-outline:'+outline.colour+';':'')+'">'+text+'</span>';
  }).join('');
  return '<div class="calendar-compact-day">'+previews+(otherEvents.length>limit?'<span class="calendar-compact-more" aria-label="'+(otherEvents.length-limit)+' additional entries">+'+(otherEvents.length-limit)+'</span>':'')+'</div>';
 }
