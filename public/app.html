@@ -20699,7 +20699,7 @@ body,
   #app-main #content .calendar-compact-entry { display:-webkit-box !important; -webkit-box-orient:vertical; -webkit-line-clamp:2; min-width:0; max-width:100%; min-height:19px; padding:2px 3px 2px 4px; border-radius:4px; font-size:clamp(11px,2.9vw,13px); font-weight:650; line-height:1.22; white-space:normal !important; overflow:hidden; overflow-wrap:anywhere; text-align:left !important; box-sizing:border-box; background-color:color-mix(in srgb,var(--compact-accent,#133f52) 15%,white) !important; box-shadow:inset 2px 0 var(--compact-accent,#133f52); }
   #app-main #content .calendar-compact-entry.calendar-compact-nonfunded { box-shadow:none; border-bottom:2px dotted #082a66 !important; }
   #app-main #content .calendar-compact-entry.calendar-compact-status { font-size:clamp(10px,2.8vw,12px); }
-  #app-main #content .calendar-compact-entry.calendar-compact-away { background:transparent !important; box-shadow:inset 0 -2px var(--compact-accent); border-radius:0; min-height:15px; padding:0 1px 3px; font-size:clamp(10px,2.7vw,12px); font-weight:600; }
+  #app-main #content .calendar-compact-entry:is(.calendar-compact-away,.calendar-compact-cancelled) { background:transparent !important; box-shadow:inset 0 -2px var(--compact-accent); border-radius:0; min-height:15px; padding:0 1px 3px; font-size:clamp(10px,2.7vw,12px); font-weight:600; }
   #app-main #content .calendar-compact-entry.calendar-compact-missing { font-weight:750; }
   #app-main #content .calendar-compact-entry.calendar-compact-shift { outline:1px solid var(--compact-accent,#133f52); outline-offset:-1px; box-shadow:none; border-bottom:0 !important; }
   #app-main #content .calendar-compact-entry.calendar-compact-day-outlined { outline:2px solid var(--compact-day-outline); outline-offset:-2px; box-shadow:none; border-bottom:0 !important; padding:3px 4px; }
@@ -21993,8 +21993,8 @@ function calendarCompactPresentation(line,day){
  let accent='#133f52',kind='';
  if(/\bmissing notes?\b/i.test(text)){accent='#df3037';kind='missing';}
  else if(/away/.test(type)||/\baway\b/i.test(text)){accent='#727d92';kind='away';}
+ else if(/\b(?:cancelled|canceled|did not happen|not needed)\b/i.test(text)||(/cancel/.test(type)&&!/\bmissed\b/i.test(text))){accent='#a16e7a';kind='cancelled';}
  else if(/missed/.test(type)||/\bmissed\b/i.test(text)){accent='#a1845a';kind='status';}
- else if(/cancel/.test(type)||/\b(?:cancelled|canceled|did not happen|not needed)\b/i.test(text)){accent='#a16e7a';kind='status';}
  else if(/^ordinary day$/i.test(text)){accent='#347fba';}
  else if(funding==='nonfunded-appointment'||/non.ndis|non.?funded appointment/.test(type)){accent='#082a66';kind='nonfunded';}
  else if(funding==='funded-appointment'||/appointment/.test(type)){accent='#082a66';}
@@ -22129,8 +22129,10 @@ function calendarCompactDayMarkup(day,layout){
  layout.dayLabels.forEach(add);
  const limit=3;
  const presentations=new Map(items.map(line=>[line,calendarCompactPresentation(line,day)]));
- const away=items.filter(line=>presentations.get(line).kind==='away'&&!(day.mobileAwayNames||[]).some(name=>calendarMobileAwayNameMatches(name,calendarMobileAwayName(day.lineMetadata?.[line]?.title||line)))),events=items.filter(line=>presentations.get(line).kind!=='away');
- const previews=[...away,...events.slice(0,limit)].map(line=>{
+ const away=items.filter(line=>presentations.get(line).kind==='away'&&!(day.mobileAwayNames||[]).some(name=>calendarMobileAwayNameMatches(name,calendarMobileAwayName(day.lineMetadata?.[line]?.title||line))));
+ const cancelled=items.filter(line=>presentations.get(line).kind==='cancelled');
+ const events=items.filter(line=>!['away','cancelled'].includes(presentations.get(line).kind));
+ const previews=[...away,...cancelled,...events.slice(0,limit)].map(line=>{
   const label=presentations.get(line),outline=shiftOutlines.get(line),nested=[...(collapsedEvents.get(line)||[])],pain=shiftPain.get(line)||[],social=shiftSocial.get(line)||[];
   const title=[line,...(outline?outline.labels:[]),...pain,...social,...nested].join(' · ');
   const count=nested.length?'<span class="calendar-compact-shift-count" aria-label="'+nested.length+' events during shift">+'+nested.length+'</span>':'';
