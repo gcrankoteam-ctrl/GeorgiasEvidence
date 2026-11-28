@@ -8542,3 +8542,23 @@ body:has(#app-main > .intro.calendar-intro) #submit-shortcut { display:inline-fl
   color:#167c83 !important;
   background:transparent !important;
 }
+
+/* Calendar labels wrap between words, never through a name or status word. */
+#app-main > .intro.calendar-intro > .calendar-input-column > button.calendar-floating-add,
+#app-main > .intro.calendar-intro > .calendar-input-column > button.calendar-floating-add::after,
+#app-main > .intro.calendar-intro > .calendar-input-column > .calendar-input-panel > summary,
+#app-main > .intro.calendar-intro .calendar-summary :is(.calendar-summary-metric > span,.calendar-colour-key > div),
+#app-main #content .calendar-with-summary :is(.calendar-compact-entry,.calendar-compact-shift-primary,.calendar-mobile-away-span,.calendar-event-button,.calendar-status-note,.calendar-event-button > span) {
+  overflow-wrap:normal !important;
+  word-break:normal !important;
+  hyphens:none !important;
+}
+@media (max-width:699px) {
+  #app-main > .intro.calendar-intro > .calendar-input-column > button.calendar-floating-add {
+    font-size:11px !important;
+    gap:3px;
+  }
+  #app-main > .intro.calendar-intro > .calendar-input-column > button.calendar-floating-add::after {
+    white-space:normal !important;
+  }
+}
