@@ -8301,8 +8301,8 @@ body.submit-floating:has(#note-form) #submit-shortcut {
   padding:7px 9px !important;
   border:1px solid #167c83;
   border-radius:7px;
-  background:#167c83;
-  color:#fff;
+  background:#fff !important;
+  color:#167c83 !important;
   box-shadow:none;
   font-size:14px;
   font-weight:650;
@@ -8322,7 +8322,7 @@ body.submit-floating:has(#note-form) #submit-shortcut {
   flex:0 0 19px;
   font-size:22px;
   line-height:1;
-  color:inherit;
+  color:#167c83 !important;
 }
 body:has(#app-main > .intro.calendar-intro) #submit-shortcut { display:inline-flex !important; pointer-events:auto; }
 @media (max-width:900px) {
