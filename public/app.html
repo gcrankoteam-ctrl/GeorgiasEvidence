@@ -21444,7 +21444,7 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
     const openDetails=new Set([...content.querySelectorAll('.year-month-card details[open]')].map(el=>el.closest('.year-month-card')?.dataset.month));
     const header=errors?'<div class="year-overview-head"><p class="muted">Refresh to retry unavailable months.</p></div>':'';
     const yearSections=kind==='support'?yearSupportBreakdown(keys,map):null;
-    const body=kind==='support'?`<div class="year-functionality-layout support-records"><div class="year-support-chart-column">${yearSupportChart(keys,map)}${yearWorthNotingPanel(keys,map)}</div><div class="year-tracker-column">${yearTrackerPanel(keys,map)}${yearSections.breakdown}</div></div>${yearSections.stories}${yearMoodChart(keys,map)}`:`<div class="year-month-grid year-calendar-grid">${keys.map(k=>calendarCard(k,map.get(k))).join('')}</div>`;
+    const body=kind==='support'?`<div class="year-functionality-layout support-records"><div class="year-support-chart-column">${yearSupportChart(keys,map)}${yearWorthNotingPanel(keys,map)}${yearMoodChart(keys,map)}</div><div class="year-tracker-column">${yearTrackerPanel(keys,map)}${yearSections.breakdown}</div></div>${yearSections.stories}`:`<div class="year-month-grid year-calendar-grid">${keys.map(k=>calendarCard(k,map.get(k))).join('')}</div>`;
     content.innerHTML=`<section class="panel app-year-view">${header}${body}</section>`;
     const noteList=content.querySelector('.support-note-list');if(noteList)noteList.scrollTop=noteScroll;
     content.querySelectorAll('.year-month-card details').forEach(el=>{if(openDetails.has(el.closest('.year-month-card')?.dataset.month))el.open=true;});
