@@ -8230,14 +8230,14 @@ body.submit-floating:has(#note-form) #submit-shortcut {
 
 /* Give the monthly calendar itself a small inset without moving its summary. */
 #app-main #content .calendar-with-summary .simple-calendar-scroll {
-  padding:14px !important;
+  padding:0 !important;
   box-sizing:border-box;
 }
 #app-main #content .calendar-with-summary .simple-calendar-scroll .calendar > .day {
-  padding:7px 11px 12px !important;
+  padding:7px 5px 12px !important;
 }
 @media (max-width:900px) {
-  #app-main #content .calendar-with-summary .simple-calendar-scroll { padding:8px !important; }
+  #app-main #content .calendar-with-summary .simple-calendar-scroll { padding:0 !important; }
   #app-main #content .calendar-with-summary .simple-calendar-scroll .calendar > .day {
     padding:3px 3px 7px !important;
   }
@@ -8486,5 +8486,28 @@ body:has(#app-main > .intro.calendar-intro) #submit-shortcut { display:inline-fl
   }
   #app-main #content .calendar-with-summary .calendar-compact-day > :is(.calendar-compact-away,.calendar-compact-cancelled) + .calendar-compact-cancelled {
     margin-top:-3px;
+  }
+}
+
+/* Maximise the month grid width while keeping the header inset. */
+#app-main #content .calendar-with-summary,
+#app-main #content .calendar-with-summary > .calendar-main {
+  width:100%;
+  max-width:100%;
+  min-width:0;
+}
+@media (max-width:900px) {
+  #app-main #content .calendar-with-summary {
+    width:calc(100% + 16px);
+    max-width:none;
+    margin-inline:-8px;
+  }
+  #app-main #content .calendar-with-summary .simple-calendar-scroll .calendar > .day {
+    padding-left:1px !important;
+    padding-right:1px !important;
+  }
+  #app-main #content .calendar-with-summary .calendar-mobile-away-span {
+    margin-left:1px;
+    margin-right:1px;
   }
 }
