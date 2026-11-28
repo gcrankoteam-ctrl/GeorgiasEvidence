@@ -20682,18 +20682,20 @@ body,
 /* Mobile month overview: retain the current palette and day detail dialog.
    Use the compact preview only on phones and tablets; desktop stays intact. */
 .calendar-compact-day { display:none; }
+.calendar-mobile-away-span { display:none; }
 @media (max-width: 900px) {
   #app-main #content .simple-calendar-scroll { width:100%; min-width:0; max-width:100%; overflow:visible; }
   #app-main #content .simple-calendar-scroll .calendar { display:grid !important; grid-template-columns:repeat(7,minmax(0,1fr)) !important; grid-template-rows:32px; grid-auto-rows:minmax(108px,auto); width:100% !important; min-width:0 !important; max-width:100%; gap:0 !important; }
   #app-main #content .simple-calendar-scroll .calendar > .weekday { display:grid !important; place-items:center; min-width:0; padding:4px 0 !important; font-size:11px; }
   #app-main #content .simple-calendar-scroll .calendar > .day.blank { display:block !important; }
-  #app-main #content .simple-calendar-scroll .calendar > .day { min-width:0 !important; min-height:108px !important; height:auto !important; padding:3px 2px 5px !important; border-top-width:1px !important; overflow:hidden; border-right:1px solid var(--line,#cbdce0); cursor:pointer; }
+  #app-main #content .simple-calendar-scroll .calendar > .day { min-width:0 !important; min-height:108px !important; height:auto !important; padding:3px 2px 5px !important; border-top-width:1px !important; overflow:hidden; border-right:1px solid var(--line,#cbdce0); cursor:pointer; grid-column:var(--mobile-day-col); grid-row:var(--mobile-day-row); }
   #app-main #content .simple-calendar-scroll .calendar-date-row { grid-template-columns:minmax(0,1fr) !important; gap:0; margin:0 0 3px !important; padding:0; }
   #app-main #content .simple-calendar-scroll .calendar-date-row > .day-number { width:100% !important; min-width:0 !important; min-height:26px !important; padding:2px 0 !important; justify-content:center; text-align:center; font-size:13px !important; }
   #app-main #content .mobile-calendar-weekday,
   #app-main #content .calendar-date-row > .calendar-status-notes,
   #app-main #content .calendar-day-timeline { display:none !important; }
-  #app-main #content .calendar-compact-day { display:flex; flex-direction:column; gap:3px; min-width:0; }
+  #app-main #content .calendar-compact-day { display:flex; flex-direction:column; gap:3px; min-width:0; margin-top:var(--mobile-away-space,0px); }
+  #app-main #content .calendar-mobile-away-span { display:block; position:relative; grid-column:var(--mobile-away-start) / var(--mobile-away-end); grid-row:var(--mobile-away-row); align-self:start; min-width:0; height:17px; margin:calc(32px + var(--mobile-away-lane) * 19px) 2px 0; padding:0 3px 2px; box-shadow:inset 0 -2px #727d92; color:#133f52; font-size:11px; font-weight:650; line-height:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; z-index:2; pointer-events:none; }
   #app-main #content .calendar-compact-entry { display:-webkit-box !important; -webkit-box-orient:vertical; -webkit-line-clamp:2; min-width:0; max-width:100%; min-height:19px; padding:2px 3px 2px 4px; border-radius:4px; font-size:clamp(11px,2.9vw,13px); font-weight:650; line-height:1.22; white-space:normal !important; overflow:hidden; overflow-wrap:anywhere; text-align:left !important; box-sizing:border-box; background-color:color-mix(in srgb,var(--compact-accent,#133f52) 15%,white) !important; box-shadow:inset 2px 0 var(--compact-accent,#133f52); }
   #app-main #content .calendar-compact-entry.calendar-compact-nonfunded { box-shadow:none; border-bottom:2px dotted #082a66 !important; }
   #app-main #content .calendar-compact-entry.calendar-compact-status { font-size:clamp(10px,2.8vw,12px); }
@@ -22014,6 +22016,81 @@ function calendarCompactNestedEventLabel(line,day){
  if(typeof calendarNoteAppointmentFunding==='function'&&calendarNoteAppointmentFunding(day,line))return true;
  return /^(?:appointment|appt|errands?|grocer(?:y|ies)|(?:dog |myra )?walk(?:ing)?|social(?:ising| activity)|family (?:activity|outing|visit)|community (?:activity|access|outing)|professional (?:activity|participation|outing))\b/i.test(text);
 }
+// Build week-spanning away lines only from recorded absence dates. This is
+// a display projection; it never changes the actual roster or support notes.
+function calendarMobileAwayName(title){
+ return calendarAwayWorker(String(title||'').split(/[·•]/)[0].replace(/\s+\d{1,2}:\d{2}.*$/,''));
+}
+function calendarMobileAwayNameMatches(a,b){
+ return Boolean(a&&b&&(a===b||(typeof calendarWorkerMatch==='function'&&calendarWorkerMatch(a,b))));
+}
+function calendarMobileAwayLayout(days,calendar){
+ const groups=new Map(),slots=days.map((day,index)=>({col:index%7+1,row:Math.floor(index/7)+2,space:0,names:[]}));
+ const valid=value=>{const key=String(value||'').slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(key)&&Number.isFinite(Date.parse(key+'T00:00:00Z'))?key:'';};
+ const add=(title,from,until)=>{
+  const name=calendarMobileAwayName(title),start=valid(from),end=valid(until||from);
+  if(!name||!start||!end||end<start)return;
+  const existing=[...groups.keys()].find(key=>calendarMobileAwayNameMatches(key,name))||name;
+  if(!groups.has(existing))groups.set(existing,[]);
+  const text=String(title||'').trim().replace(/\s+\d{1,2}:\d{2}.*$/,'');
+  const label=/\baway\b/i.test(text)?text:text+' away';
+  groups.get(existing).push({name:existing,label,start,end});
+ };
+ for(const event of [...(calendar?.events||[]),...(calendar?.labels||[])]){
+  if(/away/i.test(String(event.type||'')))add(event.title||event.worker,event.day,event.until);
+ }
+ // Some older months supply only daily status lines. Join consecutive
+ // recorded away days there too, without filling any gaps in the data.
+ days.forEach(day=>{
+  if(!day.number)return;
+  for(const line of day.statusLines||[]){
+   const meta=day.lineMetadata?.[line]||{};
+   if(/away/i.test(String(meta.type||''))||/\baway\b/i.test(String(line)))add(meta.title||String(line).split(/[·•]/)[0],calendarDateKey(Number(day.number)));
+  }
+ });
+ const spans=[],byWeek=new Map();
+ for(const ranges of groups.values()){
+  ranges.sort((a,b)=>a.start.localeCompare(b.start)||b.end.localeCompare(a.end));
+  const merged=[];
+  for(const range of ranges){
+   const previous=merged[merged.length-1],last=previous?Date.parse(previous.end+'T00:00:00Z'):0;
+   if(previous&&Date.parse(range.start+'T00:00:00Z')<=last+86400000){if(range.end>previous.end)previous.end=range.end;}
+   else merged.push({...range});
+  }
+  for(const range of merged){
+   if(range.start===range.end)continue;
+   const weekSegments=new Map();
+   days.forEach((day,index)=>{
+    if(!day.number)return;
+    const key=calendarDateKey(Number(day.number));
+    if(key<range.start||key>range.end)return;
+    const week=Math.floor(index/7);
+    if(!weekSegments.has(week))weekSegments.set(week,{...range,week,first:index,last:index});
+    else weekSegments.get(week).last=index;
+    slots[index].names.push(range.name);
+   });
+   for(const segment of weekSegments.values()){
+    if(!byWeek.has(segment.week))byWeek.set(segment.week,[]);
+    byWeek.get(segment.week).push(segment);
+   }
+  }
+ }
+ for(const [week,segments] of byWeek){
+  segments.sort((a,b)=>a.first-b.first||b.last-a.last||a.label.localeCompare(b.label));
+  const laneEnds=[];
+  for(const segment of segments){
+   let lane=laneEnds.findIndex(end=>end<segment.first);
+   if(lane<0)lane=laneEnds.length;
+   laneEnds[lane]=segment.last;
+   spans.push({...segment,lane,colStart:segment.first%7+1,colEnd:segment.last%7+2,row:week+2});
+  }
+  for(let index=week*7;index<Math.min(days.length,(week+1)*7);index++)slots[index].space=laneEnds.length*19;
+ }
+ return {slots,spans};
+}
+function calendarMobileAwayMarkup(spans){
+ return spans.map(span=>'<span class="calendar-mobile-away-span" title="'+esc(span.label+', '+span.start+' to '+span.end)+'" style="--mobile-away-start:'+span.colStart+';--mobile-away-end:'+span.colEnd+';--mobile-away-row:'+span.row+';--mobile-away-lane:'+span.lane+';">'+esc(span.label)+'</span>').join('');
+}
 function calendarCompactDayMarkup(day,layout){
  const items=[],seen=new Set(),shiftOutlines=new Map(),collapsedEvents=new Map();
  const add=line=>{line=String(line||'').trim();if(line&&!seen.has(line)){seen.add(line);items.push(line);}};
@@ -22040,7 +22117,7 @@ function calendarCompactDayMarkup(day,layout){
  layout.dayLabels.forEach(add);
  const limit=3;
  const presentations=new Map(items.map(line=>[line,calendarCompactPresentation(line,day)]));
- const away=items.filter(line=>presentations.get(line).kind==='away'),events=items.filter(line=>presentations.get(line).kind!=='away');
+ const away=items.filter(line=>presentations.get(line).kind==='away'&&!(day.mobileAwayNames||[]).some(name=>calendarMobileAwayNameMatches(name,calendarMobileAwayName(day.lineMetadata?.[line]?.title||line)))),events=items.filter(line=>presentations.get(line).kind!=='away');
  const previews=[...away,...events.slice(0,limit)].map(line=>{
   const label=presentations.get(line),outline=shiftOutlines.get(line),nested=[...(collapsedEvents.get(line)||[])];
   const title=[line,...(outline?outline.labels:[]),...nested].join(' · ');
@@ -22224,7 +22301,7 @@ window.addEventListener('resize',()=>{
 });
 
 function calendarInputPanel(){return `<div class="calendar-input-column"><details class="calendar-input-panel" id="calendar-input-panel" ontoggle="if(this.open&&!document.getElementById('calendar-event-form'))openCalendarEntry()"><summary>Add event or time away</summary><p class="calendar-save-feedback" role="status">${esc(calendarLastSaveMessage)}</p><div id="calendar-inline-host"></div></details><p class="calendar-input-help">Connects to our <a href="https://calendar.google.com/calendar/u/0?cid=c3196a78244332c295765696786facf5e93029a4eddd9bb158fddb15f879d6b0%40group.calendar.google.com" target="_blank" rel="noopener noreferrer">Google Calendar</a>.</p></div>`;}
-function calendar(){if(renderAppYear())return;document.querySelector('.intro').classList.remove('year-calendar-intro');document.querySelectorAll('.intro > .calendar-summary, .intro > .calendar-input-panel, .intro > .calendar-input-column').forEach(el=>el.remove());const days=(data?.calendar.days||[]).map(d=>({...d,today:!!d.number&&calendarDateKey(Number(d.number))===melbourneToday(),lines:calendarUniqueDisplayLines([...new Set((d.lines||[]).map(l=>String(l).trim()).filter(l=>l&&calendarVisibleLine(l,d.number)))],d.number)})).map(d=>({...d,statusLines:d.lines.filter(l=>calendarStatusLine(l,d.number)),regularLines:d.lines.filter(l=>!calendarStatusLine(l,d.number))}));const today=days.find(d=>d.number&&d.today);content.innerHTML=`${data?`<div class="calendar-with-summary">${calendarSummaryPanel()}<div class="calendar-main"><div class="simple-calendar-scroll"><div class="calendar">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<div class="weekday">${x}</div>`).join('')}${days.map(d=>`<div class="day ${d.number?'':'blank'} ${d.today?'today':''}" ${d.number?`onclick="if(!event.target.closest('button'))selectCalendarDay(${Number(d.number)})"`:''}>${d.number?`<div class="calendar-date-row"><button class="daynum day-number" aria-label="Show events for ${esc(d.number)} ${esc(data.calendar.month)}" onclick="selectCalendarDay(${Number(d.number)})">${esc(d.number)}${d.today?'<span class="calendar-today-dot" aria-label="Today"></span>':''}</button><div class="calendar-status-notes">${d.statusLines.map(l=>`<button class="calendar-status-note"${isMrPeaCancelledStatus(l,d.number)?' data-one-line-status="mr-pea-cancelled"':''}${calendarIsPlannedAppointment(l,d.number)?' data-calendar-appointment="true"':''} style="${calendarLineStyle(l,d.number)}" onclick="selectCalendarDay(${Number(d.number)})">${calendarMonthLineMarkup(l,d.number)}</button>`).join('')}</div></div>${calendarDayLines(d)}`:''}</div>`).join('')}</div></div></div></div><p class="muted" style="margin-top:12px">Select a date to see its events or add one.</p>`:''}`;const summary=content.querySelector('.calendar-summary');if(summary){const intro=document.querySelector('.intro');intro.classList.add('calendar-intro');intro.appendChild(summary);intro.insertAdjacentHTML('beforeend',calendarInputPanel());}requestAnimationFrame(fitCalendarStatusNotes);}
+function calendar(){if(renderAppYear())return;document.querySelector('.intro').classList.remove('year-calendar-intro');document.querySelectorAll('.intro > .calendar-summary, .intro > .calendar-input-panel, .intro > .calendar-input-column').forEach(el=>el.remove());const days=(data?.calendar.days||[]).map(d=>({...d,today:!!d.number&&calendarDateKey(Number(d.number))===melbourneToday(),lines:calendarUniqueDisplayLines([...new Set((d.lines||[]).map(l=>String(l).trim()).filter(l=>l&&calendarVisibleLine(l,d.number)))],d.number)})).map(d=>({...d,statusLines:d.lines.filter(l=>calendarStatusLine(l,d.number)),regularLines:d.lines.filter(l=>!calendarStatusLine(l,d.number))}));const today=days.find(d=>d.number&&d.today),mobileAway=calendarMobileAwayLayout(days,data?.calendar);content.innerHTML=`${data?`<div class="calendar-with-summary">${calendarSummaryPanel()}<div class="calendar-main"><div class="simple-calendar-scroll"><div class="calendar">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<div class="weekday">${x}</div>`).join('')}${days.map((d,index)=>`<div class="day ${d.number?'':'blank'} ${d.today?'today':''}" style="--mobile-day-col:${mobileAway.slots[index].col};--mobile-day-row:${mobileAway.slots[index].row};--mobile-away-space:${mobileAway.slots[index].space}px" ${d.number?`onclick="if(!event.target.closest('button'))selectCalendarDay(${Number(d.number)})"`:''}>${d.number?`<div class="calendar-date-row"><button class="daynum day-number" aria-label="Show events for ${esc(d.number)} ${esc(data.calendar.month)}" onclick="selectCalendarDay(${Number(d.number)})">${esc(d.number)}${d.today?'<span class="calendar-today-dot" aria-label="Today"></span>':''}</button><div class="calendar-status-notes">${d.statusLines.map(l=>`<button class="calendar-status-note"${isMrPeaCancelledStatus(l,d.number)?' data-one-line-status="mr-pea-cancelled"':''}${calendarIsPlannedAppointment(l,d.number)?' data-calendar-appointment="true"':''} style="${calendarLineStyle(l,d.number)}" onclick="selectCalendarDay(${Number(d.number)})">${calendarMonthLineMarkup(l,d.number)}</button>`).join('')}</div></div>${calendarDayLines({...d,mobileAwayNames:mobileAway.slots[index].names})}`:''}</div>`).join('')}${calendarMobileAwayMarkup(mobileAway.spans)}</div></div></div></div><p class="muted" style="margin-top:12px">Select a date to see its events or add one.</p>`:''}`;const summary=content.querySelector('.calendar-summary');if(summary){const intro=document.querySelector('.intro');intro.classList.add('calendar-intro');intro.appendChild(summary);intro.insertAdjacentHTML('beforeend',calendarInputPanel());}requestAnimationFrame(fitCalendarStatusNotes);}
 let calendarDraft={},calendarSubmissionId='',calendarSaving=false,calendarLastSaveMessage='';
 function openCalendarEntry(day){openGoogleCalendarInput(day,'',{inline:true});}
 function captureCalendarDraft(){const form=document.getElementById('calendar-event-form');if(!form)return;const fd=new FormData(form);calendarDraft=Object.fromEntries(fd.entries());calendarDraft.allDay=fd.has('allDay');}
