@@ -7558,13 +7558,13 @@ body.submit-floating:has(#note-form) #submit-shortcut {
 
 /* Compact calendar summary. Preserve all seven figures and nine legend labels. */
 #app-main > .intro.calendar-intro > .calendar-summary {
-  padding:7px 9px !important;
-  gap:4px 10px !important;
+  padding:3px 5px !important;
+  gap:2px 6px !important;
 }
 #app-main > .intro.calendar-intro .calendar-summary > h2 {
   font-size:18px !important;
   line-height:1.15 !important;
-  padding:0 0 3px !important;
+  padding:0 0 1px !important;
 }
 #app-main > .intro.calendar-intro .calendar-summary-metrics {
   grid-template-columns:repeat(12,minmax(0,1fr)) !important;
@@ -7574,7 +7574,7 @@ body.submit-floating:has(#note-form) #submit-shortcut {
   grid-column:span 3 !important;
   grid-row:1 !important;
   min-height:0 !important;
-  padding:3px 4px !important;
+  padding:1px 2px !important;
   gap:1px !important;
 }
 #app-main > .intro.calendar-intro .calendar-summary-metrics > .calendar-summary-metric:nth-child(n+5) {
@@ -7603,7 +7603,7 @@ body.submit-floating:has(#note-form) #submit-shortcut {
 }
 #app-main > .intro.calendar-intro .calendar-summary .calendar-colour-key > div:not(.calendar-other-key) {
   min-height:0 !important;
-  padding:1px 2px 2px !important;
+  padding:0 1px 1px !important;
   font-size:11px !important;
   line-height:1.15 !important;
   white-space:normal !important;
@@ -7614,7 +7614,7 @@ body.submit-floating:has(#note-form) #submit-shortcut {
 }
 #app-main > .intro.calendar-intro .calendar-summary .calendar-key-explanation > summary {
   font-size:11px !important;
-  padding:2px 5px !important;
+  padding:1px 3px !important;
   line-height:1.2 !important;
 }
 @media (max-width:800px) {
@@ -7623,9 +7623,9 @@ body.submit-floating:has(#note-form) #submit-shortcut {
   }
 }
 @media (max-width:699px) {
-  #app-main > .intro.calendar-intro > .calendar-summary { padding:5px 6px !important; margin-top:2px !important; gap:3px !important; }
+  #app-main > .intro.calendar-intro > .calendar-summary { padding:2px 3px !important; margin-top:0 !important; gap:2px !important; }
   #app-main > .intro.calendar-intro .calendar-summary > h2 { font-size:16px !important; }
-  #app-main > .intro.calendar-intro .calendar-summary-metrics > .calendar-summary-metric:nth-child(n) { padding:2px 3px !important; }
+  #app-main > .intro.calendar-intro .calendar-summary-metrics > .calendar-summary-metric:nth-child(n) { padding:0 2px !important; }
   #app-main > .intro.calendar-intro .calendar-summary-metric > span { font-size:11px !important; }
   #app-main > .intro.calendar-intro .calendar-summary-metric > strong { font-size:16px !important; }
   #app-main > .intro.calendar-intro .calendar-summary .calendar-colour-key > div:not(.calendar-other-key) { font-size:10px !important; }
