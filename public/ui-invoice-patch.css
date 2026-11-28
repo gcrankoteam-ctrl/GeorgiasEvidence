@@ -8455,3 +8455,36 @@ body:has(#app-main > .intro.calendar-intro) #submit-shortcut { display:inline-fl
     padding:2px 0;
   }
 }
+
+/* Calendar spacing: distinguish the date, absence lines, shifts and week rows. */
+#app-main #content .calendar-with-summary .simple-calendar-scroll .calendar > .day {
+  gap:5px;
+}
+@media (max-width:900px) {
+  #app-main #content .calendar-with-summary .simple-calendar-scroll .calendar {
+    row-gap:4px !important;
+    column-gap:0 !important;
+  }
+  #app-main #content .calendar-with-summary .simple-calendar-scroll .calendar > .day {
+    padding-top:3px !important;
+    padding-bottom:10px !important;
+    gap:0 !important;
+  }
+  #app-main #content .calendar-with-summary .calendar-compact-day {
+    margin-top:calc(var(--mobile-away-space,0px) + 5px);
+    gap:4px;
+  }
+  #app-main #content .calendar-with-summary .calendar-mobile-away-span {
+    margin-top:calc(29px + var(--mobile-away-offset,0px));
+  }
+  #app-main #content .calendar-with-summary .calendar-compact-entry.calendar-compact-day-outlined {
+    padding-top:4px;
+    padding-bottom:4px;
+  }
+  #app-main #content .calendar-with-summary .calendar-compact-entry.calendar-compact-with-indicators {
+    gap:3px;
+  }
+  #app-main #content .calendar-with-summary .calendar-compact-day > :is(.calendar-compact-away,.calendar-compact-cancelled) + .calendar-compact-cancelled {
+    margin-top:-3px;
+  }
+}
