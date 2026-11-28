@@ -8344,3 +8344,67 @@ body:has(#app-main > .intro.calendar-intro) #submit-shortcut { display:inline-fl
     font-size:18px;
   }
 }
+
+/* Calendar legibility: keep the existing event colours and seven columns. */
+#app-main #content .calendar-with-summary .simple-calendar-scroll .calendar > .weekday {
+  color:#245465 !important;
+  font-weight:700;
+  background:#f1f6f7;
+}
+#app-main #content .calendar-with-summary .simple-calendar-scroll .calendar .day-number {
+  color:#174e5b;
+  font-weight:700;
+}
+#app-main #content .calendar-with-summary .simple-calendar-scroll .calendar > .day {
+  border-right-color:#b6c9ce;
+  border-bottom-color:#b6c9ce;
+}
+@media (min-width:901px) {
+  #app-main #content .calendar-with-summary .simple-calendar-scroll .calendar .day-number { font-size:18px !important; }
+  #app-main #content .calendar-with-summary .calendar-event-button,
+  #app-main #content .calendar-with-summary .calendar-event-button > span {
+    font-size:14px !important;
+    line-height:1.4 !important;
+  }
+  #app-main #content .calendar-with-summary .calendar-day-timeline { gap:5px; }
+}
+@media (max-width:900px) {
+  #app-main #content .calendar-with-summary .simple-calendar-scroll .calendar > .weekday {
+    font-size:12px !important;
+    line-height:1.2;
+  }
+  #app-main #content .calendar-with-summary .simple-calendar-scroll .calendar-date-row > .day-number {
+    font-size:13px !important;
+    line-height:1.2 !important;
+    border-radius:3px;
+  }
+  #app-main #content .calendar-with-summary .simple-calendar-scroll .calendar > .day {
+    padding-left:2px !important;
+    padding-right:2px !important;
+    min-height:116px !important;
+  }
+  #app-main #content .calendar-with-summary .calendar-compact-day { gap:4px; }
+  #app-main #content .calendar-with-summary .calendar-compact-entry:not(.calendar-compact-away):not(.calendar-compact-cancelled) {
+    font-size:clamp(11px,3vw,14px) !important;
+    line-height:1.3 !important;
+    color:#133f52 !important;
+    padding-left:3px;
+    padding-right:2px;
+  }
+  #app-main #content .calendar-with-summary .calendar-compact-entry.calendar-compact-day-outlined {
+    padding-left:3px;
+    padding-right:3px;
+  }
+  #app-main #content .calendar-with-summary .calendar-compact-entry:is(.calendar-compact-appointment,.calendar-compact-nonfunded,.calendar-compact-outside) {
+    font-size:clamp(10px,2.8vw,13px) !important;
+    line-height:1.25 !important;
+  }
+  #app-main #content .calendar-with-summary .calendar-compact-entry:is(.calendar-compact-away,.calendar-compact-cancelled) {
+    color:#133f52 !important;
+    font-weight:650;
+  }
+  #app-main #content .calendar-with-summary .calendar-compact-day > :is(.calendar-compact-away,.calendar-compact-cancelled) + .calendar-compact-cancelled { margin-top:-3px; }
+  #app-main #content .calendar-with-summary .calendar-compact-entry .calendar-compact-shift-primary {
+    line-height:1.3;
+  }
+}
