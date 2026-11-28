@@ -1901,10 +1901,38 @@ function prepareInvoiceSearchScope(register) {
       dialog.querySelector('button').addEventListener('click',()=>dialog.close());
       const result = dialog.querySelector('.year-day-note-results');
       function message(text) { if (request===noteRequest && dialog.open) result.textContent=text; }
-      function display(calendar) {
+      function display(calendar,extraNotes=[],checked=false) {
         if (request!==noteRequest || !dialog.open) return;
-        if (monthKey(calendar)!==key || !Array.isArray(calendar.supportNotes)) {message('Shift notes could not be loaded for this month.');return;}
-        const notes = calendar.supportNotes.filter(note=>String(note.day || note.dateKey || '').slice(0,10)===date && String(note.text || note.detail || '').trim());
+        if (monthKey(calendar)!==key) {message('Shift notes could not be loaded for this month.');return;}
+        const dateOf=note=>{
+          for(const value of [note.dateKey,note.day,note.date]){
+            const raw=String(value??'').trim();
+            const iso=raw.match(/^\d{4}-\d{2}-\d{2}/);
+            if(iso)return iso[0];
+            const local=raw.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})/);
+            if(local)return local[3]+'-'+local[2].padStart(2,'0')+'-'+local[1].padStart(2,'0');
+            const named=raw.match(/\b(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})\b/);
+            if(named){const month=journalMonths.findIndex(name=>name.slice(0,3).toLowerCase()===named[2].slice(0,3).toLowerCase())+1;if(month)return named[3]+'-'+String(month).padStart(2,'0')+'-'+named[1].padStart(2,'0');}
+          }
+          return '';
+        };
+        const textOf=note=>[note.text,note.detail].map(value=>String(value??'').trim()).find(Boolean)||'';
+        const rowOf=note=>note.row!=null&&String(note.row).trim()!==''?String(note.row):'';
+        const signature=note=>[note.worker,note.hours,note.text].map(value=>String(value??'').trim()).join('|');
+        const byRow=new Map(),unidentified=new Map();
+        for(const source of [calendar.supportNotes,calendar.notes,data?.notes,monthSourceData?.notes,extraNotes]){
+          if(!Array.isArray(source))continue;
+          for(const note of source){
+            if(dateOf(note)!==date)continue;
+            const row=rowOf(note),previous=row?byRow.get(row):undefined;
+            const text=String(note.text??'').trim()||previous?.text||textOf(note);
+            if(!text)continue;
+            const merged={...previous,...note,text};
+            if(row)byRow.set(row,merged);else unidentified.set(signature(merged),merged);
+          }
+        }
+        const identified=[...byRow.values()],signatures=new Set(identified.map(signature));
+        const notes=[...identified,...[...unidentified.values()].filter(note=>!signatures.has(signature(note)))];
         const day=(calendar.days||[]).find(item=>Number(item.number)===Number(date.slice(8)))||{};
         const cards=notes.map(note=>{
           const labels=(day.supportLabels||[]).filter(label=>{
@@ -1923,6 +1951,23 @@ function prepareInvoiceSearchScope(register) {
           return '<article class="calendar-event-detail-card calendar-detail-shift"><h4 class="calendar-event-detail-heading">'+esc(note.worker||'Support note')+'</h4><p class="calendar-event-detail-meta">Shift note'+hours+'</p><div class="calendar-event-note calendar-detail-notes"><h5>Details and notes</h5>'+labelMarkup+text+'</div></article>';
         }).join('');
         result.innerHTML = notes.length?'<section class="calendar-event-details-panel" style="margin-top:16px">'+cards+'</section>':'<p>No shift notes recorded for this date.</p>';
+        // If the calendar copy lacks notes or references an absent row, check
+        // the existing month-specific shift notes source without editing records.
+        const expectedRows=new Set(Object.values(day.supportLabelSources||{}).flatMap(sources=>Array.isArray(sources)?sources:[]).map(rowOf).filter(Boolean));
+        const missingRows=[...expectedRows].some(row=>!byRow.has(row));
+        if(!checked&&(!notes.length||missingRows)){
+          const run=window.google?.script?.run;
+          if(run&&!exampleMode){
+            if(!notes.length)result.innerHTML='';
+            result.insertAdjacentHTML('beforeend','<p class="muted">Checking saved shift notes…</p>');
+            const failed=()=>{if(request===noteRequest&&dialog.open){result.lastElementChild?.remove();result.insertAdjacentHTML('beforeend','<p class="muted">Additional shift notes could not be checked. Please try again.</p>');}};
+            run.withSuccessHandler(month=>Array.isArray(month?.notes)?display(calendar,month.notes,true):failed())
+              .withFailureHandler(failed).SUPPORT_APP_data('',key);
+          }
+        }else if(checked&&missingRows){
+          if(!notes.length)result.innerHTML='';
+          result.insertAdjacentHTML('beforeend','<p class="muted">Some recorded shift note details are unavailable.</p>');
+        }
       }
       if (!dialog.open) dialog.showModal();
       if (date > melbourneToday()) {message('No shift notes recorded for this future date.');return;}
