@@ -336,10 +336,39 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     if (wizardStep === 4) returningToReview = true;
     return originalShiftStep.call(this, step);
   };
+  // Decorate the existing native date input, preserving its value and handlers.
+  function enhanceShiftDateField(form) {
+    const input = form?.elements.namedItem('date');
+    const display = input?.closest('.support-date-display');
+    const readable = display?.querySelector('.support-date-readable');
+    if (!display || !readable || display.dataset.dateEnhanced === 'true') return;
+    display.dataset.dateEnhanced = 'true';
+    const affordance = document.createElement('span');
+    affordance.className = 'shift-date-change';
+    affordance.textContent = 'Change date';
+    affordance.setAttribute('aria-hidden', 'true');
+    display.append(affordance);
+    const updateDate = () => {
+      const raw = String(input.value || '');
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(raw + 'T12:00:00Z') : null;
+      readable.textContent = date && Number.isFinite(date.getTime())
+        ? new Intl.DateTimeFormat('en-AU', {weekday:'long', day:'numeric', month:'long', year:'numeric', timeZone:'UTC'}).format(date)
+        : 'Choose a date';
+    };
+    input.addEventListener('input', updateDate);
+    input.addEventListener('change', updateDate);
+    input.addEventListener('click', () => {
+      if (typeof input.showPicker === 'function') {
+        try { input.showPicker(); } catch (_) { /* Native control remains available. */ }
+      }
+    });
+    updateDate();
+  }
   window.submitView = function() {
     if (wizardStep === 0 && !formDirty) returningToReview = false;
     const result = originalSubmitView.apply(this, arguments);
     const form = document.getElementById('note-form');
+    enhanceShiftDateField(form);
     const detail = form.elements.namedItem('details');
     const detailField = detail?.closest('.form-field');
     if (detailField && !detail.required) {
@@ -385,6 +414,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     window.updateWizard();
     return result;
   };
+  enhanceShiftDateField(document.getElementById('note-form'));
 }
 
 // Keep the month beneath the page heading and Day beside Search notes.
