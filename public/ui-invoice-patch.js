@@ -348,13 +348,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     affordance.textContent = 'Change date';
     affordance.setAttribute('aria-hidden', 'true');
     display.append(affordance);
-    const updateDate = () => {
-      const raw = String(input.value || '');
-      const date = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(raw + 'T12:00:00Z') : null;
-      readable.textContent = date && Number.isFinite(date.getTime())
-        ? new Intl.DateTimeFormat('en-AU', {weekday:'long', day:'numeric', month:'long', year:'numeric', timeZone:'UTC'}).format(date)
-        : 'Choose a date';
-    };
+    const updateDate = () => { readable.textContent = formatSupportDate(input.value); };
     input.addEventListener('input', updateDate);
     input.addEventListener('change', updateDate);
     input.addEventListener('click', () => {
