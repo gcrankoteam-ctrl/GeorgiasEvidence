@@ -22006,7 +22006,7 @@ function calendarCompactPresentation(line,day){
  else if(/^(?:other|other activity|other activities)$/.test(type)||(/activity|outing/.test(type)&&String(meta.support||'').toLowerCase()==='unsupported'))accent='#94c5df';
  else if(hue&&hue.toLowerCase()!=='#ffffff')accent=hue;
  else if(/activity|outing/.test(type))accent='#a84b8f';
- const label=['away','cancelled'].includes(kind)?calendarCompactStatusWords(calendarLineMarkup(line,day.number)):calendarMonthLineMarkup(line,day.number).replace(/\bMISSING NOTES?\b/gi,'!');
+ const label=['away','cancelled'].includes(kind)?calendarCompactStatusWords(calendarLineMarkup(line,day.number)):/^Rebecca\b/i.test(title)&&['appointment','nonfunded'].includes(kind)?'Rebecca':calendarMonthLineMarkup(line,day.number).replace(/\bMISSING NOTES?\b/gi,'!');
  return {style:style+';--compact-accent:'+accent+';',kind,label};
 }
 function calendarCompactStatusWords(escapedLabel){
