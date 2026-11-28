@@ -1905,7 +1905,24 @@ function prepareInvoiceSearchScope(register) {
         if (request!==noteRequest || !dialog.open) return;
         if (monthKey(calendar)!==key || !Array.isArray(calendar.supportNotes)) {message('Shift notes could not be loaded for this month.');return;}
         const notes = calendar.supportNotes.filter(note=>String(note.day || note.dateKey || '').slice(0,10)===date && String(note.text || note.detail || '').trim());
-        result.innerHTML = notes.length ? notes.map(note=>'<article style="border:1px solid #dce5e7;border-radius:7px;padding:13px;margin-top:12px"><h3 style="margin:0 0 5px">'+esc(note.worker || 'Support note')+'</h3>'+(note.hours!==null&&note.hours!==undefined&&note.hours!==''?'<small>'+esc(note.hours)+' hours</small>':'')+'<p style="white-space:pre-wrap;margin-bottom:0">'+esc(note.text || note.detail)+'</p></article>').join('') : '<p>No shift notes recorded for this date.</p>';
+        const day=(calendar.days||[]).find(item=>Number(item.number)===Number(date.slice(8)))||{};
+        const cards=notes.map(note=>{
+          const labels=(day.supportLabels||[]).filter(label=>{
+            const sources=day.supportLabelSources?.[label]||[];
+            return sources.length?sources.some(source=>source.row!=null?String(source.row)===String(note.row):calendarWorkerMatch(source.worker,note.worker)):notes.length===1;
+          });
+          const values=note.wellbeing||note;
+          if(['mood','swallowing','anxiety','energy','cognition','pain'].every(key=>String(values[key]??'').trim().toLowerCase()==='usual')&&!labels.some(label=>/^ordinary day$/i.test(label)))labels.unshift('Ordinary day');
+          const labelMarkup=[...new Set(labels)].map(label=>{
+            const colour=String(day.lineStyles?.[label]?.color||'');
+            const fallback=/ordinary day/i.test(label)?'#347fba':/rough day|pain|swallowing risk/i.test(label)?'#d32f2f':/mediocre|worse/i.test(label)?'#ff8800':/good day|better day/i.test(label)?'#387c3b':'#133f52';
+            return '<p class="calendar-shift-wellbeing-label" style="--calendar-label-color:'+(/^#[a-f0-9]{6}$/i.test(colour)?colour:fallback)+';--calendar-label-style:solid">'+esc(label)+'</p>';
+          }).join('');
+          const text=calendarDetailTextBlocks('',[{...note,text:note.text||note.detail||''}],labels).map(value=>'<p class="calendar-detail-note-text">'+esc(value)+'</p>').join('');
+          const hours=note.hours!=null&&note.hours!==''?' · '+esc(note.hours)+' hours':'';
+          return '<article class="calendar-event-detail-card calendar-detail-shift"><h4 class="calendar-event-detail-heading">'+esc(note.worker||'Support note')+'</h4><p class="calendar-event-detail-meta">Shift note'+hours+'</p><div class="calendar-event-note calendar-detail-notes"><h5>Details and notes</h5>'+labelMarkup+text+'</div></article>';
+        }).join('');
+        result.innerHTML = notes.length?'<section class="calendar-event-details-panel" style="margin-top:16px">'+cards+'</section>':'<p>No shift notes recorded for this date.</p>';
       }
       if (!dialog.open) dialog.showModal();
       if (date > melbourneToday()) {message('No shift notes recorded for this future date.');return;}
