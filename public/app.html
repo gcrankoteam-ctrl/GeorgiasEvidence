@@ -20549,6 +20549,12 @@ body,
 #app-main #content .year-funding-track.year-funding-over > span { background:#a788a7; }
 #app-main #content .year-funding-caption { color:#526e72; font-size:11px; line-height:1.35; margin:5px 1px 0; }
 #app-main #content .year-support-chart-column { display:grid; gap:16px; min-width:0; }
+#app-main #content .year-support-chart-column > .year-story-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:0; min-width:0; align-items:start; }
+#app-main #content .year-story-grid > .panel { min-width:0; padding:10px; overflow-wrap:anywhere; }
+#app-main #content .year-story-grid > .panel h2 { font-size:17px !important; line-height:1.3; }
+@media(max-width:700px) {
+  #app-main #content .year-support-chart-column > .year-story-grid { grid-template-columns:minmax(0,1fr); }
+}
 #app-main #content .year-support-chart-column > .year-functionality-chart { margin:0; padding:16px; background:#f6f8fb; box-shadow:inset 0 3px #167c83; }
 #app-main #content .year-support-chart-column > .support-notable { margin:0; min-width:0; }
 #app-main #content .year-functionality-chart > h2 { background:#167c83; color:#fff !important; border-radius:6px; padding:8px 12px; font-size:24px !important; }
@@ -21389,7 +21395,7 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
     const explanation='<details><summary>How support time is calculated</summary><p>Year totals combine the monthly estimates. Individual activities may occur in the same shift, so activity counts are not unique shift counts. Domestic and community time use the existing task allowances, appointment time uses recorded or estimated durations, and emotional and social connection is the remaining recorded shift time.</p></details>';
     return {
       breakdown:'<section class="panel support-category-section year-support-breakdown" aria-labelledby="year-support-breakdown-title" style="padding:12px;min-width:0"><div class="panel-head"><h2 id="year-support-breakdown-title">Support breakdown</h2></div>'+coverage+'<div class="support-grid">'+cards+'</div><div class="support-time-explanation" style="margin-top:10px;padding:4px 4px 0">'+explanation+'</div></section>',
-      stories:'<div class="story-grid">'+stories+'</div>'
+      stories:'<div class="story-grid year-story-grid">'+stories+'</div>'
     };
   }
   window.openYearSupportCategory=function(index){
@@ -21444,7 +21450,7 @@ if(!window.google?.script?.run)return;const request=++journalRequest;journalLoad
     const openDetails=new Set([...content.querySelectorAll('.year-month-card details[open]')].map(el=>el.closest('.year-month-card')?.dataset.month));
     const header=errors?'<div class="year-overview-head"><p class="muted">Refresh to retry unavailable months.</p></div>':'';
     const yearSections=kind==='support'?yearSupportBreakdown(keys,map):null;
-    const body=kind==='support'?`<div class="year-functionality-layout support-records"><div class="year-support-chart-column">${yearSupportChart(keys,map)}${yearWorthNotingPanel(keys,map)}${yearMoodChart(keys,map)}</div><div class="year-tracker-column">${yearTrackerPanel(keys,map)}${yearSections.breakdown}</div></div>${yearSections.stories}`:`<div class="year-month-grid year-calendar-grid">${keys.map(k=>calendarCard(k,map.get(k))).join('')}</div>`;
+    const body=kind==='support'?`<div class="year-functionality-layout support-records"><div class="year-support-chart-column">${yearSupportChart(keys,map)}${yearWorthNotingPanel(keys,map)}${yearMoodChart(keys,map)}${yearSections.stories}</div><div class="year-tracker-column">${yearTrackerPanel(keys,map)}${yearSections.breakdown}</div></div>`:`<div class="year-month-grid year-calendar-grid">${keys.map(k=>calendarCard(k,map.get(k))).join('')}</div>`;
     content.innerHTML=`<section class="panel app-year-view">${header}${body}</section>`;
     const noteList=content.querySelector('.support-note-list');if(noteList)noteList.scrollTop=noteScroll;
     content.querySelectorAll('.year-month-card details').forEach(el=>{if(openDetails.has(el.closest('.year-month-card')?.dataset.month))el.open=true;});
