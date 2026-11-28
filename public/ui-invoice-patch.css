@@ -8511,3 +8511,17 @@ body:has(#app-main > .intro.calendar-intro) #submit-shortcut { display:inline-fl
     margin-right:1px;
   }
 }
+
+/* Fit Rebecca's short appointment label on one line in the compact month. */
+@media (max-width:900px) {
+  #app-main #content .calendar-with-summary .calendar-compact-entry:is(.calendar-compact-appointment,.calendar-compact-nonfunded)[title^="Rebecca" i] {
+    display:block !important;
+    white-space:nowrap !important;
+    overflow-wrap:normal !important;
+    word-break:normal !important;
+    -webkit-line-clamp:unset;
+    font-size:clamp(9px,2.55vw,13px) !important;
+    letter-spacing:-0.15px;
+    padding-inline:0 !important;
+  }
+}
