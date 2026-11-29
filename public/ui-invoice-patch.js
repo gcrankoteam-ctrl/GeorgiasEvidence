@@ -2424,7 +2424,7 @@ function prepareInvoiceSearchScope(register) {
     const inYear=(value)=>{const day=reportNoteDateKey({date:value});return day&&day>=start&&day<=end;};
     let out='<style>'+css+'</style><p class="meta">Funding year: '+html(displayDate(start)+' to '+displayDate(planEnd))+'<br>Records from '+html(displayDate(start)+' to '+displayDate(end))+'</p>';
     const needs=recordList(p.needs||source.planExpenditure?.needs);
-    if(needs.length)out+=section('Estimated needs',grid(needs.map(group=>{
+    if(needs.length)out+=section('Estimated needs','<p>'+html("These tables set out the supports I estimate I need, the goals they relate to and the risks if I do not receive that support. The estimated weekly hours and costs are shown alongside the hours and costs allocated in my current plan and my current usage.")+'</p>'+grid(needs.map(group=>{
       const rows=recordList(group.supports).map(n=>'<tr><td>'+html(n.support)+'</td><td>'+html((typeof goalDisplayText==='function'?goalDisplayText(n.goal):n.goal)||'Not recorded')+'</td><td>'+html(n.risk||'Not recorded')+'</td></tr>').join('');
       const details='<table><thead><tr><th>Support</th><th>Goal</th><th>Risks</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th>Estimated weekly total</th><td>'+html(group.estimatedHours)+'</td><td>'+html(group.estimatedCost)+'</td></tr></tfoot></table>';
       const usage='<table class="finance-usage"><thead><tr><th colspan="2">Allocated in current plan</th><th colspan="2">Current usage</th></tr><tr><th>Cost</th><th>Hours</th><th>Cost</th><th>Hours</th></tr></thead><tbody><tr><td>'+html(group.allocatedCost)+'</td><td>'+html(group.allocatedHours)+'</td><td>'+html(group.usedCost)+'</td><td>'+html(group.usedHours)+'</td></tr></tbody></table>';
@@ -2436,7 +2436,6 @@ function prepareInvoiceSearchScope(register) {
       const years=String(n.year||'').match(/\b(\d{4})\s+(?:to|[-–—])\s+(\d{4})\b/i);
       return years&&years[1]===yearStart&&years[2]===yearEnd;
     })})).filter(group=>group.years.length);
-    if(history.length)out+=section('Funding summary',table(['Funding','Period','Spent','Remaining','Rollover','Overspent','Deficit'],history.flatMap(group=>group.years.map(n=>[group.label,n.year,n.spent,n.remaining,n.rollover,n.overspent,n.deficit]))));
     const invoices=(Array.isArray(source.invoices)?source.invoices:list(current.invoices)).filter(n=>n&&inYear(n.date));
     out+=section('Invoice History ('+reportInvoices(invoices).length+')',table(invoiceHeaders,invoiceRows(invoices)));
     const claims=source.rawClaims||source.ndisClaims||current.rawClaims||current.ndisClaims;
@@ -2484,7 +2483,7 @@ function prepareInvoiceSearchScope(register) {
     const notesPage=kind==='notes';
     const source=monthSourceData?.financeUnlocked?monthSourceData:data;
     const title=notesPage?'Shift notes report':'Support and financial records';
-    const scope='Current funding year, including estimated needs, funding summary and loaded invoice and claim history.';
+    const scope='Current funding year, including estimated needs, spending overview and loaded invoice and claim history.';
     const loadedRecords=Array.isArray(source.notes)&&source.notes.length?source.notes:data.notes;
     // Include shifts from 12 August 2026 to today's Melbourne date, inclusive.
     const {start,end}=reportNotesPeriod();
