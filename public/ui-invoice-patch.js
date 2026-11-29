@@ -348,6 +348,37 @@ function workerReviewedEvidence(note){
   return [...new Set(note.reviewedEvidenceLabels.filter(label=>allowed.has(label)))];
 }
 window.supportWorkerReviewedEvidence=workerReviewedEvidence;
+// Manual highlights are references to the unmodified note text. Re-anchor
+// only when a moved passage has exactly one matching occurrence.
+function workerReviewedPassages(note,text,labels=workerReviewedEvidence(note)){
+  if(!Array.isArray(labels)||!Array.isArray(note?.reviewedEvidencePassages))return [];
+  const source=String(text||''),out=[],seen=new Set();
+  for(const p of note.reviewedEvidencePassages){
+    if(!p||!labels.includes(p.label)||typeof p.text!=='string'||!p.text.trim()||p.text.length>2000||!Number.isInteger(p.start)||!Number.isInteger(p.end)||p.start<0||p.end<=p.start)continue;
+    let start=p.start,end=p.end;
+    if(source.slice(start,end)!==p.text){start=source.indexOf(p.text);if(start<0||source.indexOf(p.text,start+1)>=0)continue;end=start+p.text.length;}
+    const key=[p.label,start,end].join('|');if(seen.has(key))continue;seen.add(key);out.push({label:p.label,start,end,text:p.text});
+  }
+  return out;
+}
+window.supportWorkerReviewedPassages=workerReviewedPassages;
+function workerEvidenceMarkedText(text,passages,escape,offset=0){
+  const source=String(text||''),end=offset+source.length;
+  const ranges=passages.filter(p=>p.end>offset&&p.start<end);
+  if(!ranges.length)return escape(source);
+  const boundaries=[...new Set([offset,end,...ranges.flatMap(p=>[Math.max(offset,p.start),Math.min(end,p.end)])])].sort((a,b)=>a-b);
+  return boundaries.slice(0,-1).map((start,i)=>{
+    const stop=boundaries[i+1],value=escape(source.slice(start-offset,stop-offset));
+    const labels=[...new Set(ranges.filter(p=>p.start<stop&&p.end>start).map(p=>p.label))];
+    if(!labels.length)return value;
+    const colours=noteKeywordCategories.filter(([,label])=>labels.includes(label)).map(([key])=>noteKeywordColours[key]);
+    const tints=colours.map(colour=>'color-mix(in srgb, '+colour+' 34%, transparent)');
+    const fill=tints.length===1?tints[0]:'linear-gradient(90deg, '+tints.map((tint,index)=>tint+' '+index*100/tints.length+'% '+(index+1)*100/tints.length+'%').join(', ')+')';
+    return '<span class="worker-evidence-passage" style="background:'+escape(fill)+';border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone" title="'+escape('Worker selected: '+labels.join(', '))+'">'+value+'</span>';
+  }).join('');
+}
+window.supportWorkerEvidenceMarkedText=workerEvidenceMarkedText;
+
 function reviewedEvidenceSuggestions(text){
   return noteKeywordMatches(String(text||'')).map(([,label])=>label);
 }
@@ -388,8 +419,8 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
   function renderShiftEvidenceReview(form) {
     const field=form.elements.namedItem('reviewedEvidenceLabels');
     const manual=form.elements.namedItem('reviewedEvidenceLabelsManual');
-    const review=form.elements.namedItem('reviewNote');
-    if(!field||!manual||!review)return;
+    const review=form.elements.namedItem('reviewNote'),passageField=form.elements.namedItem('reviewedEvidencePassages');
+    if(!field||!manual||!review||!passageField)return;
     let labels;
     if(manual.value==='true'){
       try{labels=workerReviewedEvidence({reviewedEvidenceLabels:JSON.parse(field.value)});}catch(_){}
@@ -402,22 +433,91 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
       if(formDirty)persistShiftNoteDraft();
     }
     form.querySelectorAll('[data-reviewed-evidence-choice]').forEach(choice=>{
-      choice.checked=labels.includes(choice.value);
+      const active=labels.includes(choice.value);
+      choice.classList.toggle('active',active);
+      choice.setAttribute('aria-pressed',String(active));
     });
+    let rawPassages=[];try{rawPassages=JSON.parse(passageField.value||'[]');}catch(_){}
+    const passages=workerReviewedPassages({reviewedEvidencePassages:rawPassages},review.value,labels);
+    const passageJSON=JSON.stringify(passages);
+    if(passageField.value!==passageJSON){passageField.value=passageJSON;noteDraft.reviewedEvidencePassages=passageJSON;if(formDirty)persistShiftNoteDraft();}
+    const preview=form.querySelector('#note-review-highlighted');
+    if(preview){
+      let offset=0;
+      const markup=String(review.value||'').split(/((?:\r?\n)[ \t]*(?:\r?\n)(?:[ \t]*\r?\n)*)/).map(paragraph=>{
+        const start=offset;offset+=paragraph.length;
+        const marked=workerEvidenceMarkedText(paragraph,passages,esc,start);
+        if(!paragraph.trim())return marked;
+        const matches=noteKeywordMatches(paragraph).filter(([,label])=>labels.includes(label));
+        if(!matches.length)return '<span style="display:block">'+marked+'</span>';
+        const tints=matches.map(([key])=>'color-mix(in srgb, '+noteKeywordColours[key]+' 19%, transparent)');
+        const fill=tints.length===1?tints[0]:'linear-gradient(90deg, '+tints.map((tint,index)=>tint+' '+index*100/tints.length+'% '+(index+1)*100/tints.length+'%').join(', ')+')';
+        return '<span style="display:block;border-radius:5px;background:'+esc(fill)+'" title="'+esc(matches.map(([,label])=>label).join(', '))+'">'+marked+'</span>';
+      }).join('');
+      if(preview.innerHTML!==markup)preview.innerHTML=markup;
+    }
   }
   function mountShiftEvidenceReview(form){
     const review=form.querySelector('.shift-review');
     if(!review||form.querySelector('.shift-evidence-review'))return;
-    const choices=noteKeywordCategories.map(([key,label])=>'<label style="display:flex;gap:8px;align-items:center;border:1px solid #b6cbd2;border-left:4px solid '+noteKeywordColours[key]+';border-radius:5px;padding:8px;font-weight:600"><input type="checkbox" data-reviewed-evidence-choice value="'+esc(label)+'" style="width:18px;height:18px;flex:none"><span>'+esc(label)+'</span></label>').join('');
-    review.insertAdjacentHTML('afterend','<fieldset class="shift-evidence-review" style="border:1px solid #b6cbd2;border-radius:8px;padding:12px;margin:12px 0"><legend style="font-weight:650">Review evidence labels</legend><p class="note-form-help">Labels are suggested from the note text. Select or deselect any label to reflect your own observations. You can leave them all unselected.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px">'+choices+'</div><input type="hidden" name="reviewedEvidenceLabels" value=""><input type="hidden" name="reviewedEvidenceLabelsManual" value="false"></fieldset>');
+    const choices=noteKeywordCategories.map(([key,label])=>'<button type="button" class="note-support-tag" data-reviewed-evidence-choice aria-pressed="false" value="'+esc(label)+'" style="--note-keyword-colour:'+noteKeywordColours[key]+';font-size:16px;padding:6px 12px;min-height:36px;line-height:1.25">'+esc(label)+'</button>').join('');
+    review.insertAdjacentHTML('beforebegin','<fieldset class="shift-evidence-review" style="border:0;padding:0;margin:12px 0"><legend style="font-weight:650">Review evidence labels</legend><p class="note-form-help">Select or deselect suggested labels. To highlight a specific passage, select text in the note and then tap a label. You can leave all labels unselected.</p><div class="note-support-tags" style="margin:0;gap:8px 10px">'+choices+'</div><input type="hidden" name="reviewedEvidenceLabels" value=""><input type="hidden" name="reviewedEvidenceLabelsManual" value="false"><input type="hidden" name="reviewedEvidencePassages" value="[]"><p class="note-form-help" id="evidence-passage-status" role="status"></p></fieldset>');
     const field=form.elements.namedItem('reviewedEvidenceLabels'),manual=form.elements.namedItem('reviewedEvidenceLabelsManual');
     field.value=String(noteDraft.reviewedEvidenceLabels||'');
     manual.value=noteDraft.reviewedEvidenceLabelsManual==='true'?'true':'false';
-    form.querySelectorAll('[data-reviewed-evidence-choice]').forEach(choice=>choice.addEventListener('change',()=>{
+    const passageField=form.elements.namedItem('reviewedEvidencePassages'),preview=form.querySelector('#note-review-highlighted'),status=form.querySelector('#evidence-passage-status');
+    passageField.value=String(noteDraft.reviewedEvidencePassages||'[]');
+    let selectedPassage=null;
+    const readSelection=()=>{
+      const selection=window.getSelection();
+      if(!selection||selection.isCollapsed||!selection.rangeCount||!preview||preview.hidden)return;
+      const range=selection.getRangeAt(0);
+      if(!preview.contains(range.startContainer)||!preview.contains(range.endContainer))return;
+      const prefix=range.cloneRange();prefix.selectNodeContents(preview);prefix.setEnd(range.startContainer,range.startOffset);
+      const start=prefix.toString().length,text=range.toString(),end=start+text.length;
+      const review=form.elements.namedItem('reviewNote');
+      if(text.trim()&&text.length<=2000&&String(review.value).slice(start,end)===text){
+        selectedPassage={start,end,text};
+        status.textContent='Text selected. Tap a label to highlight it.';
+      }
+    };
+    preview.addEventListener('pointerup',readSelection);
+    preview.addEventListener('keyup',readSelection);
+    const selectionChanged=()=>{if(!form.isConnected){document.removeEventListener('selectionchange',selectionChanged);return;}readSelection();};
+    document.addEventListener('selectionchange',selectionChanged);
+    form.elements.namedItem('reviewNote').addEventListener('input',()=>{selectedPassage=null;status.textContent='';});
+    preview.addEventListener('pointerdown',()=>{selectedPassage=null;status.textContent='';});
+    form.querySelectorAll('[data-reviewed-evidence-choice]').forEach(choice=>{
+      choice.addEventListener('pointerdown',readSelection);
+      choice.addEventListener('click',()=>{
+      if(isSubmitting)return;
+      const labels=new Set(JSON.parse(field.value||'[]'));
+      let passages=JSON.parse(passageField.value||'[]');
+      if(selectedPassage){
+        const current=form.elements.namedItem('reviewNote').value;
+        const p=selectedPassage;selectedPassage=null;
+        if(current.slice(p.start,p.end)!==p.text){status.textContent='The selected text changed. Select it again.';return;}
+        const existing=passages.findIndex(x=>x.label===choice.value&&x.start===p.start&&x.end===p.end);
+        if(existing>=0){passages.splice(existing,1);status.textContent='Selected highlight removed.';}
+        else{
+          if(passages.length>=100){status.textContent='Too many selected passages. Remove one first.';return;}
+          passages.push({...p,label:choice.value});
+          if(JSON.stringify(passages).length>45000){status.textContent='Selected passages are too long. Choose a shorter passage.';return;}
+          labels.add(choice.value);status.textContent='Selected text highlighted as '+choice.value+'.';
+        }
+        window.getSelection()?.removeAllRanges();
+      }else{
+        if(labels.has(choice.value)){labels.delete(choice.value);passages=passages.filter(p=>p.label!==choice.value);}
+        else labels.add(choice.value);
+        status.textContent='';
+      }
       manual.value='true';
-      field.value=JSON.stringify(Array.from(form.querySelectorAll('[data-reviewed-evidence-choice]:checked'),input=>input.value));
+      passageField.value=JSON.stringify(passages);
+      field.value=JSON.stringify(noteKeywordCategories.map(([,label])=>label).filter(label=>labels.has(label)));
+      renderShiftEvidenceReview(form);
       captureDraft();
-    }));
+      });
+    });
     renderShiftEvidenceReview(form);
   }
   window.updateWizard = function() {
@@ -497,9 +597,18 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     if (copyLabel) copyLabel.textContent = 'Send a copy of this shift note to me';
     const finish = form.querySelector('[data-step="4"]');
     finish.querySelector('textarea[name="notes"]').closest('.form-grid').insertAdjacentHTML('afterend',
-      '<details class="shift-review"><summary id="note-review-heading">Review / edit your shift note</summary><textarea id="note-review-content" class="generated-note-review" name="reviewNote" aria-label="Shift note paragraph" rows="14" maxlength="30000" required></textarea><input type="hidden" name="reviewEdited" value="false"></details>');
+      '<details class="shift-review" open><summary id="note-review-heading">Review / edit your shift note</summary><div id="note-review-highlighted" class="note-body" style="white-space:pre-wrap;overflow-wrap:break-word;padding:8px 0" aria-label="Highlighted shift note"></div><button type="button" class="button secondary" id="edit-review-note" style="margin:6px 0 10px">Edit shift note</button><textarea id="note-review-content" class="generated-note-review" name="reviewNote" aria-label="Shift note paragraph" rows="14" maxlength="30000" hidden></textarea><input type="hidden" name="reviewEdited" value="false"></details>');
     const review = form.elements.namedItem('reviewNote');
     const reviewEdited = form.elements.namedItem('reviewEdited');
+    const preview=form.querySelector('#note-review-highlighted'),editButton=form.querySelector('#edit-review-note');
+    editButton.addEventListener('click',()=>{
+      const editing=review.hidden;
+      review.hidden=!editing;
+      preview.hidden=editing;
+      editButton.textContent=editing?'Done editing':'Edit shift note';
+      if(editing)review.focus();
+      else{renderShiftReview(form);editButton.focus();}
+    });
     reviewEdited.value = noteDraft.reviewEdited === 'true' ? 'true' : 'false';
     if (reviewEdited.value === 'true') review.value = String(noteDraft.reviewNote || '');
     review.addEventListener('input', () => {
@@ -510,7 +619,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     // email field beside that choice in document order.
     const emailField = finish.querySelector('.email-copy-field');
     mountShiftEvidenceReview(form);
-    if (copyControl) finish.querySelector('.shift-evidence-review').after(copyControl);
+    if (copyControl) finish.querySelector('.shift-review').after(copyControl);
     if (copyControl && emailField) copyControl.after(emailField);
     // Final notes are part of the generated text, so keep this preview current.
     const refreshReview = () => {
@@ -586,6 +695,7 @@ function formatShiftNoteDate(value) {
     if(reviewed===null)return automaticNoteSupportTags.apply(this,arguments);
     if(!reviewed.length)return '<div class="note-support-tags"><span class="muted">Worker reviewed labels. None selected.</span></div>';
     const keywordLabels=new Set(reviewedEvidenceSuggestions(note?.text));
+    workerReviewedPassages(note,note?.text,reviewed).forEach(p=>keywordLabels.add(p.label));
     return '<div class="note-support-tags" role="group" aria-label="Worker reviewed evidence labels">'+noteKeywordCategories.filter(([,label])=>reviewed.includes(label)).map(([key,label])=>{
       const active=noteHighlightLabels.has(label);
       const title=keywordLabels.has(label)?'Highlight '+label+' passages':'Worker selected '+label+'. No matching keyword passage.';
@@ -595,13 +705,16 @@ function formatShiftNoteDate(value) {
   window.noteKeywordMarkup=function(text){
     const reviewed=workerReviewedEvidence(reviewedNoteForMarkup);
     if(reviewed===null)return automaticNoteKeywordMarkup.apply(this,arguments);
+    const passages=workerReviewedPassages(reviewedNoteForMarkup,text,reviewed);let offset=0;
     return String(text??'').split(/((?:\r?\n)[ \t]*(?:\r?\n)(?:[ \t]*\r?\n)*)/).map(paragraph=>{
-      if(!paragraph.trim())return esc(paragraph);
+      const start=offset;offset+=paragraph.length;
+      const marked=workerEvidenceMarkedText(paragraph,passages,esc,start);
+      if(!paragraph.trim())return marked;
       const matches=noteKeywordMatches(paragraph).filter(([,label])=>reviewed.includes(label));
-      if(!matches.length)return esc(paragraph);
+      if(!matches.length)return marked;
       const labels=matches.map(([,label])=>label).join(', ');
       const colours=matches.map(([key])=>noteKeywordColours[key]).join(',');
-      return '<span class="note-keyword-paragraph" role="group" aria-label="'+esc(labels)+' keyword matches" data-colours="'+colours+'">'+esc(paragraph)+'</span>';
+      return '<span class="note-keyword-paragraph" role="group" aria-label="'+esc(labels)+' keyword matches" data-colours="'+colours+'">'+marked+'</span>';
     }).join('');
   };
 
@@ -2447,16 +2560,18 @@ function prepareInvoiceSearchScope(register) {
   // Use the same paragraph evidence detection, colour tints and split-colour
   // backgrounds as the note reader. Keep the original text and line breaks;
   // the PDF does not add category cards or repeat evidence labels.
-  function highlightEvidenceText(value,reviewed=null){
-    const text=string(value);
+  function highlightEvidenceText(value,reviewed=null,passages=[]){
+    const text=string(value);let offset=0;
     return text.split(/((?:\r?\n)[ \t]*(?:\r?\n)(?:[ \t]*\r?\n)*)/).map(part=>{
-      if(!part.trim())return '<span class="report-note-gap" aria-hidden="true">'+html(part)+'</span>';
+      const start=offset;offset+=part.length;
+      const marked=window.supportWorkerEvidenceMarkedText(part,passages,html,start);
+      if(!part.trim())return '<span class="report-note-gap" aria-hidden="true">'+marked+'</span>';
       const matches=noteKeywordMatches(part).filter(([,label])=>reviewed===null||reviewed.includes(label));
-      if(!matches.length)return '<span class="report-note-paragraph">'+html(part)+'</span>';
+      if(!matches.length)return '<span class="report-note-paragraph">'+marked+'</span>';
       const colours=matches.map(([key])=>safeColour(noteKeywordColours[key]));
       const tints=colours.map(colour=>'color-mix(in srgb, '+colour+' 19%, transparent)');
       const fill=tints.length===1?tints[0]:'linear-gradient(90deg, '+tints.map((tint,index)=>tint+' '+index*100/tints.length+'% '+(index+1)*100/tints.length+'%').join(', ')+')';
-      return '<span class="report-note-paragraph report-evidence-paragraph" style="--note-paragraph-tint:'+html(fill)+'" title="'+html(matches.map(([,label])=>label).join(', '))+'">'+html(part)+'</span>';
+      return '<span class="report-note-paragraph report-evidence-paragraph" style="--note-paragraph-tint:'+html(fill)+'" title="'+html(matches.map(([,label])=>label).join(', '))+'">'+marked+'</span>';
     }).join('');
   }
   function reportSubmissionTimestamp(note){
@@ -2479,7 +2594,7 @@ function prepareInvoiceSearchScope(register) {
     const rows=notes.length?notes.map(note=>{
       const text=string(note.text||note.detail),dayLabels=values(note.dayLabels);
       return '<tr><td><article class="note"><h3>'+html(note.worker||'Support note')+'</h3><p class="meta">'+html([note.date||note.day||note.dateKey,note.hours!=null&&note.hours!==''?note.hours+' hours':''].filter(Boolean).join(' · '))+'</p>'+
-        '<p class="meta report-submission">'+html(reportSubmissionTimestamp(note))+'</p>'+(dayLabels?'<p class="meta">'+html(dayLabels)+'</p>':'')+reportReviewedEvidence(note)+'<div class="note-text">'+highlightEvidenceText(text,window.supportWorkerReviewedEvidence(note))+'</div></article></td></tr>';
+        '<p class="meta report-submission">'+html(reportSubmissionTimestamp(note))+'</p>'+(dayLabels?'<p class="meta">'+html(dayLabels)+'</p>':'')+reportReviewedEvidence(note)+'<div class="note-text">'+highlightEvidenceText(text,window.supportWorkerReviewedEvidence(note),window.supportWorkerReviewedPassages(note,text))+'</div></article></td></tr>';
     }).join(''):'<tr><td><p class="muted">No matching shift notes.</p></td></tr>';
     // Repeated table headers are rendered on every printed page of the notes.
     return '<section><table class="report-notes-table" role="presentation"><thead><tr><td>'+reportEvidenceLegend()+'</td></tr></thead><tbody>'+rows+'</tbody></table></section>'+reportBlankShiftNoteForm();
@@ -2509,7 +2624,7 @@ function prepareInvoiceSearchScope(register) {
       step(2,'Out and about','<p>Any outings or appointments? Leave these blank if they were not part of the shift.</p>'+question('Outings during the shift',choices(outingOptions.map(option=>option[0])))+question('Which appointment? (if applicable)','<p class="meta">Choose or type an appointment. Options include Occupational therapy, Physiotherapy, Speech pathology, Psychology, Psychiatry, GP, Specialist and Dentist.</p><div class="report-form-blank"></div>')+field('Additional outing or appointment details',true))+
       step(3,'Goals and context',['goals','difficulties','enabled','risk','later'].map(context).join(''))+
       step(4,'Wellbeing','<p>How was it compared with usual? Choose only what you can report. Unselected answers stay unrecorded.</p>'+wellbeingTable+field(fields.painLocation+' (if pain was worse)')+field(fields.moodReason+' (if mood was worse)')+question('How do you know?',choices(evidenceOptions.map((option,index)=>[['I observed it','Georgia told me','Both'][index],option]),true))+field('Another source or more detail'))+
-      step(5,'Finish',field(fields.notes,true)+field('Review / edit your shift note',true)+question('Review evidence labels','<p class="meta">Labels are suggested from the note text. Select or deselect any label to reflect your own observations. You can leave them all unselected.</p>'+choices(noteKeywordCategories.map(([,label])=>label)))+choices(['Send a copy of this shift note to me'])+field(fields.email)+field('Write a little message or heads up for the next person',true)+'<p class="report-form-submit">Submit shift note</p>')+'</section>';
+      step(5,'Finish',field(fields.notes,true)+field('Review / edit your shift note',true)+question('Review evidence labels','<p class="meta">Labels are suggested from the note text. Select or deselect labels, or select a passage of the preview and tap a label to highlight that specific text. All labels can be left unselected.</p>'+choices(noteKeywordCategories.map(([,label])=>label)))+choices(['Send a copy of this shift note to me'])+field(fields.email)+field('Write a little message or heads up for the next person',true)+'<p class="report-form-submit">Submit shift note</p>')+'</section>';
   }
   // The invoice UI helpers are private to its separate closure. Use the same
   // read-only formatting and queue rules here without altering any records.
