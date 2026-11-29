@@ -6531,28 +6531,13 @@ body.menu-open #app-main #content #claims-and-payments :is(#queue-claim,#queue-p
 /* Enlarge the evidence chips directly above the full note, keeping their
    category colours and active highlight behaviour. */
 #app-main #content .note-layout > .note-support-tags {
-  gap: 5px 7px;
+  gap: 8px 10px;
 }
 #app-main #content .note-layout > .note-support-tags .note-support-tag {
-  font-size: 13px !important;
-  padding: 4px 9px;
-  min-height: 30px;
+  font-size: 16px !important;
+  padding: 6px 12px;
+  min-height: 36px;
   line-height: 1.25;
-  border-width: 1px;
-  font-weight: 400;
-  background: transparent;
-  color: #526971;
-}
-#app-main #content .note-layout > .note-support-tags .note-support-tag.active {
-  background: color-mix(in srgb,var(--note-keyword-colour,#126f80) 19%,transparent);
-  border-color: var(--note-keyword-colour,#126f80);
-  color: #16465a;
-  font-weight: 600;
-  box-shadow: none;
-}
-#app-main #content .note-layout > .note-support-tags .note-support-tag:focus-visible {
-  outline: 2px solid #34788f;
-  outline-offset: 2px;
 }
 
 /* Chart values reads as individual weeks at the width of the chart card. */
