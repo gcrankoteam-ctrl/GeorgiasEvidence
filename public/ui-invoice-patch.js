@@ -2486,6 +2486,7 @@ function prepareInvoiceSearchScope(register) {
       '</style></head><body><div class="report-actions"><button type="button" id="print-record-pdf">Save as PDF</button><span class="muted">Choose Save as PDF in the print dialog.</span></div>'+(reportHeading||'<h1>'+html(title)+'</h1><p class="meta">'+html(scope)+'</p><p class="meta">Exported '+html(new Date().toLocaleString('en-AU',{timeZone:'Australia/Melbourne'}))+'</p>')+
       (example?'<p><strong>Example records only. Not live data.</strong></p>':'') +body+'</body></html>';
   }
+  let reportNdisNumber='';
   function exportPdf(kind){
     if(view!=='finances'||!data?.financeUnlocked||(!exampleMode&&!financeToken))return;
     if(!data||fullDataLoading||journalLoading){alert('Wait for the records to finish loading before exporting.');return;}
@@ -2502,11 +2503,18 @@ function prepareInvoiceSearchScope(register) {
     }):loadedRecords;
     let identity={name:'Example participant',ndisNumber:'Not applicable'};
     if(!exampleMode){
-      // Keep the identifier entirely inside this local export, not in the repository, storage or network.
-      const number=window.prompt(notesPage?'NDIS number for the shift notes PDF':'NDIS number for the financial records PDF');
-      if(number===null)return;
-      const ndisNumber=number.replace(/\s/g,'');
-      if(!/^\d{9}$/.test(ndisNumber)){alert('Enter the nine digit NDIS number.');return;}
+      // Remember the number for both exports in this browser tab only. Never put
+      // the actual identifier in public source, a server request or shared storage.
+      let ndisNumber=reportNdisNumber;
+      if(!ndisNumber){try{ndisNumber=sessionStorage.getItem('support-pdf-ndis-number')||'';}catch(_){}}
+      if(!/^\d{9}$/.test(ndisNumber)){
+        const number=window.prompt('NDIS number for both PDFs. Remembered in this browser tab.');
+        if(number===null)return;
+        ndisNumber=number.replace(/\s/g,'');
+        if(!/^\d{9}$/.test(ndisNumber)){alert('Enter the nine digit NDIS number.');return;}
+        try{sessionStorage.setItem('support-pdf-ndis-number',ndisNumber);}catch(_){}
+      }
+      reportNdisNumber=ndisNumber;
       identity={name:'Georgia Cranko',ndisNumber};
     }
     let report;
