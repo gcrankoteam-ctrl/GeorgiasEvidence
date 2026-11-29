@@ -2436,7 +2436,7 @@ function prepareInvoiceSearchScope(register) {
       const years=String(n.year||'').match(/\b(\d{4})\s+(?:to|[-–—])\s+(\d{4})\b/i);
       return years&&years[1]===yearStart&&years[2]===yearEnd;
     })})).filter(group=>group.years.length);
-    if(history.length)out+=section('Funding summary',table(['Funding','Period','Spent','Remaining','Rollover','Overspent','Deficit'],history.flatMap(group=>group.years.map(n=>[group.label,n.year,n.spent,n.remaining,n.rollover,n.overspent,n.deficit])))+(typeof window.fundingHistoryGraphs==='function'?window.fundingHistoryGraphs(history):''));
+    if(history.length)out+=section('Funding summary',table(['Funding','Period','Spent','Remaining','Rollover','Overspent','Deficit'],history.flatMap(group=>group.years.map(n=>[group.label,n.year,n.spent,n.remaining,n.rollover,n.overspent,n.deficit]))));
     const invoices=(Array.isArray(source.invoices)?source.invoices:list(current.invoices)).filter(n=>n&&inYear(n.date));
     out+=section('Invoice History ('+reportInvoices(invoices).length+')',table(invoiceHeaders,invoiceRows(invoices)));
     const claims=source.rawClaims||source.ndisClaims||current.rawClaims||current.ndisClaims;
@@ -2444,6 +2444,7 @@ function prepareInvoiceSearchScope(register) {
       const rows=recordList(claims).filter(n=>inYear(n.claimDate));
       out+=section('Raw claims ('+rows.length+')',table(['Claim ID','Claim date','Category','Support start','Support end','Amount','Status'],rows.map(n=>[n.claimId,n.claimDate,n.category,n.startDate,n.endDate,n.amount,n.status])));
     }
+    if(history.length&&typeof window.fundingHistoryGraphs==='function')out+=section('Spending Overview',window.fundingHistoryGraphs(history));
     return '<div class="report-finance">'+out+'</div>';
   }
   function reportNoteDateKey(note){
