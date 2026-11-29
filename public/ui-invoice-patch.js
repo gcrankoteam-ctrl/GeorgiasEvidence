@@ -2350,9 +2350,9 @@ function prepareInvoiceSearchScope(register) {
     if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value))return 'Submission timestamp not available';
     const date=new Date(value);
     if(!Number.isFinite(date.getTime()))return 'Submission timestamp not available';
-    const day=date.toLocaleDateString('en-AU',{day:'numeric',month:'long',year:'numeric',timeZone:'Australia/Melbourne'});
-    const time=date.toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true,timeZone:'Australia/Melbourne'});
-    return 'Submitted '+day+', '+time+' Melbourne time';
+    const day=date.toLocaleDateString('en-AU',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Australia/Melbourne'});
+    const time=date.toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZone:'Australia/Melbourne'});
+    return 'Time stamp: '+day+' '+time;
   }
   function noteReport(records){
     const notes=noteList(records);
