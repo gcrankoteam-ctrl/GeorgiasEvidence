@@ -2456,10 +2456,11 @@ function prepareInvoiceSearchScope(register) {
     }
     return '';
   }
+  function reportNotesPeriod(){return {start:'2026-08-12',end:melbourneToday()};}
   function reportNotesHeading(identity,records){
-    const dates=noteList(records).map(reportNoteDateKey).filter(Boolean).sort();
+    const {start,end}=reportNotesPeriod();
     const displayDate=key=>new Date(key+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
-    const range=dates.length?' from '+displayDate(dates[0])+' to '+displayDate(dates[dates.length-1]):'';
+    const range=' from '+displayDate(start)+' to '+displayDate(end);
     return '<header class="report-identity"><h1>'+html(identity.name)+'</h1><p class="report-ndis">NDIS Number '+html(identity.ndisNumber)+'</p><h2>'+html("Support worker's Shift Notes"+range)+'</h2><p class="report-introduction">'+html("These shift notes are partially generated from information recorded by my support workers about individual shifts, using the attached form. As part of this process, workers need to write their own observations, review and, where necessary, edit their notes before approving and submitting them.")+'</p><p class="report-introduction">'+html("I created this system because I was finding that shift notes didn't always provide a complete or accurate account of what had occurred, or the nature and extent of the support provided. The form has evolved in response to feedback from workers about gaps and information they were consistently having to enter manually.")+'</p><p class="report-introduction">'+html("The intention is to make record keeping more comprehensive and consistent, rather than to direct what workers observe or report.")+'</p><p class="report-introduction">'+html("Workers can edit their notes after submission, but the original submission timestamps can't be changed. The colour highlighting is applied automatically using keywords to make it easier to navigate information relating to different areas of my support needs and allied health services.")+'</p></header>';
   }
   function reportEvidenceLegend(){
@@ -2480,9 +2481,12 @@ function prepareInvoiceSearchScope(register) {
     const title=notesPage?'Shift notes report':'Support and financial records';
     const scope='Loaded invoice history, funding, claims, payments and the loaded calendar and support period. Raw records not returned by the app are not included.';
     const loadedRecords=Array.isArray(source.notes)&&source.notes.length?source.notes:data.notes;
-    // The shift notes report covers the current Melbourne calendar year, by shift date.
-    const reportYear=melbourneToday().slice(0,4);
-    const records=notesPage?list(loadedRecords).filter(note=>note&&reportNoteDateKey(note).slice(0,4)===reportYear):loadedRecords;
+    // Include shifts from 12 August 2026 to today's Melbourne date, inclusive.
+    const {start,end}=reportNotesPeriod();
+    const records=notesPage?list(loadedRecords).filter(note=>{
+      const day=note?reportNoteDateKey(note):'';
+      return day>=start&&day<=end;
+    }):loadedRecords;
     let identity={name:'Example participant',ndisNumber:'Not applicable'};
     if(notesPage&&!exampleMode){
       // Keep the identifier entirely inside this local export, not in the repository, storage or network.
