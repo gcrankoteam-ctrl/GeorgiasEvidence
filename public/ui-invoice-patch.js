@@ -2479,7 +2479,10 @@ function prepareInvoiceSearchScope(register) {
     const source=monthSourceData?.financeUnlocked?monthSourceData:data;
     const title=notesPage?'Shift notes report':'Support and financial records';
     const scope='Loaded invoice history, funding, claims, payments and the loaded calendar and support period. Raw records not returned by the app are not included.';
-    const records=Array.isArray(source.notes)&&source.notes.length?source.notes:data.notes;
+    const loadedRecords=Array.isArray(source.notes)&&source.notes.length?source.notes:data.notes;
+    // The shift notes report covers the current Melbourne calendar year, by shift date.
+    const reportYear=melbourneToday().slice(0,4);
+    const records=notesPage?list(loadedRecords).filter(note=>note&&reportNoteDateKey(note).slice(0,4)===reportYear):loadedRecords;
     let identity={name:'Example participant',ndisNumber:'Not applicable'};
     if(notesPage&&!exampleMode){
       // Keep the identifier entirely inside this local export, not in the repository, storage or network.
