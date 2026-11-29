@@ -2432,6 +2432,12 @@ function prepareInvoiceSearchScope(register) {
     const displayDate=key=>new Date(key+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
     const inYear=(value)=>{const day=reportNoteDateKey({date:value});return day&&day>=start&&day<=end;};
     let out='<style>'+css+'</style>';
+    const yearStart=start.slice(0,4),yearEnd=planEnd.slice(0,4);
+    const history=recordList(p.history).map(group=>({...group,years:recordList(group.years).filter(n=>{
+      const years=String(n.year||'').match(/\b(\d{4})\s+(?:to|[-–—])\s+(\d{4})\b/i);
+      return years&&years[1]===yearStart&&years[2]===yearEnd;
+    })})).filter(group=>group.years.length);
+    if(history.length&&typeof window.fundingHistoryGraphs==='function')out+=section('Spending Overview',window.fundingHistoryGraphs(history));
     const needs=recordList(p.needs||source.planExpenditure?.needs);
     if(needs.length){
       const explanation='<p>'+html("Estimated Core hours are based on the support my occupational therapist documented as necessary for my safety and ability to function.")+'</p><p>'+html("Estimated Capacity Building hours are based on observations from the people who support me, my OT and my own experience of trying different levels of support.")+'</p><p>'+html("Weekly allocations are annual allocations divided by 52. Allocated hours are calculated using the average hourly cost for each category.")+'</p>';
@@ -2440,11 +2446,6 @@ function prepareInvoiceSearchScope(register) {
       out+=markup.replace('</h2>','</h2>'+explanation);
     }
 
-    const yearStart=start.slice(0,4),yearEnd=planEnd.slice(0,4);
-    const history=recordList(p.history).map(group=>({...group,years:recordList(group.years).filter(n=>{
-      const years=String(n.year||'').match(/\b(\d{4})\s+(?:to|[-–—])\s+(\d{4})\b/i);
-      return years&&years[1]===yearStart&&years[2]===yearEnd;
-    })})).filter(group=>group.years.length);
     const invoices=(Array.isArray(source.invoices)?source.invoices:list(current.invoices)).filter(n=>n&&inYear(n.date));
     out+=section('Invoice History ('+reportInvoices(invoices).length+')',table(invoiceHeaders,invoiceRows(invoices)));
     const claims=source.rawClaims||source.ndisClaims||current.rawClaims||current.ndisClaims;
@@ -2452,7 +2453,6 @@ function prepareInvoiceSearchScope(register) {
       const rows=recordList(claims).filter(n=>inYear(n.claimDate));
       out+=section('Raw claims ('+rows.length+')',table(['Claim ID','Claim date','Category','Support start','Support end','Amount','Status'],rows.map(n=>[n.claimId,n.claimDate,n.category,n.startDate,n.endDate,n.amount,n.status])));
     }
-    if(history.length&&typeof window.fundingHistoryGraphs==='function')out+=section('Spending Overview',window.fundingHistoryGraphs(history));
     return '<div class="report-finance">'+out+'</div>';
   }
   function reportNoteDateKey(note){
