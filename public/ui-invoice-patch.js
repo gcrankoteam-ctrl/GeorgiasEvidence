@@ -2409,28 +2409,46 @@ function prepareInvoiceSearchScope(register) {
   const invoiceHeaders=['Date','Provider','ABN','Invoice','Amount','Funding','Status','Claim ID / status','Claim date','Paid date','Support','Goals'];
   function financeReport(source,current){
     const p=current.planExpenditure||source.planExpenditure||{},funding=source.funding||current.funding||{};
-    let out=section('Funding summary',
-      (p.period?'<p class="meta">'+html(p.period)+'</p>':'')+
-      table(['Funding','Available','Spent to date','Monthly budget','Spent this month','Remaining this month'],
-        [['Core',p.core],['Capacity Building',p.capacity]].filter(([,c])=>c).map(([label,c])=>[label,c.available,c.spent,c.budget,c.monthSpent,c.remaining]))+
-      (recordList(funding.allocations).length?table(['Allocation','Approved','Spent'],recordList(funding.allocations).map(n=>[n.category,n.approved,n.spent])):''));
-    const breakdown=[['Core',p.coreBreakdown],['Capacity Building',p.capacityBreakdown]].flatMap(([funding,rows])=>recordList(rows).map(n=>[funding,n.label,n.amount]));
-    if(breakdown.length)out+=section('Funding breakdown',table(['Funding','Support category','Amount'],breakdown));
+    const css='.report-finance h2{margin-top:20px}.report-finance h3{margin:0 0 7px;font-size:14px;color:#174e5b}.report-finance .finance-grid,.report-finance .funding-history-graphs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.report-finance .finance-card,.report-finance .funding-history-chart{border:1px solid #bdd3d9;border-radius:7px;padding:11px;min-width:0;break-inside:avoid}.report-finance .finance-card>table{margin-bottom:6px}.report-finance .finance-label{font-size:11px;color:#526d78;margin:5px 0 0}.report-finance .finance-value{font-size:23px;font-weight:650;color:#174e5b;line-height:1.25;margin:1px 0 4px}.report-finance .finance-month-value{font-size:19px}.report-finance .finance-progress{height:9px;border-radius:5px;background:#dce9eb;margin:5px 0 7px;overflow:hidden}.report-finance .finance-progress span{display:block;background:#176b73;height:100%}.report-finance .finance-subheading{margin:9px 0 3px;font-size:11px;font-weight:650}.report-finance .finance-needs table{table-layout:fixed;font-size:10.5px}.report-finance .finance-needs th:first-child{width:26%}.report-finance .finance-needs tfoot th,.report-finance .finance-needs tfoot td{font-weight:650;background:#e6f1f3}.report-finance .finance-needs .finance-usage th{width:auto}.report-finance .finance-usage td{text-align:center}.report-finance .history-series-key{display:flex;flex-wrap:wrap;gap:5px 9px;font-size:10px}.report-finance .history-series-key i{display:inline-block;width:9px;height:9px;border:1px solid #a7bac2;margin-right:4px}.report-finance .history-chart-scroll svg{display:block;width:100%;height:auto}.report-finance .finance-grid table th,.report-finance .finance-grid table td{padding:4px 5px}.report-finance .finance-appendix{margin-top:18px}';
+    const number=value=>{const match=String(value??'').replace(/,/g,'').match(/-?\d+(?:\.\d+)?/);return match?Number(match[0]):null;};
+    const currency=value=>value.toLocaleString('en-AU',{style:'currency',currency:'AUD'});
+    const progress=(spent,total)=>{const a=number(spent),b=number(total);return a!==null&&b!==null&&b>0?'<div class="finance-progress"><span style="width:'+Math.min(100,Math.max(0,a/b*100))+'%"></span></div>':'';};
+    const grid=cards=>'<div class="finance-grid">'+cards.join('')+'</div>';
+    const card=(title,body,extra='')=>'<section class="finance-card '+extra+'"><h3>'+html(title)+'</h3>'+body+'</section>';
+    const metric=(label,value,small=false)=>'<p class="finance-label">'+html(label)+'</p><p class="finance-value'+(small?' finance-month-value':'')+'">'+html(value)+'</p>';
+    const planGroups=[['Core',p.core,p.coreBreakdown,p.coreBreakdownWarning],['Capacity Building',p.capacity,p.capacityBreakdown,p.capacityBreakdownWarning]].filter(([,c])=>c);
+    const balances=planGroups.map(([label,c,breakdown,warning])=>{
+      const spent=number(c.spent),available=number(c.available);
+      const planTotal=spent!==null&&available!==null?spent+available:null;
+      return card(label,metric('Plan available',c.available)+'<p class="meta">Spent to date '+html(String(c.spent??'').replace(/^Spent to date\s*/i,''))+'</p>'+
+        (planTotal!==null?progress(spent,planTotal):'')+metric('Remaining this month',c.remaining,true)+progress(c.monthSpent,c.budget)+
+        table(['Spent this month','Monthly budget'],[[c.monthSpent,c.budget]])+'<p class="finance-subheading">Spending by support, whole plan</p>'+
+        (warning?'<p class="meta">'+html(warning)+'</p>':'')+(p.breakdownError?'<p class="meta">'+html(p.breakdownError)+'</p>':table(['Support','Amount'],recordList(breakdown).map(row=>[row.label,row.amount]))));
+    });
+    let out='<style>'+css+'</style>'+section('Funding summary',
+      (p.funding?'<h3>'+html(p.funding)+'</h3>':'')+(p.period?'<p class="meta">'+html(p.period)+'</p>':'')+(p.month?'<p class="meta">Selected month: '+html(p.month)+'</p>':'')+
+      grid(balances)+(recordList(funding.allocations).length?table(['Allocation','Approved','Spent'],recordList(funding.allocations).map(n=>[n.category,n.approved,n.spent])):''));
     const queues=current.queues||source.queues||{};
-    for(const [label,records] of [['To claim',queues.claim],['To pay',queues.pay]]){
-      const rows=reportInvoices(records);
-      out+=section(label+' ('+rows.length+')',table(['Date','Provider','Invoice','Amount','Claim ID','Claim date'],rows.map(n=>[n.date,n.provider,n.invoice,n.amount,n.claimId||n.claim,n.claimDate])));
-    }
+    const queueCards=[['To claim',queues.claim],['To pay',queues.pay]].map(([label,records])=>{
+      const rows=reportInvoices(records),amounts=rows.map(n=>number(n.amount));
+      const total=amounts.every(n=>n!==null)?metric('Total',currency(amounts.reduce((sum,n)=>sum+n,0)),true):'';
+      return card(label,total+table(['Date','Provider','Invoice','Amount','Claim ID','Claim date'],rows.map(n=>[n.date,n.provider,n.invoice,n.amount,n.claimId||n.claim,n.claimDate])));
+    });
     const deposits=recordList(current.expectedDeposits||source.expectedDeposits);
-    if(deposits.length)out+=section('Expected deposits',table(['Date','Kind','Amount'],deposits.map(n=>[n.date,n.kind,n.amount])));
+    out+=section('Claims and Payments',grid(queueCards)+(deposits.length?'<h3>Expected deposits</h3>'+table(['Date','Kind','Amount'],deposits.map(n=>[n.date,n.kind,n.amount])):''));
     const invoices=Array.isArray(source.invoices)?source.invoices:list(current.invoices);
-    out+=section('Invoice history ('+reportInvoices(invoices).length+')',table(invoiceHeaders,invoiceRows(invoices)));
+    out+=section('Invoice History ('+reportInvoices(invoices).length+')',table(invoiceHeaders,invoiceRows(invoices)));
+    const history=recordList(p.history);
+    if(history.length)out+=section('Spending overview',(typeof window.fundingHistoryGraphs==='function'?window.fundingHistoryGraphs(history):'')+table(['Funding','Period','Spent','Remaining','Rollover','Overspent','Deficit'],history.flatMap(group=>recordList(group.years).map(n=>[group.label,n.year,n.spent,n.remaining,n.rollover,n.overspent,n.deficit]))));
+    const needs=recordList(p.needs||source.planExpenditure?.needs);
+    if(needs.length)out+=section('Estimated needs',grid(needs.map(group=>{
+      const rows=recordList(group.supports).map(n=>'<tr><td>'+html(n.support)+'</td><td>'+html((typeof goalDisplayText==='function'?goalDisplayText(n.goal):n.goal)||'Not recorded')+'</td><td>'+html(n.risk||'Not recorded')+'</td></tr>').join('');
+      const details='<table><thead><tr><th>Support</th><th>Goal</th><th>Risks</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th>Estimated weekly total</th><td>'+html(group.estimatedHours)+'</td><td>'+html(group.estimatedCost)+'</td></tr></tfoot></table>';
+      const usage='<table class="finance-usage"><thead><tr><th colspan="2">Allocated in current plan</th><th colspan="2">Current usage</th></tr><tr><th>Cost</th><th>Hours</th><th>Cost</th><th>Hours</th></tr></thead><tbody><tr><td>'+html(group.allocatedCost)+'</td><td>'+html(group.allocatedHours)+'</td><td>'+html(group.usedCost)+'</td><td>'+html(group.usedHours)+'</td></tr></tbody></table>';
+      return card(group.label,details+usage,'finance-needs');
+    })));
     const claims=source.rawClaims||source.ndisClaims||current.rawClaims||current.ndisClaims;
     if(Array.isArray(claims))out+=section('Raw claims ('+recordList(claims).length+')',table(['Claim ID','Claim date','Category','Support start','Support end','Amount','Status'],recordList(claims).map(n=>[n.claimId,n.claimDate,n.category,n.startDate,n.endDate,n.amount,n.status])));
-    const history=recordList(p.history);
-    if(history.length)out+=section('Spending history',table(['Funding','Period','Spent','Remaining','Rollover','Overspent','Deficit'],history.flatMap(group=>recordList(group.years).map(n=>[group.label,n.year,n.spent,n.remaining,n.rollover,n.overspent,n.deficit]))));
-    const needs=recordList(p.needs);
-    if(needs.length)out+=section('Estimated needs',table(['Funding','Estimated hours','Estimated cost','Allocated hours','Allocated cost','Used hours','Used cost'],needs.map(n=>[n.label,n.estimatedHours,n.estimatedCost,n.allocatedHours,n.allocatedCost,n.usedHours,n.usedCost]))+table(['Funding','Support','Goal','Risk'],needs.flatMap(group=>recordList(group.supports).map(n=>[group.label,n.support,n.goal,n.risk]))));
     const support=current.support||source.support;
     if(support)out+=section('Support breakdown'+(support.month?' · '+support.month:''),table(['Support','Hours','Details'],recordList(support.metrics).map(n=>[n.label,n.hours,n.detail])));
     const calendar=current.calendar||source.calendar;
@@ -2440,7 +2458,7 @@ function prepareInvoiceSearchScope(register) {
     }
     const handovers=recordList(source.handovers||current.handovers);
     if(handovers.length)out+=section('Handovers',table(['Date','Worker','Message'],handovers.map(n=>[n.date,n.worker,n.comment])));
-    return out;
+    return '<div class="report-finance">'+out+'</div>';
   }
   function reportNoteDateKey(note){
     for(const value of [note.dateKey,note.date,note.day]){
