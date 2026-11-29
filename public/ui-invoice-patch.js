@@ -2330,44 +2330,20 @@ function prepareInvoiceSearchScope(register) {
   function noteList(records){
     return uniqueRecords(records,n=>n.row!=null&&String(n.row).trim()?'row:'+n.row:JSON.stringify([n.dateKey||n.day||n.date,n.worker,n.hours,n.text||n.detail]));
   }
-  // Preserve the original note text. Apply the existing evidence patterns to
-  // original character ranges rather than splitting or rewriting the note.
+  // Use the same paragraph evidence detection, colour tints and split-colour
+  // backgrounds as the note reader. Keep the original text and line breaks;
+  // the PDF does not add category cards or repeat evidence labels.
   function highlightEvidenceText(value){
-    const text=string(value),words=[...text.matchAll(/[a-z0-9]+/gi)],positions=[];
-    let normal='';
-    for(let i=0;i<words.length;i++){
-      const word=words[i],token=word[0].toLowerCase();
-      const previous=words[i-1],join=previous&&previous[0].toLowerCase()==='neuro'&&token==='physio'&&/^[\s-]+$/.test(text.slice(previous.index+previous[0].length,word.index));
-      if(normal&&!join){normal+=' ';positions.push(word.index-1);}
-      normal+=token;
-      for(let j=0;j<token.length;j++)positions.push(word.index+j);
-    }
-    const spans=[];
-    for(const [key,label,pattern] of noteKeywordCategories){
-      const source=pattern.source,ending='(?: |$)';
-      const matcher=new RegExp(source.endsWith(ending)?source.slice(0,-ending.length)+'(?= |$)':source,'g');
-      for(const match of normal.matchAll(matcher)){
-        const first=match.index+(match[0].startsWith(' ')?1:0),last=match.index+match[0].length-1;
-        if(last<first||positions[first]==null||positions[last]==null)continue;
-        spans.push({start:positions[first],end:positions[last]+1,keys:[key],labels:[label]});
-      }
-    }
-    spans.sort((a,b)=>a.start-b.start||b.end-a.end);
-    const merged=[];
-    for(const span of spans){
-      const previous=merged[merged.length-1];
-      if(previous&&span.start<previous.end){
-        previous.end=Math.max(previous.end,span.end);
-        previous.keys=[...new Set(previous.keys.concat(span.keys))];
-        previous.labels=[...new Set(previous.labels.concat(span.labels))];
-      }else merged.push(span);
-    }
-    let cursor=0,markup='';
-    for(const span of merged){
-      markup+=html(text.slice(cursor,span.start))+'<mark class="inline-evidence" style="--evidence:'+safeColour(noteKeywordColours[span.keys[0]])+'" title="'+html(span.labels.join(', '))+'">'+html(text.slice(span.start,span.end))+'</mark>';
-      cursor=span.end;
-    }
-    return markup+html(text.slice(cursor));
+    const text=string(value);
+    return text.split(/((?:\r?\n)[ \t]*(?:\r?\n)(?:[ \t]*\r?\n)*)/).map(part=>{
+      if(!part.trim())return html(part);
+      const matches=noteKeywordMatches(part);
+      if(!matches.length)return '<span class="report-note-paragraph">'+html(part)+'</span>';
+      const colours=matches.map(([key])=>safeColour(noteKeywordColours[key]));
+      const tints=colours.map(colour=>'color-mix(in srgb, '+colour+' 19%, transparent)');
+      const fill=tints.length===1?tints[0]:'linear-gradient(90deg, '+tints.map((tint,index)=>tint+' '+index*100/tints.length+'% '+(index+1)*100/tints.length+'%').join(', ')+')';
+      return '<span class="report-note-paragraph report-evidence-paragraph" style="--note-paragraph-tint:'+html(fill)+'" title="'+html(matches.map(([,label])=>label).join(', '))+'">'+html(part)+'</span>';
+    }).join('');
   }
   function noteReport(records){
     const notes=noteList(records);
@@ -2430,7 +2406,7 @@ function prepareInvoiceSearchScope(register) {
   }
   function reportDocument(title,scope,body,example){
     return '<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+html(title)+'</title><style>'+
-      '@page{size:A4 '+(title==='Shift notes report'?'portrait':'landscape')+';margin:14mm}*{box-sizing:border-box}body{font:14px/1.5 system-ui,Arial,sans-serif;color:#203e4b;background:white;max-width:1100px;margin:20px auto;padding:0 16px}h1{font-size:30px;margin:0 0 5px;color:#174e5b}h2{font-size:20px;margin:22px 0 9px;padding-bottom:4px;border-bottom:2px solid #9bbfc5;break-after:avoid}h3{font-size:16px;margin:0 0 3px;break-after:avoid}p{margin:4px 0 9px}.meta,.muted{color:#526d78;font-size:12px}.report-actions{display:flex;align-items:center;gap:10px;margin:0 0 18px}.report-actions button{background:#16777e;color:white;border:0;border-radius:6px;font:inherit;font-weight:650;padding:10px 16px;cursor:pointer}.note{border:1px solid #c7d9df;border-radius:7px;padding:12px;margin:0 0 12px}.note-text{white-space:pre-wrap;overflow-wrap:break-word;margin:8px 0}.inline-evidence{color:inherit;background:#fff2a8;background:color-mix(in srgb,var(--evidence) 30%,white);border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}table{width:100%;border-collapse:collapse;font-size:11px;table-layout:auto;margin:8px 0 15px}th,td{text-align:left;vertical-align:top;padding:6px 5px;border-bottom:1px solid #c9d9de;overflow-wrap:break-word;white-space:pre-wrap}th{background:#e6f1f3;color:#174e5b}thead{display:table-header-group}tr{break-inside:avoid}.note h3{break-after:avoid}section{break-inside:auto}@media print{body{max-width:none;margin:0;padding:0} .report-actions{display:none!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}'+
+      '@page{size:A4 '+(title==='Shift notes report'?'portrait':'landscape')+';margin:14mm}*{box-sizing:border-box}body{font:14px/1.5 system-ui,Arial,sans-serif;color:#203e4b;background:white;max-width:1100px;margin:20px auto;padding:0 16px}h1{font-size:30px;margin:0 0 5px;color:#174e5b}h2{font-size:20px;margin:22px 0 9px;padding-bottom:4px;border-bottom:2px solid #9bbfc5;break-after:avoid}h3{font-size:16px;margin:0 0 3px;break-after:avoid}p{margin:4px 0 9px}.meta,.muted{color:#526d78;font-size:12px}.report-actions{display:flex;align-items:center;gap:10px;margin:0 0 18px}.report-actions button{background:#16777e;color:white;border:0;border-radius:6px;font:inherit;font-weight:650;padding:10px 16px;cursor:pointer}.note{border:1px solid #c7d9df;border-radius:7px;padding:12px;margin:0 0 12px}.note-text{white-space:pre-wrap;overflow-wrap:break-word;margin:8px 0}.report-note-paragraph{display:block;white-space:pre-wrap;overflow-wrap:break-word}.report-evidence-paragraph{border-radius:5px;background:var(--note-paragraph-tint);box-decoration-break:clone;-webkit-box-decoration-break:clone}table{width:100%;border-collapse:collapse;font-size:11px;table-layout:auto;margin:8px 0 15px}th,td{text-align:left;vertical-align:top;padding:6px 5px;border-bottom:1px solid #c9d9de;overflow-wrap:break-word;white-space:pre-wrap}th{background:#e6f1f3;color:#174e5b}thead{display:table-header-group}tr{break-inside:avoid}.note h3{break-after:avoid}section{break-inside:auto}@media print{body{max-width:none;margin:0;padding:0} .report-actions{display:none!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}'+
       '</style></head><body><div class="report-actions"><button type="button" id="print-record-pdf">Save as PDF</button><span class="muted">Choose Save as PDF in the print dialog.</span></div><h1>'+html(title)+'</h1><p class="meta">'+html(scope)+'</p><p class="meta">Exported '+html(new Date().toLocaleString('en-AU',{timeZone:'Australia/Melbourne'}))+'</p>'+
       (example?'<p><strong>Example records only. Not live data.</strong></p>':'')+body+'</body></html>';
   }
