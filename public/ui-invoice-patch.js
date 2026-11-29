@@ -2330,28 +2330,68 @@ function prepareInvoiceSearchScope(register) {
   function noteList(records){
     return uniqueRecords(records,n=>n.row!=null&&String(n.row).trim()?'row:'+n.row:JSON.stringify([n.dateKey||n.day||n.date,n.worker,n.hours,n.text||n.detail]));
   }
-  function evidenceChip(label,colour){
-    return '<span class="evidence" style="--evidence:'+safeColour(colour)+'">'+html(label)+'</span>';
+  // Preserve the original note text. Apply the existing evidence patterns to
+  // original character ranges rather than splitting or rewriting the note.
+  function highlightEvidenceText(value){
+    const text=string(value),words=[...text.matchAll(/[a-z0-9]+/gi)],positions=[];
+    let normal='';
+    for(let i=0;i<words.length;i++){
+      const word=words[i],token=word[0].toLowerCase();
+      const previous=words[i-1],join=previous&&previous[0].toLowerCase()==='neuro'&&token==='physio'&&/^[\s-]+$/.test(text.slice(previous.index+previous[0].length,word.index));
+      if(normal&&!join){normal+=' ';positions.push(word.index-1);}
+      normal+=token;
+      for(let j=0;j<token.length;j++)positions.push(word.index+j);
+    }
+    const spans=[];
+    for(const [key,label,pattern] of noteKeywordCategories){
+      const source=pattern.source,ending='(?: |$)';
+      const matcher=new RegExp(source.endsWith(ending)?source.slice(0,-ending.length)+'(?= |$)':source,'g');
+      for(const match of normal.matchAll(matcher)){
+        const first=match.index+(match[0].startsWith(' ')?1:0),last=match.index+match[0].length-1;
+        if(last<first||positions[first]==null||positions[last]==null)continue;
+        spans.push({start:positions[first],end:positions[last]+1,keys:[key],labels:[label]});
+      }
+    }
+    spans.sort((a,b)=>a.start-b.start||b.end-a.end);
+    const merged=[];
+    for(const span of spans){
+      const previous=merged[merged.length-1];
+      if(previous&&span.start<previous.end){
+        previous.end=Math.max(previous.end,span.end);
+        previous.keys=[...new Set(previous.keys.concat(span.keys))];
+        previous.labels=[...new Set(previous.labels.concat(span.labels))];
+      }else merged.push(span);
+    }
+    let cursor=0,markup='';
+    for(const span of merged){
+      markup+=html(text.slice(cursor,span.start))+'<mark class="inline-evidence" style="--evidence:'+safeColour(noteKeywordColours[span.keys[0]])+'" title="'+html(span.labels.join(', '))+'">'+html(text.slice(span.start,span.end))+'</mark>';
+      cursor=span.end;
+    }
+    return markup+html(text.slice(cursor));
   }
   function noteReport(records){
     const notes=noteList(records);
     return section('Shift notes ('+notes.length+')',notes.length?notes.map(note=>{
-      const text=string(note.text||note.detail),matches=noteKeywordMatches(text);
-      const colours=new Map(matches.map(([key,label])=>[label,noteKeywordColours[key]]));
-      const services=[...new Set(noteEvidenceServices({...note,text}))];
-      const tags=services.map(label=>evidenceChip(label,colours.get(label))).join(' ');
-      const dayLabels=values(note.dayLabels);
-      const paragraphs=text.split(/\r?\n[ \t]*\r?\n/).map(value=>{
-        if(!value.trim())return '';
-        const hits=noteKeywordMatches(value);
-        const marks=hits.map(([key,label])=>evidenceChip(label,noteKeywordColours[key])).join(' ');
-        return '<div class="note-paragraph'+(hits.length?' evidenced':'')+'"'+(hits.length?' style="--evidence:'+safeColour(noteKeywordColours[hits[0][0]])+'"':'')+'>'+html(value)+(marks?'<div class="paragraph-tags">'+marks+'</div>':'')+'</div>';
-      }).join('');
+      const text=string(note.text||note.detail),dayLabels=values(note.dayLabels);
       return '<article class="note"><h3>'+html(note.worker||'Support note')+'</h3><p class="meta">'+html([note.date||note.day||note.dateKey,note.hours!=null&&note.hours!==''?note.hours+' hours':''].filter(Boolean).join(' · '))+'</p>'+
-        (tags?'<p class="tags"><strong>Supports evidenced:</strong> '+tags+'</p>':'')+(dayLabels?'<p class="meta">'+html(dayLabels)+'</p>':'')+paragraphs+'</article>';
+        (dayLabels?'<p class="meta">'+html(dayLabels)+'</p>':'')+'<div class="note-text">'+highlightEvidenceText(text)+'</div></article>';
     }).join(''):'<p class="muted">No matching shift notes.</p>');
   }
-  const invoiceRows=records=>uniqueInvoiceDisplayRows(list(records)).map(n=>[n.date,n.provider,invoiceAbn(n),n.invoice,n.amount,n.allocation,invoiceQueueStage(n),n.claimId||n.claim,n.claimDate,n.paidDate,n.support,n.goals]);
+  // The invoice UI helpers are private to its separate closure. Use the same
+  // read-only formatting and queue rules here without altering any records.
+  function reportInvoiceAbn(invoice){
+    const raw=String(invoice?.abn??invoice?.ABN??'').trim(),digits=raw.replace(/\s/g,'');
+    return /^\d{11}$/.test(digits)?digits:raw;
+  }
+  function reportInvoiceQueueStage(invoice){
+    const status=String(invoice.status||'').trim().toLowerCase();
+    const paid=invoice.paid===true||String(invoice.paid).toLowerCase()==='true'||status==='paid';
+    if(paid)return 'paid';
+    return Boolean(String(invoice.claimId||'').trim())||status==='to be paid'||status==='claimed'?'to be paid':'to be claimed';
+  }
+  const recordList=value=>list(value).filter(n=>n&&typeof n==='object'&&!Array.isArray(n));
+  const reportInvoices=records=>uniqueInvoiceDisplayRows(recordList(records));
+  const invoiceRows=records=>reportInvoices(records).map(n=>[n.date,n.provider,reportInvoiceAbn(n),n.invoice,n.amount,n.allocation,reportInvoiceQueueStage(n),n.claimId||n.claim,n.claimDate,n.paidDate,n.support,n.goals]);
   const invoiceHeaders=['Date','Provider','ABN','Invoice','Amount','Funding','Status','Claim ID / status','Claim date','Paid date','Support','Goals'];
   function financeReport(source,current){
     const p=current.planExpenditure||source.planExpenditure||{},funding=source.funding||current.funding||{};
@@ -2359,38 +2399,38 @@ function prepareInvoiceSearchScope(register) {
       (p.period?'<p class="meta">'+html(p.period)+'</p>':'')+
       table(['Funding','Available','Spent to date','Monthly budget','Spent this month','Remaining this month'],
         [['Core',p.core],['Capacity Building',p.capacity]].filter(([,c])=>c).map(([label,c])=>[label,c.available,c.spent,c.budget,c.monthSpent,c.remaining]))+
-      (list(funding.allocations).length?table(['Allocation','Approved','Spent'],funding.allocations.map(n=>[n.category,n.approved,n.spent])):''));
-    const breakdown=[['Core',p.coreBreakdown],['Capacity Building',p.capacityBreakdown]].flatMap(([funding,rows])=>list(rows).map(n=>[funding,n.label,n.amount]));
+      (recordList(funding.allocations).length?table(['Allocation','Approved','Spent'],recordList(funding.allocations).map(n=>[n.category,n.approved,n.spent])):''));
+    const breakdown=[['Core',p.coreBreakdown],['Capacity Building',p.capacityBreakdown]].flatMap(([funding,rows])=>recordList(rows).map(n=>[funding,n.label,n.amount]));
     if(breakdown.length)out+=section('Funding breakdown',table(['Funding','Support category','Amount'],breakdown));
     const queues=current.queues||source.queues||{};
     for(const [label,records] of [['To claim',queues.claim],['To pay',queues.pay]]){
-      const rows=uniqueInvoiceDisplayRows(list(records));
+      const rows=reportInvoices(records);
       out+=section(label+' ('+rows.length+')',table(['Date','Provider','Invoice','Amount','Claim ID','Claim date'],rows.map(n=>[n.date,n.provider,n.invoice,n.amount,n.claimId||n.claim,n.claimDate])));
     }
-    const deposits=list(current.expectedDeposits||source.expectedDeposits);
+    const deposits=recordList(current.expectedDeposits||source.expectedDeposits);
     if(deposits.length)out+=section('Expected deposits',table(['Date','Kind','Amount'],deposits.map(n=>[n.date,n.kind,n.amount])));
     const invoices=Array.isArray(source.invoices)?source.invoices:list(current.invoices);
-    out+=section('Invoice history ('+uniqueInvoiceDisplayRows(invoices).length+')',table(invoiceHeaders,invoiceRows(invoices)));
+    out+=section('Invoice history ('+reportInvoices(invoices).length+')',table(invoiceHeaders,invoiceRows(invoices)));
     const claims=source.rawClaims||source.ndisClaims||current.rawClaims||current.ndisClaims;
-    if(Array.isArray(claims))out+=section('Raw claims ('+claims.length+')',table(['Claim ID','Claim date','Category','Support start','Support end','Amount','Status'],claims.map(n=>[n.claimId,n.claimDate,n.category,n.startDate,n.endDate,n.amount,n.status])));
-    const history=list(p.history);
-    if(history.length)out+=section('Spending history',table(['Funding','Period','Spent','Remaining','Rollover','Overspent','Deficit'],history.flatMap(group=>list(group.years).map(n=>[group.label,n.year,n.spent,n.remaining,n.rollover,n.overspent,n.deficit]))));
-    const needs=list(p.needs);
-    if(needs.length)out+=section('Estimated needs',table(['Funding','Estimated hours','Estimated cost','Allocated hours','Allocated cost','Used hours','Used cost'],needs.map(n=>[n.label,n.estimatedHours,n.estimatedCost,n.allocatedHours,n.allocatedCost,n.usedHours,n.usedCost]))+table(['Funding','Support','Goal','Risk'],needs.flatMap(group=>list(group.supports).map(n=>[group.label,n.support,n.goal,n.risk]))));
+    if(Array.isArray(claims))out+=section('Raw claims ('+recordList(claims).length+')',table(['Claim ID','Claim date','Category','Support start','Support end','Amount','Status'],recordList(claims).map(n=>[n.claimId,n.claimDate,n.category,n.startDate,n.endDate,n.amount,n.status])));
+    const history=recordList(p.history);
+    if(history.length)out+=section('Spending history',table(['Funding','Period','Spent','Remaining','Rollover','Overspent','Deficit'],history.flatMap(group=>recordList(group.years).map(n=>[group.label,n.year,n.spent,n.remaining,n.rollover,n.overspent,n.deficit]))));
+    const needs=recordList(p.needs);
+    if(needs.length)out+=section('Estimated needs',table(['Funding','Estimated hours','Estimated cost','Allocated hours','Allocated cost','Used hours','Used cost'],needs.map(n=>[n.label,n.estimatedHours,n.estimatedCost,n.allocatedHours,n.allocatedCost,n.usedHours,n.usedCost]))+table(['Funding','Support','Goal','Risk'],needs.flatMap(group=>recordList(group.supports).map(n=>[group.label,n.support,n.goal,n.risk]))));
     const support=current.support||source.support;
-    if(support)out+=section('Support breakdown'+(support.month?' · '+support.month:''),table(['Support','Hours','Details'],list(support.metrics).map(n=>[n.label,n.hours,n.detail])));
+    if(support)out+=section('Support breakdown'+(support.month?' · '+support.month:''),table(['Support','Hours','Details'],recordList(support.metrics).map(n=>[n.label,n.hours,n.detail])));
     const calendar=current.calendar||source.calendar;
     if(calendar){
       const events=uniqueRecords(list(calendar.events).length?calendar.events:calendar.labels,e=>e.id||e.eventId||e.googleEventId||JSON.stringify([e.day,e.until,e.title,e.type,e.time,e.hours]));
-      out+=section('Calendar records · '+(calendar.month||calendar.monthKey||'Loaded month'),events.length?table(['Date','Until','Type','Event','Time','Hours','Details'],events.map(n=>[n.day,n.until,n.type,n.title,n.allDay?'All day':n.time,n.hours,n.description||n.details])):table(['Date','Recorded entries'],list(calendar.days).filter(n=>n.number&&list(n.lines).length).map(n=>[n.number+' '+string(calendar.month),list(n.lines).join('\n')])));
+      out+=section('Calendar records · '+(calendar.month||calendar.monthKey||'Loaded month'),events.length?table(['Date','Until','Type','Event','Time','Hours','Details'],events.map(n=>[n.day,n.until,n.type,n.title,n.allDay?'All day':n.time,n.hours,n.description||n.details])):table(['Date','Recorded entries'],recordList(calendar.days).filter(n=>n.number&&list(n.lines).length).map(n=>[n.number+' '+string(calendar.month),list(n.lines).join('\n')])));
     }
-    const handovers=list(source.handovers||current.handovers);
+    const handovers=recordList(source.handovers||current.handovers);
     if(handovers.length)out+=section('Handovers',table(['Date','Worker','Message'],handovers.map(n=>[n.date,n.worker,n.comment])));
     return out;
   }
   function reportDocument(title,scope,body,example){
     return '<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+html(title)+'</title><style>'+
-      '@page{size:A4 '+(title==='Shift notes report'?'portrait':'landscape')+';margin:14mm}*{box-sizing:border-box}body{font:14px/1.5 system-ui,Arial,sans-serif;color:#203e4b;background:white;max-width:1100px;margin:20px auto;padding:0 16px}h1{font-size:30px;margin:0 0 5px;color:#174e5b}h2{font-size:20px;margin:22px 0 9px;padding-bottom:4px;border-bottom:2px solid #9bbfc5;break-after:avoid}h3{font-size:16px;margin:0 0 3px;break-after:avoid}p{margin:4px 0 9px}.meta,.muted{color:#526d78;font-size:12px}.report-actions{display:flex;align-items:center;gap:10px;margin:0 0 18px}.report-actions button{background:#16777e;color:white;border:0;border-radius:6px;font:inherit;font-weight:650;padding:10px 16px;cursor:pointer}.tags{margin:7px 0 9px}.evidence{display:inline-block;border:1px solid var(--evidence);background:color-mix(in srgb,var(--evidence) 13%,white);color:#173b48;border-radius:4px;padding:2px 6px;font-size:11px;font-weight:650;margin:1px 2px 1px 0;white-space:normal}.note{border:1px solid #c7d9df;border-radius:7px;padding:12px;margin:0 0 12px}.note-paragraph{white-space:pre-wrap;overflow-wrap:break-word;margin:8px 0}.evidenced{padding:7px 9px;border-left:3px solid var(--evidence);background:color-mix(in srgb,var(--evidence) 8%,white)}.paragraph-tags{white-space:normal;margin-top:5px}table{width:100%;border-collapse:collapse;font-size:11px;table-layout:auto;margin:8px 0 15px}th,td{text-align:left;vertical-align:top;padding:6px 5px;border-bottom:1px solid #c9d9de;overflow-wrap:break-word;white-space:pre-wrap}th{background:#e6f1f3;color:#174e5b}thead{display:table-header-group}tr{break-inside:avoid}.note h3,.note .tags{break-after:avoid}section{break-inside:auto}@media print{body{max-width:none;margin:0;padding:0} .report-actions{display:none!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}'+
+      '@page{size:A4 '+(title==='Shift notes report'?'portrait':'landscape')+';margin:14mm}*{box-sizing:border-box}body{font:14px/1.5 system-ui,Arial,sans-serif;color:#203e4b;background:white;max-width:1100px;margin:20px auto;padding:0 16px}h1{font-size:30px;margin:0 0 5px;color:#174e5b}h2{font-size:20px;margin:22px 0 9px;padding-bottom:4px;border-bottom:2px solid #9bbfc5;break-after:avoid}h3{font-size:16px;margin:0 0 3px;break-after:avoid}p{margin:4px 0 9px}.meta,.muted{color:#526d78;font-size:12px}.report-actions{display:flex;align-items:center;gap:10px;margin:0 0 18px}.report-actions button{background:#16777e;color:white;border:0;border-radius:6px;font:inherit;font-weight:650;padding:10px 16px;cursor:pointer}.note{border:1px solid #c7d9df;border-radius:7px;padding:12px;margin:0 0 12px}.note-text{white-space:pre-wrap;overflow-wrap:break-word;margin:8px 0}.inline-evidence{color:inherit;background:#fff2a8;background:color-mix(in srgb,var(--evidence) 30%,white);border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}table{width:100%;border-collapse:collapse;font-size:11px;table-layout:auto;margin:8px 0 15px}th,td{text-align:left;vertical-align:top;padding:6px 5px;border-bottom:1px solid #c9d9de;overflow-wrap:break-word;white-space:pre-wrap}th{background:#e6f1f3;color:#174e5b}thead{display:table-header-group}tr{break-inside:avoid}.note h3{break-after:avoid}section{break-inside:auto}@media print{body{max-width:none;margin:0;padding:0} .report-actions{display:none!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}'+
       '</style></head><body><div class="report-actions"><button type="button" id="print-record-pdf">Save as PDF</button><span class="muted">Choose Save as PDF in the print dialog.</span></div><h1>'+html(title)+'</h1><p class="meta">'+html(scope)+'</p><p class="meta">Exported '+html(new Date().toLocaleString('en-AU',{timeZone:'Australia/Melbourne'}))+'</p>'+
       (example?'<p><strong>Example records only. Not live data.</strong></p>':'')+body+'</body></html>';
   }
@@ -2402,8 +2442,8 @@ function prepareInvoiceSearchScope(register) {
     const title=notesPage?'Shift notes report':'Support and financial records';
     const scope=notesPage?'All loaded shift notes, including history returned by the app. Supports evidenced use the app’s existing evidence categories.':'Loaded invoice history, funding, claims, payments and the loaded calendar and support period. Raw records not returned by the app are not included.';
     let report;
-    try{report=reportDocument(title,scope,notesPage?noteReport(Array.isArray(source.notes)?source.notes:data.notes):financeReport(source,data),exampleMode);}
-    catch(error){alert('The report could not be prepared. Refresh the records and try again.');return;}
+    try{report=reportDocument(title,scope,notesPage?noteReport(Array.isArray(source.notes)&&source.notes.length?source.notes:data.notes):financeReport(source,data),exampleMode);}
+    catch(error){console.error('Record PDF preparation failed:',error);alert('The report could not be prepared. Refresh the records and try again.');return;}
     const popup=window.open('','_blank');
     if(!popup){alert('Allow popups for this app to open the PDF report.');return;}
     popup.opener=null;
