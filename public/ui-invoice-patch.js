@@ -2479,11 +2479,11 @@ function prepareInvoiceSearchScope(register) {
   function reportEvidenceLegend(){
     return '<aside class="report-evidence-key" aria-label="Evidence colour key"><span class="report-key-title">Supports evidenced</span><div class="report-key-items">'+noteKeywordCategories.map(([key,label])=>'<span class="report-key-label" style="--key-colour:'+safeColour(noteKeywordColours[key])+'">'+html(label)+'</span>').join('')+'</div></aside>';
   }
-  function reportDocument(title,scope,body,example,notesHeading=''){
+  function reportDocument(title,scope,body,example,reportHeading=''){
     const notesPage=title==='Shift notes report';
     return '<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+html(title)+'</title><style>'+
       '@page{size:A4 '+(notesPage?'portrait':'landscape')+';margin:14mm}*{box-sizing:border-box}body{font:14px/1.5 system-ui,Arial,sans-serif;color:#203e4b;background:white;max-width:1100px;margin:20px auto;padding:0 16px}h1{font-size:30px;margin:0 0 5px;color:#174e5b}h2{font-size:20px;margin:22px 0 9px;padding-bottom:4px;border-bottom:2px solid #9bbfc5;break-after:avoid}.report-identity{margin:0 0 12px}.report-identity h1{margin-bottom:3px}.report-ndis{font-size:14px;color:#203e4b;margin:0 0 10px}.report-identity h2{font-size:18px;margin:0 0 8px;border:0;padding:0}.report-introduction{font-size:12px;line-height:1.5;margin:0 0 12px;color:#203e4b}.report-submission{margin:1px 0 6px;font-size:11px;color:#526d78}h3{font-size:16px;margin:0 0 3px;break-after:avoid}p{margin:4px 0 9px}.meta,.muted{color:#526d78;font-size:12px}.report-actions{display:flex;align-items:center;gap:10px;margin:0 0 18px}.report-actions button{background:#16777e;color:white;border:0;border-radius:6px;font:inherit;font-weight:650;padding:10px 16px;cursor:pointer}.report-notes-table{font:inherit;table-layout:fixed;margin:0;border:0}.report-notes-table>thead>tr>td,.report-notes-table>tbody>tr>td{padding:0;border:0;white-space:normal}.report-notes-table>thead>tr>td{padding-bottom:8px}.report-evidence-key{background:#fff;border-bottom:1px solid #c7d9df;padding:0 0 5px;margin:0}.report-key-title{display:block;color:#174e5b;font-size:10px;font-weight:650;margin-bottom:3px}.report-key-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 5px}.report-key-label{font-size:10px;font-weight:600;line-height:1.2;background:color-mix(in srgb,var(--key-colour) 19%,white);border-left:3px solid var(--key-colour);border-radius:3px;padding:2px 5px;white-space:nowrap}.note{border:1px solid #c7d9df;border-radius:7px;padding:12px;margin:0 0 12px}.note-text{white-space:pre-wrap;overflow-wrap:break-word;margin:8px 0}.report-note-paragraph{display:block;white-space:pre-wrap;overflow-wrap:break-word}.report-evidence-paragraph{border-radius:5px;background:var(--note-paragraph-tint);box-decoration-break:clone;-webkit-box-decoration-break:clone}table{width:100%;border-collapse:collapse;font-size:11px;table-layout:auto;margin:8px 0 15px}th,td{text-align:left;vertical-align:top;padding:6px 5px;border-bottom:1px solid #c9d9de;overflow-wrap:break-word;white-space:pre-wrap}th{background:#e6f1f3;color:#174e5b}thead{display:table-header-group}tr{break-inside:avoid}.note h3{break-after:avoid}section{break-inside:auto}@media print{body{max-width:none;margin:0;padding:0} .report-actions{display:none!important}.report-notes-table>thead{display:table-header-group}.report-notes-table>thead>tr{break-inside:avoid}.report-notes-table>tbody>tr{break-inside:auto}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}'+
-      '</style></head><body><div class="report-actions"><button type="button" id="print-record-pdf">Save as PDF</button><span class="muted">Choose Save as PDF in the print dialog.</span></div>'+(notesPage?notesHeading:'<h1>'+html(title)+'</h1><p class="meta">'+html(scope)+'</p><p class="meta">Exported '+html(new Date().toLocaleString('en-AU',{timeZone:'Australia/Melbourne'}))+'</p>')+
+      '</style></head><body><div class="report-actions"><button type="button" id="print-record-pdf">Save as PDF</button><span class="muted">Choose Save as PDF in the print dialog.</span></div>'+(reportHeading||'<h1>'+html(title)+'</h1><p class="meta">'+html(scope)+'</p><p class="meta">Exported '+html(new Date().toLocaleString('en-AU',{timeZone:'Australia/Melbourne'}))+'</p>')+
       (example?'<p><strong>Example records only. Not live data.</strong></p>':'') +body+'</body></html>';
   }
   function exportPdf(kind){
@@ -2501,16 +2501,16 @@ function prepareInvoiceSearchScope(register) {
       return day>=start&&day<=end;
     }):loadedRecords;
     let identity={name:'Example participant',ndisNumber:'Not applicable'};
-    if(notesPage&&!exampleMode){
+    if(!exampleMode){
       // Keep the identifier entirely inside this local export, not in the repository, storage or network.
-      const number=window.prompt('NDIS number for the shift notes PDF');
+      const number=window.prompt(notesPage?'NDIS number for the shift notes PDF':'NDIS number for the financial records PDF');
       if(number===null)return;
       const ndisNumber=number.replace(/\s/g,'');
       if(!/^\d{9}$/.test(ndisNumber)){alert('Enter the nine digit NDIS number.');return;}
       identity={name:'Georgia Cranko',ndisNumber};
     }
     let report;
-    try{report=reportDocument(title,scope,notesPage?noteReport(records):financeReport(source,data),exampleMode,notesPage?reportNotesHeading(identity,records):'');}
+    try{const heading=notesPage?reportNotesHeading(identity,records):'<header class="report-identity"><h1>'+html(identity.name)+'</h1><p class="report-ndis">NDIS Number '+html(identity.ndisNumber)+'</p><h2>'+html(title)+'</h2><p class="meta">'+html(scope)+'</p><p class="meta">Exported '+html(new Date().toLocaleString('en-AU',{timeZone:'Australia/Melbourne'}))+'</p></header>';report=reportDocument(title,scope,notesPage?noteReport(records):financeReport(source,data),exampleMode,heading);}
     catch(error){console.error('Record PDF preparation failed:',error);alert('The report could not be prepared. Refresh the records and try again.');return;}
     const popup=window.open('','_blank');
     if(!popup){alert('Allow popups for this app to open the PDF report.');return;}
