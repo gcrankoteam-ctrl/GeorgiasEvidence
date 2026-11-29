@@ -2431,7 +2431,7 @@ function prepareInvoiceSearchScope(register) {
     const end=planEnd<today?planEnd:today;
     const displayDate=key=>new Date(key+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
     const inYear=(value)=>{const day=reportNoteDateKey({date:value});return day&&day>=start&&day<=end;};
-    let out='<style>'+css+'</style><p class="meta">Funding year: '+html(displayDate(start)+' to '+displayDate(planEnd))+'<br>Records from '+html(displayDate(start)+' to '+displayDate(end))+'</p>';
+    let out='<style>'+css+'</style>';
     const needs=recordList(p.needs||source.planExpenditure?.needs);
     if(needs.length){
       const explanation='<p>'+html("Estimated Core hours are based on the support my occupational therapist documented as necessary for my safety and ability to function.")+'</p><p>'+html("Estimated Capacity Building hours are based on observations from the people who support me, my OT and my own experience of trying different levels of support.")+'</p><p>'+html("Weekly allocations are annual allocations divided by 52. Allocated hours are calculated using the average hourly cost for each category.")+'</p>';
@@ -2493,7 +2493,7 @@ function prepareInvoiceSearchScope(register) {
     const notesPage=kind==='notes';
     const source=monthSourceData?.financeUnlocked?monthSourceData:data;
     const title=notesPage?'Shift notes report':'Support and financial records';
-    const scope='Current funding year, including estimated needs, spending overview and loaded invoice and claim history.';
+    const scope='';
     const loadedRecords=Array.isArray(source.notes)&&source.notes.length?source.notes:data.notes;
     // Include shifts from 12 August 2026 to today's Melbourne date, inclusive.
     const {start,end}=reportNotesPeriod();
@@ -2518,7 +2518,7 @@ function prepareInvoiceSearchScope(register) {
       identity={name:'Georgia Cranko',ndisNumber};
     }
     let report;
-    try{const heading=notesPage?reportNotesHeading(identity,records):'<header class="report-identity"><h1>'+html(identity.name)+'</h1><p class="report-ndis">NDIS Number '+html(identity.ndisNumber)+'</p><h2>'+html(title)+'</h2><p class="meta">'+html(scope)+'</p><p class="meta">Exported '+html(new Date().toLocaleString('en-AU',{timeZone:'Australia/Melbourne'}))+'</p></header>';report=reportDocument(title,scope,notesPage?noteReport(records):financeReport(source,data),exampleMode,heading);}
+    try{const heading=notesPage?reportNotesHeading(identity,records):'<header class="report-identity"><h1>'+html(identity.name)+'</h1><p class="report-ndis">NDIS Number '+html(identity.ndisNumber)+'</p><h2>'+html(title)+'</h2></header>';report=reportDocument(title,scope,notesPage?noteReport(records):financeReport(source,data),exampleMode,heading);}
     catch(error){console.error('Record PDF preparation failed:',error);alert('The report could not be prepared. Refresh the records and try again.');return;}
     const popup=window.open('','_blank');
     if(!popup){alert('Allow popups for this app to open the PDF report.');return;}
