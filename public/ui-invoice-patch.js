@@ -2317,7 +2317,6 @@ function prepareInvoiceSearchScope(register) {
       const events=uniqueRecords(list(calendar.events).length?calendar.events:calendar.labels,e=>e.id||e.eventId||e.googleEventId||JSON.stringify([e.day,e.until,e.title,e.type,e.time,e.hours]));
       out+=section('Calendar records · '+(calendar.month||calendar.monthKey||'Loaded month'),events.length?table(['Date','Until','Type','Event','Time','Hours','Details'],events.map(n=>[n.day,n.until,n.type,n.title,n.allDay?'All day':n.time,n.hours,n.description||n.details])):table(['Date','Recorded entries'],list(calendar.days).filter(n=>n.number&&list(n.lines).length).map(n=>[n.number+' '+string(calendar.month),list(n.lines).join('\n')])));
     }
-    out+=noteReport(Array.isArray(source.notes)?source.notes:current.notes);
     const handovers=list(source.handovers||current.handovers);
     if(handovers.length)out+=section('Handovers',table(['Date','Worker','Message'],handovers.map(n=>[n.date,n.worker,n.comment])));
     return out;
@@ -2328,16 +2327,15 @@ function prepareInvoiceSearchScope(register) {
       '</style></head><body><div class="report-actions"><button type="button" id="print-record-pdf">Save as PDF</button><span class="muted">Choose Save as PDF in the print dialog.</span></div><h1>'+html(title)+'</h1><p class="meta">'+html(scope)+'</p><p class="meta">Exported '+html(new Date().toLocaleString('en-AU',{timeZone:'Australia/Melbourne'}))+'</p>'+
       (example?'<p><strong>Example records only. Not live data.</strong></p>':'')+body+'</body></html>';
   }
-  function exportPdf(){
-    if(view!=='notes'&&view!=='finances')return;
-    if(view==='finances'&&(!data?.financeUnlocked||(!exampleMode&&!financeToken)))return;
+  function exportPdf(kind){
+    if(view!=='finances'||!data?.financeUnlocked||(!exampleMode&&!financeToken))return;
     if(!data||fullDataLoading||journalLoading){alert('Wait for the records to finish loading before exporting.');return;}
-    const notesPage=view==='notes';
+    const notesPage=kind==='notes';
     const source=monthSourceData?.financeUnlocked?monthSourceData:data;
     const title=notesPage?'Shift notes report':'Support and financial records';
-    const scope=notesPage?'Current Notes selection and filters. Supports evidenced use the app’s existing evidence categories.':'Loaded invoice and shift note history, funding, claims, payments and the loaded calendar and support period. Raw records not returned by the app are not included.';
+    const scope=notesPage?'All loaded shift notes, including history returned by the app. Supports evidenced use the app’s existing evidence categories.':'Loaded invoice history, funding, claims, payments and the loaded calendar and support period. Raw records not returned by the app are not included.';
     let report;
-    try{report=reportDocument(title,scope,notesPage?noteReport(filteredNotes()):financeReport(source,data),exampleMode);}
+    try{report=reportDocument(title,scope,notesPage?noteReport(Array.isArray(source.notes)?source.notes:data.notes):financeReport(source,data),exampleMode);}
     catch(error){alert('The report could not be prepared. Refresh the records and try again.');return;}
     const popup=window.open('','_blank');
     if(!popup){alert('Allow popups for this app to open the PDF report.');return;}
@@ -2349,22 +2347,30 @@ function prepareInvoiceSearchScope(register) {
     popup.requestAnimationFrame(()=>popup.requestAnimationFrame(print));
   }
   function mount(){
-    const existing=document.getElementById('record-pdf-export');
-    const allowed=view==='notes'||view==='finances'&&data?.financeUnlocked&&(exampleMode||financeToken);
-    if(!allowed){existing?.remove();return;}
-    const host=document.querySelector('#app-main > .topbar .connection');
-    if(!host)return;
-    if(existing){existing.setAttribute('aria-label',view==='notes'?'Export filtered shift notes as PDF':'Export loaded records as PDF');return;}
-    const button=document.createElement('button');
-    button.id='record-pdf-export';button.type='button';button.className='button secondary';
-    button.textContent='Export PDF';button.setAttribute('aria-label',view==='notes'?'Export filtered shift notes as PDF':'Export loaded records as PDF');
-    button.style.cssText='min-height:36px;padding:6px 10px;font-size:13px;white-space:nowrap';
-    button.addEventListener('click',exportPdf);
-    host.append(button);
+    const host=document.getElementById('content');
+    if(view!=='finances'||!data?.financeUnlocked||(!exampleMode&&!financeToken)||!host)return;
+    let footer=host.querySelector(':scope > .finance-workbook-link');
+    if(!footer){
+      // Direct finance filter renders can replace the footer before the main
+      // render function runs again. Restore the existing sheet link only.
+      footer=document.createElement('div');footer.className='finance-workbook-link';
+      const sheet=document.createElement('a');sheet.id='workbook';sheet.className='button secondary';sheet.textContent='Open Google Sheets';
+      sheet.target='_blank';sheet.rel='noopener noreferrer';
+      if(exampleMode){sheet.setAttribute('aria-disabled','true');sheet.title='Example record. There is no source row.';}
+      else sheet.href=SHEET;
+      footer.append(sheet);host.append(footer);
+    }
+    footer.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:24px';
+    for(const [kind,label] of [['finance','Export finances PDF'],['notes','Export notes PDF']]){
+      if(footer.querySelector('[data-record-pdf="'+kind+'"]'))continue;
+      const button=document.createElement('button');button.type='button';button.className='button secondary';
+      button.dataset.recordPdf=kind;button.textContent=label;
+      button.style.cssText='min-height:44px;padding:8px 12px;font-size:14px;white-space:normal';
+      button.addEventListener('click',()=>exportPdf(kind));
+      footer.append(button);
+    }
   }
-  if(typeof window.render==='function'){
-    const original=window.render;
-    window.render=function(){const result=original.apply(this,arguments);mount();return result;};
-  }
+  const host=document.getElementById('content');
+  if(host)new MutationObserver(mount).observe(host,{childList:true});
   mount();
 })();
