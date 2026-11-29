@@ -340,6 +340,18 @@ if (typeof window.noteTaskSentences === 'function' && typeof NDISPara_variant_ =
   }
 }
 
+// Worker review replaces only the six evidence categories. Absent metadata
+// means a legacy note; an explicitly reviewed empty array means none selected.
+function workerReviewedEvidence(note){
+  if(!Array.isArray(note?.reviewedEvidenceLabels))return null;
+  const allowed=new Set(noteKeywordCategories.map(([,label])=>label));
+  return [...new Set(note.reviewedEvidenceLabels.filter(label=>allowed.has(label)))];
+}
+window.supportWorkerReviewedEvidence=workerReviewedEvidence;
+function reviewedEvidenceSuggestions(text){
+  return noteKeywordMatches(String(text||'')).map(([,label])=>label);
+}
+
 // Review follows the final notes on Finish. Edit uses the original fields and
 // draft, and the existing final validation and save handler remain in place.
 if (typeof window.submitView === 'function' && typeof window.shiftStep === 'function') {
@@ -356,7 +368,10 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     const host = form.querySelector('#note-review-content');
     if (!host) return;
     // Once edited, keep the person's wording through navigation and retries.
-    if (form.elements.namedItem('reviewEdited')?.value === 'true') return;
+    if (form.elements.namedItem('reviewEdited')?.value === 'true') {
+      renderShiftEvidenceReview(form);
+      return;
+    }
     const draft = Object.fromEntries(new FormData(form));
     const schema = {...noteSentenceSchema, mood:'General mood', anxiety:'Anxiety',
       cognition:'Cognition', energy:'Energy', swallowing:'Swallowing', pain:'Pain'};
@@ -368,6 +383,42 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     // Use the same paragraph generator and edited answer wording as the form.
     const paragraph = NDISPara_buildNote_(row, NDISPara_headerMap_(headers), 0, false);
     if (host.value !== paragraph) host.value = paragraph;
+    renderShiftEvidenceReview(form);
+  }
+  function renderShiftEvidenceReview(form) {
+    const field=form.elements.namedItem('reviewedEvidenceLabels');
+    const manual=form.elements.namedItem('reviewedEvidenceLabelsManual');
+    const review=form.elements.namedItem('reviewNote');
+    if(!field||!manual||!review)return;
+    let labels;
+    if(manual.value==='true'){
+      try{labels=workerReviewedEvidence({reviewedEvidenceLabels:JSON.parse(field.value)});}catch(_){}
+    }
+    if(!Array.isArray(labels))labels=reviewedEvidenceSuggestions(review.value);
+    const encoded=JSON.stringify(labels);
+    if(field.value!==encoded){
+      field.value=encoded;
+      noteDraft.reviewedEvidenceLabels=encoded;
+      if(formDirty)persistShiftNoteDraft();
+    }
+    form.querySelectorAll('[data-reviewed-evidence-choice]').forEach(choice=>{
+      choice.checked=labels.includes(choice.value);
+    });
+  }
+  function mountShiftEvidenceReview(form){
+    const review=form.querySelector('.shift-review');
+    if(!review||form.querySelector('.shift-evidence-review'))return;
+    const choices=noteKeywordCategories.map(([key,label])=>'<label style="display:flex;gap:8px;align-items:center;border:1px solid #b6cbd2;border-left:4px solid '+noteKeywordColours[key]+';border-radius:5px;padding:8px;font-weight:600"><input type="checkbox" data-reviewed-evidence-choice value="'+esc(label)+'" style="width:18px;height:18px;flex:none"><span>'+esc(label)+'</span></label>').join('');
+    review.insertAdjacentHTML('afterend','<fieldset class="shift-evidence-review" style="border:1px solid #b6cbd2;border-radius:8px;padding:12px;margin:12px 0"><legend style="font-weight:650">Review evidence labels</legend><p class="note-form-help">Labels are suggested from the note text. Select or deselect any label to reflect your own observations. You can leave them all unselected.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px">'+choices+'</div><input type="hidden" name="reviewedEvidenceLabels" value=""><input type="hidden" name="reviewedEvidenceLabelsManual" value="false"></fieldset>');
+    const field=form.elements.namedItem('reviewedEvidenceLabels'),manual=form.elements.namedItem('reviewedEvidenceLabelsManual');
+    field.value=String(noteDraft.reviewedEvidenceLabels||'');
+    manual.value=noteDraft.reviewedEvidenceLabelsManual==='true'?'true':'false';
+    form.querySelectorAll('[data-reviewed-evidence-choice]').forEach(choice=>choice.addEventListener('change',()=>{
+      manual.value='true';
+      field.value=JSON.stringify(Array.from(form.querySelectorAll('[data-reviewed-evidence-choice]:checked'),input=>input.value));
+      captureDraft();
+    }));
+    renderShiftEvidenceReview(form);
   }
   window.updateWizard = function() {
     const result = originalUpdateWizard.apply(this, arguments);
@@ -458,7 +509,8 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     // Keep the copy choice immediately below the paragraph and its optional
     // email field beside that choice in document order.
     const emailField = finish.querySelector('.email-copy-field');
-    if (copyControl) finish.querySelector('.shift-review').after(copyControl);
+    mountShiftEvidenceReview(form);
+    if (copyControl) finish.querySelector('.shift-evidence-review').after(copyControl);
     if (copyControl && emailField) copyControl.after(emailField);
     // Final notes are part of the generated text, so keep this preview current.
     const refreshReview = () => {
@@ -474,6 +526,11 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     syncGeneratedAnswers();
     window.updateWizard();
     return result;
+  };
+  const saveWithEvidenceReview=window.saveNote;
+  window.saveNote=function(form){
+    if(wizardStep===4){renderShiftReview(form);renderShiftEvidenceReview(form);}
+    return saveWithEvidenceReview.apply(this,arguments);
   };
   enhanceShiftDateField(document.getElementById('note-form'));
 }
@@ -509,13 +566,69 @@ function formatShiftNoteDate(value) {
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   return weekdays[date.getUTCDay()] + ', ' + day + ' ' + months[month - 1];
 }
+  // Keep non-reviewed records on the existing path. For reviewed notes the
+  // worker's selection is authoritative, including when the selection is empty.
+  const automaticNoteEvidenceServices=window.noteEvidenceServices;
+  window.noteEvidenceServices=function(note){
+    const reviewed=workerReviewedEvidence(note);
+    if(reviewed===null)return automaticNoteEvidenceServices.apply(this,arguments);
+    // The other three broad support category filters are independent of the six
+    // evidence labels. Preserve those existing categories, never re-add a removed label.
+    const broad=automaticNoteEvidenceServices.call(this,note).filter(label=>!noteKeywordCategories.some(([,evidence])=>evidence===label));
+    return [...new Set(broad.concat(reviewed))];
+  };
+  const automaticNoteSupportTags=window.noteSupportTagsMarkup;
+  const automaticNoteKeywordMarkup=window.noteKeywordMarkup;
+  let reviewedNoteForMarkup=null;
+  window.noteSupportTagsMarkup=function(note){
+    reviewedNoteForMarkup=note;
+    const reviewed=workerReviewedEvidence(note);
+    if(reviewed===null)return automaticNoteSupportTags.apply(this,arguments);
+    if(!reviewed.length)return '<div class="note-support-tags"><span class="muted">Worker reviewed labels. None selected.</span></div>';
+    const keywordLabels=new Set(reviewedEvidenceSuggestions(note?.text));
+    return '<div class="note-support-tags" role="group" aria-label="Worker reviewed evidence labels">'+noteKeywordCategories.filter(([,label])=>reviewed.includes(label)).map(([key,label])=>{
+      const active=noteHighlightLabels.has(label);
+      const title=keywordLabels.has(label)?'Highlight '+label+' passages':'Worker selected '+label+'. No matching keyword passage.';
+      return '<button type="button" style="--note-keyword-colour:'+noteKeywordColours[key]+'" class="note-support-tag '+(active?'active':'')+'" data-note-tag="'+esc(label)+'" aria-pressed="'+active+'" title="'+esc(title)+'">'+esc(label)+'</button>';
+    }).join('')+'</div>';
+  };
+  window.noteKeywordMarkup=function(text){
+    const reviewed=workerReviewedEvidence(reviewedNoteForMarkup);
+    if(reviewed===null)return automaticNoteKeywordMarkup.apply(this,arguments);
+    return String(text??'').split(/((?:\r?\n)[ \t]*(?:\r?\n)(?:[ \t]*\r?\n)*)/).map(paragraph=>{
+      if(!paragraph.trim())return esc(paragraph);
+      const matches=noteKeywordMatches(paragraph).filter(([,label])=>reviewed.includes(label));
+      if(!matches.length)return esc(paragraph);
+      const labels=matches.map(([,label])=>label).join(', ');
+      const colours=matches.map(([key])=>noteKeywordColours[key]).join(',');
+      return '<span class="note-keyword-paragraph" role="group" aria-label="'+esc(labels)+' keyword matches" data-colours="'+colours+'">'+esc(paragraph)+'</span>';
+    }).join('');
+  };
+
+  window.filteredNotes=function(){
+ const patterns=noteCategoryPatterns(),search=query.trim().toLowerCase();
+ return noteRecords().filter(n=>{
+  const dayMatch=!noteDay||n.dateKey===noteDay,text=n.activities+' '+n.text,services=noteEvidenceServices(n);
+  const matchesCategory=index=>services.includes(noteCategoryLabels[Number(index)])||(workerReviewedEvidence(n)!==null&&Number(index)===0?false:patterns[Number(index)]?.test(text));
+  const categoryMatch=(!supportCategory&&!noteCategories.length)||(supportCategory&&matchesCategory(supportCategory))||noteCategories.some(matchesCategory);
+  const evidenceMatch=!evidenceSupports.length||services.some(service=>evidenceSupports.includes(service));
+  const workerMatch=!noteWorkers.length||noteWorkers.includes(n.worker);
+  const labels=(n.dayLabels||[]).map(label=>label.text);
+  const dayLabelMatch=!noteDayLabelFilter||labels.some(label=>String(label??'').trim().toLowerCase().replace(/ day$/,'')===noteDayLabelFilter.toLowerCase())||(noteDayLabelFilter==='Better'&&noteHasImprovedWellbeing(n.text));
+  const dayLabels=labels.join(' ');
+  const matchesSearch=`${n.worker} ${n.date} ${n.text} ${dayLabels}`.toLowerCase().includes(search);
+  return dayMatch&&dayLabelMatch&&categoryMatch&&evidenceMatch&&workerMatch&&matchesSearch;
+ });
+};
   const originalNotes = window.notes;
   let retainedNoteDay = null;
   window.notes = function() {
     const focusedNote = document.activeElement?.closest('.note-item');
     const focusedRow = focusedNote?.getAttribute('data-note-row') || focusedNote?.getAttribute('onclick')?.match(/selected=(\d+)/)?.[1];
     if (retainedNoteDay !== null) noteDay = retainedNoteDay;
-    const result = originalNotes.apply(this, arguments);
+    reviewedNoteForMarkup=null;
+    let result;
+    try{result=originalNotes.apply(this,arguments);}finally{reviewedNoteForMarkup=null;}
     document.querySelectorAll('.note-item small, .note-layout .reader .panel-head .muted').forEach(label => {
       const parts = label.textContent.split(' · ');
       parts[0] = formatShiftNoteDate(parts[0]);
@@ -2334,11 +2447,11 @@ function prepareInvoiceSearchScope(register) {
   // Use the same paragraph evidence detection, colour tints and split-colour
   // backgrounds as the note reader. Keep the original text and line breaks;
   // the PDF does not add category cards or repeat evidence labels.
-  function highlightEvidenceText(value){
+  function highlightEvidenceText(value,reviewed=null){
     const text=string(value);
     return text.split(/((?:\r?\n)[ \t]*(?:\r?\n)(?:[ \t]*\r?\n)*)/).map(part=>{
       if(!part.trim())return '<span class="report-note-gap" aria-hidden="true">'+html(part)+'</span>';
-      const matches=noteKeywordMatches(part);
+      const matches=noteKeywordMatches(part).filter(([,label])=>reviewed===null||reviewed.includes(label));
       if(!matches.length)return '<span class="report-note-paragraph">'+html(part)+'</span>';
       const colours=matches.map(([key])=>safeColour(noteKeywordColours[key]));
       const tints=colours.map(colour=>'color-mix(in srgb, '+colour+' 19%, transparent)');
@@ -2355,12 +2468,18 @@ function prepareInvoiceSearchScope(register) {
     const time=date.toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZone:'Australia/Melbourne'});
     return 'Submitted: '+day+' '+time;
   }
+  function reportReviewedEvidence(note){
+    const reviewed=window.supportWorkerReviewedEvidence(note);
+    if(reviewed===null)return '';
+    const labels=noteKeywordCategories.filter(([,label])=>reviewed.includes(label)).map(([key,label])=>'<span class="report-reviewed-label" style="--key-colour:'+safeColour(noteKeywordColours[key])+'">'+html(label)+'</span>').join(' ');
+    return '<p class="meta report-reviewed-evidence">Worker reviewed labels: '+(labels||'None selected')+'</p>';
+  }
   function noteReport(records){
     const notes=noteList(records);
     const rows=notes.length?notes.map(note=>{
       const text=string(note.text||note.detail),dayLabels=values(note.dayLabels);
       return '<tr><td><article class="note"><h3>'+html(note.worker||'Support note')+'</h3><p class="meta">'+html([note.date||note.day||note.dateKey,note.hours!=null&&note.hours!==''?note.hours+' hours':''].filter(Boolean).join(' · '))+'</p>'+
-        '<p class="meta report-submission">'+html(reportSubmissionTimestamp(note))+'</p>'+(dayLabels?'<p class="meta">'+html(dayLabels)+'</p>':'')+'<div class="note-text">'+highlightEvidenceText(text)+'</div></article></td></tr>';
+        '<p class="meta report-submission">'+html(reportSubmissionTimestamp(note))+'</p>'+(dayLabels?'<p class="meta">'+html(dayLabels)+'</p>':'')+reportReviewedEvidence(note)+'<div class="note-text">'+highlightEvidenceText(text,window.supportWorkerReviewedEvidence(note))+'</div></article></td></tr>';
     }).join(''):'<tr><td><p class="muted">No matching shift notes.</p></td></tr>';
     // Repeated table headers are rendered on every printed page of the notes.
     return '<section><table class="report-notes-table" role="presentation"><thead><tr><td>'+reportEvidenceLegend()+'</td></tr></thead><tbody>'+rows+'</tbody></table></section>'+reportBlankShiftNoteForm();
@@ -2390,7 +2509,7 @@ function prepareInvoiceSearchScope(register) {
       step(2,'Out and about','<p>Any outings or appointments? Leave these blank if they were not part of the shift.</p>'+question('Outings during the shift',choices(outingOptions.map(option=>option[0])))+question('Which appointment? (if applicable)','<p class="meta">Choose or type an appointment. Options include Occupational therapy, Physiotherapy, Speech pathology, Psychology, Psychiatry, GP, Specialist and Dentist.</p><div class="report-form-blank"></div>')+field('Additional outing or appointment details',true))+
       step(3,'Goals and context',['goals','difficulties','enabled','risk','later'].map(context).join(''))+
       step(4,'Wellbeing','<p>How was it compared with usual? Choose only what you can report. Unselected answers stay unrecorded.</p>'+wellbeingTable+field(fields.painLocation+' (if pain was worse)')+field(fields.moodReason+' (if mood was worse)')+question('How do you know?',choices(evidenceOptions.map((option,index)=>[['I observed it','Georgia told me','Both'][index],option]),true))+field('Another source or more detail'))+
-      step(5,'Finish',field(fields.notes,true)+field('Review / edit your shift note',true)+choices(['Send a copy of this shift note to me'])+field(fields.email)+field('Write a little message or heads up for the next person',true)+'<p class="report-form-submit">Submit shift note</p>')+'</section>';
+      step(5,'Finish',field(fields.notes,true)+field('Review / edit your shift note',true)+question('Review evidence labels','<p class="meta">Labels are suggested from the note text. Select or deselect any label to reflect your own observations. You can leave them all unselected.</p>'+choices(noteKeywordCategories.map(([,label])=>label)))+choices(['Send a copy of this shift note to me'])+field(fields.email)+field('Write a little message or heads up for the next person',true)+'<p class="report-form-submit">Submit shift note</p>')+'</section>';
   }
   // The invoice UI helpers are private to its separate closure. Use the same
   // read-only formatting and queue rules here without altering any records.
@@ -2476,7 +2595,7 @@ function prepareInvoiceSearchScope(register) {
     const {start}=reportNotesPeriod();
     const displayDate=key=>new Date(key+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
     const range=' ('+displayDate(start)+' to present)';
-    return '<header class="report-identity"><h1>'+html(identity.name)+'</h1><p class="report-ndis">NDIS Number '+html(identity.ndisNumber)+'</p><h2>'+html('Support worker shift notes'+range)+'</h2><p class="report-introduction">'+html("These shift notes are partially generated from information recorded by my support workers about individual shifts, using the attached form. As part of this process, workers need to write their own observations, review and, where necessary, edit their notes before approving and submitting them.")+'</p><p class="report-introduction">'+html("I created this system because I was finding that shift notes didn't always provide a complete or accurate account of what had occurred, or the nature and extent of the support provided. The form has evolved in response to feedback from workers about gaps and information they were consistently having to enter manually.")+'</p><p class="report-introduction">'+html("Workers can edit their notes after submission, but the original submission timestamps can't be changed. The colour highlighting is applied automatically using keywords to make it easier to navigate information relating to different areas of my support needs and allied health services.")+'</p></header>';
+    return '<header class="report-identity"><h1>'+html(identity.name)+'</h1><p class="report-ndis">NDIS Number '+html(identity.ndisNumber)+'</p><h2>'+html('Support worker shift notes'+range)+'</h2><p class="report-introduction">'+html("These shift notes are partially generated from information recorded by my support workers about individual shifts, using the attached form. As part of this process, workers need to write their own observations, review and, where necessary, edit their notes before approving and submitting them.")+'</p><p class="report-introduction">'+html("I created this system because I was finding that shift notes didn't always provide a complete or accurate account of what had occurred, or the nature and extent of the support provided. The form has evolved in response to feedback from workers about gaps and information they were consistently having to enter manually.")+'</p><p class="report-introduction">'+html("Workers can edit their notes after submission, but the original submission timestamps can't be changed. The colour highlighting is applied automatically using keywords to make it easier to navigate information relating to different areas of my support needs and allied health services. For notes with reviewed labels, workers can accept, add or remove the suggested labels before submitting. Older notes retain automatic labels. The colours help with navigation and do not replace the worker's written observations.")+'</p></header>';
   }
   function reportEvidenceLegend(){
     return '<aside class="report-evidence-key" aria-label="Evidence colour key"><span class="report-key-title">Supports evidenced</span><div class="report-key-items">'+noteKeywordCategories.map(([key,label])=>'<span class="report-key-label" style="--key-colour:'+safeColour(noteKeywordColours[key])+'">'+html(label)+'</span>').join('')+'</div></aside>';
@@ -2484,7 +2603,7 @@ function prepareInvoiceSearchScope(register) {
   function reportDocument(title,scope,body,example,reportHeading=''){
     const notesPage=title==='Shift notes report';
     return '<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+html(title)+'</title><style>'+
-      '@page{size:A4 '+(notesPage?'portrait':'landscape')+';margin:14mm}*{box-sizing:border-box}body{font:14px/1.5 system-ui,Arial,sans-serif;color:#203e4b;background:white;max-width:1100px;margin:20px auto;padding:0 16px}h1{font-size:30px;margin:0 0 5px;color:#174e5b}h2{font-size:20px;margin:22px 0 9px;padding-bottom:4px;border-bottom:2px solid #9bbfc5;break-after:avoid}.report-identity{margin:0 0 12px}.report-identity h1{margin-bottom:3px}.report-ndis{font-size:14px;color:#203e4b;margin:0 0 10px}.report-identity h2{font-size:18px;margin:0 0 8px;border:0;padding:0}.report-introduction{font-size:12px;line-height:1.5;margin:0 0 12px;color:#203e4b}.report-submission{margin:1px 0 6px;font-size:11px;color:#526d78}h3{font-size:16px;margin:0 0 3px;break-after:avoid}p{margin:4px 0 9px}.meta,.muted{color:#526d78;font-size:12px}.report-actions{display:flex;align-items:center;gap:10px;margin:0 0 18px}.report-actions button{background:#16777e;color:white;border:0;border-radius:6px;font:inherit;font-weight:650;padding:10px 16px;cursor:pointer}.report-notes-table{font:inherit;table-layout:fixed;margin:0;border:0}.report-notes-table>thead>tr>td,.report-notes-table>tbody>tr>td{padding:0;border:0;white-space:normal}.report-notes-table>thead>tr>td{padding-bottom:5px}.report-evidence-key{background:#fff;border-bottom:1px solid #c7d9df;padding:0 0 5px;margin:0}.report-key-title{display:block;color:#174e5b;font-size:10px;font-weight:650;margin-bottom:3px}.report-key-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 5px}.report-key-label{font-size:10px;font-weight:600;line-height:1.2;background:color-mix(in srgb,var(--key-colour) 19%,white);border-left:3px solid var(--key-colour);border-radius:3px;padding:2px 5px;white-space:nowrap}.note{border:1px solid #c7d9df;border-radius:5px;padding:7px 9px;margin:0 0 6px}.note h3{font-size:14px;margin:0 0 2px}.note .meta{font-size:11px;line-height:1.25;margin:0 0 2px}.note .report-submission{font-size:10.5px;margin:0 0 2px}.note-text{font-size:12.5px;line-height:1.35;white-space:pre-wrap;overflow-wrap:break-word;margin:4px 0 0}.report-note-paragraph{display:block;white-space:pre-wrap;overflow-wrap:break-word}.report-note-gap{display:block;height:4px;overflow:hidden;font-size:0;line-height:0;white-space:pre-wrap}.report-evidence-paragraph{border-radius:5px;background:var(--note-paragraph-tint);box-decoration-break:clone;-webkit-box-decoration-break:clone}table{width:100%;border-collapse:collapse;font-size:11px;table-layout:auto;margin:8px 0 15px}th,td{text-align:left;vertical-align:top;padding:6px 5px;border-bottom:1px solid #c9d9de;overflow-wrap:break-word;white-space:pre-wrap}th{background:#e6f1f3;color:#174e5b}thead{display:table-header-group}tr{break-inside:avoid}.note h3{break-after:avoid}section{break-inside:auto}@media print{body{max-width:none;margin:0;padding:0} .report-actions{display:none!important}.report-notes-table>thead{display:table-header-group}.report-notes-table>thead>tr{break-inside:avoid}.report-notes-table>tbody>tr{break-inside:auto}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}'+
+      '@page{size:A4 '+(notesPage?'portrait':'landscape')+';margin:14mm}*{box-sizing:border-box}body{font:14px/1.5 system-ui,Arial,sans-serif;color:#203e4b;background:white;max-width:1100px;margin:20px auto;padding:0 16px}h1{font-size:30px;margin:0 0 5px;color:#174e5b}h2{font-size:20px;margin:22px 0 9px;padding-bottom:4px;border-bottom:2px solid #9bbfc5;break-after:avoid}.report-identity{margin:0 0 12px}.report-identity h1{margin-bottom:3px}.report-ndis{font-size:14px;color:#203e4b;margin:0 0 10px}.report-identity h2{font-size:18px;margin:0 0 8px;border:0;padding:0}.report-introduction{font-size:12px;line-height:1.5;margin:0 0 12px;color:#203e4b}.report-submission{margin:1px 0 6px;font-size:11px;color:#526d78}h3{font-size:16px;margin:0 0 3px;break-after:avoid}p{margin:4px 0 9px}.meta,.muted{color:#526d78;font-size:12px}.report-actions{display:flex;align-items:center;gap:10px;margin:0 0 18px}.report-actions button{background:#16777e;color:white;border:0;border-radius:6px;font:inherit;font-weight:650;padding:10px 16px;cursor:pointer}.report-notes-table{font:inherit;table-layout:fixed;margin:0;border:0}.report-notes-table>thead>tr>td,.report-notes-table>tbody>tr>td{padding:0;border:0;white-space:normal}.report-notes-table>thead>tr>td{padding-bottom:5px}.report-evidence-key{background:#fff;border-bottom:1px solid #c7d9df;padding:0 0 5px;margin:0}.report-key-title{display:block;color:#174e5b;font-size:10px;font-weight:650;margin-bottom:3px}.report-key-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 5px}.report-reviewed-evidence{margin:2px 0 5px}.report-reviewed-label{display:inline-block;background:color-mix(in srgb,var(--key-colour) 19%,white);border-left:2px solid var(--key-colour);border-radius:3px;padding:1px 4px;margin:1px 2px;font-size:10px}.report-key-label{font-size:10px;font-weight:600;line-height:1.2;background:color-mix(in srgb,var(--key-colour) 19%,white);border-left:3px solid var(--key-colour);border-radius:3px;padding:2px 5px;white-space:nowrap}.note{border:1px solid #c7d9df;border-radius:5px;padding:7px 9px;margin:0 0 6px}.note h3{font-size:14px;margin:0 0 2px}.note .meta{font-size:11px;line-height:1.25;margin:0 0 2px}.note .report-submission{font-size:10.5px;margin:0 0 2px}.note-text{font-size:12.5px;line-height:1.35;white-space:pre-wrap;overflow-wrap:break-word;margin:4px 0 0}.report-note-paragraph{display:block;white-space:pre-wrap;overflow-wrap:break-word}.report-note-gap{display:block;height:4px;overflow:hidden;font-size:0;line-height:0;white-space:pre-wrap}.report-evidence-paragraph{border-radius:5px;background:var(--note-paragraph-tint);box-decoration-break:clone;-webkit-box-decoration-break:clone}table{width:100%;border-collapse:collapse;font-size:11px;table-layout:auto;margin:8px 0 15px}th,td{text-align:left;vertical-align:top;padding:6px 5px;border-bottom:1px solid #c9d9de;overflow-wrap:break-word;white-space:pre-wrap}th{background:#e6f1f3;color:#174e5b}thead{display:table-header-group}tr{break-inside:avoid}.note h3{break-after:avoid}section{break-inside:auto}@media print{body{max-width:none;margin:0;padding:0} .report-actions{display:none!important}.report-notes-table>thead{display:table-header-group}.report-notes-table>thead>tr{break-inside:avoid}.report-notes-table>tbody>tr{break-inside:auto}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}'+
       '</style></head><body><div class="report-actions"><button type="button" id="print-record-pdf">Save as PDF</button><span class="muted">Choose Save as PDF in the print dialog.</span></div>'+(reportHeading||'<h1>'+html(title)+'</h1><p class="meta">'+html(scope)+'</p><p class="meta">Exported '+html(new Date().toLocaleString('en-AU',{timeZone:'Australia/Melbourne'}))+'</p>')+
       (example?'<p><strong>Example records only. Not live data.</strong></p>':'') +body+'</body></html>';
   }
