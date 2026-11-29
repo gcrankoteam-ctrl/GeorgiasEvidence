@@ -2362,7 +2362,34 @@ function prepareInvoiceSearchScope(register) {
         '<p class="meta report-submission">'+html(reportSubmissionTimestamp(note))+'</p>'+(dayLabels?'<p class="meta">'+html(dayLabels)+'</p>':'')+'<div class="note-text">'+highlightEvidenceText(text)+'</div></article></td></tr>';
     }).join(''):'<tr><td><p class="muted">No matching shift notes.</p></td></tr>';
     // Repeated table headers are rendered on every printed page of the notes.
-    return section('Shift notes ('+notes.length+')','<table class="report-notes-table" role="presentation"><thead><tr><td>'+reportEvidenceLegend()+'</td></tr></thead><tbody>'+rows+'</tbody></table>');
+    return section('Shift notes ('+notes.length+')','<table class="report-notes-table" role="presentation"><thead><tr><td>'+reportEvidenceLegend()+'</td></tr></thead><tbody>'+rows+'</tbody></table>')+reportBlankShiftNoteForm();
+  }
+  // Printable blank counterpart of the current shift note wizard. Only question
+  // definitions are read; no draft, worker list, or current shift data is accessed.
+  function reportBlankShiftNoteForm(){
+    const fields=Object.fromEntries(noteFields.map(([key,label])=>[key,label]));
+    const field=(label,large=false)=>'<div class="report-form-field"><h4>'+html(label)+'</h4><div class="report-form-blank'+(large?' report-form-blank-large':'')+'"></div></div>';
+    const choices=(items,single=false)=>'<div class="report-form-choices">'+items.map(item=>{
+      const pair=Array.isArray(item)?item:[item];
+      return '<div class="report-form-choice"><span class="report-form-mark'+(single?' report-form-radio':'')+'" aria-hidden="true"></span><div>'+html(pair[0])+(pair[1]&&pair[1]!==pair[0]?'<small>'+html(pair[1])+'</small>':'')+'</div></div>';
+    }).join('')+'</div>';
+    const question=(label,body)=>'<div class="report-form-field"><h4>'+html(label)+'</h4>'+body+'</div>';
+    const editLine='<p class="report-form-edit">Add detail or edit wording</p><div class="report-form-blank"></div>';
+    const context=key=>{
+      const group=contextChoices[key];
+      return question(group.title,choices(group.choices,!!group.single)+editLine);
+    };
+    const step=(num,title,body)=>'<section class="report-form-step"><h3>'+num+'. '+html(title)+'</h3>'+body+'</section>';
+    const tasks=taskChoices.map(t=>({'Dog walking':'Myra Care','Social activity':'Socialising','Changed sheets':'Sheet change'}[t]||t));
+    const wellbeing=['mood','anxiety','cognition','energy','swallowing','pain'];
+    const wellbeingTable='<table class="report-form-wellbeing"><thead><tr><th>Compared with usual</th><th>Better</th><th>Usual</th><th>Worse</th></tr></thead><tbody>'+
+      wellbeing.map(key=>'<tr><td>'+html(fields[key])+'</td>'+['Better','Usual','Worse'].map(()=>'<td><span class="report-form-mark report-form-radio" aria-hidden="true"></span></td>').join('')+'</tr>').join('')+'</tbody></table>';
+    return '<style>.report-form-appendix{break-before:page;page-break-before:always}.report-form-appendix .report-form-step{margin:15px 0}.report-form-appendix h3{background:#e6f1f3;padding:6px 8px;break-after:avoid}.report-form-appendix .report-form-field{break-inside:avoid;margin:8px 0 12px}.report-form-appendix h4{font-size:12px;margin:0 0 4px}.report-form-appendix .report-form-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}.report-form-appendix .report-form-choice{display:flex;align-items:flex-start;gap:6px;font-size:11px}.report-form-appendix .report-form-choice small{display:block;font-size:10px;color:#526d78}.report-form-appendix .report-form-mark{flex:0 0 11px;display:inline-block;width:11px;height:11px;border:1px solid #526d78;vertical-align:middle;margin-top:2px}.report-form-appendix .report-form-radio{border-radius:50%}.report-form-appendix .report-form-edit{font-size:10px;margin:5px 0 2px;color:#526d78}.report-form-appendix .report-form-blank{min-height:20px;border-bottom:1px solid #a7bac2}.report-form-appendix .report-form-blank-large{min-height:48px;border:1px solid #a7bac2}.report-form-appendix .report-form-wellbeing th:not(:first-child),.report-form-appendix .report-form-wellbeing td:not(:first-child){text-align:center}.report-form-appendix .report-form-submit{display:inline-block;border:1px solid #174e5b;padding:4px 12px}</style><section class="report-form-appendix"><h2>Appendix. Current support worker shift note form</h2><p class="meta">Blank printable version of the current online form. No answers have been selected. The form has evolved over time.</p>'+
+      step(1,'Shift and support','<p>Who was here, when, and for how long?</p>'+field(fields.worker)+field(fields.date)+field('Support hours')+question('What did you help with?',choices(tasks)+editLine)+context('assistance'))+
+      step(2,'Out and about','<p>Any outings or appointments? Leave these blank if they were not part of the shift.</p>'+question('Outings during the shift',choices(outingOptions.map(option=>option[0])))+question('Which appointment? (if applicable)','<p class="meta">Choose or type an appointment. Options include Occupational therapy, Physiotherapy, Speech pathology, Psychology, Psychiatry, GP, Specialist and Dentist.</p><div class="report-form-blank"></div>')+field('Additional outing or appointment details',true))+
+      step(3,'Goals and context',['goals','difficulties','enabled','risk','later'].map(context).join(''))+
+      step(4,'Wellbeing','<p>How was it compared with usual? Choose only what you can report. Unselected answers stay unrecorded.</p>'+wellbeingTable+field(fields.painLocation+' (if pain was worse)')+field(fields.moodReason+' (if mood was worse)')+question('How do you know?',choices(evidenceOptions.map((option,index)=>[['I observed it','Georgia told me','Both'][index],option]),true))+field('Another source or more detail'))+
+      step(5,'Finish',field(fields.notes,true)+field('Review / edit your shift note',true)+choices(['Send a copy of this shift note to me'])+field(fields.email)+field('Write a little message or heads up for the next person',true)+'<p class="report-form-submit">Submit shift note</p>')+'</section>';
   }
   // The invoice UI helpers are private to its separate closure. Use the same
   // read-only formatting and queue rules here without altering any records.
