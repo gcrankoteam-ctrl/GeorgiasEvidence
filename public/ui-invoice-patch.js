@@ -2405,7 +2405,16 @@ function prepareInvoiceSearchScope(register) {
   }
   const recordList=value=>list(value).filter(n=>n&&typeof n==='object'&&!Array.isArray(n));
   const reportInvoices=records=>uniqueInvoiceDisplayRows(recordList(records));
-  const invoiceRows=records=>reportInvoices(records).map(n=>[n.date,n.provider,reportInvoiceAbn(n),n.invoice,n.amount,n.allocation,reportInvoiceQueueStage(n),n.claimId||n.claim,n.claimDate,n.paidDate,n.support,n.goals]);
+  function reportInvoiceDisplayFilename(value, provider='') {
+    const stem = String(value ?? '').replace(/\.pdf$/i, '').trim();
+    const hireup = /\bhire\s*up\b/i.test(String(provider)) || /\bhire\s*up\b/i.test(stem);
+    if (!hireup || !stem || /^no invoice linked$|^invoice$/i.test(stem)) return stem;
+    const existing = /(?:^|[^a-z0-9])(HU(?=[\d\s_-]))/i.exec(stem);
+    if (existing) return 'HU' + stem.slice(existing.index + existing[0].length);
+    const rest = stem.replace(/^hire\s*up[\s_-]*/i,'').replace(/^invoice[\s_-]+/i,'');
+    return 'HU'+(rest?' '+rest:'');
+  }
+  const invoiceRows=records=>reportInvoices(records).map(n=>[n.date,n.provider,reportInvoiceAbn(n),reportInvoiceDisplayFilename(n.invoice||'No invoice linked',n.provider),n.amount,n.allocation,reportInvoiceQueueStage(n),n.claimId||n.claim,n.claimDate,n.paidDate,n.support,n.goals]);
   const invoiceHeaders=['Date','Provider','ABN','Invoice','Amount','Funding','Status','Claim ID / status','Claim date','Paid date','Support','Goals'];
   function financeReport(source,current){
     const p=current.planExpenditure||source.planExpenditure||{};
