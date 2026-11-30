@@ -37,8 +37,8 @@ function recordPdfWriter(width,height){
 }
 export async function buildRecordPdf(report,notesPage){
   const doc=new DOMParser().parseFromString(report,'text/html');
-  const width=notesPage?595.28:841.89,height=notesPage?841.89:595.28,margin=notesPage?20:32,bottom=height-39,right=width-margin,sidebar=64,sidebarGap=8;
-  let top=42,appendix=false,x=notesPage?margin+sidebar+sidebarGap:margin,usable=right-x,y=top,pages=0,activeNote='';
+  const width=notesPage?595.28:841.89,height=notesPage?841.89:595.28,margin=notesPage?26:32,bottom=height-39,right=width-margin;
+  let top=42,appendix=false,x=margin,usable=right-x,y=top,pages=0,activeNote='';
   const pdf=recordPdfWriter(width,height),measureCanvas=document.createElement('canvas'),measure=measureCanvas.getContext('2d');
   const clean=value=>String(value??'').replace(/[\u00ad\u200b\u2060\ufeff]/g,'').replace(/[\u00a0\u202f]/g,' ').replace(/\r\n?/g,'\n');
   const read=node=>clean(node?.textContent||'').trim();
@@ -65,16 +65,21 @@ export async function buildRecordPdf(report,notesPage){
     drawText(notesPage?(appendix?'SHIFT NOTE FORM':'SUPPORT WORKER SHIFT NOTES'):'SUPPORT AND FINANCIAL RECORDS',margin,16,8,true,teal);
     pdf.line(margin,31,right,31,edge,0.6);pdf.line(margin,height-29,right,height-29,edge,0.6);
     const footer='Page '+pages;drawText(footer,right-length(footer,8,false),height-23,8,false,muted);
-    // A narrow evidence key at the left avoids the former oversized gutter.
-    if(notesPage&&!appendix&&legend.length){
-      const size=8.3;let ly=top;
-      for(const l of wrap('Supports evidenced',sidebar,size,true)){drawText(l,margin,ly,size,true,teal);ly+=10.5;}ly+=5;
+    // Explain the evidence markers once, without reserving a sidebar on every page.
+    if(notesPage&&!appendix&&pages===1&&legend.length){
+      const size=8.6,label='Evidence key:',step=13;
+      let left=margin,at=y;
+      drawText(label,left,at,size,true,teal);left+=length(label,size,true)+10;
       for(const item of legend){
-        const lines=wrap(item.text,sidebar-9,size,false);
-        pdf.circle(margin+2.3,ly+4.5,2,validColour(item.colour));
-        for(const l of lines){drawText(l,margin+7,ly,size,false,muted);ly+=10.8;}ly+=4;
+        const lines=wrap(item.text,usable-10,size,false);
+        for(const [index,line] of lines.entries()){
+          const w=length(line,size,false)+13;
+          if(left+w>right&&left>margin){left=margin;at+=step;}
+          if(index===0)pdf.circle(left+2.3,at+4.5,2,validColour(item.colour));
+          drawText(line,left+7,at,size,false,muted);left+=w;
+        }
       }
-      pdf.line(x-4,top,x-4,Math.min(bottom,ly),edge,0.5);
+      y=at+step+7;
     }
     if(activeNote&&!appendix){const label=activeNote+' (continued)';for(const l of wrap(label,usable,9.5,true)){drawText(l,x,y,9.5,true,muted);y+=13;}y+=5;}
   }
@@ -190,6 +195,32 @@ export async function buildRecordPdf(report,notesPage){
       ensure(h);row.forEach((c,j)=>{const left=x+j*(colWidth+gap);if(c.radio)pdf.circle(left+4,y+5,3.4,null,muted);else pdf.rectangle(left,y+1,8,8,null,muted);c.lines.forEach((l,k)=>drawText(l,left+13,y+k*step,size,c.hasDetail));c.detail.forEach((l,k)=>drawText(l,left+13,y+c.lines.length*step+k*detailStep,detailSize,false,muted));});y+=h;
     }
   }
+  // Wrap reviewed categories as individual coloured runs, keeping the actual
+  // evidence colour associated with every label, not just with the paragraph dots.
+  function reviewedHeaderLines(item,max,size){
+    const labels=[...item.querySelectorAll('.report-reviewed-label')];
+    if(!labels.length)return wrap(read(item),max,size,false).map(text=>[{text,colour:muted,bold:false,offset:0}]);
+    const prefix=read(item).split(read(labels[0]))[0].trim(),runs=[];
+    if(prefix)runs.push({text:prefix,colour:muted,bold:false});
+    function readableColour(value){
+      const c=validColour(value),rgb=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+      const luminance=values=>values.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+      const bg=luminance([238,244,246]);
+      let factor=1;while((bg+.05)/(luminance(rgb.map(v=>v*factor))+.05)<4.5&&factor>.25)factor-=.05;
+      return '#'+rgb.map(v=>Math.round(v*factor).toString(16).padStart(2,'0')).join('');
+    }
+    labels.forEach((label,i)=>runs.push({text:read(label)+(i<labels.length-1?',':''),colour:readableColour(label.style.getPropertyValue('--key-colour').trim()),bold:true}));
+    const lines=[[]];let used=0;
+    for(const run of runs){
+      for(const text of wrap(run.text,max,size,run.bold)){
+        const w=length(text,size,run.bold),gap=used?length(' ',size,false):0;
+        if(used+gap+w>max&&lines.at(-1).length){lines.push([]);used=0;}
+        const offset=used+(used?length(' ',size,false):0);
+        lines.at(-1).push({...run,text,offset});used=offset+w;
+      }
+    }
+    return lines;
+  }
   async function renderNote(node){
     const title=read(node.querySelector(':scope > h3'))||'Support note',metadata=[...node.querySelectorAll(':scope > p')],body=node.querySelector(':scope > .note-text'),paras=body?[...body.querySelectorAll('.report-note-paragraph')]:[];
     const primary=metadata[0]?read(metadata[0]):'',titleSize=13,metaSize=9.4,bodySize=11,bodyStep=15.3,pad=7,headerWidth=usable-2*pad;
@@ -197,7 +228,7 @@ export async function buildRecordPdf(report,notesPage){
     const remaining=metadata.slice(inlinePrimary?1:0),submitted=remaining[0]?read(remaining[0]):'',day=remaining[1]?read(remaining[1]):'';
     const inlineDetails=inlinePrimary&&submitted.startsWith('Submitted:')&&day&&!remaining[1].matches('.report-reviewed-evidence')&&length(submitted,metaSize,false)+length(day,metaSize,false)+16<=headerWidth;
     const nameLines=inlinePrimary?[]:wrap(title,headerWidth,titleSize,true);
-    const extraMeta=remaining.slice(inlineDetails?2:0).map(item=>wrap(read(item),headerWidth,metaSize,false));
+    const extraMeta=remaining.slice(inlineDetails?2:0).map(item=>item.matches('.report-reviewed-evidence')?reviewedHeaderLines(item,headerWidth,metaSize):wrap(read(item),headerWidth,metaSize,false).map(text=>[{text,colour:muted,bold:false,offset:0}]));
     const headerHeight=pad*2+(inlinePrimary?18:nameLines.length*17)+(inlineDetails?13:0)+extraMeta.reduce((sum,lines)=>sum+lines.length*12.7+2,0);
     const paragraphHeight=p=>wrap(read(p),usable-(p.querySelector('.report-evidence-dots')?15:0),bodySize,false).length*bodyStep+8;
     const bodyHeight=paras.reduce((n,p)=>n+paragraphHeight(p),0),fullHeight=headerHeight+bodyHeight+17;
@@ -214,7 +245,7 @@ export async function buildRecordPdf(report,notesPage){
     if(inlinePrimary){drawText(title,x+pad,at,titleSize,true,teal,bg);drawText(primary,right-pad-length(primary,metaSize,false),at+2,metaSize,false,ink,bg);at+=18;}
     else for(const l of nameLines){drawText(l,x+pad,at,titleSize,true,teal,bg);at+=17;}
     if(inlineDetails){drawText(submitted,x+pad,at,metaSize,false,muted,bg);drawText(day,right-pad-length(day,metaSize,false),at,metaSize,false,muted,bg);at+=13;}
-    for(const lines of extraMeta){for(const l of lines){drawText(l,x+pad,at,metaSize,false,muted,bg);at+=12.7;}at+=2;}
+    for(const lines of extraMeta){for(const line of lines){for(const run of line)drawText(run.text,x+pad+run.offset,at,metaSize,run.bold,run.colour,bg);at+=12.7;}at+=2;}
     y+=headerHeight+9;for(const child of node.children)if(child!==body&&!child.matches('h3,p'))await render(child);if(body)await render(body);activeNote='';y+=8;
   }
   function formBlockHeight(node){
