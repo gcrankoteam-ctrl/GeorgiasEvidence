@@ -2647,8 +2647,8 @@ function prepareInvoiceSearchScope(register) {
   function reportReviewedEvidence(note){
     const reviewed=window.supportWorkerReviewedEvidence(note);
     if(reviewed===null)return '';
-    const labels=noteKeywordCategories.filter(([,label])=>reviewed.includes(label)).map(([key,label])=>'<span class="report-reviewed-label" style="--key-colour:'+safeColour(noteKeywordColours[key])+'">'+html(label)+'</span>').join(' ');
-    return '<p class="meta report-reviewed-evidence">Worker reviewed labels: '+(labels||'None selected')+'</p>';
+    const labels=noteKeywordCategories.filter(([,label])=>reviewed.includes(label)).map(([key,label])=>'<span class="report-reviewed-label" style="--key-colour:'+safeColour(noteKeywordColours[key])+'">'+html(label)+'</span>').join(', ');
+    return '<p class="meta report-reviewed-evidence">Relates to: '+(labels||'None selected')+'</p>';
   }
   function noteReport(records){
     const notes=noteList(records);
