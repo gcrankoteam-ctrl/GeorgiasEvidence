@@ -143,13 +143,36 @@ export async function buildRecordPdf(report,notesPage){
   async function renderFundingGraphs(node,title=''){
     const charts=[...node.querySelectorAll(':scope > .funding-history-chart')];
     if(!charts.length){if(title)heading(title,2);for(const child of node.childNodes)await render(child);return;}
-    for(let i=0;i<charts.length;i+=2){const group=charts.slice(i,i+2),gap=14,w=group.length===2?(usable-gap)/2:usable,pad=9,items=[];
-      for(const chart of group){const svg=chart.querySelector('svg'),title=read(chart.querySelector('h3')),key=legendEntries(chart);let img=null;try{if(svg)img=await rasterSvg(svg,w-2*pad,200);}catch(error){}items.push({title,key,img,fallback:svg?svgLabels(svg):read(chart)});}
-      const titleSize=12,keySize=8.4,keyLine=13;
-      function keyRows(entries){let rows=[[]],used=0;for(const item of entries){const ww=length(item.label,keySize,false)+16;if(used+ww>w-2*pad&&rows.at(-1).length){rows.push([]);used=0;}rows.at(-1).push({...item,offset:used});used+=ww;}return rows;}
-      const cards=items.map(item=>{const titles=wrap(item.title,w-2*pad,titleSize,true),keys=keyRows(item.key),fallback=item.img?[]:wrap(item.fallback,w-2*pad,9,false);return {...item,titles,keys,fallback,h:pad*2+titles.length*16+keys.length*keyLine+(item.img?item.img.height:fallback.length*13)+6};});
-      const h=Math.max(...cards.map(c=>c.h));if(h>bottom-top){if(title){heading(title,2);title='';}for(const chart of group)for(const child of chart.childNodes)await render(child);continue;}
-      if(title){ensure(h+8+wrap(title,usable,16,true).length*21+22);heading(title,2);title='';}else ensure(h+8);cards.forEach((c,index)=>{const left=x+index*(w+gap);pdf.rectangle(left,y,w,h,'#ffffff',edge,0.65);let at=y+pad;for(const title of c.titles){drawText(title,left+pad,at,titleSize,true,teal);at+=16;}for(const row of c.keys){for(const key of row){pdf.rectangle(left+pad+key.offset,at+2,7,7,key.colour,edge,0.5);drawText(key.label,left+pad+key.offset+10,at,keySize,false,muted);}at+=keyLine;}if(c.img)pdf.image(c.img.data,c.img.pixelWidth,c.img.pixelHeight,left+(w-c.img.width)/2,at,c.img.width,c.img.height);else for(const l of c.fallback){drawText(l,left+pad,at,9,false,muted);at+=13;}});y+=h+12;
+    const gap=12,pad=9,titleSize=12,keySize=8.4,keyLine=13;
+    for(let base=0;base<charts.length;base+=4){
+      const group=charts.slice(base,base+4),cols=group.length===1?1:2,w=(usable-gap*(cols-1))/cols,rows=Math.ceil(group.length/cols);
+      const sectionTitle=title?(base?title+' (continued)':title):'',headingReserve=sectionTitle?wrap(sectionTitle,usable,16,true).length*21+24:0;
+      function keyRows(entries){let out=[[]],used=0;for(const item of entries){const ww=length(item.label,keySize,false)+16;if(used+ww>w-2*pad&&out.at(-1).length){out.push([]);used=0;}out.at(-1).push({...item,offset:used});used+=ww;}return out;}
+      const descriptors=group.map(chart=>{const svg=chart.querySelector('svg'),titles=wrap(read(chart.querySelector('h3')),w-2*pad,titleSize,true),keys=keyRows(legendEntries(chart));return {svg,titles,keys,extra:pad*2+titles.length*16+keys.length*keyLine+6,fallback:svg?svgLabels(svg):read(chart)};});
+      const batchRows=cards=>Array.from({length:rows},(_,i)=>cards.slice(i*cols,(i+1)*cols));
+      const extraHeight=batchRows(descriptors).reduce((sum,row)=>sum+Math.max(...row.map(c=>c.extra)),0)+gap*(rows-1);
+      const fresh=bottom-top-headingReserve-10,remaining=bottom-y-headingReserve-10;
+      // Size the entire chart grid as one block, instead of independently paging cards.
+      const naturalCap=Math.max(45,Math.min(240,(fresh-extraHeight)/rows));
+      async function prepare(cap){return Promise.all(descriptors.map(async item=>{let img=null;try{if(item.svg)img=await rasterSvg(item.svg,w-2*pad,cap);}catch(error){}const fallback=img?[]:wrap(item.fallback,w-2*pad,9,false);return {...item,img,fallback,h:item.extra+(img?img.height:fallback.length*13)};}));}
+      const gridHeight=cards=>batchRows(cards).reduce((sum,row)=>sum+Math.max(...row.map(c=>c.h)),0)+gap*(rows-1);
+      let cards=await prepare(naturalCap),h=gridHeight(cards);
+      if(h>remaining&&h<=fresh){const cap=Math.floor((remaining-extraHeight)/rows);if(cap>=105){const compact=await prepare(Math.min(cap,naturalCap));if(gridHeight(compact)<=remaining){cards=compact;h=gridHeight(cards);}}}
+      if(h>fresh){
+        // If a chart cannot be rasterised and its fallback text is unusually long,
+        // preserve the information instead of clipping it.
+        if(sectionTitle)heading(sectionTitle,2);
+        for(const card of cards){heading(card.titles.join(' '),3);if(card.img){ensure(card.img.height+8);pdf.image(card.img.data,card.img.pixelWidth,card.img.pixelHeight,x+(usable-card.img.width)/2,y,card.img.width,card.img.height);y+=card.img.height+8;}else paragraph(card.fallback.join(' '),{size:9,colour:muted});}
+        continue;
+      }
+      ensure(h+headingReserve+10);
+      if(sectionTitle)heading(sectionTitle,2);
+      for(const row of batchRows(cards)){
+        const rowHeight=Math.max(...row.map(c=>c.h));
+        row.forEach((c,index)=>{const left=x+index*(w+gap);pdf.rectangle(left,y,w,rowHeight,'#ffffff',edge,0.65);let at=y+pad;for(const title of c.titles){drawText(title,left+pad,at,titleSize,true,teal);at+=16;}for(const entries of c.keys){for(const key of entries){pdf.rectangle(left+pad+key.offset,at+2,7,7,key.colour,edge,0.5);drawText(key.label,left+pad+key.offset+10,at,keySize,false,muted);}at+=keyLine;}if(c.img)pdf.image(c.img.data,c.img.pixelWidth,c.img.pixelHeight,left+(w-c.img.width)/2,at,c.img.width,c.img.height);else for(const l of c.fallback){drawText(l,left+pad,at,9,false,muted);at+=13;}});
+        y+=rowHeight+gap;
+      }
+      y+=3;
     }
   }
   function formChoiceParts(node){
@@ -167,32 +190,32 @@ export async function buildRecordPdf(report,notesPage){
       ensure(h);row.forEach((c,j)=>{const left=x+j*(colWidth+gap);if(c.radio)pdf.circle(left+4,y+5,3.4,null,muted);else pdf.rectangle(left,y+1,8,8,null,muted);c.lines.forEach((l,k)=>drawText(l,left+13,y+k*step,size,c.hasDetail));c.detail.forEach((l,k)=>drawText(l,left+13,y+c.lines.length*step+k*detailStep,detailSize,false,muted));});y+=h;
     }
   }
-  const lastNote=[...doc.querySelectorAll('article.note')].at(-1);
   async function renderNote(node){
     const title=read(node.querySelector(':scope > h3'))||'Support note',metadata=[...node.querySelectorAll(':scope > p')],body=node.querySelector(':scope > .note-text'),paras=body?[...body.querySelectorAll('.report-note-paragraph')]:[];
-    const primary=metadata[0]?read(metadata[0]):'',titleSize=12.5,metaSize=9.2,bodySize=10.5,bodyStep=14.7;
-    const inlinePrimary=!!primary&&length(title,titleSize,true)+length(primary,metaSize,false)+20<=usable;
+    const primary=metadata[0]?read(metadata[0]):'',titleSize=13,metaSize=9.4,bodySize=11,bodyStep=15.3,pad=7,headerWidth=usable-2*pad;
+    const inlinePrimary=!!primary&&length(title,titleSize,true)+length(primary,metaSize,false)+16<=headerWidth;
     const remaining=metadata.slice(inlinePrimary?1:0),submitted=remaining[0]?read(remaining[0]):'',day=remaining[1]?read(remaining[1]):'';
-    const inlineDetails=inlinePrimary&&submitted.startsWith('Submitted:')&&day&&!remaining[1].matches('.report-reviewed-evidence')&&length(submitted,metaSize,false)+length(day,metaSize,false)+20<=usable;
-    const titleHeight=inlinePrimary?18:wrap(title,usable,titleSize,true).length*16+3;
-    const metaHeight=(inlineDetails?13:0)+remaining.slice(inlineDetails?2:0).reduce((n,item)=>n+wrap(read(item),usable,metaSize,false).length*12.7+2,0);
+    const inlineDetails=inlinePrimary&&submitted.startsWith('Submitted:')&&day&&!remaining[1].matches('.report-reviewed-evidence')&&length(submitted,metaSize,false)+length(day,metaSize,false)+16<=headerWidth;
+    const nameLines=inlinePrimary?[]:wrap(title,headerWidth,titleSize,true);
+    const extraMeta=remaining.slice(inlineDetails?2:0).map(item=>wrap(read(item),headerWidth,metaSize,false));
+    const headerHeight=pad*2+(inlinePrimary?18:nameLines.length*17)+(inlineDetails?13:0)+extraMeta.reduce((sum,lines)=>sum+lines.length*12.7+2,0);
     const paragraphHeight=p=>wrap(read(p),usable-(p.querySelector('.report-evidence-dots')?15:0),bodySize,false).length*bodyStep+8;
-    const bodyHeight=paras.reduce((n,p)=>n+paragraphHeight(p),0);
-    const headerHeight=titleHeight+metaHeight+19;
-    // Keep short records whole and avoid stranded headings. For longer
-    // records, use a complete paragraph as the natural page-break boundary.
-    const fullHeight=headerHeight+bodyHeight+8;
-    const firstHeight=paras[0]?paragraphHeight(paras[0]):0;
-    const firstReserve=headerHeight+firstHeight<=bottom-top?firstHeight:Math.min(firstHeight,bodyStep*3);
-    const pageHeight=bottom-top,remainingHeight=bottom-y;
-    const keepWhole=fullHeight<=pageHeight&&(node===lastNote||fullHeight<=pageHeight*0.46||remainingHeight<=pageHeight*0.20||fullHeight<=remainingHeight);
-    ensure(keepWhole?fullHeight:headerHeight+firstReserve);
-    if(y>top+1)pdf.line(x,y,right,y,edge,0.65);y+=9;activeNote=title+(primary?' | '+primary:'');
-    if(inlinePrimary){drawText(title,x,y,titleSize,true,teal);drawText(primary,right-length(primary,metaSize,false),y+2,metaSize,false,muted);y+=18;}
-    else paragraph(title,{size:titleSize,bold:true,colour:teal,step:16,after:3});
-    if(inlineDetails){drawText(submitted,x,y,metaSize,false,muted);drawText(day,right-length(day,metaSize,false),y,metaSize,false,muted);y+=13;}
-    for(const item of remaining.slice(inlineDetails?2:0)){paragraph(read(item),{size:metaSize,step:12.7,colour:muted,after:2});}
-    y+=6;for(const child of node.children)if(child!==body&&!child.matches('h3,p'))await render(child);if(body)await render(body);activeNote='';y+=10;
+    const bodyHeight=paras.reduce((n,p)=>n+paragraphHeight(p),0),fullHeight=headerHeight+bodyHeight+17;
+    const firstHeight=paras[0]?paragraphHeight(paras[0]):0,pageHeight=bottom-top;
+    // Keep short records together. Allow a longer note to use available
+    // space only if its heading and at least two paragraphs fit together.
+    const openingHeight=paras.slice(0,2).reduce((n,p)=>n+paragraphHeight(p),0);
+    const firstReserve=headerHeight+openingHeight+13<=pageHeight?openingHeight:headerHeight+firstHeight+13<=pageHeight?firstHeight:Math.min(firstHeight,bodyStep*3);
+    const remainingHeight=bottom-y;
+    const keepWhole=fullHeight<=pageHeight&&(fullHeight<=pageHeight*.46||fullHeight<=remainingHeight||remainingHeight<pageHeight*.23);
+    ensure(keepWhole?fullHeight:headerHeight+firstReserve+13);
+    activeNote=title+(primary?' | '+primary:'');
+    const bg='#eef4f6';pdf.rectangle(x,y,usable,headerHeight,bg);pdf.rectangle(x,y,2,headerHeight,teal);let at=y+pad;
+    if(inlinePrimary){drawText(title,x+pad,at,titleSize,true,teal,bg);drawText(primary,right-pad-length(primary,metaSize,false),at+2,metaSize,false,ink,bg);at+=18;}
+    else for(const l of nameLines){drawText(l,x+pad,at,titleSize,true,teal,bg);at+=17;}
+    if(inlineDetails){drawText(submitted,x+pad,at,metaSize,false,muted,bg);drawText(day,right-pad-length(day,metaSize,false),at,metaSize,false,muted,bg);at+=13;}
+    for(const lines of extraMeta){for(const l of lines){drawText(l,x+pad,at,metaSize,false,muted,bg);at+=12.7;}at+=2;}
+    y+=headerHeight+9;for(const child of node.children)if(child!==body&&!child.matches('h3,p'))await render(child);if(body)await render(body);activeNote='';y+=8;
   }
   function formBlockHeight(node){
     if(node.nodeType!==1)return 0;
@@ -223,7 +246,7 @@ export async function buildRecordPdf(report,notesPage){
     if(node.matches('.note')){await renderNote(node);return;}
     if(node.matches('.note-text')){for(const child of node.childNodes)await render(child);return;}
     if(node.matches('.report-note-gap')){y+=5;return;}
-    if(node.matches('.report-note-paragraph')){const dots=[...node.querySelectorAll('.report-evidence-dot')].map(n=>n.style.getPropertyValue('--dot-colour').trim());paragraph(read(node),{size:10.5,step:14.7,max:usable-(dots.length?15:0),dots,after:3});return;}
+    if(node.matches('.report-note-paragraph')){const dots=[...node.querySelectorAll('.report-evidence-dot')].map(n=>n.style.getPropertyValue('--dot-colour').trim());paragraph(read(node),{size:11,step:15.3,max:usable-(dots.length?15:0),dots,after:3,colour:'#243944'});return;}
     if(node.matches('.funding-history-graphs')){await renderFundingGraphs(node);return;}
     if(tag==='svg'){await renderSvg(node);return;}
     if(tag==='section'){const children=[...node.children].filter(n=>!n.matches('style'));if(children.length>=2&&children[0].tagName==='H2'&&children[1].matches('.funding-history-graphs')){await renderFundingGraphs(children[1],read(children[0]));for(const child of children.slice(2))await render(child);return;}if(children.length>=2&&/^H[23]$/.test(children[0].tagName)){const wrapper=children[1],table=wrapper.tagName==='TABLE'?wrapper:wrapper.matches('.table-wrap')&&wrapper.children.length===1&&wrapper.children[0].tagName==='TABLE'?wrapper.children[0]:null;if(table&&!table.matches('.report-notes-table')){renderTable(table,read(children[0]),Number(children[0].tagName[1]));for(const child of children.slice(2))await render(child);return;}}}
