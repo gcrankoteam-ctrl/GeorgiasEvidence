@@ -8602,6 +8602,10 @@ body.submit-floating:has(#note-form) #submit-shortcut {
 #app-main #content #claims-and-payments #queue-pay .queue-title .deposit-subtotals .expected-deposit-line {display:flex !important;width:max-content !important;max-width:100%;justify-self:start !important;justify-content:flex-start !important;gap:6px !important;}
 #app-main #content #claims-and-payments #queue-pay .queue-title .deposit-subtotals .expected-deposit-line > :is(span,strong) {flex:0 0 auto !important;width:auto !important;max-width:100%;margin:0 !important;justify-self:start !important;text-align:left !important;}
 
-/* Centre the invoice count across the top of the To Pay header. */
-#app-main #content #claims-and-payments #queue-pay > .queue-title > h3 {grid-area:1 / 1;justify-self:start;}
-#app-main #content #claims-and-payments #queue-pay > .queue-title > .queue-totals {grid-area:1 / 1 / 2 / -1 !important;justify-self:center !important;align-self:center;text-align:center !important;width:max-content;}
+/* Balanced top bar and subtle divider for the approved To Pay layout. */
+#app-main #content #claims-and-payments #queue-pay > .queue-title {grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) !important;gap:8px 12px;padding-bottom:10px !important;}
+#app-main #content #claims-and-payments #queue-pay > .queue-title > h3 {grid-area:1 / 1;justify-self:start;align-self:center;}
+#app-main #content #claims-and-payments #queue-pay > .queue-title > .queue-totals {grid-area:1 / 2 !important;justify-self:center !important;align-self:center;text-align:center !important;width:max-content;}
+#app-main #content #claims-and-payments #queue-pay > .queue-title > .travel-allowance-due {grid-area:1 / 3;justify-self:end;align-self:center;text-align:right;max-width:100%;white-space:normal;}
+#app-main #content #claims-and-payments #queue-pay > .queue-title > .deposit-summary {grid-area:2 / 1 / 3 / -1;border-top:1px solid rgba(255,255,255,.22);padding-top:9px;margin-top:1px;}
+#app-main #content #claims-and-payments #queue-pay .queue-title .deposit-subtotals .deposit-claimed::after {content:' ·';}

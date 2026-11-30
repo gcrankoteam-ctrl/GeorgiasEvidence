@@ -1256,8 +1256,8 @@ function claimedQueueHeader(rows,loaded,payAmount){
   const total=groups.reduce((sum,g)=>sum+g.cents,0)+(included?allowanceCents:0);
   const line=(label,cents,expected=false)=>'<div class="expected-deposit-line'+(expected?' expected-highlight':'')+'"><span class="deposit-claimed">'+esc(label)+'</span> <strong>'+esc(money(cents))+'</strong></div>';
   const inGroup=(n,g)=>{const key=invoiceDateKey({date:n.claimDate});return key&&key>=g.first&&key<=g.last;};
-  const markup=groups.map(g=>line('Expected, '+date(g.first)+(g.last!==g.first?' to '+date(g.last):''),g.cents,true));
-  if(!groups.length)markup.push(line('Expected',total,true));
+  const markup=groups.map(g=>line('Recently claimed '+date(g.first)+(g.last!==g.first?' to '+date(g.last):''),g.cents,true));
+  if(!groups.length)markup.push(line(included?'Total expected':'Recently claimed',total,true));
   const other=rows.filter(n=>!groups.some(g=>inGroup(n,g)));
   if(other.length){const claimDates=[...new Set(other.map(n=>invoiceDateKey({date:n.claimDate})||''))].sort().reverse().map(key=>key?date(key):'Date not recorded');markup.push(line('Claimed '+claimDates.join(', '),other.reduce((sum,n)=>sum+(invoiceAmountCents(n.amount)||0),0)));}
   
@@ -1270,7 +1270,7 @@ function payTravelCaption(){
  if(!allowance)return '';
  const due=new Date(allowance.date+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',...(allowance.date.slice(0,4)!==today.slice(0,4)?{year:'numeric'}:{}),timeZone:'Australia/Melbourne'});
  const included=Date.parse(allowance.date+'T12:00:00Z')-Date.parse(today+'T12:00:00Z')<=2*86400000;
- return '<small class="travel-allowance-due" style="font-size:11px;line-height:1.3;color:#fff;opacity:.85">Travel allowance (due: '+esc(due)+')'+(included?' · '+esc((invoiceAmountCents(allowance.amount)/100).toLocaleString('en-AU',{style:'currency',currency:'AUD'})):'')+'</small>';
+ return '<small class="travel-allowance-due" style="font-size:11px;line-height:1.3;color:#fff;opacity:.85">Travel allowance due '+esc(due)+(included?' · '+esc((invoiceAmountCents(allowance.amount)/100).toLocaleString('en-AU',{style:'currency',currency:'AUD'})):'')+'</small>';
 }
 function queuePanel(label,total,items,filter){
  const source=queueHistorySource(),loaded=source!==null;
@@ -1282,7 +1282,7 @@ function queuePanel(label,total,items,filter){
  const amount=complete?(amounts.reduce((sum,value)=>sum+value,0)/100).toLocaleString('en-AU',{style:'currency',currency:'AUD'}):'Total incomplete';
  const columns=[['date','Date'],['provider','Provider'],['invoice','Invoice'],['amount','Amount'],...(pay?[['claim-date','Claimed'],['claim','Claim ID'],['paid','Paid']]:[['abn','ABN'],['allocation','Funding allocation'],['support','Support description']])];
  return `<section id="queue-${kind}" class="sheet-queue" aria-labelledby="queue-${kind}-heading">
- <div class="queue-title"><h3 id="queue-${kind}-heading">${label}</h3><div class="queue-totals">${pay?'<div style="display:grid;justify-items:center;gap:2px;text-align:center">':''}<span>${loaded?rows.length+' '+(rows.length===1?'invoice':'invoices'):'Not loaded'}</span>${loaded&&!pay?`<strong>${amount}</strong>`:''}${pay?(loaded?payTravelCaption():'')+'</div>':''}</div>
+ <div class="queue-title"><h3 id="queue-${kind}-heading">${label}</h3><div class="queue-totals"><span>${loaded?rows.length+' '+(rows.length===1?'invoice':'invoices'):'Not loaded'}</span>${loaded&&!pay?`<strong>${amount}</strong>`:''}</div>${pay&&loaded?payTravelCaption():''}
  ${pay?claimedQueueHeader(rows,loaded,amount):''}</div>
  <div class="table-wrap" tabindex="0" role="region" aria-label="${esc(label)} invoice table"><table class="rows sheet-queue-table" role="table"><caption class="sr-only">${label} invoices</caption>
  <colgroup>${columns.map(([key])=>`<col class="queue-col-${key}">`).join('')}</colgroup>
