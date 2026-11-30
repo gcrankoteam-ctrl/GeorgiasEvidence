@@ -2794,6 +2794,31 @@ function prepareInvoiceSearchScope(register) {
       (example?'<p><strong>Example records only. Not live data.</strong></p>':'')+(notesPage?reportEvidenceLegend():'')+body+'</body></html>';
   }
   let reportNdisNumber='';
+  const preparedPdfLinks=new Map();
+  function releasePreparedRecordPdf(kind){
+    const prepared=preparedPdfLinks.get(kind);
+    if(!prepared)return;
+    preparedPdfLinks.delete(kind);
+    clearTimeout(prepared.timer);
+    prepared.link.remove();
+    URL.revokeObjectURL(prepared.url);
+  }
+  function savePreparedRecordPdf(blob,kind,notesPage){
+    releasePreparedRecordPdf(kind);
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement('a');
+    link.href=url;
+    link.download=(notesPage?'Shift_notes':'Support_and_financial_records')+'_'+melbourneToday()+'.pdf';
+    link.className='button secondary';
+    link.textContent=notesPage?'Save generated notes PDF':'Save generated finances PDF';
+    link.style.cssText='min-height:44px;padding:8px 12px;font-size:14px;white-space:normal';
+    const button=document.querySelector('[data-record-pdf="'+kind+'"]');
+    const attached=button&&button.isConnected;
+    if(attached)button.after(link);
+    else{link.hidden=true;document.body.append(link);}
+    preparedPdfLinks.set(kind,{link,url,timer:setTimeout(()=>releasePreparedRecordPdf(kind),300000)});
+    link.click();
+  }
   async function exportPdf(kind){
     if(view!=='finances'||!data?.financeUnlocked||(!exampleMode&&!financeToken))return;
     if(!data||fullDataLoading||journalLoading){alert('Wait for the records to finish loading before exporting.');return;}
@@ -2830,27 +2855,20 @@ function prepareInvoiceSearchScope(register) {
     const button=document.querySelector('[data-record-pdf="'+kind+'"]');
     const previous=button?.textContent;
     if(button){button.disabled=true;button.textContent='Preparing PDF…';}
-    // Reserve the tab during the click, before asynchronous PDF generation.
-    const preview=window.open('','_blank');
-    if(preview){preview.opener=null;preview.document.title='Preparing PDF';preview.document.body.textContent='Preparing PDF…';}
     try{
       const {buildRecordPdf}=await import('/record-pdf.js');
       const blob=await buildRecordPdf(report,notesPage);
-      const url=URL.createObjectURL(blob);
-      if(preview&&!preview.closed){
-        preview.location.replace(url);
-        const release=setInterval(()=>{if(preview.closed){clearInterval(release);URL.revokeObjectURL(url);}},1000);
-      }else{
-        const link=document.createElement('a');
-        link.href=url;link.download=(notesPage?'Shift_notes':'Support_and_financial_records')+'_'+melbourneToday()+'.pdf';
-        document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-      }
-    }catch(error){if(preview&&!preview.closed)preview.close();console.error('PDF generation failed:',error);alert('The PDF could not be generated. Please try again.');}
+      // Download the named file directly. Keep an explicit retry link in the
+      // unlocked page in case the browser blocks the automatic click.
+      if(view==='finances'&&data?.financeUnlocked&&(exampleMode||financeToken))savePreparedRecordPdf(blob,kind,notesPage);
+    }catch(error){console.error('PDF generation failed:',error);alert('The PDF could not be generated. Please try again.');}
     finally{if(button){button.disabled=false;button.textContent=previous;}}
   }
   function mount(){
     const host=document.getElementById('content');
-    if(view!=='finances'||!data?.financeUnlocked||(!exampleMode&&!financeToken)||!host)return;
+    const unlocked=view==='finances'&&data?.financeUnlocked&&(exampleMode||financeToken)&&host;
+    for(const [kind,prepared] of preparedPdfLinks)if(!unlocked||!prepared.link.isConnected)releasePreparedRecordPdf(kind);
+    if(!unlocked)return;
     let footer=host.querySelector(':scope > .finance-workbook-link');
     if(!footer){
       // Direct finance filter renders can replace the footer before the main
@@ -2863,7 +2881,7 @@ function prepareInvoiceSearchScope(register) {
       footer.append(sheet);host.append(footer);
     }
     footer.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:24px';
-    for(const [kind,label] of [['finance','Export finances PDF'],['notes','Export notes PDF']]){
+    for(const [kind,label] of [['finance','Download finances PDF'],['notes','Download notes PDF']]){
       if(footer.querySelector('[data-record-pdf="'+kind+'"]'))continue;
       const button=document.createElement('button');button.type='button';button.className='button secondary';
       button.dataset.recordPdf=kind;button.textContent=label;
