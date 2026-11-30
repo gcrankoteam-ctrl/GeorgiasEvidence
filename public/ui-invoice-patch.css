@@ -8618,3 +8618,39 @@ body.submit-floating:has(#note-form) #submit-shortcut {
 #app-main #content #claims-and-payments #queue-claim > .queue-title > .claim-balance > strong {font-size:23px !important;line-height:1.2 !important;font-weight:650 !important;font-variant-numeric:tabular-nums;color:#fff !important;}
 
 #app-main #content #claims-and-payments #queue-pay .queue-title .deposit-subtotals .expected-deposit-line:not(.expected-highlight) :is(span,strong) {color:#c4f5d9 !important;font-size:13px !important;}
+
+/* Align both queue totals on the same baseline when the cards share a row. */
+@container (min-width:1160px) {
+  #app-main #content #claims-and-payments :is(#queue-claim,#queue-pay) > .queue-title {
+    align-self:stretch !important;
+    grid-template-rows:auto 1fr !important;
+    align-content:stretch !important;
+  }
+  #app-main #content #claims-and-payments #queue-claim > .queue-title > .claim-balance {
+    align-items:flex-end !important;
+    align-self:stretch !important;
+  }
+  #app-main #content #claims-and-payments #queue-pay > .queue-title > .deposit-summary {
+    align-self:stretch !important;
+    align-items:end !important;
+  }
+}
+#app-main #content #claims-and-payments #queue-claim .sheet-queue-table thead th.queue-support {
+  white-space:nowrap !important;
+  font-size:12px !important;
+}
+@container (min-width:621px) {
+  #app-main #content #claims-and-payments #queue-claim .sheet-queue-table tbody td.queue-support {
+    white-space:nowrap !important;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+}
+
+/* Distinct table column heading bands, retaining each queue's own palette. */
+#app-main #content #claims-and-payments #queue-claim .sheet-queue-table thead th {
+  background:#d8e4f2 !important;color:#304e78 !important;border-color:#b0c3d7 !important;
+}
+#app-main #content #claims-and-payments #queue-pay .sheet-queue-table thead th {
+  background:#d1e5e8 !important;color:#28566a !important;border-color:#aac8cf !important;
+}
