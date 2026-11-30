@@ -37,8 +37,8 @@ function recordPdfWriter(width,height){
 }
 export async function buildRecordPdf(report,notesPage){
   const doc=new DOMParser().parseFromString(report,'text/html');
-  const width=notesPage?595.28:841.89,height=notesPage?841.89:595.28,margin=32,bottom=height-39,right=width-margin;
-  let top=42,appendix=false,x=margin,usable=right-x,y=top,pages=0,activeNote='';
+  const width=notesPage?595.28:841.89,height=notesPage?841.89:595.28,margin=notesPage?20:32,bottom=height-39,right=width-margin,sidebar=64,sidebarGap=8;
+  let top=42,appendix=false,x=notesPage?margin+sidebar+sidebarGap:margin,usable=right-x,y=top,pages=0,activeNote='';
   const pdf=recordPdfWriter(width,height),measureCanvas=document.createElement('canvas'),measure=measureCanvas.getContext('2d');
   const clean=value=>String(value??'').replace(/[\u00ad\u200b\u2060\ufeff]/g,'').replace(/[\u00a0\u202f]/g,' ').replace(/\r\n?/g,'\n');
   const read=node=>clean(node?.textContent||'').trim();
@@ -65,21 +65,16 @@ export async function buildRecordPdf(report,notesPage){
     drawText(notesPage?(appendix?'SHIFT NOTE FORM':'SUPPORT WORKER SHIFT NOTES'):'SUPPORT AND FINANCIAL RECORDS',margin,16,8,true,teal);
     pdf.line(margin,31,right,31,edge,0.6);pdf.line(margin,height-29,right,height-29,edge,0.6);
     const footer='Page '+pages;drawText(footer,right-length(footer,8,false),height-23,8,false,muted);
-    // A compact horizontal key leaves the full A4 width available to note text.
+    // A narrow evidence key at the left avoids the former oversized gutter.
     if(notesPage&&!appendix&&legend.length){
-      let size=8.6;const rowHeight=13,label='Supports evidenced:';
-      const keyWidth=()=>length(label,size,true)+8+legend.reduce((n,item)=>n+length(item.text,size,false)+12,0);
-      while(size>8.1&&keyWidth()>usable)size=Math.max(8.1,size-0.1);
-      let left=margin,at=37;
-      drawText(label,left,at,size,true,teal);left+=length(label,size,true)+8;
+      const size=8.3;let ly=top;
+      for(const l of wrap('Supports evidenced',sidebar,size,true)){drawText(l,margin,ly,size,true,teal);ly+=10.5;}ly+=5;
       for(const item of legend){
-        const itemWidth=length(item.text,size,false)+12;
-        if(left+itemWidth>right&&left>margin){left=margin;at+=rowHeight;}
-        pdf.circle(left+2.5,at+5,2,validColour(item.colour));
-        drawText(item.text,left+7,at,size,false,muted);left+=itemWidth;
+        const lines=wrap(item.text,sidebar-9,size,false);
+        pdf.circle(margin+2.3,ly+4.5,2,validColour(item.colour));
+        for(const l of lines){drawText(l,margin+7,ly,size,false,muted);ly+=10.8;}ly+=4;
       }
-      pdf.line(margin,at+13,right,at+13,edge,0.55);
-      top=at+21;y=top;
+      pdf.line(x-4,top,x-4,Math.min(bottom,ly),edge,0.5);
     }
     if(activeNote&&!appendix){const label=activeNote+' (continued)';for(const l of wrap(label,usable,9.5,true)){drawText(l,x,y,9.5,true,muted);y+=13;}y+=5;}
   }
@@ -87,7 +82,12 @@ export async function buildRecordPdf(report,notesPage){
   function paragraph(value,opt={}){
     const size=opt.size||10,bold=!!opt.bold,left=opt.left??x,max=opt.max??(right-left),step=opt.step||size*1.42,lines=wrap(value,max,size,bold),dots=opt.dots||[],after=opt.after??4;
     if(opt.gapBefore)y+=opt.gapBefore;
-    ensure(Math.min(bottom-top,Math.max(step,Math.min(lines.length,2)*step)));
+    const continuation=activeNote&&!appendix?wrap(activeNote+' (continued)',usable,9.5,true).length*13+5:0;
+    const freshHeight=bottom-top-continuation,fullHeight=Math.max(lines.length*step,Math.ceil(dots.length/2)*5.6);
+    // Keep a complete paragraph on one page whenever it can fit. Only a
+    // paragraph longer than the printable page is permitted to split.
+    const minHeight=Math.max(step,Math.min(lines.length,2)*step);
+    ensure(fullHeight<=freshHeight?fullHeight:Math.min(freshHeight,minHeight));
     const dotStart=y;
     if(dots.length){const dy=5.6;for(let i=0;i<dots.length;i++)pdf.circle(right-3-(dots.length===1?0:(1-i%2)*dy),dotStart+4+Math.floor(i/2)*dy,2,validColour(dots[i]));}
     for(let i=0;i<lines.length;){
@@ -118,13 +118,16 @@ export async function buildRecordPdf(report,notesPage){
     const preparedHeads=heads.map(prepare),headerHeight=preparedHeads.reduce((n,cells)=>n+rowHeight(cells),0);
     const header=()=>{for(const cells of preparedHeads)paint(cells,0,Math.max(...cells.map(c=>c.lines.length)),true,light);};
     const fullPage=bottom-top-headerHeight,firstHeight=dataRows.length?rowHeight(prepare(dataRows[0])):0;
-    const keepRowLimit=fullPage*0.4;
-    const reserve=headerHeight+Math.min(firstHeight,firstHeight<=keepRowLimit?keepRowLimit:2*step+2*pad);
-    if(title){const size=titleLevel===2?16:12;ensure(reserve+wrap(title,usable,size,true).length*size*1.3+20);heading(title,titleLevel);}else ensure(reserve);
+    if(fullPage<step+2*pad)throw Error('Table header is too tall for a PDF page');
+    const titleSize=titleLevel===2?16:12,titleHeight=title?wrap(title,usable,titleSize,true).length*titleSize*1.3+24:0;
+    const firstFitsWithTitle=firstHeight+titleHeight<=fullPage;
+    const reserve=headerHeight+(firstFitsWithTitle?firstHeight:Math.min(firstHeight,2*step+2*pad));
+    if(title){ensure(reserve+titleHeight);heading(title,titleLevel);}else ensure(reserve);
     header();
     for(let idx=0;idx<dataRows.length;idx++){const row=dataRows[idx],cells=prepare(row),total=Math.max(...cells.map(c=>c.lines.length)),fill=row.parentElement?.tagName==='TFOOT'?light:idx%2?stripe:'#ffffff';let offset=0;
-      if(total*step+2*pad<=keepRowLimit&&y+total*step+2*pad>bottom){nextPage();header();}
-      while(offset<total){let available=Math.floor((bottom-y-2*pad)/step);if(available<1){nextPage();header();available=Math.floor((bottom-y-2*pad)/step);}if(available<1)throw Error('Table header is too tall for a PDF page');const n=Math.min(available,total-offset);paint(cells,offset,n,false,fill);offset+=n;if(offset<total){nextPage();header();}}
+      const height=total*step+2*pad,firstNeedsSplit=idx===0&&title&&!firstFitsWithTitle;
+      if(height<=fullPage&&!firstNeedsSplit&&y+height>bottom){nextPage();header();}
+      while(offset<total){let available=Math.floor((bottom-y-2*pad)/step);if(available<1||(available===1&&total-offset>1&&y>top+headerHeight+2)){nextPage();header();available=Math.floor((bottom-y-2*pad)/step);}if(available<1)throw Error('Table header is too tall for a PDF page');const n=Math.min(available,total-offset);paint(cells,offset,n,false,fill);offset+=n;if(offset<total){nextPage();header();}}
     }y+=11;
   }
   async function rasterSvg(node,maxWidth,maxHeight){
@@ -137,16 +140,16 @@ export async function buildRecordPdf(report,notesPage){
   function svgLabels(node){return [...node.querySelectorAll('text,title')].map(read).filter(Boolean).join(' · ')||'Chart image unavailable';}
   async function renderSvg(node){try{const img=await rasterSvg(node,usable,bottom-top-35);ensure(img.height+8);pdf.image(img.data,img.pixelWidth,img.pixelHeight,x+(usable-img.width)/2,y,img.width,img.height);y+=img.height+8;}catch(error){paragraph(svgLabels(node),{size:9,colour:muted});}}
   function legendEntries(node){return [...node.querySelectorAll('.history-series-key span')].map(n=>({label:read(n),colour:validColour(n.querySelector('i')?.style.background?.match(/#[\da-f]{6}/i)?.[0]||({Spent:'#123f52',Remaining:'#0097a7',Rollover:'#27a59a',Overspent:'#d81e1e',Deficit:'#ffffff'}[read(n)]))}));}
-  async function renderFundingGraphs(node){
+  async function renderFundingGraphs(node,title=''){
     const charts=[...node.querySelectorAll(':scope > .funding-history-chart')];
-    if(!charts.length){for(const child of node.childNodes)await render(child);return;}
+    if(!charts.length){if(title)heading(title,2);for(const child of node.childNodes)await render(child);return;}
     for(let i=0;i<charts.length;i+=2){const group=charts.slice(i,i+2),gap=14,w=group.length===2?(usable-gap)/2:usable,pad=9,items=[];
       for(const chart of group){const svg=chart.querySelector('svg'),title=read(chart.querySelector('h3')),key=legendEntries(chart);let img=null;try{if(svg)img=await rasterSvg(svg,w-2*pad,200);}catch(error){}items.push({title,key,img,fallback:svg?svgLabels(svg):read(chart)});}
       const titleSize=12,keySize=8.4,keyLine=13;
       function keyRows(entries){let rows=[[]],used=0;for(const item of entries){const ww=length(item.label,keySize,false)+16;if(used+ww>w-2*pad&&rows.at(-1).length){rows.push([]);used=0;}rows.at(-1).push({...item,offset:used});used+=ww;}return rows;}
       const cards=items.map(item=>{const titles=wrap(item.title,w-2*pad,titleSize,true),keys=keyRows(item.key),fallback=item.img?[]:wrap(item.fallback,w-2*pad,9,false);return {...item,titles,keys,fallback,h:pad*2+titles.length*16+keys.length*keyLine+(item.img?item.img.height:fallback.length*13)+6};});
-      const h=Math.max(...cards.map(c=>c.h));if(h>bottom-top){for(const chart of group)for(const child of chart.childNodes)await render(child);continue;}
-      ensure(h+8);cards.forEach((c,index)=>{const left=x+index*(w+gap);pdf.rectangle(left,y,w,h,'#ffffff',edge,0.65);let at=y+pad;for(const title of c.titles){drawText(title,left+pad,at,titleSize,true,teal);at+=16;}for(const row of c.keys){for(const key of row){pdf.rectangle(left+pad+key.offset,at+2,7,7,key.colour,edge,0.5);drawText(key.label,left+pad+key.offset+10,at,keySize,false,muted);}at+=keyLine;}if(c.img)pdf.image(c.img.data,c.img.pixelWidth,c.img.pixelHeight,left+(w-c.img.width)/2,at,c.img.width,c.img.height);else for(const l of c.fallback){drawText(l,left+pad,at,9,false,muted);at+=13;}});y+=h+12;
+      const h=Math.max(...cards.map(c=>c.h));if(h>bottom-top){if(title){heading(title,2);title='';}for(const chart of group)for(const child of chart.childNodes)await render(child);continue;}
+      if(title){ensure(h+8+wrap(title,usable,16,true).length*21+22);heading(title,2);title='';}else ensure(h+8);cards.forEach((c,index)=>{const left=x+index*(w+gap);pdf.rectangle(left,y,w,h,'#ffffff',edge,0.65);let at=y+pad;for(const title of c.titles){drawText(title,left+pad,at,titleSize,true,teal);at+=16;}for(const row of c.keys){for(const key of row){pdf.rectangle(left+pad+key.offset,at+2,7,7,key.colour,edge,0.5);drawText(key.label,left+pad+key.offset+10,at,keySize,false,muted);}at+=keyLine;}if(c.img)pdf.image(c.img.data,c.img.pixelWidth,c.img.pixelHeight,left+(w-c.img.width)/2,at,c.img.width,c.img.height);else for(const l of c.fallback){drawText(l,left+pad,at,9,false,muted);at+=13;}});y+=h+12;
     }
   }
   function formChoiceParts(node){
@@ -173,11 +176,17 @@ export async function buildRecordPdf(report,notesPage){
     const inlineDetails=inlinePrimary&&submitted.startsWith('Submitted:')&&day&&!remaining[1].matches('.report-reviewed-evidence')&&length(submitted,metaSize,false)+length(day,metaSize,false)+20<=usable;
     const titleHeight=inlinePrimary?18:wrap(title,usable,titleSize,true).length*16+3;
     const metaHeight=(inlineDetails?13:0)+remaining.slice(inlineDetails?2:0).reduce((n,item)=>n+wrap(read(item),usable,metaSize,false).length*12.7+2,0);
-    const bodyHeight=paras.reduce((n,p)=>n+wrap(read(p),usable-(p.querySelector('.report-evidence-dots')?15:0),bodySize,false).length*bodyStep+8,0);
+    const paragraphHeight=p=>wrap(read(p),usable-(p.querySelector('.report-evidence-dots')?15:0),bodySize,false).length*bodyStep+8;
+    const bodyHeight=paras.reduce((n,p)=>n+paragraphHeight(p),0);
     const headerHeight=titleHeight+metaHeight+19;
-    // Keep enough of each record with its heading, without forcing every note onto a new page.
+    // Keep short records whole and avoid stranded headings. For longer
+    // records, use a complete paragraph as the natural page-break boundary.
     const fullHeight=headerHeight+bodyHeight+8;
-    ensure(node===lastNote&&fullHeight<bottom-top?fullHeight:Math.min(fullHeight,headerHeight+60));
+    const firstHeight=paras[0]?paragraphHeight(paras[0]):0;
+    const firstReserve=headerHeight+firstHeight<=bottom-top?firstHeight:Math.min(firstHeight,bodyStep*3);
+    const pageHeight=bottom-top,remainingHeight=bottom-y;
+    const keepWhole=fullHeight<=pageHeight&&(node===lastNote||fullHeight<=pageHeight*0.46||remainingHeight<=pageHeight*0.20||fullHeight<=remainingHeight);
+    ensure(keepWhole?fullHeight:headerHeight+firstReserve);
     if(y>top+1)pdf.line(x,y,right,y,edge,0.65);y+=9;activeNote=title+(primary?' | '+primary:'');
     if(inlinePrimary){drawText(title,x,y,titleSize,true,teal);drawText(primary,right-length(primary,metaSize,false),y+2,metaSize,false,muted);y+=18;}
     else paragraph(title,{size:titleSize,bold:true,colour:teal,step:16,after:3});
@@ -185,14 +194,29 @@ export async function buildRecordPdf(report,notesPage){
     for(const item of remaining.slice(inlineDetails?2:0)){paragraph(read(item),{size:metaSize,step:12.7,colour:muted,after:2});}
     y+=6;for(const child of node.children)if(child!==body&&!child.matches('h3,p'))await render(child);if(body)await render(body);activeNote='';y+=10;
   }
+  function formBlockHeight(node){
+    if(node.nodeType!==1)return 0;
+    const tag=node.tagName.toLowerCase();
+    if(/^h[1-4]$/.test(tag)){const level=Number(tag[1]),size=level===1?24:level===2?16:level===3?12:10.5;return wrap(read(node),usable,size,true).length*size*1.28+(level<=2?16:7);}
+    if(node.matches('.report-form-blank'))return (node.matches('.report-form-blank-large')?35:17)+6;
+    if(node.matches('.report-form-choices,.report-form-choice')){
+      const choices=node.matches('.report-form-choice')?[node]:[...node.querySelectorAll(':scope > .report-form-choice')];
+      const colWidth=(usable-15)/2-15;let total=0;
+      for(let i=0;i<choices.length;i+=2){total+=Math.max(...choices.slice(i,i+2).map(choice=>{const p=formChoiceParts(choice);return wrap(p.label,colWidth,9.5,!!p.detail).length*12.5+(p.detail?wrap(p.detail,colWidth,8.7,false).length*11.5:0); }))+5;}
+      return total;
+    }
+    if(tag==='table')return node.rows.length*30+11;
+    if(tag==='p'){const size=node.matches('.meta,.muted')?9:10.3;return wrap(read(node),usable,size,false).length*size*1.42+6;}
+    return [...node.children].reduce((sum,child)=>sum+formBlockHeight(child),0);
+  }
   async function render(node){
     if(node.nodeType===3){if(clean(node.nodeValue).trim())paragraph(clean(node.nodeValue).trim());return;}
     if(node.nodeType!==1||node.matches('style,script,.report-actions,.report-evidence-key,.report-evidence-dots,button'))return;
     const tag=node.tagName.toLowerCase();
     if(/^h[1-4]$/.test(tag)){heading(read(node),Number(tag[1]));return;}
     if(node.matches('.report-form-appendix')){appendix=true;activeNote='';x=margin;usable=right-x;nextPage();for(const child of node.children)await render(child);return;}
-    if(node.matches('.report-form-step')){ensure(55);for(const child of node.children)await render(child);return;}
-    if(node.matches('.report-form-field')){ensure(50);for(const child of node.children)await render(child);return;}
+    if(node.matches('.report-form-step')){const h=formBlockHeight(node);ensure(h<=bottom-top?h:55);for(const child of node.children)await render(child);return;}
+    if(node.matches('.report-form-field')){const h=formBlockHeight(node);ensure(h<=bottom-top?h:50);for(const child of node.children)await render(child);return;}
     if(node.matches('.report-form-blank')){blank(node.matches('.report-form-blank-large'));return;}
     if(node.matches('.report-form-choices')){renderChoices([...node.querySelectorAll(':scope > .report-form-choice')]);return;}
     if(node.matches('.report-form-choice')){renderChoices([node]);return;}
@@ -202,7 +226,7 @@ export async function buildRecordPdf(report,notesPage){
     if(node.matches('.report-note-paragraph')){const dots=[...node.querySelectorAll('.report-evidence-dot')].map(n=>n.style.getPropertyValue('--dot-colour').trim());paragraph(read(node),{size:10.5,step:14.7,max:usable-(dots.length?15:0),dots,after:3});return;}
     if(node.matches('.funding-history-graphs')){await renderFundingGraphs(node);return;}
     if(tag==='svg'){await renderSvg(node);return;}
-    if(tag==='section'){const children=[...node.children].filter(n=>!n.matches('style'));if(children.length>=2&&/^H[23]$/.test(children[0].tagName)){const wrapper=children[1],table=wrapper.tagName==='TABLE'?wrapper:wrapper.matches('.table-wrap')&&wrapper.children.length===1&&wrapper.children[0].tagName==='TABLE'?wrapper.children[0]:null;if(table&&!table.matches('.report-notes-table')){renderTable(table,read(children[0]),Number(children[0].tagName[1]));for(const child of children.slice(2))await render(child);return;}}}
+    if(tag==='section'){const children=[...node.children].filter(n=>!n.matches('style'));if(children.length>=2&&children[0].tagName==='H2'&&children[1].matches('.funding-history-graphs')){await renderFundingGraphs(children[1],read(children[0]));for(const child of children.slice(2))await render(child);return;}if(children.length>=2&&/^H[23]$/.test(children[0].tagName)){const wrapper=children[1],table=wrapper.tagName==='TABLE'?wrapper:wrapper.matches('.table-wrap')&&wrapper.children.length===1&&wrapper.children[0].tagName==='TABLE'?wrapper.children[0]:null;if(table&&!table.matches('.report-notes-table')){renderTable(table,read(children[0]),Number(children[0].tagName[1]));for(const child of children.slice(2))await render(child);return;}}}
     if(tag==='table'){if(node.matches('.report-notes-table')){for(const article of node.querySelectorAll('article.note'))await render(article);if(!node.querySelector('article.note'))paragraph(read(node));}else renderTable(node);return;}
     if(tag==='p'||node.matches('.finance-label,.finance-value,.finance-subheading,.history-series-key')){paragraph(read(node),{size:node.matches('.meta,.muted,.finance-label')?9:node.matches('.finance-value')?18:10.3,bold:node.matches('.finance-value,.finance-subheading'),colour:node.matches('.meta,.muted,.finance-label')?muted:ink,after:node.matches('.meta')?3:6});return;}
     if(node.matches('.finance-progress')){const value=Number.parseFloat(node.querySelector('span')?.style.width||'0');ensure(9);pdf.rectangle(x,y,usable,5,'#dce9eb');pdf.rectangle(x,y,usable*Math.max(0,Math.min(100,value))/100,5,'#176b73');y+=9;return;}
