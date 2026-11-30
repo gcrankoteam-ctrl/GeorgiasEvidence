@@ -8593,7 +8593,7 @@ body.submit-floating:has(#note-form) #submit-shortcut {
 #app-main #content #claims-and-payments #queue-pay .queue-title .deposit-summary {display:grid !important;grid-template-columns:minmax(0,1fr) max-content !important;gap:8px 12px;align-items:center;}
 #app-main #content #claims-and-payments #queue-pay .queue-title .deposit-subtotals {display:grid;gap:5px;min-width:0;}
 #app-main #content #claims-and-payments #queue-pay .queue-title .deposit-subtotals .expected-deposit-line {display:flex !important;flex-wrap:wrap;justify-content:flex-start !important;align-items:baseline;gap:3px 6px;text-align:left !important;}
-#app-main #content #claims-and-payments #queue-pay .queue-title .deposit-subtotals .expected-deposit-line :is(span,strong) {font-size:12px !important;font-weight:400 !important;text-align:left !important;justify-self:start !important;}
+#app-main #content #claims-and-payments #queue-pay .queue-title .deposit-subtotals .expected-deposit-line :is(span,strong) {font-size:14px !important;font-weight:650 !important;text-align:left !important;justify-self:start !important;}
 #app-main #content #claims-and-payments #queue-pay .queue-title .deposit-subtotals .expected-highlight :is(span,strong) {color:#c4f5d9 !important;font-size:14px !important;font-weight:650 !important;}
 #app-main #content #claims-and-payments #queue-pay .queue-title .deposit-main-total {display:grid;justify-items:end;text-align:right;white-space:nowrap;}
 #app-main #content #claims-and-payments #queue-pay .queue-title .deposit-main-total > strong {font-size:23px !important;line-height:1.2 !important;font-weight:650 !important;font-variant-numeric:tabular-nums;}
