@@ -2065,10 +2065,63 @@ function prepareInvoiceSearchScope(register) {
     sync();
     return true;
   }
+  // Finances uses a compact horizontal period selector, rather than the
+  // scrolling strip or month-grid popover used on other pages.
+  function mountFinanceMonthControl(native) {
+    const months=Array.from(native.options).filter(option=>/^\d{4}-(0[1-9]|1[0-2])$/.test(option.value)&&!option.disabled).sort((a,b)=>a.value.localeCompare(b.value));
+    if(!months.length)return false;
+    const row=document.createElement('div');
+    row.id=native.id;
+    row.className=native.className+' month-scroll-control finance-period-control';
+    row.setAttribute('role','group');
+    row.setAttribute('aria-label','Financial month');
+    row.style.cssText='display:flex!important;flex-wrap:nowrap;align-items:center;gap:0!important;width:min(285px,100%)!important;max-width:100%!important;height:44px!important;min-height:44px!important;padding:0!important;background:#fff!important;border:1px solid #91a8bc!important;border-radius:7px;overflow:visible';
+    const makeArrow=(direction,label,symbol)=>{
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='finance-period-arrow';
+      button.setAttribute('aria-label',label);
+      button.title=label;
+      button.textContent=symbol;
+      button.style.cssText='display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;min-height:42px;border:0;background:#e6eef6;color:#304e78;font:600 24px/1 Arial,sans-serif;padding:0;cursor:pointer;box-shadow:none;border-radius:'+(direction<0?'6px 0 0 6px':'0 6px 6px 0');
+      button.addEventListener('click',()=>{
+        if(native.disabled)return;
+        const index=months.findIndex(option=>option.value===native.value),candidate=months[index+direction];
+        if(index<0||!candidate)return;
+        native.value=candidate.value;
+        sync();
+        native.dispatchEvent(new Event('change',{bubbles:true}));
+      });
+      return button;
+    };
+    const prev=makeArrow(-1,'Previous month','‹'),next=makeArrow(1,'Next month','›');
+    function sync(){
+      const index=months.findIndex(option=>option.value===native.value);
+      prev.disabled=native.disabled||index<=0;
+      next.disabled=native.disabled||index<0||index>=months.length-1;
+      for(const arrow of [prev,next]){arrow.style.opacity=arrow.disabled?'.4':'1';arrow.style.cursor=arrow.disabled?'default':'pointer';}
+    }
+    Object.defineProperties(row,{
+      value:{get:()=>native.value,set:value=>{native.value=value;sync();}},
+      disabled:{get:()=>native.disabled,set:value=>{native.disabled=Boolean(value);sync();}}
+    });
+    native.removeAttribute('id');
+    native.className='finance-period-select';
+    native.setAttribute('aria-label','Choose financial month');
+    native.style.cssText='display:block!important;flex:1 1 0;width:100%!important;min-width:0!important;min-height:42px!important;height:42px!important;margin:0!important;padding:0 10px!important;border:0!important;border-radius:0!important;background:#fff!important;color:#304e78!important;font:650 16px Arial,sans-serif!important;text-align:center;appearance:auto!important;box-shadow:none!important;cursor:pointer';
+    native.addEventListener('change',sync);
+    native.replaceWith(row);
+    row.append(prev,native,next);
+    const title=document.getElementById('title');
+    if(title)title.after(row);
+    sync();
+    return true;
+  }
   function mountMonthScroll() {
     const native = document.getElementById('support-month-control');
     if (!native || native.tagName !== 'SELECT') return;
     extendCalendarPeriods(native);
+    if(view==='finances'&&mountFinanceMonthControl(native))return;
     if (['calendar','notes','support'].includes(view) && mountMonthGrid(native)) return;
     const options = Array.from(native.options);
     if (!options.length) return;
