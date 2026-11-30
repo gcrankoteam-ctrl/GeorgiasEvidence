@@ -197,10 +197,8 @@ export async function buildRecordPdf(report,notesPage){
   }
   // Wrap reviewed categories as individual coloured runs, keeping the actual
   // evidence colour associated with every label, not just with the paragraph dots.
-  function reviewedHeaderLines(item,max,size){
-    const labels=[...item.querySelectorAll('.report-reviewed-label')];
-    if(!labels.length)return wrap(read(item),max,size,false).map(text=>[{text,colour:muted,bold:false,offset:0}]);
-    const prefix=read(item).split(read(labels[0]))[0].trim(),runs=[];
+  function evidenceHeaderLines(labels,prefix,max,size){
+    const runs=[];
     if(prefix)runs.push({text:prefix,colour:muted,bold:false});
     function readableColour(value){
       const c=validColour(value),rgb=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
@@ -209,7 +207,7 @@ export async function buildRecordPdf(report,notesPage){
       let factor=1;while((bg+.05)/(luminance(rgb.map(v=>v*factor))+.05)<4.5&&factor>.25)factor-=.05;
       return '#'+rgb.map(v=>Math.round(v*factor).toString(16).padStart(2,'0')).join('');
     }
-    labels.forEach((label,i)=>runs.push({text:read(label)+(i<labels.length-1?',':''),colour:readableColour(label.style.getPropertyValue('--key-colour').trim()),bold:true}));
+    labels.forEach((label,i)=>runs.push({text:label.text+(i<labels.length-1?',':''),colour:readableColour(label.colour),bold:true}));
     const lines=[[]];let used=0;
     for(const run of runs){
       for(const text of wrap(run.text,max,size,run.bold)){
@@ -228,8 +226,18 @@ export async function buildRecordPdf(report,notesPage){
     const remaining=metadata.slice(inlinePrimary?1:0),submitted=remaining[0]?read(remaining[0]):'',day=remaining[1]?read(remaining[1]):'';
     const inlineDetails=inlinePrimary&&submitted.startsWith('Submitted:')&&day&&!remaining[1].matches('.report-reviewed-evidence')&&length(submitted,metaSize,false)+length(day,metaSize,false)+16<=headerWidth;
     const nameLines=inlinePrimary?[]:wrap(title,headerWidth,titleSize,true);
-    const extraMeta=remaining.slice(inlineDetails?2:0).map(item=>item.matches('.report-reviewed-evidence')?reviewedHeaderLines(item,headerWidth,metaSize):wrap(read(item),headerWidth,metaSize,false).map(text=>[{text,colour:muted,bold:false,offset:0}]));
-    const headerHeight=pad*2+(inlinePrimary?18:nameLines.length*17)+(inlineDetails?13:0)+extraMeta.reduce((sum,lines)=>sum+lines.length*12.7+2,0);
+    const categorySize=8.1,categoryStep=11;
+    const extraMeta=remaining.slice(inlineDetails?2:0).filter(item=>!item.matches('.report-reviewed-evidence')).map(item=>({size:metaSize,step:12.7,lines:wrap(read(item),headerWidth,metaSize,false).map(text=>[{text,colour:muted,bold:false,offset:0}])}));
+    const reviewed=metadata.find(item=>item.matches('.report-reviewed-evidence'));
+    const reviewedLabels=reviewed?[...reviewed.querySelectorAll('.report-reviewed-label')].map(label=>({text:read(label),colour:validColour(label.style.getPropertyValue('--key-colour').trim())})):[];
+    // Historical notes have detected paragraph evidence, not worker-selected
+    // evidence. Use those existing matches without misattributing them.
+    const detected=new Set(paras.flatMap(p=>String(p.getAttribute('title')||'').split(',').map(label=>label.trim()).filter(Boolean)));
+    const categories=reviewed?reviewedLabels:legend.filter(item=>detected.has(item.text));
+    const prefix=reviewed?'Worker highlighted:':'Supports evidenced:';
+    const categoryLines=categories.length?evidenceHeaderLines(categories,prefix,headerWidth,categorySize):wrap(prefix+(reviewed?' None selected':' None identified'),headerWidth,categorySize,false).map(text=>[{text,colour:muted,bold:false,offset:0}]);
+    extraMeta.push({size:categorySize,step:categoryStep,lines:categoryLines});
+    const headerHeight=pad*2+(inlinePrimary?18:nameLines.length*17)+(inlineDetails?13:0)+extraMeta.reduce((sum,row)=>sum+row.lines.length*row.step+2,0);
     const paragraphHeight=p=>wrap(read(p),usable-(p.querySelector('.report-evidence-dots')?15:0),bodySize,false).length*bodyStep+8;
     const bodyHeight=paras.reduce((n,p)=>n+paragraphHeight(p),0),fullHeight=headerHeight+bodyHeight+17;
     const firstHeight=paras[0]?paragraphHeight(paras[0]):0,pageHeight=bottom-top;
@@ -245,7 +253,7 @@ export async function buildRecordPdf(report,notesPage){
     if(inlinePrimary){drawText(title,x+pad,at,titleSize,true,teal,bg);drawText(primary,right-pad-length(primary,metaSize,false),at+2,metaSize,false,ink,bg);at+=18;}
     else for(const l of nameLines){drawText(l,x+pad,at,titleSize,true,teal,bg);at+=17;}
     if(inlineDetails){drawText(submitted,x+pad,at,metaSize,false,muted,bg);drawText(day,right-pad-length(day,metaSize,false),at,metaSize,false,muted,bg);at+=13;}
-    for(const lines of extraMeta){for(const line of lines){for(const run of line)drawText(run.text,x+pad+run.offset,at,metaSize,run.bold,run.colour,bg);at+=12.7;}at+=2;}
+    for(const row of extraMeta){for(const line of row.lines){for(const run of line)drawText(run.text,x+pad+run.offset,at,row.size,run.bold,run.colour,bg);at+=row.step;}at+=2;}
     y+=headerHeight+9;for(const child of node.children)if(child!==body&&!child.matches('h3,p'))await render(child);if(body)await render(body);activeNote='';y+=8;
   }
   function formBlockHeight(node){
