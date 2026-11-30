@@ -1395,7 +1395,7 @@ if (typeof window.go === 'function') {
 if (typeof window.invoiceMonthRows === 'function') {
   const originalInvoiceMonthRows = window.invoiceMonthRows;
   window.invoiceMonthRows = function() {
-    if (!invoiceHistoryMode && searchAllInvoiceRecords) return (queueHistorySource() || []).filter(record => (!invoiceRegisterYear || appRecordMonth(record).slice(0,4) === invoiceRegisterYear));
+    if (!invoiceHistoryMode && searchAllInvoiceRecords) return (queueHistorySource() || []).filter(record => (!invoiceRegisterYear || invoiceYear(record) === invoiceRegisterYear));
     return originalInvoiceMonthRows.apply(this, arguments);
   };
 }
@@ -1419,8 +1419,7 @@ function prepareInvoiceSearchScope(register) {
   const key = journalMonthKey || data?.selectedMonth || data?.journal?.monthKey || melbourneToday().slice(0,7);
   const selectedYear = invoiceRegisterYear || 'all';
   const validMonth = value => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(value||''));
-  const keys = [key,melbourneToday().slice(0,7),...(queueHistorySource()||[]).map(appRecordMonth),...journalMonthOptions(data?.journal||{monthKey:key}).map(item=>item.key)].filter(validMonth);
-  const years = [...new Set(keys.map(month=>month.slice(0,4)).concat(selectedYear==='all'?[]:[selectedYear]))].sort().reverse();
+  const years = [...new Set([invoiceYear({dateKey:melbourneToday()}),...uniqueInvoiceDisplayRows(queueHistorySource()||[]).map(invoiceYear),...(selectedYear==='all'?[]:[selectedYear])].filter(Boolean))].sort().reverse();
   const dropdown = (id,label,items,current) => {
     const select = document.createElement('select');
     select.id=id;select.className='invoice-scope-select';
@@ -1449,7 +1448,7 @@ function prepareInvoiceSearchScope(register) {
     renderScope('invoice-scope-mode',false);
   });
   if(searchAllInvoiceRecords) {
-    const year=dropdown('invoice-year-scope','Invoice year',[['all','All years'],...years.map(value=>[value,value])],selectedYear);
+    const year=dropdown('invoice-year-scope','Invoice plan year',[['all','All years'],...years.map(value=>[value,value])],selectedYear);
     filters.prepend(year);
     year.addEventListener('change',()=>{
       invoiceRegisterYear=year.value==='all'?'':year.value;
@@ -1500,7 +1499,7 @@ function prepareInvoiceSearchScope(register) {
     const options=(key,values,placeholder)=>'<option value="">'+placeholder+'</option>'+values.map(value=>'<option value="'+esc(value)+'"'+(historyState[key]===value?' selected':'')+'>'+esc(value)+'</option>').join('');
     const distinct=values=>[...new Set(values.filter(Boolean))].sort();
     const statusOptions=[['all','All statuses'],['to be claimed','To be claimed'],['to be paid','To be paid'],['paid','Paid']].map(([value,label])=>'<option value="'+value+'"'+(historyState.status===value?' selected':'')+'>'+label+'</option>').join('');
-    section.innerHTML='<div class="panel-head inline-history-heading"><h2 id="inline-history-heading">Invoice History</h2><div class="toolbar inline-history-filters"><input type="search" aria-label="Search invoice history" data-history-filter="query" placeholder="name or keyword" value="'+esc(historyState.query)+'"><select aria-label="Invoice history status" data-history-filter="status">'+statusOptions+'</select><select aria-label="Invoice history provider" data-history-filter="provider">'+options('provider',distinct(records.map(n=>n.provider)),'All providers')+'</select><select aria-label="Invoice history year" data-history-filter="year">'+options('year',distinct(records.map(invoiceYear)).reverse(),'All years')+'</select><select aria-label="Invoice history funding" data-history-filter="funding">'+options('funding',distinct(records.map(n=>n.allocation)),'All funding')+'</select></div><span class="tag" data-history-count role="status"></span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Invoice History records"><table class="rows" role="table"><thead><tr>'+historyColumns.map(([key,label])=>'<th scope="col" data-history-column="'+key+'"><button type="button" class="invoice-sort" data-history-sort="'+key+'">'+label+'</button></th>').join('')+'</tr></thead><tbody></tbody></table></div><p class="muted" data-history-empty hidden></p>';
+    section.innerHTML='<div class="panel-head inline-history-heading"><h2 id="inline-history-heading">Invoice History</h2><div class="toolbar inline-history-filters"><input type="search" aria-label="Search invoice history" data-history-filter="query" placeholder="name or keyword" value="'+esc(historyState.query)+'"><select aria-label="Invoice history status" data-history-filter="status">'+statusOptions+'</select><select aria-label="Invoice history provider" data-history-filter="provider">'+options('provider',distinct(records.map(n=>n.provider)),'All providers')+'</select><select aria-label="Invoice history plan year" data-history-filter="year">'+options('year',distinct(records.map(invoiceYear)).reverse(),'All years')+'</select><select aria-label="Invoice history funding" data-history-filter="funding">'+options('funding',distinct(records.map(n=>n.allocation)),'All funding')+'</select></div><span class="tag" data-history-count role="status"></span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Invoice History records"><table class="rows" role="table"><thead><tr>'+historyColumns.map(([key,label])=>'<th scope="col" data-history-column="'+key+'"><button type="button" class="invoice-sort" data-history-sort="'+key+'">'+label+'</button></th>').join('')+'</tr></thead><tbody></tbody></table></div><p class="muted" data-history-empty hidden></p>';
     register.after(section);
     // Index the loaded records once so a full history render remains linear.
     const sourceByRow = new Map();
