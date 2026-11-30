@@ -1258,9 +1258,11 @@ function claimedQueueHeader(rows,loaded,payAmount){
   const inGroup=(n,g)=>{const key=invoiceDateKey({date:n.claimDate});return key&&key>=g.first&&key<=g.last;};
   const markup=groups.map(g=>line('Expected, '+date(g.first)+(g.last!==g.first?' to '+date(g.last):''),g.cents,true));
   if(!groups.length&&!included)markup.push(line('Expected',0,true));
+  if(included)markup.push(line('Travel allowance ('+date(allowance.date)+')',allowanceCents,true));
+  else if(allowance)markup.push('<small class="travel-allowance-due" style="font-size:11px;line-height:1.3;color:#fff;opacity:.85">Travel allowance (due: '+esc(date(allowance.date))+')</small>');
   const other=rows.filter(n=>!groups.some(g=>inGroup(n,g)));
   if(other.length){const claimDates=[...new Set(other.map(n=>invoiceDateKey({date:n.claimDate})||''))].sort().reverse().map(key=>key?date(key):'Date not recorded');markup.push(line('Claimed '+claimDates.join(', '),other.reduce((sum,n)=>sum+(invoiceAmountCents(n.amount)||0),0)));}
-  if(included)markup.push(line('Travel allowance ('+date(allowance.date)+')',allowanceCents,true));
+  
   if(groups.length>1||included&&groups.length)markup.unshift(line('Total expected',total,true));
   return '<section class="expected-deposits deposit-summary" aria-label="Expected NDIS deposits"><div class="deposit-subtotals">'+markup.join('')+'</div><div class="deposit-main-total"><strong>'+esc(payAmount)+'</strong></div></section>';
 }
