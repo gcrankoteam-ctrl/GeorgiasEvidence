@@ -1253,7 +1253,7 @@ function claimedQueueHeader(rows,loaded){
   const allowanceCents=allowance?invoiceAmountCents(allowance.amount):null;
   const distance=key=>Math.abs(Date.parse(key+'T12:00:00Z')-Date.parse(allowance.date+'T12:00:00Z'));
   const nearest=allowance?dates.slice().sort((a,b)=>distance(a)-distance(b))[0]:null;
-  const closest=nearest&&distance(nearest)<=7*86400000?nearest:null;
+  const closest=nearest&&distance(nearest)<=7*86400000&&Date.parse(allowance.date+'T12:00:00Z')-Date.parse(today+'T12:00:00Z')<=5*86400000?nearest:null;
   const markup=dates.map(key=>{
     const claimed=grouped.get(key);
     const label='Claimed '+date(key)+': '+money(claimed);
