@@ -1232,7 +1232,7 @@ function expectedDepositsWithAllowanceDate() {
   return markup.replace('Includes travel allowance</span>', 'Includes travel allowance, expected ' + esc(expectedDate) + '</span>')
     .replace(/<span>Travel allowance ([^<]+)<\/span>/, '<span>Travel allowance (expected $1)</span>');
 }
-function claimedQueueHeader(rows,loaded){
+function claimedQueueHeader(rows,loaded,payAmount){
   if(!loaded)return '';
   const today=melbourneToday(),day=key=>Date.parse(key+'T12:00:00Z')/86400000,now=day(today);
   const money=cents=>(cents/100).toLocaleString('en-AU',{style:'currency',currency:'AUD'});
@@ -1254,15 +1254,15 @@ function claimedQueueHeader(rows,loaded){
   const allowance=(deposits||[]).find(g=>g.kind==='travelAllowance'&&invoiceDateKey({date:g.date})&&g.date>=today&&invoiceAmountCents(g.amount)!==null);
   const allowanceCents=allowance?invoiceAmountCents(allowance.amount):0,included=!!allowance&&day(allowance.date)-now<=2;
   const total=groups.reduce((sum,g)=>sum+g.cents,0)+(included?allowanceCents:0);
-  const line=(label,cents)=>'<div class="expected-deposit-line"><span class="deposit-claimed">'+esc(label)+'</span> <strong>'+esc(money(cents))+'</strong></div>';
+  const line=(label,cents,expected=false)=>'<div class="expected-deposit-line'+(expected?' expected-highlight':'')+'"><span class="deposit-claimed">'+esc(label)+'</span> <strong>'+esc(money(cents))+'</strong></div>';
   const inGroup=(n,g)=>{const key=invoiceDateKey({date:n.claimDate});return key&&key>=g.first&&key<=g.last;};
-  const countLabel=count=>count+' '+(count===1?'invoice':'invoices');
-  const markup=groups.map(g=>line('Expected · '+date(g.first)+(g.last!==g.first?' to '+date(g.last):'')+' · '+countLabel(rows.filter(n=>inGroup(n,g)).length),g.cents));
-  if(!groups.length)markup.push(line('Expected · 0 invoices',0));
+  const markup=groups.map(g=>line('Expected, '+date(g.first)+(g.last!==g.first?' to '+date(g.last):''),g.cents,true));
+  if(!groups.length&&!included)markup.push(line('Expected',0,true));
   const other=rows.filter(n=>!groups.some(g=>inGroup(n,g)));
-  if(other.length){const claimDates=[...new Set(other.map(n=>invoiceDateKey({date:n.claimDate})||''))].sort().reverse().map(key=>key?date(key):'Date not recorded');markup.push(line('Other invoices · '+claimDates.join(', ')+' · '+countLabel(other.length),other.reduce((sum,n)=>sum+(invoiceAmountCents(n.amount)||0),0)));}
-  if(included)markup.push(line('Travel allowance (expected '+date(allowance.date)+')',allowanceCents));
-  return '<section class="expected-deposits deposit-summary" aria-label="Expected NDIS deposits"><div class="deposit-subtotals">'+markup.join('')+'</div><div class="deposit-main-total"><span>To expect</span><strong>'+esc(money(total))+'</strong></div></section>';
+  if(other.length){const claimDates=[...new Set(other.map(n=>invoiceDateKey({date:n.claimDate})||''))].sort().reverse().map(key=>key?date(key):'Date not recorded');markup.push(line('Claimed '+claimDates.join(', '),other.reduce((sum,n)=>sum+(invoiceAmountCents(n.amount)||0),0)));}
+  if(included)markup.push(line('Travel allowance ('+date(allowance.date)+')',allowanceCents,true));
+  if(groups.length>1||included&&groups.length)markup.unshift(line('Total expected',total,true));
+  return '<section class="expected-deposits deposit-summary" aria-label="Expected NDIS deposits"><div class="deposit-subtotals">'+markup.join('')+'</div><div class="deposit-main-total"><strong>'+esc(payAmount)+'</strong></div></section>';
 }
 function queuePanel(label,total,items,filter){
  const source=queueHistorySource(),loaded=source!==null;
@@ -1274,8 +1274,8 @@ function queuePanel(label,total,items,filter){
  const amount=complete?(amounts.reduce((sum,value)=>sum+value,0)/100).toLocaleString('en-AU',{style:'currency',currency:'AUD'}):'Total incomplete';
  const columns=[['date','Date'],['provider','Provider'],['invoice','Invoice'],['amount','Amount'],...(pay?[['claim-date','Claimed'],['claim','Claim ID'],['paid','Paid']]:[['abn','ABN'],['allocation','Funding allocation'],['support','Support description']])];
  return `<section id="queue-${kind}" class="sheet-queue" aria-labelledby="queue-${kind}-heading">
- <div class="queue-title"><h3 id="queue-${kind}-heading">${label}</h3><div class="queue-totals"><span>${loaded?rows.length+' '+(rows.length===1?'invoice':'invoices'):'Not loaded'}</span>${loaded?`<strong>${amount}</strong>`:''}</div>
- ${pay?claimedQueueHeader(rows,loaded):''}</div>
+ <div class="queue-title"><h3 id="queue-${kind}-heading">${label}</h3><div class="queue-totals"><span>${loaded?rows.length+' '+(rows.length===1?'invoice':'invoices'):'Not loaded'}</span>${loaded&&!pay?`<strong>${amount}</strong>`:''}</div>
+ ${pay?claimedQueueHeader(rows,loaded,amount):''}</div>
  <div class="table-wrap" tabindex="0" role="region" aria-label="${esc(label)} invoice table"><table class="rows sheet-queue-table" role="table"><caption class="sr-only">${label} invoices</caption>
  <colgroup>${columns.map(([key])=>`<col class="queue-col-${key}">`).join('')}</colgroup>
  <thead role="rowgroup"><tr role="row">${columns.map(([key,title])=>`<th role="columnheader" scope="col" class="queue-${key}">${title}</th>`).join('')}</tr></thead>
