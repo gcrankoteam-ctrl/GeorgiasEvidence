@@ -1252,13 +1252,12 @@ function claimedQueueHeader(rows,loaded){
     else groups.push({first:key,last:key,cents});
   }
   const allowance=(deposits||[]).find(g=>g.kind==='travelAllowance'&&invoiceDateKey({date:g.date})&&g.date>=today&&invoiceAmountCents(g.amount)!==null);
-  const allowanceCents=allowance?invoiceAmountCents(allowance.amount):0,included=!!allowance&&day(allowance.date)-now<=5;
+  const allowanceCents=allowance?invoiceAmountCents(allowance.amount):0,included=!!allowance&&day(allowance.date)-now<=2;
   const total=groups.reduce((sum,g)=>sum+g.cents,0)+(included?allowanceCents:0);
   const line=(label,cents)=>'<div class="expected-deposit-line"><span class="deposit-claimed">'+esc(label)+'</span> <strong>'+esc(money(cents))+'</strong></div>';
   const markup=groups.map(g=>line('Claims '+date(g.first)+(g.last!==g.first?' to '+date(g.last):''),g.cents));
-  if(allowance)markup.push(line('Travel allowance (expected '+date(allowance.date)+')'+(included?'':' · not included'),allowanceCents));
-  markup.push('<div class="expected-deposit-line"><span class="deposit-expected">Total expected deposit <strong>'+esc(money(total))+'</strong></span></div>');
-  return '<section class="expected-deposits" aria-label="Expected NDIS deposits">'+markup.join('')+'</section>';
+  if(included)markup.push(line('Travel allowance (expected '+date(allowance.date)+')',allowanceCents));
+  return '<section class="expected-deposits deposit-summary" aria-label="Expected NDIS deposits"><div class="deposit-subtotals">'+markup.join('')+'</div><div class="deposit-main-total"><span>To expect</span><strong>'+esc(money(total))+'</strong></div></section>';
 }
 function queuePanel(label,total,items,filter){
  const source=queueHistorySource(),loaded=source!==null;
