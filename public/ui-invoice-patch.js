@@ -2821,13 +2821,22 @@ function prepareInvoiceSearchScope(register) {
     const button=document.querySelector('[data-record-pdf="'+kind+'"]');
     const previous=button?.textContent;
     if(button){button.disabled=true;button.textContent='Preparing PDF…';}
+    // Reserve the tab during the click, before asynchronous PDF generation.
+    const preview=window.open('','_blank');
+    if(preview){preview.opener=null;preview.document.title='Preparing PDF';preview.document.body.textContent='Preparing PDF…';}
     try{
       const {buildRecordPdf}=await import('/record-pdf.js');
       const blob=await buildRecordPdf(report,notesPage);
-      const url=URL.createObjectURL(blob),link=document.createElement('a');
-      link.href=url;link.download=(notesPage?'Shift_notes':'Support_and_financial_records')+'_'+melbourneToday()+'.pdf';
-      document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-    }catch(error){console.error('PDF generation failed:',error);alert('The PDF could not be generated. Please try again.');}
+      const url=URL.createObjectURL(blob);
+      if(preview&&!preview.closed){
+        preview.location.replace(url);
+        const release=setInterval(()=>{if(preview.closed){clearInterval(release);URL.revokeObjectURL(url);}},1000);
+      }else{
+        const link=document.createElement('a');
+        link.href=url;link.download=(notesPage?'Shift_notes':'Support_and_financial_records')+'_'+melbourneToday()+'.pdf';
+        document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+      }
+    }catch(error){if(preview&&!preview.closed)preview.close();console.error('PDF generation failed:',error);alert('The PDF could not be generated. Please try again.');}
     finally{if(button){button.disabled=false;button.textContent=previous;}}
   }
   function mount(){
