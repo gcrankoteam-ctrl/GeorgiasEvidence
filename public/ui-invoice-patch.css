@@ -8637,7 +8637,7 @@ body.submit-floating:has(#note-form) #submit-shortcut {
 }
 #app-main #content #claims-and-payments #queue-claim .sheet-queue-table thead th.queue-support {
   white-space:nowrap !important;
-  font-size:12px !important;
+  font-size:11px !important;
 }
 @container (min-width:621px) {
   #app-main #content #claims-and-payments #queue-claim .sheet-queue-table tbody td.queue-support {
@@ -8654,3 +8654,6 @@ body.submit-floating:has(#note-form) #submit-shortcut {
 #app-main #content #claims-and-payments #queue-pay .sheet-queue-table thead th {
   background:#d1e5e8 !important;color:#28566a !important;border-color:#aac8cf !important;
 }
+
+/* Compact column heading bands only. */
+#app-main #content #claims-and-payments :is(#queue-claim,#queue-pay) .sheet-queue-table thead th {padding-block:4px !important;line-height:1.15 !important;height:auto !important;min-height:0 !important;}
