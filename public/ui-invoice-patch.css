@@ -8601,3 +8601,7 @@ body.submit-floating:has(#note-form) #submit-shortcut {
 /* Keep all subtotal amounts beside their labels rather than at the far edge. */
 #app-main #content #claims-and-payments #queue-pay .queue-title .deposit-subtotals .expected-deposit-line {display:flex !important;width:max-content !important;max-width:100%;justify-self:start !important;justify-content:flex-start !important;gap:6px !important;}
 #app-main #content #claims-and-payments #queue-pay .queue-title .deposit-subtotals .expected-deposit-line > :is(span,strong) {flex:0 0 auto !important;width:auto !important;max-width:100%;margin:0 !important;justify-self:start !important;text-align:left !important;}
+
+/* Centre the invoice count across the top of the To Pay header. */
+#app-main #content #claims-and-payments #queue-pay > .queue-title > h3 {grid-area:1 / 1;justify-self:start;}
+#app-main #content #claims-and-payments #queue-pay > .queue-title > .queue-totals {grid-area:1 / 1 / 2 / -1 !important;justify-self:center !important;align-self:center;text-align:center !important;width:max-content;}
