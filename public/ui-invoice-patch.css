@@ -8597,3 +8597,7 @@ body.submit-floating:has(#note-form) #submit-shortcut {
 #app-main #content #claims-and-payments #queue-pay .queue-title .deposit-subtotals .expected-highlight :is(span,strong) {color:#c4f5d9 !important;font-size:14px !important;font-weight:650 !important;}
 #app-main #content #claims-and-payments #queue-pay .queue-title .deposit-main-total {display:grid;justify-items:end;text-align:right;white-space:nowrap;}
 #app-main #content #claims-and-payments #queue-pay .queue-title .deposit-main-total > strong {font-size:23px !important;line-height:1.2 !important;font-weight:650 !important;font-variant-numeric:tabular-nums;}
+
+/* Keep all subtotal amounts beside their labels rather than at the far edge. */
+#app-main #content #claims-and-payments #queue-pay .queue-title .deposit-subtotals .expected-deposit-line {display:flex !important;width:max-content !important;max-width:100%;justify-self:start !important;justify-content:flex-start !important;gap:6px !important;}
+#app-main #content #claims-and-payments #queue-pay .queue-title .deposit-subtotals .expected-deposit-line > :is(span,strong) {flex:0 0 auto !important;width:auto !important;max-width:100%;margin:0 !important;justify-self:start !important;text-align:left !important;}
