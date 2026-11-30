@@ -65,22 +65,6 @@ export async function buildRecordPdf(report,notesPage){
     drawText(notesPage?(appendix?'SHIFT NOTE FORM':'SUPPORT WORKER SHIFT NOTES'):'SUPPORT AND FINANCIAL RECORDS',margin,16,8,true,teal);
     pdf.line(margin,31,right,31,edge,0.6);pdf.line(margin,height-29,right,height-29,edge,0.6);
     const footer='Page '+pages;drawText(footer,right-length(footer,8,false),height-23,8,false,muted);
-    // Explain the evidence markers once, without reserving a sidebar on every page.
-    if(notesPage&&!appendix&&pages===1&&legend.length){
-      const size=8.6,label='Evidence key:',step=13;
-      let left=margin,at=y;
-      drawText(label,left,at,size,true,teal);left+=length(label,size,true)+10;
-      for(const item of legend){
-        const lines=wrap(item.text,usable-10,size,false);
-        for(const [index,line] of lines.entries()){
-          const w=length(line,size,false)+13;
-          if(left+w>right&&left>margin){left=margin;at+=step;}
-          if(index===0)pdf.circle(left+2.3,at+4.5,2,validColour(item.colour));
-          drawText(line,left+7,at,size,false,muted);left+=w;
-        }
-      }
-      y=at+step+7;
-    }
     if(activeNote&&!appendix){const label=activeNote+' (continued)';for(const l of wrap(label,usable,9.5,true)){drawText(l,x,y,9.5,true,muted);y+=13;}y+=5;}
   }
   function ensure(h){if(y+h>bottom&&y>top+1)nextPage();}
@@ -207,14 +191,14 @@ export async function buildRecordPdf(report,notesPage){
       let factor=1;while((bg+.05)/(luminance(rgb.map(v=>v*factor))+.05)<4.5&&factor>.25)factor-=.05;
       return '#'+rgb.map(v=>Math.round(v*factor).toString(16).padStart(2,'0')).join('');
     }
-    labels.forEach((label,i)=>runs.push({text:label.text+(i<labels.length-1?',':''),colour:readableColour(label.colour),bold:true}));
+    labels.forEach(label=>runs.push({text:label.text,colour:readableColour(label.colour),dot:validColour(label.colour),bold:true}));
     const lines=[[]];let used=0;
     for(const run of runs){
-      for(const text of wrap(run.text,max,size,run.bold)){
-        const w=length(text,size,run.bold),gap=used?length(' ',size,false):0;
+      for(const [i,text] of wrap(run.text,max-(run.dot?8:0),size,run.bold).entries()){
+        const dot=i===0?run.dot:null,w=length(text,size,run.bold)+(dot?8:0),gap=used?6:0;
         if(used+gap+w>max&&lines.at(-1).length){lines.push([]);used=0;}
-        const offset=used+(used?length(' ',size,false):0);
-        lines.at(-1).push({...run,text,offset});used=offset+w;
+        const offset=used+(used?6:0);
+        lines.at(-1).push({...run,text,offset,dot});used=offset+w;
       }
     }
     return lines;
@@ -253,7 +237,7 @@ export async function buildRecordPdf(report,notesPage){
     if(inlinePrimary){drawText(title,x+pad,at,titleSize,true,teal,bg);drawText(primary,right-pad-length(primary,metaSize,false),at+2,metaSize,false,ink,bg);at+=18;}
     else for(const l of nameLines){drawText(l,x+pad,at,titleSize,true,teal,bg);at+=17;}
     if(inlineDetails){drawText(submitted,x+pad,at,metaSize,false,muted,bg);drawText(day,right-pad-length(day,metaSize,false),at,metaSize,false,muted,bg);at+=13;}
-    for(const row of extraMeta){for(const line of row.lines){for(const run of line)drawText(run.text,x+pad+run.offset,at,row.size,run.bold,run.colour,bg);at+=row.step;}at+=2;}
+    for(const row of extraMeta){for(const line of row.lines){for(const run of line){const left=x+pad+run.offset;if(run.dot)pdf.circle(left+2.2,at+row.size*.52,2,run.dot);drawText(run.text,left+(run.dot?8:0),at,row.size,run.bold,run.colour,bg);}at+=row.step;}at+=2;}
     y+=headerHeight+9;for(const child of node.children)if(child!==body&&!child.matches('h3,p'))await render(child);if(body)await render(body);activeNote='';y+=8;
   }
   function formBlockHeight(node){
