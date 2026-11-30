@@ -211,7 +211,7 @@ export async function buildRecordPdf(report,notesPage){
     // evidence. Use those existing matches without misattributing them.
     const detected=new Set(paras.flatMap(p=>String(p.getAttribute('title')||'').split(',').map(label=>label.trim()).filter(Boolean)));
     const categories=reviewed?reviewedLabels:legend.filter(item=>detected.has(item.text));
-    const prefix=reviewed?'Worker highlighted:':'Supports evidenced:';
+    const prefix='Worker highlighted:';
     const categoryLines=categories.length?evidenceHeaderLines(categories,prefix,headerWidth,categorySize):wrap(prefix+(reviewed?' None selected':' None identified'),headerWidth,categorySize,false).map(text=>[{text,colour:'#000000',bold:false,offset:0}]);
     extraMeta.push({size:categorySize,step:categoryStep,lines:categoryLines});
     const headerHeight=pad*2+(inlinePrimary?18:nameLines.length*17)+(inlineDetails?13:0)+extraMeta.reduce((sum,row)=>sum+row.lines.length*row.step+2,0);
