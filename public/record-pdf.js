@@ -65,13 +65,13 @@ export async function buildRecordPdf(report,notesPage){
     drawText(notesPage?(appendix?'SHIFT NOTE FORM':'SUPPORT WORKER SHIFT NOTES'):'SUPPORT AND FINANCIAL RECORDS',margin,16,8,true,teal);
     pdf.line(margin,31,right,31,edge,0.6);pdf.line(margin,height-29,right,height-29,edge,0.6);
     const footer='Page '+pages;drawText(footer,right-length(footer,8,false),height-23,8,false,muted);
-    if(activeNote&&!appendix){const label=activeNote+' (continued)';for(const l of wrap(label,usable,9.5,true)){drawText(l,x,y,9.5,true,muted);y+=13;}y+=5;}
+    if(activeNote&&!appendix){const label=activeNote;for(const l of wrap(label,usable,9.5,true)){drawText(l,x,y,9.5,true,muted);y+=13;}y+=5;}
   }
   function ensure(h){if(y+h>bottom&&y>top+1)nextPage();}
   function paragraph(value,opt={}){
     const size=opt.size||10,bold=!!opt.bold,left=opt.left??x,max=opt.max??(right-left),step=opt.step||size*1.42,lines=wrap(value,max,size,bold),dots=opt.dots||[],after=opt.after??4;
     if(opt.gapBefore)y+=opt.gapBefore;
-    const continuation=activeNote&&!appendix?wrap(activeNote+' (continued)',usable,9.5,true).length*13+5:0;
+    const continuation=activeNote&&!appendix?wrap(activeNote,usable,9.5,true).length*13+5:0;
     const freshHeight=bottom-top-continuation,fullHeight=Math.max(lines.length*step,Math.ceil(dots.length/2)*5.6);
     // Keep a complete paragraph on one page whenever it can fit. Only a
     // paragraph longer than the printable page is permitted to split.
@@ -183,15 +183,8 @@ export async function buildRecordPdf(report,notesPage){
   // evidence colour associated with every label, not just with the paragraph dots.
   function evidenceHeaderLines(labels,prefix,max,size){
     const runs=[];
-    if(prefix)runs.push({text:prefix,colour:muted,bold:false});
-    function readableColour(value){
-      const c=validColour(value),rgb=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
-      const luminance=values=>values.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
-      const bg=luminance([238,244,246]);
-      let factor=1;while((bg+.05)/(luminance(rgb.map(v=>v*factor))+.05)<4.5&&factor>.25)factor-=.05;
-      return '#'+rgb.map(v=>Math.round(v*factor).toString(16).padStart(2,'0')).join('');
-    }
-    labels.forEach(label=>runs.push({text:label.text,colour:readableColour(label.colour),dot:validColour(label.colour),bold:true}));
+    if(prefix)runs.push({text:prefix,colour:'#000000',bold:false});
+    labels.forEach(label=>runs.push({text:label.text,colour:'#000000',dot:validColour(label.colour),bold:true}));
     const lines=[[]];let used=0;
     for(const run of runs){
       for(const [i,text] of wrap(run.text,max-(run.dot?8:0),size,run.bold).entries()){
@@ -219,7 +212,7 @@ export async function buildRecordPdf(report,notesPage){
     const detected=new Set(paras.flatMap(p=>String(p.getAttribute('title')||'').split(',').map(label=>label.trim()).filter(Boolean)));
     const categories=reviewed?reviewedLabels:legend.filter(item=>detected.has(item.text));
     const prefix=reviewed?'Worker highlighted:':'Supports evidenced:';
-    const categoryLines=categories.length?evidenceHeaderLines(categories,prefix,headerWidth,categorySize):wrap(prefix+(reviewed?' None selected':' None identified'),headerWidth,categorySize,false).map(text=>[{text,colour:muted,bold:false,offset:0}]);
+    const categoryLines=categories.length?evidenceHeaderLines(categories,prefix,headerWidth,categorySize):wrap(prefix+(reviewed?' None selected':' None identified'),headerWidth,categorySize,false).map(text=>[{text,colour:'#000000',bold:false,offset:0}]);
     extraMeta.push({size:categorySize,step:categoryStep,lines:categoryLines});
     const headerHeight=pad*2+(inlinePrimary?18:nameLines.length*17)+(inlineDetails?13:0)+extraMeta.reduce((sum,row)=>sum+row.lines.length*row.step+2,0);
     const paragraphHeight=p=>wrap(read(p),usable-(p.querySelector('.report-evidence-dots')?15:0),bodySize,false).length*bodyStep+8;
