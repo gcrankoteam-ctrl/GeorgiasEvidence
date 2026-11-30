@@ -37,8 +37,8 @@ function recordPdfWriter(width,height){
 }
 export async function buildRecordPdf(report,notesPage){
   const doc=new DOMParser().parseFromString(report,'text/html');
-  const width=notesPage?595.28:841.89,height=notesPage?841.89:595.28,margin=32,top=42,bottom=height-39,right=width-margin,sidebar=94;
-  let appendix=false,x=notesPage?margin+sidebar+13:margin,usable=right-x,y=top,pages=0,activeNote='';
+  const width=notesPage?595.28:841.89,height=notesPage?841.89:595.28,margin=32,bottom=height-39,right=width-margin;
+  let top=42,appendix=false,x=margin,usable=right-x,y=top,pages=0,activeNote='';
   const pdf=recordPdfWriter(width,height),measureCanvas=document.createElement('canvas'),measure=measureCanvas.getContext('2d');
   const clean=value=>String(value??'').replace(/[\u00ad\u200b\u2060\ufeff]/g,'').replace(/[\u00a0\u202f]/g,' ').replace(/\r\n?/g,'\n');
   const read=node=>clean(node?.textContent||'').trim();
@@ -61,16 +61,27 @@ export async function buildRecordPdf(report,notesPage){
   }
   const legend=[...doc.querySelectorAll('.report-evidence-key .report-key-label')].map(node=>({text:read(node),colour:validColour(node.style.getPropertyValue('--key-colour').trim())}));
   function nextPage(){
-    pdf.addPage();pages++;y=top;
+    pdf.addPage();pages++;top=42;y=top;
     drawText(notesPage?(appendix?'SHIFT NOTE FORM':'SUPPORT WORKER SHIFT NOTES'):'SUPPORT AND FINANCIAL RECORDS',margin,16,8,true,teal);
     pdf.line(margin,31,right,31,edge,0.6);pdf.line(margin,height-29,right,height-29,edge,0.6);
     const footer='Page '+pages;drawText(footer,right-length(footer,8,false),height-23,8,false,muted);
+    // A compact horizontal key leaves the full A4 width available to note text.
     if(notesPage&&!appendix&&legend.length){
-      let ly=top;drawText('Supports evidenced',margin,ly,9,true,teal);ly+=17;
-      for(const item of legend){const lines=wrap(item.text,sidebar-9,8.7,false);pdf.line(margin,ly,margin,ly+Math.max(11,lines.length*11),item.colour,2);for(const l of lines){drawText(l,margin+6,ly,8.7,false);ly+=11;}ly+=5;}
-      pdf.line(x-7,top,x-7,Math.min(bottom,ly+2),edge,0.5);
+      let size=8.6;const rowHeight=13,label='Supports evidenced:';
+      const keyWidth=()=>length(label,size,true)+8+legend.reduce((n,item)=>n+length(item.text,size,false)+12,0);
+      while(size>8.1&&keyWidth()>usable)size=Math.max(8.1,size-0.1);
+      let left=margin,at=37;
+      drawText(label,left,at,size,true,teal);left+=length(label,size,true)+8;
+      for(const item of legend){
+        const itemWidth=length(item.text,size,false)+12;
+        if(left+itemWidth>right&&left>margin){left=margin;at+=rowHeight;}
+        pdf.circle(left+2.5,at+5,2,validColour(item.colour));
+        drawText(item.text,left+7,at,size,false,muted);left+=itemWidth;
+      }
+      pdf.line(margin,at+13,right,at+13,edge,0.55);
+      top=at+21;y=top;
     }
-    if(activeNote&&!appendix){const label=activeNote+' (continued)';for(const l of wrap(label,usable,9,true)){drawText(l,x,y,9,true,muted);y+=12;}y+=5;}
+    if(activeNote&&!appendix){const label=activeNote+' (continued)';for(const l of wrap(label,usable,9.5,true)){drawText(l,x,y,9.5,true,muted);y+=13;}y+=5;}
   }
   function ensure(h){if(y+h>bottom&&y>top+1)nextPage();}
   function paragraph(value,opt={}){
@@ -138,22 +149,41 @@ export async function buildRecordPdf(report,notesPage){
       ensure(h+8);cards.forEach((c,index)=>{const left=x+index*(w+gap);pdf.rectangle(left,y,w,h,'#ffffff',edge,0.65);let at=y+pad;for(const title of c.titles){drawText(title,left+pad,at,titleSize,true,teal);at+=16;}for(const row of c.keys){for(const key of row){pdf.rectangle(left+pad+key.offset,at+2,7,7,key.colour,edge,0.5);drawText(key.label,left+pad+key.offset+10,at,keySize,false,muted);}at+=keyLine;}if(c.img)pdf.image(c.img.data,c.img.pixelWidth,c.img.pixelHeight,left+(w-c.img.width)/2,at,c.img.width,c.img.height);else for(const l of c.fallback){drawText(l,left+pad,at,9,false,muted);at+=13;}});y+=h+12;
     }
   }
-  function formChoiceText(node){const label=node.querySelector('div');return label?[...label.childNodes].map(n=>clean(n.textContent||'')).join(' '):read(node);}
+  function formChoiceParts(node){
+    const label=node.querySelector('div');if(!label)return {label:read(node),detail:''};
+    const detail=label.querySelector('small');
+    const main=[...label.childNodes].filter(n=>n!==detail).map(n=>clean(n.textContent||'')).join(' ').trim();
+    return {label:main,detail:detail?read(detail):''};
+  }
   function renderChoices(nodes){
-    const gap=15,options=appendix?2:1,colWidth=(usable-(options-1)*gap)/options,size=9.5,step=13;
-    for(let i=0;i<nodes.length;i+=options){const row=nodes.slice(i,i+options).map(n=>({lines:wrap(formChoiceText(n),colWidth-15,size,false),radio:!!n.querySelector('.report-form-radio')}));const h=Math.max(...row.map(c=>c.lines.length))*step+5;
-      if(h>bottom-top){for(let j=0;j<row.length;j++)paragraph(row[j].lines.join('\n'),{size,left:x+13});continue;}
-      ensure(h);row.forEach((c,j)=>{const left=x+j*(colWidth+gap);if(c.radio)pdf.circle(left+4,y+5,3.4,null,muted);else pdf.rectangle(left,y+1,8,8,null,muted);c.lines.forEach((l,k)=>drawText(l,left+13,y+k*step,size,false));});y+=h;
+    const gap=15,options=appendix?2:1,colWidth=(usable-(options-1)*gap)/options,size=9.5,detailSize=8.7,step=12.5,detailStep=11.5;
+    for(let i=0;i<nodes.length;i+=options){
+      const row=nodes.slice(i,i+options).map(n=>{const parts=formChoiceParts(n),hasDetail=!!parts.detail;return {lines:wrap(parts.label,colWidth-15,size,hasDetail),detail:hasDetail?wrap(parts.detail,colWidth-15,detailSize,false):[],radio:!!n.querySelector('.report-form-radio'),hasDetail};});
+      const h=Math.max(...row.map(c=>c.lines.length*step+c.detail.length*detailStep))+5;
+      if(h>bottom-top){for(const c of row)paragraph(c.lines.concat(c.detail).join('\n'),{size,left:x+13});continue;}
+      ensure(h);row.forEach((c,j)=>{const left=x+j*(colWidth+gap);if(c.radio)pdf.circle(left+4,y+5,3.4,null,muted);else pdf.rectangle(left,y+1,8,8,null,muted);c.lines.forEach((l,k)=>drawText(l,left+13,y+k*step,size,c.hasDetail));c.detail.forEach((l,k)=>drawText(l,left+13,y+c.lines.length*step+k*detailStep,detailSize,false,muted));});y+=h;
     }
   }
+  const lastNote=[...doc.querySelectorAll('article.note')].at(-1);
   async function renderNote(node){
-    const title=read(node.querySelector(':scope > h3'))||'Support note',metadata=[...node.querySelectorAll(':scope > p')],body=node.querySelector(':scope > .note-text'),paras=body?[...body.querySelectorAll('.report-note-paragraph')]:[],titleLines=wrap(title,usable,12,true),metaLines=metadata.reduce((n,p)=>n+wrap(read(p),usable,8.8,false).length,0);
-    const estimatedBody=paras.reduce((n,p)=>n+wrap(read(p),usable-(p.querySelector('.report-evidence-dots')?15:0),10.3,false).length*14.7+5,0),headerHeight=titleLines.length*15+metaLines*12+17;
-    ensure(Math.min(headerHeight+estimatedBody+8,headerHeight+44));
-    if(y>top+1)pdf.line(x,y,right,y,edge,0.65);y+=8;activeNote=title+(metadata[0]?' | '+read(metadata[0]):'');
-    paragraph(title,{size:12,bold:true,colour:teal,step:15,after:3});
-    for(const item of metadata){paragraph(read(item),{size:8.8,step:12,colour:muted,after:1});}
-    y+=5;for(const child of node.children)if(child!==body&&!child.matches('h3,p'))await render(child);if(body)await render(body);activeNote='';y+=10;
+    const title=read(node.querySelector(':scope > h3'))||'Support note',metadata=[...node.querySelectorAll(':scope > p')],body=node.querySelector(':scope > .note-text'),paras=body?[...body.querySelectorAll('.report-note-paragraph')]:[];
+    const primary=metadata[0]?read(metadata[0]):'',titleSize=12.5,metaSize=9.2,bodySize=10.5,bodyStep=14.7;
+    const inlinePrimary=!!primary&&length(title,titleSize,true)+length(primary,metaSize,false)+20<=usable;
+    const remaining=metadata.slice(inlinePrimary?1:0),submitted=remaining[0]?read(remaining[0]):'',day=remaining[1]?read(remaining[1]):'';
+    const inlineDetails=inlinePrimary&&submitted.startsWith('Submitted:')&&day&&!remaining[1].matches('.report-reviewed-evidence')&&length(submitted,metaSize,false)+length(day,metaSize,false)+20<=usable;
+    const titleHeight=inlinePrimary?18:wrap(title,usable,titleSize,true).length*16+3;
+    const metaHeight=(inlineDetails?13:0)+remaining.slice(inlineDetails?2:0).reduce((n,item)=>n+wrap(read(item),usable,metaSize,false).length*12.7+2,0);
+    const bodyHeight=paras.reduce((n,p)=>n+wrap(read(p),usable-(p.querySelector('.report-evidence-dots')?15:0),bodySize,false).length*bodyStep+8,0);
+    const headerHeight=titleHeight+metaHeight+19;
+    // Keep enough of each record with its heading, without forcing every note onto a new page.
+    const fullHeight=headerHeight+bodyHeight+8;
+    ensure(node===lastNote&&fullHeight<bottom-top?fullHeight:Math.min(fullHeight,headerHeight+60));
+    if(y>top+1)pdf.line(x,y,right,y,edge,0.65);y+=9;activeNote=title+(primary?' | '+primary:'');
+    if(inlinePrimary){drawText(title,x,y,titleSize,true,teal);drawText(primary,right-length(primary,metaSize,false),y+2,metaSize,false,muted);y+=18;}
+    else paragraph(title,{size:titleSize,bold:true,colour:teal,step:16,after:3});
+    if(inlineDetails){drawText(submitted,x,y,metaSize,false,muted);drawText(day,right-length(day,metaSize,false),y,metaSize,false,muted);y+=13;}
+    for(const item of remaining.slice(inlineDetails?2:0)){paragraph(read(item),{size:metaSize,step:12.7,colour:muted,after:2});}
+    y+=6;for(const child of node.children)if(child!==body&&!child.matches('h3,p'))await render(child);if(body)await render(body);activeNote='';y+=10;
   }
   async function render(node){
     if(node.nodeType===3){if(clean(node.nodeValue).trim())paragraph(clean(node.nodeValue).trim());return;}
@@ -169,7 +199,7 @@ export async function buildRecordPdf(report,notesPage){
     if(node.matches('.note')){await renderNote(node);return;}
     if(node.matches('.note-text')){for(const child of node.childNodes)await render(child);return;}
     if(node.matches('.report-note-gap')){y+=5;return;}
-    if(node.matches('.report-note-paragraph')){const dots=[...node.querySelectorAll('.report-evidence-dot')].map(n=>n.style.getPropertyValue('--dot-colour').trim());paragraph(read(node),{size:10.3,step:14.7,max:usable-(dots.length?15:0),dots,after:3});return;}
+    if(node.matches('.report-note-paragraph')){const dots=[...node.querySelectorAll('.report-evidence-dot')].map(n=>n.style.getPropertyValue('--dot-colour').trim());paragraph(read(node),{size:10.5,step:14.7,max:usable-(dots.length?15:0),dots,after:3});return;}
     if(node.matches('.funding-history-graphs')){await renderFundingGraphs(node);return;}
     if(tag==='svg'){await renderSvg(node);return;}
     if(tag==='section'){const children=[...node.children].filter(n=>!n.matches('style'));if(children.length>=2&&/^H[23]$/.test(children[0].tagName)){const wrapper=children[1],table=wrapper.tagName==='TABLE'?wrapper:wrapper.matches('.table-wrap')&&wrapper.children.length===1&&wrapper.children[0].tagName==='TABLE'?wrapper.children[0]:null;if(table&&!table.matches('.report-notes-table')){renderTable(table,read(children[0]),Number(children[0].tagName[1]));for(const child of children.slice(2))await render(child);return;}}}
