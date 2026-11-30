@@ -1257,10 +1257,10 @@ function claimedQueueHeader(rows,loaded){
   const line=(label,cents)=>'<div class="expected-deposit-line"><span class="deposit-claimed">'+esc(label)+'</span> <strong>'+esc(money(cents))+'</strong></div>';
   const inGroup=(n,g)=>{const key=invoiceDateKey({date:n.claimDate});return key&&key>=g.first&&key<=g.last;};
   const countLabel=count=>count+' '+(count===1?'invoice':'invoices');
-  const markup=groups.map(g=>line('Expected · '+countLabel(rows.filter(n=>inGroup(n,g)).length),g.cents));
+  const markup=groups.map(g=>line('Expected · '+date(g.first)+(g.last!==g.first?' to '+date(g.last):'')+' · '+countLabel(rows.filter(n=>inGroup(n,g)).length),g.cents));
   if(!groups.length)markup.push(line('Expected · 0 invoices',0));
   const other=rows.filter(n=>!groups.some(g=>inGroup(n,g)));
-  if(other.length)markup.push(line('Other invoices · '+countLabel(other.length),other.reduce((sum,n)=>sum+(invoiceAmountCents(n.amount)||0),0)));
+  if(other.length){const claimDates=[...new Set(other.map(n=>invoiceDateKey({date:n.claimDate})||''))].sort().reverse().map(key=>key?date(key):'Date not recorded');markup.push(line('Other invoices · '+claimDates.join(', ')+' · '+countLabel(other.length),other.reduce((sum,n)=>sum+(invoiceAmountCents(n.amount)||0),0)));}
   if(included)markup.push(line('Travel allowance (expected '+date(allowance.date)+')',allowanceCents));
   return '<section class="expected-deposits deposit-summary" aria-label="Expected NDIS deposits"><div class="deposit-subtotals">'+markup.join('')+'</div><div class="deposit-main-total"><span>To expect</span><strong>'+esc(money(total))+'</strong></div></section>';
 }
