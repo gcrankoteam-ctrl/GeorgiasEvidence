@@ -60,6 +60,7 @@ export async function buildRecordPdf(report,notesPage){
     }else pdf.text(value,left,at,size,bold,colour);
   }
   const legend=[...doc.querySelectorAll('.report-evidence-key .report-key-label')].map(node=>({text:read(node),colour:validColour(node.style.getPropertyValue('--key-colour').trim())}));
+  // A note continues without an additional worker/date heading on later pages.
   function nextPage(){
     pdf.addPage();pages++;top=42;y=top;
     drawText(notesPage?(appendix?'SHIFT NOTE FORM':'SUPPORT WORKER SHIFT NOTES'):'SUPPORT AND FINANCIAL RECORDS',margin,16,8,true,teal);
