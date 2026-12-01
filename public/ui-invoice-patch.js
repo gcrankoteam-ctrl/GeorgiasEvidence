@@ -1744,6 +1744,13 @@ function prepareInvoiceSearchScope(register) {
       });
       const register=document.getElementById('invoice-register');
       prepareFundingSummaryLayout();
+      // Calendar-year invoice view keeps plan-wide funding and spending,
+      // but omits the current month's figures.
+      if(financeCalendarYear){
+        const funding=document.getElementById('plan-expenditure');
+        funding?.querySelectorAll('.sheet-month-columns').forEach(group=>group.remove());
+        funding?.querySelectorAll('.sheet-category-details').forEach(detail=>{detail.open=true;});
+      }
       prepareInvoiceProviderForm();
       updateInvoiceStatus();
       if(!register)return result;
