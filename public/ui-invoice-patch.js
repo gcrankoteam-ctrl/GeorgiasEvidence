@@ -474,9 +474,11 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
       let offset=0;
       const markup=String(review.value||'').split(/((?:\r?\n)[ \t]*(?:\r?\n)(?:[ \t]*\r?\n)*)/).map(paragraph=>{
         const start=offset;offset+=paragraph.length;
-        const marked=workerEvidenceMarkedText(paragraph,passages,esc,start,true,true);
+        const marked=workerEvidenceMarkedText(paragraph,passages,esc,start,false);
         if(!paragraph.trim())return marked;
-        const matches=noteKeywordMatches(paragraph).filter(([,label])=>labels.includes(label));
+        const matchedLabels=new Set(noteKeywordMatches(paragraph).map(([,label])=>label));
+        passages.filter(p=>p.end>start&&p.start<offset).forEach(p=>matchedLabels.add(p.label));
+        const matches=noteKeywordCategories.filter(([,label])=>labels.includes(label)&&matchedLabels.has(label));
         if(!matches.length)return '<span style="display:block">'+marked+'</span>';
         const tints=matches.map(([key])=>'color-mix(in srgb, '+noteKeywordColours[key]+' 19%, transparent)');
         const fill=tints.length===1?tints[0]:'linear-gradient(90deg, '+tints.map((tint,index)=>tint+' '+index*100/tints.length+'% '+(index+1)*100/tints.length+'%').join(', ')+')';
@@ -521,7 +523,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
       const entries=passages();
       list.hidden=!editing()||!entries.length;
       if(list.hidden){list.replaceChildren();return;}
-      const html=entries.map((entry,i)=>'<div style="border-left:3px solid '+esc(noteKeywordColours[noteKeywordCategories.find(([,label])=>label===entry.label)?.[0]]||'#9bbfc5')+';padding:4px 8px;margin:6px 0;font-size:12px;overflow-wrap:anywhere"><span style="font-weight:650">'+esc(entry.label)+'</span><div style="white-space:pre-wrap;margin:3px 0;font-weight:700">'+esc(entry.text)+'</div>'+(entry.explanation?'<div style="white-space:pre-wrap">Explanation: '+esc(entry.explanation)+'</div>':'')+(editing()?'<div style="display:flex;gap:8px;margin-top:4px"><button type="button" class="button secondary" data-passage-edit="'+i+'">Edit</button><button type="button" class="button secondary" data-passage-remove="'+i+'">Remove</button></div>':'')+'</div>').join('');
+      const html=entries.map((entry,i)=>'<div style="border-left:3px solid '+esc(noteKeywordColours[noteKeywordCategories.find(([,label])=>label===entry.label)?.[0]]||'#9bbfc5')+';padding:4px 8px;margin:6px 0;font-size:12px;overflow-wrap:anywhere"><span style="font-weight:650">'+esc(entry.label)+'</span><div style="white-space:pre-wrap;margin:3px 0">'+esc(entry.text)+'</div>'+(entry.explanation?'<div style="white-space:pre-wrap">Explanation: '+esc(entry.explanation)+'</div>':'')+(editing()?'<div style="display:flex;gap:8px;margin-top:4px"><button type="button" class="button secondary" data-passage-edit="'+i+'">Edit</button><button type="button" class="button secondary" data-passage-remove="'+i+'">Remove</button></div>':'')+'</div>').join('');
       if(list.innerHTML!==html)list.innerHTML=html;
     };
     const store=(newLabels,newPassages)=>{
@@ -814,9 +816,11 @@ function formatShiftNoteDate(value) {
     const passages=workerReviewedPassages(reviewedNoteForMarkup,text,reviewed);let offset=0;
     const markedText=String(text??'').split(/((?:\r?\n)[ \t]*(?:\r?\n)(?:[ \t]*\r?\n)*)/).map(paragraph=>{
       const start=offset;offset+=paragraph.length;
-      const marked=workerEvidenceMarkedText(paragraph,passages,esc,start);
+      const marked=workerEvidenceMarkedText(paragraph,passages,esc,start,false);
       if(!paragraph.trim())return marked;
-      const matches=noteKeywordMatches(paragraph).filter(([,label])=>reviewed.includes(label));
+      const matchedLabels=new Set(noteKeywordMatches(paragraph).map(([,label])=>label));
+      passages.filter(p=>p.end>start&&p.start<offset).forEach(p=>matchedLabels.add(p.label));
+      const matches=noteKeywordCategories.filter(([,label])=>reviewed.includes(label)&&matchedLabels.has(label));
       if(!matches.length)return marked;
       const labels=matches.map(([,label])=>label).join(', ');
       const colours=matches.map(([key])=>noteKeywordColours[key]).join(',');
