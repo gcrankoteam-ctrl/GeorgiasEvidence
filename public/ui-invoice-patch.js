@@ -362,34 +362,41 @@ function workerReviewedPassages(note,text,labels=workerReviewedEvidence(note)){
   return out;
 }
 window.supportWorkerReviewedPassages=workerReviewedPassages;
-function workerEvidenceMarkedText(text,passages,escape,offset=0){
+// Explanations attach at the end of the actual selected text, not the paragraph.
+function workerExplanationAnchors(passages,source,offset){
+  const end=offset+source.length,anchors=new Map();
+  if(!source.trim())return anchors;
+  for(const p of passages){
+    if(!p.explanation)continue;
+    const position=p.start+p.text.trimEnd().length;
+    if(position<=offset||position>end)continue;
+    const entries=anchors.get(position)||[];
+    if(!entries.includes(p.explanation))entries.push(p.explanation);
+    anchors.set(position,entries);
+  }
+  return anchors;
+}
+function workerExplanationAt(anchors,position,escape){
+  return (anchors.get(position)||[]).map(explanation=>'<span class="worker-evidence-inline-explanation"> '+escape('('+explanation+')')+'</span>').join('');
+}
+function workerEvidenceMarkedText(text,passages,escape,offset=0,mark=true){
   const source=String(text||''),end=offset+source.length;
   const ranges=passages.filter(p=>p.end>offset&&p.start<end);
-  if(!ranges.length)return escape(source);
-  const boundaries=[...new Set([offset,end,...ranges.flatMap(p=>[Math.max(offset,p.start),Math.min(end,p.end)])])].sort((a,b)=>a-b);
+  const anchors=workerExplanationAnchors(passages,source,offset);
+  if(!ranges.length&&!anchors.size)return escape(source);
+  const boundaries=[...new Set([offset,end,...anchors.keys(),...ranges.flatMap(p=>[Math.max(offset,p.start),Math.min(end,p.end)])])].sort((a,b)=>a-b);
   return boundaries.slice(0,-1).map((start,i)=>{
     const stop=boundaries[i+1],value=escape(source.slice(start-offset,stop-offset));
+    const explanation=workerExplanationAt(anchors,stop,escape);
     const matching=ranges.filter(p=>p.start<stop&&p.end>start),labels=[...new Set(matching.map(p=>p.label))];
-    if(!labels.length)return value;
+    if(!mark||!labels.length)return value+explanation;
     const colours=noteKeywordCategories.filter(([,label])=>labels.includes(label)).map(([key])=>noteKeywordColours[key]);
     const tints=colours.map(colour=>'color-mix(in srgb, '+colour+' 34%, transparent)');
     const fill=tints.length===1?tints[0]:'linear-gradient(90deg, '+tints.map((tint,index)=>tint+' '+index*100/tints.length+'% '+(index+1)*100/tints.length+'%').join(', ')+')';
-    return '<span class="worker-evidence-passage" style="background:'+escape(fill)+';border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone" title="'+escape('Worker selected: '+labels.join(', ')+matching.filter(p=>p.explanation).map(p=>'\n'+p.label+': '+p.explanation).join(''))+'">'+value+'</span>';
+    return '<span class="worker-evidence-passage" style="background:'+escape(fill)+';border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone" title="'+escape('Worker selected: '+labels.join(', ')+matching.filter(p=>p.explanation).map(p=>'\n'+p.label+': '+p.explanation).join(''))+'">'+value+'</span>'+explanation;
   }).join('');
 }
 window.supportWorkerEvidenceMarkedText=workerEvidenceMarkedText;
-// Add the worker's explanation directly in the paragraph containing the end
-// of its selected passage. Offsets continue to refer to the unchanged note.
-function workerExplanationSuffix(passages,paragraph,offset,escape){
-  if(!paragraph.trim())return '';
-  const end=offset+paragraph.length;
-  const entries=passages.filter(p=>{
-    if(!p.explanation)return false;
-    const anchor=p.start+p.text.trimEnd().length-1;
-    return anchor>=offset&&anchor<end;
-  });
-  return entries.map(p=>'<span class="worker-evidence-inline-explanation"> '+escape('('+p.label+': '+p.explanation+')')+'</span>').join('');
-}
 
 function reviewedEvidenceSuggestions(text){
   return noteKeywordMatches(String(text||'')).map(([,label])=>label);
@@ -462,7 +469,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
       let offset=0;
       const markup=String(review.value||'').split(/((?:\r?\n)[ \t]*(?:\r?\n)(?:[ \t]*\r?\n)*)/).map(paragraph=>{
         const start=offset;offset+=paragraph.length;
-        const marked=workerEvidenceMarkedText(paragraph,passages,esc,start)+workerExplanationSuffix(passages,paragraph,start,esc);
+        const marked=workerEvidenceMarkedText(paragraph,passages,esc,start);
         if(!paragraph.trim())return marked;
         const matches=noteKeywordMatches(paragraph).filter(([,label])=>labels.includes(label));
         if(!matches.length)return '<span style="display:block">'+marked+'</span>';
@@ -800,7 +807,7 @@ function formatShiftNoteDate(value) {
     const passages=workerReviewedPassages(reviewedNoteForMarkup,text,reviewed);let offset=0;
     const markedText=String(text??'').split(/((?:\r?\n)[ \t]*(?:\r?\n)(?:[ \t]*\r?\n)*)/).map(paragraph=>{
       const start=offset;offset+=paragraph.length;
-      const marked=workerEvidenceMarkedText(paragraph,passages,esc,start)+workerExplanationSuffix(passages,paragraph,start,esc);
+      const marked=workerEvidenceMarkedText(paragraph,passages,esc,start);
       if(!paragraph.trim())return marked;
       const matches=noteKeywordMatches(paragraph).filter(([,label])=>reviewed.includes(label));
       if(!matches.length)return marked;
@@ -2816,7 +2823,7 @@ function prepareInvoiceSearchScope(register) {
       const matched=new Set(noteKeywordMatches(part).filter(([,label])=>reviewed===null||reviewed.includes(label)).map(([,label])=>label));
       passages.filter(p=>p.end>start&&p.start<offset&&(reviewed===null||reviewed.includes(p.label))).forEach(p=>matched.add(p.label));
       const matches=noteKeywordCategories.filter(([,label])=>matched.has(label));
-      const paragraphText=html(part)+workerExplanationSuffix(passages,part,start,html);
+      const paragraphText=window.supportWorkerEvidenceMarkedText(part,passages,html,start,false);
       if(!matches.length)return '<span class="report-note-paragraph">'+paragraphText+'</span>';
       const colours=matches.map(([key])=>safeColour(noteKeywordColours[key]));
       const dots=colours.map(colour=>'<span class="report-evidence-dot" style="--dot-colour:'+html(colour)+'"></span>').join('');
