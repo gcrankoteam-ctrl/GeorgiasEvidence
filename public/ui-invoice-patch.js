@@ -495,13 +495,26 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     const review=form.querySelector('.shift-review');
     if(!review||form.querySelector('.shift-evidence-review'))return;
     const choices=noteKeywordCategories.map(([key,label])=>'<button type="button" class="note-support-tag" data-reviewed-evidence-choice aria-pressed="false" aria-disabled="true" value="'+esc(label)+'" style="--note-keyword-colour:'+noteKeywordColours[key]+';font-size:14px;padding:5px 11px;min-height:32px;line-height:1.25">'+esc(label)+'</button>').join('');
-    review.insertAdjacentHTML('beforebegin','<fieldset class="shift-evidence-review" style="border:0;padding:0;margin:12px 0"><legend style="font-weight:650">Evidence labels</legend><div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:5px 0"><p class="note-form-help" id="evidence-edit-help" style="margin:0" hidden>Edit the wording, select text to add a label, or change the labels below.</p></div><div class="note-support-tags" style="margin:0;gap:6px 8px">'+choices+'</div><input type="hidden" name="reviewedEvidenceLabels" value=""><input type="hidden" name="reviewedEvidenceLabelsManual" value="false"><input type="hidden" name="reviewedEvidencePassages" value="[]"><p class="note-form-help" id="evidence-passage-status" role="status" aria-live="polite"></p><div id="evidence-passage-list" hidden></div><div id="evidence-passage-picker" role="group" aria-label="Label selected text" hidden style="position:fixed;z-index:10000;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box;background:#fff;color:#203e4b;border:1px solid #a7bec5;border-radius:9px;padding:12px;box-shadow:0 6px 25px #0003"><p style="font-weight:650;margin:0 0 6px">Label selected text</p><label style="display:block;font-size:12px">Support label<select id="evidence-passage-label" style="width:100%;margin-top:4px;min-height:34px;color:#203e4b;background:#fff"><option value="">Choose a label</option>'+noteKeywordCategories.map(([,label])=>'<option value="'+esc(label)+'">'+esc(label)+'</option>').join('')+'</select></label><div id="evidence-explanation-wrap" hidden><label style="display:block;font-size:12px;margin-top:8px">Why does this relate to the support? <textarea id="evidence-passage-explanation" placeholder="Optional explanation" maxlength="1200" rows="3" style="display:block;width:100%;box-sizing:border-box;resize:vertical;margin-top:4px;color:#203e4b;background:#fff"></textarea></label></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:9px"><button type="button" class="button secondary" id="cancel-passage">Cancel</button><button type="button" class="button" id="save-passage" disabled>Add highlight</button></div></div></fieldset>');
+    review.insertAdjacentHTML('beforebegin','<fieldset class="shift-evidence-review" style="border:0;padding:0;margin:12px 0"><legend style="font-weight:650">Evidence labels</legend><div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:5px 0"><p class="note-form-help" id="evidence-edit-help" style="margin:0" hidden>Edit the wording, select text to add a label, or change the labels below.</p></div><div class="note-support-tags" style="margin:0;gap:6px 8px">'+choices+'</div><input type="hidden" name="reviewedEvidenceLabels" value=""><input type="hidden" name="reviewedEvidenceLabelsManual" value="false"><input type="hidden" name="reviewedEvidencePassages" value="[]"><p class="note-form-help" id="evidence-passage-status" role="status" aria-live="polite"></p><div id="evidence-passage-list" hidden></div><div id="evidence-passage-picker" role="group" aria-label="Label selected text" hidden style="position:fixed;z-index:10000;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box;background:#fff;color:#203e4b;border:1px solid #a7bec5;border-radius:9px;padding:12px;box-shadow:0 6px 25px #0003"><p style="font-weight:650;margin:0 0 6px">Label selected text</p><div style="font-size:12px">Support label</div><input type="hidden" id="evidence-passage-label" value=""><details id="evidence-passage-options" style="margin:4px 0 0"><summary id="evidence-passage-label-trigger" style="cursor:pointer;min-height:34px;padding:4px 8px;border:1px solid #a7bec5;border-radius:8px;background:#fff"><span id="evidence-passage-label-current">Choose a label</span></summary><div class="note-support-tags" style="display:flex;flex-wrap:wrap;gap:6px;padding:8px 0 2px;margin:0" role="group" aria-label="Support labels">'+noteKeywordCategories.map(([key,label])=>'<button type="button" class="note-support-tag" data-passage-label-choice value="'+esc(label)+'" aria-pressed="false" style="--note-keyword-colour:'+noteKeywordColours[key]+';font-size:14px;padding:5px 11px;min-height:32px;line-height:1.25">'+esc(label)+'</button>').join('')+'</div></details><div id="evidence-explanation-wrap" hidden><label style="display:block;font-size:12px;margin-top:8px">Why does this relate to the support? <textarea id="evidence-passage-explanation" placeholder="Optional explanation" maxlength="1200" rows="3" style="display:block;width:100%;box-sizing:border-box;resize:vertical;margin-top:4px;color:#203e4b;background:#fff"></textarea></label></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:9px"><button type="button" class="button secondary" id="cancel-passage">Cancel</button><button type="button" class="button" id="save-passage" disabled>Add support label</button></div></div></fieldset>');
     const field=form.elements.namedItem('reviewedEvidenceLabels'),manual=form.elements.namedItem('reviewedEvidenceLabelsManual');
     field.value=String(noteDraft.reviewedEvidenceLabels||'');
     manual.value=noteDraft.reviewedEvidenceLabelsManual==='true'?'true':'false';
     const passageField=form.elements.namedItem('reviewedEvidencePassages'),preview=form.querySelector('#note-review-highlighted'),status=form.querySelector('#evidence-passage-status');
     const edit=form.querySelector('#edit-review-note'),cancelEdit=form.querySelector('#cancel-review-note'),help=form.querySelector('#evidence-edit-help'),list=form.querySelector('#evidence-passage-list');
     const picker=form.querySelector('#evidence-passage-picker'),category=form.querySelector('#evidence-passage-label'),explanation=form.querySelector('#evidence-passage-explanation'),explanationWrap=form.querySelector('#evidence-explanation-wrap'),save=form.querySelector('#save-passage');
+    const choiceMenu=form.querySelector('#evidence-passage-options'),choiceTrigger=form.querySelector('#evidence-passage-label-trigger'),choiceCurrent=form.querySelector('#evidence-passage-label-current');
+    const updateCategoryChip=()=>{
+      const match=noteKeywordCategories.find(([,label])=>label===category.value);
+      choiceCurrent.textContent=match?match[1]:'Choose a label';
+      choiceCurrent.classList.toggle('note-support-tag',!!match);
+      if(match)choiceCurrent.style.setProperty('--note-keyword-colour',noteKeywordColours[match[0]]);
+      else choiceCurrent.style.removeProperty('--note-keyword-colour');
+      choiceMenu.querySelectorAll('[data-passage-label-choice]').forEach(button=>{
+        const active=button.value===category.value;
+        button.classList.toggle('active',active);
+        button.setAttribute('aria-pressed',String(active));
+      });
+    };
     const noteField=form.elements.namedItem('reviewNote');
     // Keep the real plain-text editor for typing, native selection and saved offsets.
     // While the label picker is open, paint the current selection bold in place.
@@ -569,7 +582,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     };
     const closePicker=()=>{
       picker.hidden=true;selectionMirror.hidden=true;selectionMirror.replaceChildren();selectedPassage=null;editingIndex=-1;selectionRect=null;
-      category.value='';explanation.value='';explanationWrap.hidden=true;save.disabled=true;
+      category.value='';choiceMenu.open=false;updateCategoryChip();explanation.value='';explanationWrap.hidden=true;save.disabled=true;
     };
     const updateList=()=>{
       const entries=passages();
@@ -589,9 +602,9 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     const openPicker=(p,rect,index=-1)=>{
       selectedPassage=p;editingIndex=index;selectionRect=rect;
       showSelectionInText(p);
-      category.value=p.label||'';explanation.value=p.explanation||'';
+      category.value=p.label||'';choiceMenu.open=false;updateCategoryChip();explanation.value=p.explanation||'';
       explanationWrap.hidden=!category.value;save.disabled=!category.value;
-      save.textContent=index>=0?'Save highlight':'Add highlight';
+      save.textContent=index>=0?'Save support label':'Add support label';
       picker.hidden=false;placement();
     };
     const apply=()=>{
@@ -663,6 +676,11 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     noteField.addEventListener('scroll',alignSelectionMirror);
     noteField.addEventListener('keydown',()=>{if(picker.hidden&&!selectionMirror.hidden){selectionMirror.hidden=true;selectionMirror.replaceChildren();}});
     noteField.addEventListener('input',()=>{closePicker();status.textContent='';requestAnimationFrame(updateList);});
+    choiceMenu.addEventListener('toggle',placement);
+    choiceMenu.addEventListener('click',event=>{
+      const choice=event.target.closest('[data-passage-label-choice]');if(!choice||!selectedPassage||isSubmitting)return;
+      category.value=choice.value;choiceMenu.open=false;updateCategoryChip();category.dispatchEvent(new Event('change'));
+    });
     category.addEventListener('change',()=>{
       const existing=passages().find(p=>p.label===category.value&&p.start===selectedPassage?.start&&p.end===selectedPassage?.end);
       explanation.value=existing?.explanation||(editingIndex>=0?selectedPassage?.explanation||'':'');
@@ -676,7 +694,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
       const button=event.target.closest('[data-passage-edit],[data-passage-remove]');if(!button||!editing()||isSubmitting)return;
       const entries=passages(),index=Number(button.dataset.passageEdit??button.dataset.passageRemove),entry=entries[index];if(!entry)return;
       if(button.hasAttribute('data-passage-remove')){closePicker();entries.splice(index,1);store(labels(),entries);showLabelledPreview();status.textContent='Selected highlight removed.';}
-      else{openPicker(entry,button.getBoundingClientRect(),index);category.focus({preventScroll:true});}
+      else{openPicker(entry,button.getBoundingClientRect(),index);choiceTrigger.focus({preventScroll:true});}
     });
     form.querySelectorAll('[data-reviewed-evidence-choice]').forEach(choice=>{
       choice.addEventListener('click',()=>{
