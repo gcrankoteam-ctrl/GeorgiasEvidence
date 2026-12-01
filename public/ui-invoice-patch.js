@@ -403,6 +403,22 @@ function workerEvidenceMarkedText(text,passages,escape,offset=0,mark=true,bold=f
 }
 window.supportWorkerEvidenceMarkedText=workerEvidenceMarkedText;
 
+function workerEvidenceBandMarkup(text,passages,labels){
+  let offset=0;
+  return String(text||'').split(/((?:\r?\n)[ \t]*(?:\r?\n)(?:[ \t]*\r?\n)*)/).map(paragraph=>{
+    const start=offset;offset+=paragraph.length;
+    const marked=workerEvidenceMarkedText(paragraph,passages,esc,start,false);
+    if(!paragraph.trim())return marked;
+    const matchedLabels=new Set(noteKeywordMatches(paragraph).map(([,label])=>label));
+    passages.filter(p=>p.end>start&&p.start<offset).forEach(p=>matchedLabels.add(p.label));
+    const matches=noteKeywordCategories.filter(([,label])=>labels.includes(label)&&matchedLabels.has(label));
+    if(!matches.length)return '<span style="display:block">'+marked+'</span>';
+    const tints=matches.map(([key])=>'color-mix(in srgb, '+noteKeywordColours[key]+' 19%, transparent)');
+    const fill=tints.length===1?tints[0]:'linear-gradient(90deg, '+tints.map((tint,index)=>tint+' '+index*100/tints.length+'% '+(index+1)*100/tints.length+'%').join(', ')+')';
+    return '<span style="display:block;border-radius:5px;background:'+esc(fill)+'" title="'+esc(matches.map(([,label])=>label).join(', '))+'">'+marked+'</span>';
+  }).join('');
+}
+
 function reviewedEvidenceSuggestions(text){
   return noteKeywordMatches(String(text||'')).map(([,label])=>label);
 }
@@ -471,19 +487,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     const preview=form.querySelector('#note-review-highlighted');
     if(preview){
       if(editing){if(preview.childElementCount||preview.textContent!==String(review.value||''))preview.textContent=String(review.value||'');return;}
-      let offset=0;
-      const markup=String(review.value||'').split(/((?:\r?\n)[ \t]*(?:\r?\n)(?:[ \t]*\r?\n)*)/).map(paragraph=>{
-        const start=offset;offset+=paragraph.length;
-        const marked=workerEvidenceMarkedText(paragraph,passages,esc,start,false);
-        if(!paragraph.trim())return marked;
-        const matchedLabels=new Set(noteKeywordMatches(paragraph).map(([,label])=>label));
-        passages.filter(p=>p.end>start&&p.start<offset).forEach(p=>matchedLabels.add(p.label));
-        const matches=noteKeywordCategories.filter(([,label])=>labels.includes(label)&&matchedLabels.has(label));
-        if(!matches.length)return '<span style="display:block">'+marked+'</span>';
-        const tints=matches.map(([key])=>'color-mix(in srgb, '+noteKeywordColours[key]+' 19%, transparent)');
-        const fill=tints.length===1?tints[0]:'linear-gradient(90deg, '+tints.map((tint,index)=>tint+' '+index*100/tints.length+'% '+(index+1)*100/tints.length+'%').join(', ')+')';
-        return '<span style="display:block;border-radius:5px;background:'+esc(fill)+'" title="'+esc(matches.map(([,label])=>label).join(', '))+'">'+marked+'</span>';
-      }).join('');
+      const markup=workerEvidenceBandMarkup(review.value,passages,labels);
       if(preview.innerHTML!==markup)preview.innerHTML=markup;
     }
   }
@@ -549,7 +553,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
       if(!editing()||!picker.hidden)return;
       if(!entries.length){selectionMirror.hidden=true;selectionMirror.replaceChildren();return;}
       const value=noteField.value;
-      selectionMirror.innerHTML=workerEvidenceMarkedText(value,entries,esc,0,true,false)+(value.endsWith('\n')?'\u200b':'');
+      selectionMirror.innerHTML=workerEvidenceBandMarkup(value,entries,[...labels()])+(value.endsWith('\n')?'\u200b':'');
       selectionMirror.hidden=false;
       alignSelectionMirror();
     };
