@@ -8689,3 +8689,40 @@ body.submit-floating:has(#note-form) #submit-shortcut {
     body:not(:has(#note-form)) #submit-shortcut .shell-submit-label {transition:none;}
   }
 }
+
+/* Make the final, validated form submission unmistakable, not the navigation shortcut. */
+#app-main #note-form .wizard-footer #save-note:not([hidden]) {
+  min-height:60px !important;
+  min-width:min(240px,100%) !important;
+  padding:14px 28px !important;
+  background:#006e73 !important;
+  color:#fff !important;
+  border:2px solid #006e73 !important;
+  border-radius:10px !important;
+  font-size:20px !important;
+  font-weight:750 !important;
+  box-shadow:0 3px 9px rgba(0,70,73,.23) !important;
+  justify-content:center !important;
+}
+#app-main #note-form .wizard-footer #save-note:not([hidden]):hover:not(:disabled) {
+  background:#00575d !important;
+  border-color:#00575d !important;
+}
+#app-main #note-form .wizard-footer #save-note:not([hidden]):disabled {
+  opacity:.65;
+  cursor:wait;
+  box-shadow:none !important;
+}
+#app-main #note-form .wizard-footer #save-note:not([hidden]):focus-visible {
+  outline:3px solid #143f55 !important;
+  outline-offset:4px;
+}
+@media (max-width:699px) {
+  #app-main #note-form .wizard-footer #save-note:not([hidden]) {
+    width:100% !important;
+    min-width:0 !important;
+    min-height:60px !important;
+    padding:12px 8px !important;
+    font-size:18px !important;
+  }
+}
