@@ -564,9 +564,11 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     const showLabelledPreview=()=>{
       const entries=passages();
       if(!editing()||!picker.hidden)return;
-      if(!entries.length){selectionMirror.hidden=true;selectionMirror.replaceChildren();return;}
-      const value=noteField.value;
-      selectionMirror.innerHTML=workerEvidenceBandMarkup(value,entries,[...labels()])+(value.endsWith('\n')?'\u200b':'');
+      const value=noteField.value,activeLabels=[...labels()];
+      // Automatic keyword highlights can be restored without any manual passages.
+      const hasKeywordHighlights=reviewedEvidenceSuggestions(value).some(label=>activeLabels.includes(label));
+      if(!entries.length&&!hasKeywordHighlights){selectionMirror.hidden=true;selectionMirror.replaceChildren();return;}
+      selectionMirror.innerHTML=workerEvidenceBandMarkup(value,entries,activeLabels)+(value.endsWith('\n')?'\u200b':'');
       selectionMirror.hidden=false;
       alignSelectionMirror();
     };
