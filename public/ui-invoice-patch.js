@@ -1461,12 +1461,74 @@ function prepareFundingSummaryLayout() {
 
 // The support field accepts plain text without suggestions. Provider goal
 // saving remains pending until the matching backend can be verified.
+
+function openProviderEditor(){
+  if(!data?.financeUnlocked||(!exampleMode&&!financeToken))return;
+  document.getElementById('provider-editor')?.remove();
+  const dialog=document.createElement('dialog');
+  dialog.id='provider-editor';
+  dialog.style.cssText='width:min(620px,calc(100vw - 24px));max-height:85dvh;overflow:auto;padding:20px;border:1px solid #aec8d0;border-radius:12px;background:white;color:#203e4b';
+  dialog.innerHTML='<div class="panel-head"><h2>Edit providers</h2><button type="button" class="textbutton" data-close-provider>Close</button></div><p role="status" data-provider-status>Loading providers…</p><form class="form-grid" hidden><label class="form-field wide"><span>Provider</span><select name="provider" required></select></label><label class="form-field wide"><span>Primary invoice email</span><input name="email" type="email" required maxlength="254"></label><label class="form-field"><span>ABN</span><input name="abn" inputmode="numeric" maxlength="14"></label><label class="form-field"><span>Funding category</span><select name="budget" required><option>Flexible Core</option><option>Transport</option><option>Capacity Building</option></select></label><label class="form-field wide"><span>Support description</span><input name="support" required maxlength="200"></label><label class="consent wide"><input type="checkbox" name="historical"><span>Apply to historical claims</span></label><p class="muted wide">By default, changes apply to future invoices only. Selecting historical claims updates matching saved invoices in Financial Claims, not the NDIS portal or amounts paid.</p><button class="button" type="submit">Save provider</button></form>';
+  document.body.append(dialog);
+  dialog.addEventListener('close',()=>dialog.remove());
+  const status=dialog.querySelector('[data-provider-status]'),form=dialog.querySelector('form'),field=name=>form.elements.namedItem(name),close=dialog.querySelector('[data-close-provider]');
+  close.onclick=()=>{if(!form.dataset.saving)dialog.close();};
+  dialog.addEventListener('cancel',event=>{if(form.dataset.saving)event.preventDefault();});
+  dialog.showModal();
+  if(exampleMode){status.textContent='Example mode. No provider settings will be changed.';return;}
+  let providers=[];
+  const select=field('provider');
+  const loadFields=()=>{
+    const item=providers.find(p=>p.provider===select.value);if(!item)return;
+    for(const name of ['email','abn','budget','support'])field(name).value=item[name]||'';
+    field('historical').checked=false;
+  };
+  const renderProviders=(items,selected)=>{
+    providers=items;
+    select.replaceChildren();
+    for(const p of providers){const option=document.createElement('option');option.value=p.provider;option.textContent=p.provider;select.append(option);}
+    if(providers.some(p=>p.provider===selected))select.value=selected;
+    if(!providers.length){form.hidden=true;status.textContent='No saved providers.';return;}
+    form.hidden=false;loadFields();
+  };
+  select.onchange=loadFields;
+  google.script.run.withSuccessHandler(result=>{
+    if(!dialog.isConnected)return;
+    if(!Array.isArray(result?.settings)){status.textContent='Provider editing is not available on this backend yet.';return;}
+    status.textContent='';renderProviders(result.settings);
+  }).withFailureHandler(error=>{if(dialog.isConnected)status.textContent=error.message||'Could not load providers.';}).SUPPORT_APP_addInvoiceSender(financeToken,{mode:'list',email:''});
+  form.onsubmit=event=>{
+    event.preventDefault();
+    if(form.dataset.saving||!form.reportValidity())return;
+    const item=providers.find(p=>p.provider===select.value);if(!item)return;
+    const historical=field('historical').checked;
+    if(historical&&!window.confirm('Apply these changes to matching historical claims for '+item.provider+'? Amounts, claim IDs and payment status will not be changed.'))return;
+    const input={mode:'edit',providerName:item.provider,version:item.version,email:field('email').value.trim(),abn:field('abn').value.trim(),budget:field('budget').value,support:field('support').value.trim(),historical};
+    const controls=[...form.elements,close];form.dataset.saving='true';controls.forEach(control=>control.disabled=true);status.textContent='Saving provider…';
+    const restore=()=>{delete form.dataset.saving;controls.forEach(control=>control.disabled=false);};
+    google.script.run.withSuccessHandler(result=>{
+      restore();if(!dialog.isConnected)return;
+      if(result?.saved!==true||!Array.isArray(result.settings)){status.textContent='The save was not confirmed. Reopen Edit providers before retrying.';return;}
+      status.textContent=result.message||'Provider saved.';renderProviders(result.settings,item.provider);
+      if(Array.isArray(result.providers)){data.invoiceSenders=result.providers;if(monthSourceData)monthSourceData.invoiceSenders=result.providers;}
+    }).withFailureHandler(error=>{restore();if(dialog.isConnected)status.textContent=error.message||'Could not save provider. Your changes are retained.';}).SUPPORT_APP_addInvoiceSender(financeToken,input);
+  };
+}
+function mountProviderEditLink(){
+  const card=document.getElementById('claims-and-payments'),heading=card?.querySelector(':scope > h2');
+  if(!heading||card.querySelector('[data-edit-providers]'))return;
+  heading.style.display='flex';heading.style.justifyContent='space-between';heading.style.alignItems='center';heading.style.gap='12px';heading.style.flexWrap='wrap';
+  const link=document.createElement('button');link.type='button';link.className='textbutton';link.dataset.editProviders='true';link.textContent='Edit providers';link.style.cssText='text-decoration:underline;white-space:nowrap';
+  link.addEventListener('click',openProviderEditor);
+  heading.append(link);
+}
 function prepareInvoiceProviderForm() {
   const form = document.getElementById('invoice-sender-form');
   if (!form) return;
   form.querySelector('#invoice-provider-support')?.removeAttribute('list');
   form.querySelector('#invoice-provider-support')?.setAttribute('placeholder', 'Support description');
   form.querySelector('#invoice-support-types')?.remove();
+  mountProviderEditLink();
 }
 
 // Widen the monthly search to the same loaded records as Invoice history.
