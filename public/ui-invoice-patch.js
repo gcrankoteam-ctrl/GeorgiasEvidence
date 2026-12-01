@@ -554,7 +554,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
       const entries=passages();
       list.hidden=!editing()||!entries.length;
       if(list.hidden){list.replaceChildren();return;}
-      const html=entries.map((entry,i)=>'<div style="border-left:3px solid '+esc(noteKeywordColours[noteKeywordCategories.find(([,label])=>label===entry.label)?.[0]]||'#9bbfc5')+';padding:4px 8px;margin:6px 0;font-size:12px;overflow-wrap:anywhere"><span style="font-weight:650">'+esc(entry.label)+'</span><div style="white-space:pre-wrap;margin:3px 0">'+esc(entry.text)+'</div>'+(entry.explanation?'<div style="white-space:pre-wrap">Explanation: '+esc(entry.explanation)+'</div>':'')+(editing()?'<div style="display:flex;gap:8px;margin-top:4px"><button type="button" class="button secondary" data-passage-edit="'+i+'">Edit</button><button type="button" class="button secondary" data-passage-remove="'+i+'">Remove</button></div>':'')+'</div>').join('');
+      const html=entries.map((entry,i)=>'<div style="margin:6px 0;font-size:12px;overflow-wrap:anywhere"><span title="'+esc(entry.label)+'" style="white-space:pre-wrap;background:'+esc(workerEvidenceFill([entry.label]))+';border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone">'+esc(entry.text)+(entry.explanation?' '+esc(entry.explanation):'')+'</span>'+(editing()?'<div style="display:flex;gap:8px;margin-top:4px"><button type="button" class="button secondary" data-passage-edit="'+i+'">Edit</button><button type="button" class="button secondary" data-passage-remove="'+i+'">Remove</button></div>':'')+'</div>').join('');
       if(list.innerHTML!==html)list.innerHTML=html;
     };
     const store=(newLabels,newPassages)=>{
