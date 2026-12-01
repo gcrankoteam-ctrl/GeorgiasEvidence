@@ -2744,11 +2744,6 @@ function prepareInvoiceSearchScope(register) {
 
     const invoices=(Array.isArray(source.invoices)?source.invoices:list(current.invoices)).filter(n=>n&&inYear(n.date));
     out+=section('Invoice History ('+reportInvoices(invoices).length+')',table(invoiceHeaders,invoiceRows(invoices)));
-    const claims=source.rawClaims||source.ndisClaims||current.rawClaims||current.ndisClaims;
-    if(Array.isArray(claims)){
-      const rows=recordList(claims).filter(n=>inYear(n.claimDate));
-      out+=section('Raw claims ('+rows.length+')',table(['Claim ID','Claim date','Category','Support start','Support end','Amount','Status'],rows.map(n=>[n.claimId,n.claimDate,n.category,n.startDate,n.endDate,n.amount,n.status])));
-    }
     return '<div class="report-finance">'+out+'</div>';
   }
   function reportNoteDateKey(note){

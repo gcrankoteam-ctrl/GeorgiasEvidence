@@ -33,11 +33,18 @@ function recordPdfWriter(width,height){
     const xref=pos;append('xref\n0 '+objects.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(v=>String(v).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+objects.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
     return new Blob(parts,{type:'application/pdf'});
   };
-  return {addPage,rectangle,line,circle,text,image,unsupported,finish};
+  const beginGroup=()=>page.commands.length;
+  const fitGroup=(start,scale,left,top,contentWidth)=>{
+    if(scale>=1)return;
+    const dx=left+(contentWidth*(1-scale))/2-left*scale,dy=(height-top)*(1-scale);
+    page.commands.splice(start,0,'q '+[scale,0,0,scale,dx,dy].map(number).join(' ')+' cm');page.commands.push('Q');
+  };
+  return {addPage,rectangle,line,circle,text,image,unsupported,finish,beginGroup,fitGroup};
 }
 export async function buildRecordPdf(report,notesPage){
   const doc=new DOMParser().parseFromString(report,'text/html');
-  const width=notesPage?595.28:841.89,height=notesPage?841.89:595.28,margin=notesPage?26:32,bottom=height-39,right=width-margin;
+  const width=notesPage?595.28:841.89,height=notesPage?841.89:595.28,margin=notesPage?26:32,right=width-margin;
+  const pageBottom=height-39;let bottom=pageBottom,overviewMode=false;
   let top=42,appendix=false,x=margin,usable=right-x,y=top,pages=0;
   const pdf=recordPdfWriter(width,height),measureCanvas=document.createElement('canvas'),measure=measureCanvas.getContext('2d');
   const clean=value=>String(value??'').replace(/[\u00ad\u200b\u2060\ufeff]/g,'').replace(/[\u00a0\u202f]/g,' ').replace(/\r\n?/g,'\n');
@@ -88,7 +95,7 @@ export async function buildRecordPdf(report,notesPage){
     if(dots.length&&y>=dotStart&&y<dotStart+Math.ceil(dots.length/2)*5.6)y=dotStart+Math.ceil(dots.length/2)*5.6;
     y+=after;
   }
-  function heading(value,level){const size=level===1?24:level===2?16:level===3?12:10.5;const lines=wrap(value,usable,size,true);ensure(lines.length*size*1.3+(level<=2?28:18));if(level<=2&&y>top)y+=5;paragraph(value,{size,bold:true,colour:teal,step:size*1.28,after:level===1?6:5});if(level===2){pdf.line(x,y-1,right,y-1,edge,0.75);y+=6;}}
+  function heading(value,level){const size=overviewMode?(level===1?19:level===2?13:level===3?11:10):(level===1?24:level===2?16:level===3?12:10.5);const lines=wrap(value,usable,size,true);ensure(lines.length*size*1.3+(level<=2?28:18));if(level<=2&&y>top)y+=overviewMode?3:5;paragraph(value,{size,bold:true,colour:teal,step:size*1.28,after:overviewMode?3:level===1?6:5});if(level===2){pdf.line(x,y-1,right,y-1,edge,0.75);y+=overviewMode?3:6;}}
   function blank(large=false){const h=large?35:17;ensure(h+2);if(large)pdf.rectangle(x,y,usable,h,null,edge);else pdf.line(x,y+h,right,y+h,edge);y+=h+6;}
   function rowCells(row){return [...row.children].filter(n=>n.tagName==='TH'||n.tagName==='TD');}
   function renderTable(table,title='',titleLevel=2){
@@ -128,40 +135,112 @@ export async function buildRecordPdf(report,notesPage){
   function svgLabels(node){return [...node.querySelectorAll('text,title')].map(read).filter(Boolean).join(' · ')||'Chart image unavailable';}
   async function renderSvg(node){try{const img=await rasterSvg(node,usable,bottom-top-35);ensure(img.height+8);pdf.image(img.data,img.pixelWidth,img.pixelHeight,x+(usable-img.width)/2,y,img.width,img.height);y+=img.height+8;}catch(error){paragraph(svgLabels(node),{size:9,colour:muted});}}
   function legendEntries(node){return [...node.querySelectorAll('.history-series-key span')].map(n=>({label:read(n),colour:validColour(n.querySelector('i')?.style.background?.match(/#[\da-f]{6}/i)?.[0]||({Spent:'#123f52',Remaining:'#0097a7',Rollover:'#27a59a',Overspent:'#d81e1e',Deficit:'#ffffff'}[read(n)]))}));}
+  function svgRatio(svg){
+    const vb=(svg?.getAttribute('viewBox')||svg?.getAttribute('viewbox')||'').trim().split(/[ ,]+/).map(Number);
+    return vb.length===4&&vb[2]>0&&vb[3]>0?vb[2]/vb[3]:640/240;
+  }
   async function renderFundingGraphs(node,title=''){
     const charts=[...node.querySelectorAll(':scope > .funding-history-chart')];
     if(!charts.length){if(title)heading(title,2);for(const child of node.childNodes)await render(child);return;}
-    const gap=12,pad=9,titleSize=12,keySize=8.4,keyLine=13;
-    for(let base=0;base<charts.length;base+=4){
-      const group=charts.slice(base,base+4),cols=group.length===1?1:2,w=(usable-gap*(cols-1))/cols,rows=Math.ceil(group.length/cols);
-      const sectionTitle=title?(base?title+' (continued)':title):'',headingReserve=sectionTitle?wrap(sectionTitle,usable,16,true).length*21+24:0;
-      function keyRows(entries){let out=[[]],used=0;for(const item of entries){const ww=length(item.label,keySize,false)+16;if(used+ww>w-2*pad&&out.at(-1).length){out.push([]);used=0;}out.at(-1).push({...item,offset:used});used+=ww;}return out;}
-      const descriptors=group.map(chart=>{const svg=chart.querySelector('svg'),titles=wrap(read(chart.querySelector('h3')),w-2*pad,titleSize,true),keys=keyRows(legendEntries(chart));return {svg,titles,keys,extra:pad*2+titles.length*16+keys.length*keyLine+6,fallback:svg?svgLabels(svg):read(chart)};});
-      const batchRows=cards=>Array.from({length:rows},(_,i)=>cards.slice(i*cols,(i+1)*cols));
-      const extraHeight=batchRows(descriptors).reduce((sum,row)=>sum+Math.max(...row.map(c=>c.extra)),0)+gap*(rows-1);
-      const fresh=bottom-top-headingReserve-10,remaining=bottom-y-headingReserve-10;
-      // Size the entire chart grid as one block, instead of independently paging cards.
-      const naturalCap=Math.max(45,Math.min(240,(fresh-extraHeight)/rows));
-      async function prepare(cap){return Promise.all(descriptors.map(async item=>{let img=null;try{if(item.svg)img=await rasterSvg(item.svg,w-2*pad,cap);}catch(error){}const fallback=img?[]:wrap(item.fallback,w-2*pad,9,false);return {...item,img,fallback,h:item.extra+(img?img.height:fallback.length*13)};}));}
-      const gridHeight=cards=>batchRows(cards).reduce((sum,row)=>sum+Math.max(...row.map(c=>c.h)),0)+gap*(rows-1);
-      let cards=await prepare(naturalCap),h=gridHeight(cards);
-      if(h>remaining&&h<=fresh){const cap=Math.floor((remaining-extraHeight)/rows);if(cap>=105){const compact=await prepare(Math.min(cap,naturalCap));if(gridHeight(compact)<=remaining){cards=compact;h=gridHeight(cards);}}}
-      if(h>fresh){
-        // If a chart cannot be rasterised and its fallback text is unusually long,
-        // preserve the information instead of clipping it.
+    const gap=10,pad=7,titleSize=11,keySize=8.3,keyLine=12;
+    for(let base=0;base<charts.length;base+=2){
+      const row=charts.slice(base,base+2),ratios=row.map(c=>svgRatio(c.querySelector('svg')));
+      const available=usable-gap*(row.length-1)-2*pad*row.length;
+      const sharedHeight=Math.min(overviewMode?145:240,available/ratios.reduce((a,b)=>a+b,0));
+      // Each chart gets its natural width at the shared height. Distribute
+      // surplus space proportionately so the cards fill the row.
+      const widths=ratios.map(r=>2*pad+available*r/ratios.reduce((a,b)=>a+b,0));
+      const cards=await Promise.all(row.map(async(chart,i)=>{
+        const w=widths[i],svg=chart.querySelector('svg'),titles=wrap(read(chart.querySelector('h3')),w-2*pad,titleSize,true);
+        let keys=[[]],used=0;
+        for(const item of legendEntries(chart)){
+          const ww=length(item.label,keySize,false)+16;
+          if(used+ww>w-2*pad&&keys.at(-1).length){keys.push([]);used=0;}
+          keys.at(-1).push({...item,offset:used});used+=ww;
+        }
+        let img=null;try{if(svg)img=await rasterSvg(svg,w-2*pad,sharedHeight);}catch(error){}
+        const fallback=img?[]:wrap(svg?svgLabels(svg):read(chart),w-2*pad,9,false);
+        return {w,titles,keys,img,fallback};
+      }));
+      const titleHeight=Math.max(...cards.map(c=>c.titles.length))*14;
+      const keyHeight=Math.max(...cards.map(c=>c.keys.length))*keyLine;
+      const chartHeight=Math.max(sharedHeight,...cards.map(c=>c.fallback.length*13));
+      const h=2*pad+titleHeight+keyHeight+chartHeight+3;
+      const sectionTitle=base===0?title:'';
+      if(h>bottom-top-35){
         if(sectionTitle)heading(sectionTitle,2);
         for(const card of cards){heading(card.titles.join(' '),3);if(card.img){ensure(card.img.height+8);pdf.image(card.img.data,card.img.pixelWidth,card.img.pixelHeight,x+(usable-card.img.width)/2,y,card.img.width,card.img.height);y+=card.img.height+8;}else paragraph(card.fallback.join(' '),{size:9,colour:muted});}
         continue;
       }
-      ensure(h+headingReserve+10);
+      ensure(h+(sectionTitle?44:0)+5);
       if(sectionTitle)heading(sectionTitle,2);
-      for(const row of batchRows(cards)){
-        const rowHeight=Math.max(...row.map(c=>c.h));
-        row.forEach((c,index)=>{const left=x+index*(w+gap);pdf.rectangle(left,y,w,rowHeight,'#ffffff',edge,0.65);let at=y+pad;for(const title of c.titles){drawText(title,left+pad,at,titleSize,true,teal);at+=16;}for(const entries of c.keys){for(const key of entries){pdf.rectangle(left+pad+key.offset,at+2,7,7,key.colour,edge,0.5);drawText(key.label,left+pad+key.offset+10,at,keySize,false,muted);}at+=keyLine;}if(c.img)pdf.image(c.img.data,c.img.pixelWidth,c.img.pixelHeight,left+(w-c.img.width)/2,at,c.img.width,c.img.height);else for(const l of c.fallback){drawText(l,left+pad,at,9,false,muted);at+=13;}});
-        y+=rowHeight+gap;
+      let left=x;
+      for(const c of cards){
+        pdf.rectangle(left,y,c.w,h,'#ffffff',edge,0.65);
+        let at=y+pad;
+        for(const line of c.titles){drawText(line,left+pad,at,titleSize,true,teal);at+=14;}
+        at=y+pad+titleHeight;
+        for(const entries of c.keys){
+          for(const key of entries){pdf.rectangle(left+pad+key.offset,at+2,7,7,key.colour,edge,0.5);drawText(key.label,left+pad+key.offset+10,at,keySize,false,muted);}
+          at+=keyLine;
+        }
+        at=y+pad+titleHeight+keyHeight;
+        if(c.img)pdf.image(c.img.data,c.img.pixelWidth,c.img.pixelHeight,left+(c.w-c.img.width)/2,at,c.img.width,c.img.height);
+        else for(const line of c.fallback){drawText(line,left+pad,at,9,false,muted);at+=13;}
+        left+=c.w+gap;
       }
-      y+=3;
+      y+=h+gap;
     }
+  }
+  // The app shows the two Estimated Needs tables next to one another.
+  // The aligned rows, totals and weekly comparisons preserve that relationship.
+  function renderNeedsGrid(node){
+    const sections=[...node.children].filter(n=>n.tagName==='SECTION');
+    if(sections.length!==2||sections.some(n=>!n.querySelector('.support-goal-risk')))return false;
+    const gap=10,w=(usable-gap)/2,pad=3.5,size=9,step=11;
+    const palettes=[{head:'#3b587a',light:'#dce5ed',line:'#bdcbd4'},{head:'#28747b',light:'#d7e6e5',line:'#a9c4c4'}];
+    const groups=sections.map((section,i)=>{
+      const table=section.querySelector('.support-goal-risk'),compare=section.querySelector('.sheet-weekly-comparison');
+      const left=x+(w+gap)*i,palette=palettes[i];
+      function prepare(rows,weights){
+        const widths=weights.map(v=>w*v);
+        return rows.map(row=>{
+          let col=0,offset=left;
+          return rowCells(row).map(cell=>{
+            const span=cell.colSpan||1,cellWidth=widths.slice(col,col+span).reduce((a,b)=>a+b,0);
+            const bold=cell.tagName==='TH'||row.parentElement?.tagName==='TFOOT'||row.parentElement?.tagName==='THEAD';
+            const value={left:offset,w:cellWidth,bold,lines:wrap(read(cell),Math.max(8,cellWidth-2*pad),size,bold)};
+            col+=span;offset+=cellWidth;return value;
+          });
+        });
+      }
+      const rows=[...table.rows],split=kind=>rows.filter(r=>r.parentElement?.tagName===kind);
+      const weights=[.25,.375,.375],comparison=compare?[...compare.rows]:[];
+      const count=Math.max(1,...comparison.map(r=>rowCells(r).reduce((n,c)=>n+(c.colSpan||1),0)));
+      return {left,palette,title:read(section.querySelector('h3')),heads:prepare(split('THEAD'),weights),body:prepare(rows.filter(r=>!['THEAD','TFOOT'].includes(r.parentElement?.tagName)),weights),foot:prepare(split('TFOOT'),weights),comparisonHeads:prepare(comparison.filter(r=>r.parentElement?.tagName==='THEAD'),Array(count).fill(1/count)),comparisonBody:prepare(comparison.filter(r=>r.parentElement?.tagName!=='THEAD'),Array(count).fill(1/count))};
+    });
+    const titleLines=groups.map(g=>wrap(g.title,w-2*pad,11,true)),titleHeight=Math.max(...titleLines.map(lines=>lines.length))*14+2*pad;
+    for(let i=0;i<groups.length;i++){const g=groups[i];pdf.rectangle(g.left,y,w,titleHeight,g.palette.head);titleLines[i].forEach((line,j)=>drawText(line,g.left+pad,y+pad+j*14,11,true,'#ffffff',g.palette.head));}
+    y+=titleHeight;
+    function paintRows(key,header=false,comparison=false){
+      const count=Math.max(...groups.map(g=>g[key].length));
+      for(let index=0;index<count;index++){
+        const rows=groups.map(g=>g[key][index]||[]),height=Math.max(1,...rows.flat().map(c=>c.lines.length))*step+2*pad;
+        for(let i=0;i<groups.length;i++){
+          const g=groups[i],cells=rows[i];
+          for(const [j,cell] of cells.entries()){
+            const usage=comparison&&j===cells.length-1,fill=usage?'#1b6b82':header?g.palette.light:'#ffffff',colour=usage?'#ffffff':header?teal:ink;
+            pdf.rectangle(cell.left,y,cell.w,height,fill,g.palette.line,.45);
+            cell.lines.forEach((line,k)=>drawText(line,cell.left+pad,y+pad+k*step,size,cell.bold,colour,fill));
+          }
+          if(!cells.length&&key==='body')pdf.rectangle(g.left,y,w,height,'#ffffff',g.palette.line,.45);
+        }
+        y+=height;
+      }
+    }
+    paintRows('heads',true);paintRows('body');paintRows('foot',true);
+    y+=5;paintRows('comparisonHeads',true,true);paintRows('comparisonBody',false,true);y+=6;
+    return true;
   }
   function formChoiceParts(node){
     const label=node.querySelector('div');if(!label)return {label:read(node),detail:''};
@@ -261,15 +340,40 @@ export async function buildRecordPdf(report,notesPage){
     if(node.matches('.note-text')){for(const child of node.childNodes)await render(child);return;}
     if(node.matches('.report-note-gap')){y+=5;return;}
     if(node.matches('.report-note-paragraph')){const dots=[...node.querySelectorAll('.report-evidence-dot')].map(n=>n.style.getPropertyValue('--dot-colour').trim());paragraph(read(node),{size:11,step:15.3,max:usable-(dots.length?15:0),dots,after:3,colour:'#243944'});return;}
+    if(overviewMode&&node.matches('.sheet-needs-grid')&&renderNeedsGrid(node))return;
     if(node.matches('.funding-history-graphs')){await renderFundingGraphs(node);return;}
     if(tag==='svg'){await renderSvg(node);return;}
     if(tag==='section'){const children=[...node.children].filter(n=>!n.matches('style'));if(children.length>=2&&children[0].tagName==='H2'&&children[1].matches('.funding-history-graphs')){await renderFundingGraphs(children[1],read(children[0]));for(const child of children.slice(2))await render(child);return;}if(children.length>=2&&/^H[23]$/.test(children[0].tagName)){const wrapper=children[1],table=wrapper.tagName==='TABLE'?wrapper:wrapper.matches('.table-wrap')&&wrapper.children.length===1&&wrapper.children[0].tagName==='TABLE'?wrapper.children[0]:null;if(table&&!table.matches('.report-notes-table')){renderTable(table,read(children[0]),Number(children[0].tagName[1]));for(const child of children.slice(2))await render(child);return;}}}
     if(tag==='table'){if(node.matches('.report-notes-table')){for(const article of node.querySelectorAll('article.note'))await render(article);if(!node.querySelector('article.note'))paragraph(read(node));}else renderTable(node);return;}
+    if(overviewMode&&tag==='p'){paragraph(read(node),{size:9,step:11.5,after:3});return;}
     if(tag==='p'||node.matches('.finance-label,.finance-value,.finance-subheading,.history-series-key')){paragraph(read(node),{size:node.matches('.meta,.muted,.finance-label')?9:node.matches('.finance-value')?18:10.3,bold:node.matches('.finance-value,.finance-subheading'),colour:node.matches('.meta,.muted,.finance-label')?muted:ink,after:node.matches('.meta')?3:6});return;}
     if(node.matches('.finance-progress')){const value=Number.parseFloat(node.querySelector('span')?.style.width||'0');ensure(9);pdf.rectangle(x,y,usable,5,'#dce9eb');pdf.rectangle(x,y,usable*Math.max(0,Math.min(100,value))/100,5,'#176b73');y+=9;return;}
     const structural=[...node.children].some(child=>/^(?:DIV|SECTION|HEADER|ARTICLE|TABLE|H[1-4]|P|SVG|STYLE|ASIDE)$/i.test(child.tagName)||child.matches('.report-note-paragraph,.report-note-gap'));
     if(!structural){const value=read(node);if(value)paragraph(value);return;}
     for(const child of node.childNodes)await render(child);
   }
-  nextPage();for(const child of doc.body.children)await render(child);return pdf.finish();
+  nextPage();
+  const finance=!notesPage&&doc.body.querySelector('.report-finance');
+  if(finance){
+    // Draw the report overview as one measured block. Never split a chart or
+    // a needs table across pages, and keep the invoice history on later pages.
+    const start=pdf.beginGroup(),startY=y;
+    overviewMode=true;bottom=1000000;
+    const detail=[];
+    for(const child of doc.body.children){
+      if(child!==finance){await render(child);continue;}
+      let invoices=false;
+      for(const section of child.children){
+        const title=read(section.querySelector('h2'));
+        if(/^Invoice History(?:\s|$)/i.test(title))invoices=true;
+        if(invoices)detail.push(section);else await render(section);
+      }
+    }
+    const scale=Math.min(1,(pageBottom-startY)/Math.max(1,y-startY));
+    pdf.fitGroup(start,scale,margin,startY,usable);
+    bottom=pageBottom;overviewMode=false;
+    if(detail.length){nextPage();for(const section of detail)await render(section);}
+  }else for(const child of doc.body.children)await render(child);
+  return pdf.finish();
 }
+
