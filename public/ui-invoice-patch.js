@@ -199,9 +199,14 @@ if (typeof window.noteTaskSentences === 'function' && typeof NDISPara_variant_ =
     const tasks=[...new Set(String(value||'').split(/,\s*/).map(x=>x.trim()).filter(Boolean))];
     if(tasks.some(task=>!Object.hasOwn(taskPhrases,task)))return NDISPara_sentence_(String(value||'').trim());
     if(!tasks.length)return '';
+    const homeTasks=new Set(['Cleaning and tidying','Laundry','Changed sheets','Food preparation']);
+    const home=tasks.filter(task=>homeTasks.has(task)).map(task=>taskPhrases[task]);
+    const remaining=tasks.filter(task=>!homeTasks.has(task)&&task!=='Communication').map(task=>taskPhrases[task]);
+    const groups=[];
+    if(home.length)groups.push('I supported Georgia with managing the home environment, including '+NDISPara_list_(home)+'.');
+    if(tasks.includes('Communication'))groups.push('I supported Georgia with communication.');
     const first=NDISPara_variant_(['I helped Georgia with {items}.','During the shift, I helped Georgia with {items}.','I supported Georgia with {items}.'],seed,'plain tasks');
-    const phrases=tasks.map(task=>taskPhrases[task]),groups=[];
-    for(let i=0;i<phrases.length;i+=4)groups.push((i?'I also helped with {items}.':first).replace('{items}',NDISPara_list_(phrases.slice(i,i+4))));
+    for(let i=0;i<remaining.length;i+=4)groups.push((groups.length?'I also helped with {items}.':first).replace('{items}',NDISPara_list_(remaining.slice(i,i+4))));
     return groups.join(' ');
   };
   if(typeof window.NDISPara_assistanceSentence_==='function'){
@@ -224,16 +229,16 @@ if (typeof window.noteTaskSentences === 'function' && typeof NDISPara_variant_ =
       'Physical strain':'Everyday tasks took longer for Georgia and placed physical strain on their body.',
       'Exhaustion':'Physical exhaustion made self care more difficult and affected Georgia’s safety.',
       'Thinking and planning':'Georgia had less capacity for thinking and planning.',
-      'Communication effort':'It took Georgia much more effort to communicate.',
-      'Sensory sensitivity':'Sensory sensitivity increased their pain and reduced their stamina.',
-      'Emotional regulation':'Difficulty with emotional regulation affected Georgia’s ability to start or finish everyday tasks.',
-      'Movement and pain':'Pain limited Georgia’s movement and everyday activities.',
+      'Communication effort':'Communication required much more effort from Georgia, which contributed to their need for support.',
+      'Sensory sensitivity':'Sensory demands in Georgia’s environment increased their pain and reduced their stamina.',
+      'Emotional regulation':'Difficulty with emotional regulation affected Georgia’s ability to start or finish daily activities, contributing to the need for support.',
+      'Movement and pain':'Pain restricted Georgia’s movement and their ability to carry out daily activities, contributing to the need for support.',
       'Eating and swallowing':'Georgia needed support with the safety of eating, drinking, chewing or swallowing.'
     },
     enabled:{
       'Communicating':'communicate and be understood without using excessive energy',
       'Safety and self care':'manage self care and stay physically safe, reducing the risk of injury and functional deterioration',
-      'Domestic tasks and meals':'manage household tasks, eating and drinking more safely and with less physical strain',
+      'Domestic tasks and meals':'manage their home environment, household tasks, eating and drinking with less physical strain and greater safety',
       'Professional and creative pursuits':'preserve energy for work, creative projects and cultural participation, supporting ongoing contribution',
       'Connection':'maintain relationships, social connection and community participation, reducing isolation and the need for more intensive support',
       'Appointments':'attend appointments and participate more equally in professional and social life, with help to communicate and take part fully',
@@ -243,6 +248,7 @@ if (typeof window.noteTaskSentences === 'function' && typeof NDISPara_variant_ =
       'Self care and nutrition':'self care, nutrition, eating and drinking could have become harder, more exhausting and less safe',
       'Fatigue and mood':'Georgia could have experienced severe fatigue, low motivation and worsening mood, with more isolation and a greater risk of a mental health crisis',
       'Communication and control':'communication could have become harder, making it more difficult for Georgia to make decisions, maintain control and protect their autonomy',
+      'Communication, choice and control':'communication could have become harder, making it more difficult for Georgia to make decisions, maintain control and protect their autonomy',
       'Household tasks':'essential household tasks would have remained unfinished',
       'Physical safety':'Georgia’s physical safety and wellbeing would have been affected',
       'Relationships':'relationships and social connection could have deteriorated, increasing isolation and reducing community participation',
@@ -270,19 +276,22 @@ if (typeof window.noteTaskSentences === 'function' && typeof NDISPara_variant_ =
     const labelsByAnswer=new Map(choices.map(([label,answer])=>[NDISPara_normalise_(answer),label]));
     const parts=NDISPara_choices_(raw,choices.map(([,answer])=>answer));
     const recognised=[],extra=[];
+    const priority=key==='difficulties'?['Movement and pain','Emotional regulation','Communication effort','Sensory sensitivity','Physical strain','Exhaustion']:key==='enabled'?['Safety and self care','Communicating','Autonomy','Domestic tasks and meals']:[];
     for(const part of parts){
       const label=labelsByAnswer.get(NDISPara_normalise_(part));
-      if(label&&Object.hasOwn(wording[key],label))recognised.push(wording[key][label]);
+      if(label&&Object.hasOwn(wording[key],label))recognised.push({label,phrase:wording[key][label]});
       else if(!NDISPara_emptyOrNo_(part))extra.push(part);
     }
     // Keep bespoke wording intact, rather than interpreting it.
     if(!recognised.length)return extra.join('\n')||fallback||'';
-    const phrases=[...new Set(recognised)],sentences=[];
+    const rank=label=>priority.includes(label)?priority.indexOf(label):priority.length;
+    recognised.sort((a,b)=>rank(a.label)-rank(b.label));
+    const phrases=[...new Set(recognised.map(item=>item.phrase))],sentences=[];
     if(key==='difficulties')sentences.push(...phrases);
     else {
       const starts={enabled:'With support, Georgia could {items}.',risk:'Without this support, {items}.',goals:'This support worked towards Georgia’s goals of {items}.',later:'When I left, I was concerned that {items}.'};
       const more={enabled:'It also helped Georgia {items}.',risk:'There was also a risk that {items}.',goals:'It also supported the goals of {items}.',later:'I was also concerned that {items}.'};
-      const size=key==='risk'?1:key==='later'?3:2;
+      const size=key==='risk'||key==='enabled'?1:key==='later'?3:2;
       for(let i=0;i<phrases.length;i+=size)sentences.push((i?more[key]:starts[key]).replace('{items}',NDISPara_list_(phrases.slice(i,i+size))));
     }
     return [...sentences,...extra].join(' ');
@@ -315,19 +324,27 @@ if (typeof window.noteTaskSentences === 'function' && typeof NDISPara_variant_ =
         swallowing:['more difficulty swallowing','much more difficulty swallowing','less difficulty swallowing','swallowing'],
         pain:['more pain','much more pain','less pain','pain']
       };
-      const states=Array.isArray(wellbeing?.states)?wellbeing.states:[],comparison=[],challenges=[];
-      for(const {label,value} of states){
-        const words=stateWords[label];if(!words)continue;
-        if(value==='a challenge')challenges.push(words[3]);
-        else if(/worse/.test(value))comparison.push(words[/much/.test(value)?1:0]);
-        else if(/better/.test(value))comparison.push(words[2]);
-      }
+      const states=Array.isArray(wellbeing?.states)?wellbeing.states:[];
+      // Keep movement-related pain and emotional wellbeing visible instead of
+      // burying them in a list. Only describe states the worker selected.
+      const groups=[['pain'],['general mood','anxiety'],['energy','cognition','swallowing']];
       const origin=NDISPara_normalise_(source);
       const reported=origin==='georgia told me',observed=/directly observed/.test(origin),mixed=/combination|both/.test(origin);
       const prefix=reported?'Georgia described ':mixed?'From what I observed and what Georgia told me, Georgia experienced ':observed?'I noticed ':'The note records ';
       const out=[];
-      if(comparison.length)out.push(prefix+NDISPara_list_(comparison)+' compared with usual.');
-      if(challenges.length)out.push((reported?'Georgia described difficulty with ':mixed?'From what I observed and what Georgia told me, Georgia had difficulty with ':observed?'I noticed difficulty with ':'The note records difficulty with ')+NDISPara_list_(challenges)+'.');
+      for(const group of groups){
+        const comparison=[],challenges=[];
+        for(const label of group){
+          const state=states.find(item=>item.label===label);
+          if(!state)continue;
+          const value=state.value,words=stateWords[label];
+          if(value==='a challenge')challenges.push(words[3]);
+          else if(/worse/.test(value))comparison.push(words[/much/.test(value)?1:0]);
+          else if(/better/.test(value))comparison.push(words[2]);
+        }
+        if(comparison.length)out.push(prefix+NDISPara_list_(comparison)+' compared with usual.');
+        if(challenges.length)out.push((reported?'Georgia described difficulty with ':mixed?'From what I observed and what Georgia told me, Georgia had difficulty with ':observed?'I noticed difficulty with ':'The note records difficulty with ')+NDISPara_list_(challenges)+'.');
+      }
       // Keep the pain-location format recognised by note and calendar displays.
       if((wellbeing.worse||[]).includes('pain')||(wellbeing.challenge||[]).includes('pain')){
         if(painLocation&&!NDISPara_emptyOrNo_(painLocation))out.push('The recorded pain location was '+NDISPara_sentenceFragment_(NDISPara_lowerFirst_(painLocation))+'.');
