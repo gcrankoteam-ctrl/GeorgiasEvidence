@@ -371,13 +371,20 @@ function workerExplanationAnchors(passages,source,offset){
     const position=p.start+p.text.trimEnd().length;
     if(position<=offset||position>end)continue;
     const entries=anchors.get(position)||[];
-    if(!entries.includes(p.explanation))entries.push(p.explanation);
+    const existing=entries.find(entry=>entry.explanation===p.explanation);
+    if(existing){if(!existing.labels.includes(p.label))existing.labels.push(p.label);}
+    else entries.push({explanation:p.explanation,labels:[p.label]});
     anchors.set(position,entries);
   }
   return anchors;
 }
-function workerExplanationAt(anchors,position,escape){
-  return (anchors.get(position)||[]).map(explanation=>'<span class="worker-evidence-inline-explanation"> '+escape('('+explanation+')')+'</span>').join('');
+function workerEvidenceFill(labels){
+  const colours=noteKeywordCategories.filter(([,label])=>labels.includes(label)).map(([key])=>noteKeywordColours[key]);
+  const tints=colours.map(colour=>'color-mix(in srgb, '+colour+' 34%, transparent)');
+  return tints.length===1?tints[0]:'linear-gradient(90deg, '+tints.map((tint,index)=>tint+' '+index*100/tints.length+'% '+(index+1)*100/tints.length+'%').join(', ')+')';
+}
+function workerExplanationAt(anchors,position,escape,mark=true){
+  return (anchors.get(position)||[]).map(entry=>'<span class="worker-evidence-inline-explanation"'+(mark?' style="background:'+escape(workerEvidenceFill(entry.labels))+';border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone"':'')+'> '+escape(entry.explanation)+'</span>').join('');
 }
 function workerEvidenceMarkedText(text,passages,escape,offset=0,mark=true){
   const source=String(text||''),end=offset+source.length;
@@ -387,12 +394,10 @@ function workerEvidenceMarkedText(text,passages,escape,offset=0,mark=true){
   const boundaries=[...new Set([offset,end,...anchors.keys(),...ranges.flatMap(p=>[Math.max(offset,p.start),Math.min(end,p.end)])])].sort((a,b)=>a-b);
   return boundaries.slice(0,-1).map((start,i)=>{
     const stop=boundaries[i+1],value=escape(source.slice(start-offset,stop-offset));
-    const explanation=workerExplanationAt(anchors,stop,escape);
+    const explanation=workerExplanationAt(anchors,stop,escape,mark);
     const matching=ranges.filter(p=>p.start<stop&&p.end>start),labels=[...new Set(matching.map(p=>p.label))];
     if(!mark||!labels.length)return value+explanation;
-    const colours=noteKeywordCategories.filter(([,label])=>labels.includes(label)).map(([key])=>noteKeywordColours[key]);
-    const tints=colours.map(colour=>'color-mix(in srgb, '+colour+' 34%, transparent)');
-    const fill=tints.length===1?tints[0]:'linear-gradient(90deg, '+tints.map((tint,index)=>tint+' '+index*100/tints.length+'% '+(index+1)*100/tints.length+'%').join(', ')+')';
+    const fill=workerEvidenceFill(labels);
     return '<span class="worker-evidence-passage" style="background:'+escape(fill)+';border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone" title="'+escape('Worker selected: '+labels.join(', ')+matching.filter(p=>p.explanation).map(p=>'\n'+p.label+': '+p.explanation).join(''))+'">'+value+'</span>'+explanation;
   }).join('');
 }
