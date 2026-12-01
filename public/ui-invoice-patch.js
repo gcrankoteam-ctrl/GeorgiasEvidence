@@ -1515,20 +1515,26 @@ function openProviderEditor(){
   };
 }
 function mountProviderEditLink(){
-  const card=document.getElementById('claims-and-payments'),heading=card?.querySelector(':scope > h2');
-  if(!heading||card.querySelector('[data-edit-providers]'))return;
-  heading.style.display='flex';heading.style.justifyContent='space-between';heading.style.alignItems='center';heading.style.gap='12px';heading.style.flexWrap='wrap';
-  const link=document.createElement('button');link.type='button';link.className='textbutton';link.dataset.editProviders='true';link.textContent='Edit providers';link.style.cssText='text-decoration:underline;white-space:nowrap';
-  link.addEventListener('click',openProviderEditor);
-  heading.append(link);
+  const card=document.getElementById('claims-and-payments');
+  if(!card||card.querySelector('[data-edit-providers]'))return;
+  let header=card.querySelector(':scope > .claims-and-payments-header');
+  if(!header){
+    const heading=card.querySelector(':scope > h2');
+    if(!heading)return;
+    header=document.createElement('div');header.className='claims-and-payments-header';
+    heading.before(header);header.append(heading);
+  }
+  const link=document.createElement('button');link.type='button';link.className='textbutton';link.dataset.editProviders='true';link.textContent='Edit providers';
+  link.style.cssText='margin-left:auto;flex:0 0 auto;text-decoration:underline;white-space:nowrap;font-size:14px;font-weight:650;color:#125d66';
+  link.addEventListener('click',openProviderEditor);header.append(link);
 }
 function prepareInvoiceProviderForm() {
+  mountProviderEditLink();
   const form = document.getElementById('invoice-sender-form');
   if (!form) return;
   form.querySelector('#invoice-provider-support')?.removeAttribute('list');
   form.querySelector('#invoice-provider-support')?.setAttribute('placeholder', 'Support description');
   form.querySelector('#invoice-support-types')?.remove();
-  mountProviderEditLink();
 }
 
 // Widen the monthly search to the same loaded records as Invoice history.
