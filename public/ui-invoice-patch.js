@@ -1496,15 +1496,15 @@ function claimedQueueHeader(rows,loaded,payAmount){
   }
   const allowance=(deposits||[]).find(g=>g.kind==='travelAllowance'&&invoiceDateKey({date:g.date})&&g.date>=today&&invoiceAmountCents(g.amount)!==null);
   const allowanceCents=allowance?invoiceAmountCents(allowance.amount):0,included=!!allowance&&day(allowance.date)-now<=2;
-  const total=groups.reduce((sum,g)=>sum+g.cents,0)+(included?allowanceCents:0);
+  const recentTotal=groups.reduce((sum,g)=>sum+g.cents,0);
+  const total=recentTotal+(included?allowanceCents:0);
   const line=(label,cents,expected=false)=>'<div class="expected-deposit-line'+(expected?' expected-highlight':'')+'"><span class="deposit-claimed">'+esc(label)+'</span> <strong>'+esc(money(cents))+'</strong></div>';
   const inGroup=(n,g)=>{const key=invoiceDateKey({date:n.claimDate});return key&&key>=g.first&&key<=g.last;};
-  const markup=groups.map(g=>line('Recently claimed '+date(g.first)+(g.last!==g.first?' to '+date(g.last):''),g.cents,true));
-  if(!groups.length)markup.push(line(included?'Total expected':'Recently claimed',total,true));
+  const markup=recentTotal===0?['<div class="expected-deposit-line expected-highlight"><span class="deposit-claimed">All claimed funds received</span></div>']:groups.map(g=>line('Recently claimed '+date(g.first)+(g.last!==g.first?' to '+date(g.last):''),g.cents,true));
   const other=rows.filter(n=>!groups.some(g=>inGroup(n,g)));
   if(other.length){const claimDates=[...new Set(other.map(n=>invoiceDateKey({date:n.claimDate})||''))].sort().reverse().map(key=>key?date(key):'Date not recorded');markup.push(line('Claimed '+claimDates.join(', '),other.reduce((sum,n)=>sum+(invoiceAmountCents(n.amount)||0),0)));}
   
-  if(groups.length>1||included&&groups.length)markup.unshift(line('Total expected',total,true));
+  if(included||recentTotal!==0&&groups.length>1)markup.unshift(line('Total expected',total,true));
   return '<section class="expected-deposits deposit-summary" aria-label="Expected NDIS deposits"><div class="deposit-subtotals">'+markup.join('')+'</div><div class="deposit-main-total"><strong>'+esc(payAmount)+'</strong></div></section>';
 }
 function payTravelCaption(){
