@@ -626,7 +626,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
       const pointer=lastPointer&&lastPointer.x>=bounds.left&&lastPointer.x<=bounds.right&&lastPointer.y>=bounds.top&&lastPointer.y<=bounds.bottom?lastPointer:null;
       const rect=pointer?{left:pointer.x,top:pointer.y,bottom:pointer.y}:bounds;
       openPicker({start,end,text},rect);
-      status.textContent='Choose a label for the selected text.';
+      status.textContent='';
     };
     noteField.addEventListener('pointerdown',()=>{if(editing())closePicker();lastPointer=null;pointerSelecting=true;});
     noteField.addEventListener('pointerup',event=>{pointerSelecting=false;lastPointer={x:event.clientX,y:event.clientY};readSelection();});
