@@ -48,7 +48,13 @@ export async function buildRecordPdf(report,notesPage){
   let top=42,appendix=false,x=margin,usable=right-x,y=top,pages=0;
   const pdf=recordPdfWriter(width,height),measureCanvas=document.createElement('canvas'),measure=measureCanvas.getContext('2d');
   const clean=value=>String(value??'').replace(/[\u00ad\u200b\u2060\ufeff]/g,'').replace(/[\u00a0\u202f]/g,' ').replace(/\r\n?/g,'\n');
-  const read=node=>clean(node?.textContent||'').trim();
+  const textWithBreaks=node=>{
+    if(!node)return '';
+    if(node.nodeType===3)return node.nodeValue||'';
+    if(node.tagName==='BR')return '\n';
+    return [...(node.childNodes||[])].map(textWithBreaks).join('');
+  };
+  const read=node=>clean(node?.querySelector?.('br')?textWithBreaks(node):node?.textContent||'').trim();
   const ink='#203e4b',teal='#174e5b',muted='#526d78',edge='#b8cdd2',light='#e6f1f3',stripe='#f5f8f9';
   const jpeg=canvas=>Uint8Array.from(atob(canvas.toDataURL('image/jpeg',0.96).split(',')[1]),c=>c.charCodeAt(0));
   const validColour=value=>/^#[0-9a-f]{6}$/i.test(value||'')?value:'#52737e';
@@ -79,23 +85,25 @@ export async function buildRecordPdf(report,notesPage){
     const size=opt.size||10,bold=!!opt.bold,left=opt.left??x,max=opt.max??(right-left),step=opt.step||size*1.42,lines=wrap(value,max,size,bold),dots=opt.dots||[],after=opt.after??4;
     if(opt.gapBefore)y+=opt.gapBefore;
     const freshHeight=bottom-top,fullHeight=Math.max(lines.length*step,Math.ceil(dots.length/2)*5.6);
-    // Keep a complete paragraph on one page whenever it can fit. Only a
-    // paragraph longer than the printable page is permitted to split.
-    const minHeight=Math.max(step,Math.min(lines.length,2)*step);
-    ensure(fullHeight<=freshHeight?fullHeight:Math.min(freshHeight,minHeight));
+    // Preserve authored line breaks and flow the remaining lines naturally.
+    // Short paragraphs stay together; longer ones may cross a page with
+    // at least two lines on either side whenever that is possible.
+    const minHeight=Math.max(step,Math.min(lines.length,2)*step,Math.ceil(dots.length/2)*5.6);
+    ensure((opt.keepTogether||lines.length<=3)&&fullHeight<=freshHeight?fullHeight:Math.min(freshHeight,minHeight));
     const dotStart=y;
     if(dots.length){const dy=5.6;for(let i=0;i<dots.length;i++)pdf.circle(right-3-(dots.length===1?0:(1-i%2)*dy),dotStart+4+Math.floor(i/2)*dy,2,validColour(dots[i]));}
     for(let i=0;i<lines.length;){
       let available=Math.floor((bottom-y)/step);if(available<1){nextPage();continue;}
-      const remaining=lines.length-i;if(remaining>available&&remaining-available===1&&available>2)available--;
-      if(remaining>available&&available===1&&y>top+20){nextPage();continue;}
+      const remaining=lines.length-i;
+      if(remaining>available&&remaining-available===1&&available>2)available--;
+      if(remaining>available&&(available===1||remaining===3&&available===2)&&y>top+1){nextPage();continue;}
       const count=Math.min(available,remaining);for(let j=0;j<count;j++){drawText(lines[i+j],left,y,size,bold,opt.colour||ink);y+=step;}i+=count;
     }
     // Evidence markers belong to the paragraph, not a subsequent page.
     if(dots.length&&y>=dotStart&&y<dotStart+Math.ceil(dots.length/2)*5.6)y=dotStart+Math.ceil(dots.length/2)*5.6;
     y+=after;
   }
-  function heading(value,level){const size=overviewMode?(level===1?19:level===2?13:level===3?11:10):(level===1?24:level===2?16:level===3?12:10.5);const lines=wrap(value,usable,size,true);ensure(lines.length*size*1.3+(level<=2?28:18));if(level<=2&&y>top)y+=overviewMode?3:5;paragraph(value,{size,bold:true,colour:teal,step:size*1.28,after:overviewMode?3:level===1?6:5});if(level===2){pdf.line(x,y-1,right,y-1,edge,0.75);y+=overviewMode?3:6;}}
+  function heading(value,level){const size=overviewMode?(level===1?19:level===2?13:level===3?11:10):(level===1?24:level===2?16:level===3?12:10.5);const lines=wrap(value,usable,size,true);ensure(lines.length*size*1.3+(level<=2?28:18));if(level<=2&&y>top)y+=overviewMode?3:5;paragraph(value,{size,bold:true,colour:teal,step:size*1.28,keepTogether:true,after:overviewMode?3:level===1?6:5});if(level===2){pdf.line(x,y-1,right,y-1,edge,0.75);y+=overviewMode?3:6;}}
   function blank(large=false){const h=large?35:17;ensure(h+2);if(large)pdf.rectangle(x,y,usable,h,null,edge);else pdf.line(x,y+h,right,y+h,edge);y+=h+6;}
   function rowCells(row){return [...row.children].filter(n=>n.tagName==='TH'||n.tagName==='TD');}
   function renderTable(table,title='',titleLevel=2){
@@ -293,16 +301,16 @@ export async function buildRecordPdf(report,notesPage){
     const categoryLines=categories.length?evidenceHeaderLines(categories,prefix,headerWidth,categorySize):wrap(prefix+(reviewed?' None selected':' None identified'),headerWidth,categorySize,false).map(text=>[{text,colour:'#000000',bold:false,offset:0}]);
     extraMeta.push({size:categorySize,step:categoryStep,lines:categoryLines});
     const headerHeight=pad*2+(inlinePrimary?18:nameLines.length*17)+(inlineDetails?13:0)+extraMeta.reduce((sum,row)=>sum+row.lines.length*row.step+2,0);
-    const paragraphHeight=p=>wrap(read(p),usable-(p.querySelector('.report-evidence-dots')?15:0),bodySize,false).length*bodyStep+8;
-    const bodyHeight=paras.reduce((n,p)=>n+paragraphHeight(p),0),fullHeight=headerHeight+bodyHeight+17;
-    const firstHeight=paras[0]?paragraphHeight(paras[0]):0,pageHeight=bottom-top;
-    // Keep short records together. Allow a longer note to use available
-    // space only if its heading and at least two paragraphs fit together.
-    const openingHeight=paras.slice(0,2).reduce((n,p)=>n+paragraphHeight(p),0);
-    const firstReserve=headerHeight+openingHeight+13<=pageHeight?openingHeight:headerHeight+firstHeight+13<=pageHeight?firstHeight:Math.min(firstHeight,bodyStep*3);
-    const remainingHeight=bottom-y;
-    const keepWhole=fullHeight<=pageHeight&&(fullHeight<=pageHeight*.46||fullHeight<=remainingHeight||remainingHeight<pageHeight*.23);
-    ensure(keepWhole?fullHeight:headerHeight+firstReserve+13);
+    const linesFor=p=>wrap(read(p),usable-(p.querySelector('.report-evidence-dots')?15:0),bodySize,false).length;
+    const paragraphHeight=p=>linesFor(p)*bodyStep+3;
+    const gaps=body?[...body.children].filter(child=>child.matches('.report-note-gap')).length:0;
+    const bodyHeight=paras.reduce((n,p)=>n+paragraphHeight(p),0)+gaps*12;
+    const fullHeight=headerHeight+bodyHeight+17,pageHeight=bottom-top;
+    // Place a heading with the beginning of its note, not necessarily two
+    // entire paragraphs. The body then wraps naturally onto the next page.
+    const firstLines=paras[0]?linesFor(paras[0]):0;
+    const firstReserve=(firstLines<=3?firstLines:2)*bodyStep+3+(firstLines===1&&paras.length>1?12+Math.min(linesFor(paras[1]),3)*bodyStep+3:0);
+    ensure(fullHeight<=bottom-y?fullHeight:Math.min(pageHeight,headerHeight+firstReserve+17));
     const bg='#eef4f6';pdf.rectangle(x,y,usable,headerHeight,bg);pdf.rectangle(x,y,2,headerHeight,teal);let at=y+pad;
     if(inlinePrimary){drawText(title,x+pad,at,titleSize,true,teal,bg);drawText(primary,right-pad-length(primary,metaSize,false),at+2,metaSize,false,ink,bg);at+=18;}
     else for(const l of nameLines){drawText(l,x+pad,at,titleSize,true,teal,bg);at+=17;}
@@ -338,7 +346,7 @@ export async function buildRecordPdf(report,notesPage){
     if(node.matches('.report-form-choice')){renderChoices([node]);return;}
     if(node.matches('.note')){await renderNote(node);return;}
     if(node.matches('.note-text')){for(const child of node.childNodes)await render(child);return;}
-    if(node.matches('.report-note-gap')){y+=5;return;}
+    if(node.matches('.report-note-gap')){if(y>top+1)y+=12;return;}
     if(node.matches('.report-note-paragraph')){const dots=[...node.querySelectorAll('.report-evidence-dot')].map(n=>n.style.getPropertyValue('--dot-colour').trim());paragraph(read(node),{size:11,step:15.3,max:usable-(dots.length?15:0),dots,after:3,colour:'#243944'});return;}
     if(overviewMode&&node.matches('.sheet-needs-grid')&&renderNeedsGrid(node))return;
     if(node.matches('.funding-history-graphs')){await renderFundingGraphs(node);return;}
@@ -376,4 +384,5 @@ export async function buildRecordPdf(report,notesPage){
   }else for(const child of doc.body.children)await render(child);
   return pdf.finish();
 }
+
 
