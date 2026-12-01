@@ -474,7 +474,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
       let offset=0;
       const markup=String(review.value||'').split(/((?:\r?\n)[ \t]*(?:\r?\n)(?:[ \t]*\r?\n)*)/).map(paragraph=>{
         const start=offset;offset+=paragraph.length;
-        const marked=workerEvidenceMarkedText(paragraph,passages,esc,start,true,false);
+        const marked=workerEvidenceMarkedText(paragraph,passages,esc,start,false);
         if(!paragraph.trim())return marked;
         const matchedLabels=new Set(noteKeywordMatches(paragraph).map(([,label])=>label));
         passages.filter(p=>p.end>start&&p.start<offset).forEach(p=>matchedLabels.add(p.label));
@@ -511,7 +511,13 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     Object.assign(selectionMirror.style,{position:'absolute',pointerEvents:'none',overflow:'hidden',boxSizing:'border-box',zIndex:'1',whiteSpace:'pre-wrap',overflowWrap:'anywhere'});
     editorWrap.append(selectionMirror);
     // Keep existing edit/remove controls below the editable note, never above the review.
-    editorWrap.after(list);
+    const manageHighlights=document.createElement('details');
+    manageHighlights.hidden=true;
+    manageHighlights.style.margin='8px 0 0';
+    const manageSummary=document.createElement('summary');
+    manageSummary.textContent='Edit highlights';
+    manageHighlights.append(manageSummary,list);
+    editorWrap.after(manageHighlights);
     passageField.value=String(noteDraft.reviewedEvidencePassages||'[]');
     let selectedPassage=null,editingIndex=-1,selectionRect=null,editSnapshot=null,lastPointer=null,pointerSelecting=false;
     const editing=()=>form.dataset.evidenceEditing==='true';
@@ -540,7 +546,8 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     // backing textarea stays unmodified; the next interaction resumes editing.
     const showLabelledPreview=()=>{
       const entries=passages();
-      if(!editing()||!entries.length||!picker.hidden)return;
+      if(!editing()||!picker.hidden)return;
+      if(!entries.length){selectionMirror.hidden=true;selectionMirror.replaceChildren();return;}
       const value=noteField.value;
       selectionMirror.innerHTML=workerEvidenceMarkedText(value,entries,esc,0,true,false)+(value.endsWith('\n')?'\u200b':'');
       selectionMirror.hidden=false;
@@ -562,6 +569,8 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     };
     const updateList=()=>{
       const entries=passages();
+      manageHighlights.hidden=!editing();
+      if(manageHighlights.hidden)manageHighlights.open=false;
       list.hidden=!editing()||!entries.length;
       if(list.hidden){list.replaceChildren();return;}
       const html=entries.map((entry,i)=>'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0;font-size:12px"><span title="'+esc(entry.text)+'" style="padding:3px 6px;border-radius:4px;background:'+esc(workerEvidenceFill([entry.label]))+'">'+esc(entry.label)+'</span><button type="button" class="button secondary" data-passage-edit="'+i+'" aria-label="'+esc('Edit '+entry.label+' highlight: '+entry.text)+'">Edit</button><button type="button" class="button secondary" data-passage-remove="'+i+'" aria-label="'+esc('Remove '+entry.label+' highlight: '+entry.text)+'">Remove</button></div>').join('');
@@ -592,7 +601,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
       if(existing>=0)entries[existing]=entry;else entries.push(entry);
       if(entries.length>100||JSON.stringify(entries).length>45000){status.textContent='Too many or excessively long passages. Remove a passage or shorten the explanation.';return false;}
       l.add(entry.label);store(l,entries);closePicker();noteField.setSelectionRange(p.end,p.end);noteField.focus({preventScroll:true});showLabelledPreview();
-      status.textContent='Highlight saved as '+entry.label+'.';return true;
+      status.textContent='';return true;
     };
     const finishEditing=(discard=false)=>{
       if(!editing())return true;
