@@ -25,7 +25,8 @@ const assets = new Map([
   ['/calendar-input.js', ['calendar-input.js', 'text/javascript; charset=utf-8']],
   ['/ui-invoice-patch.css', ['ui-invoice-patch.css', 'text/css; charset=utf-8']],
   ['/ui-invoice-patch.js', ['ui-invoice-patch.js', 'text/javascript; charset=utf-8']],
-  ['/record-pdf.js', ['record-pdf.js', 'text/javascript; charset=utf-8']]
+  ['/record-pdf.js', ['record-pdf.js', 'text/javascript; charset=utf-8']],
+  ['/record-pdf-preview/worker.js', ['record-pdf-preview-worker.js', 'text/javascript; charset=utf-8']]
 ]);
 
 function protectedResponse(response) {
