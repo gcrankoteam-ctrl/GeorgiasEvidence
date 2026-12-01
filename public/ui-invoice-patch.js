@@ -491,23 +491,54 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     const review=form.querySelector('.shift-review');
     if(!review||form.querySelector('.shift-evidence-review'))return;
     const choices=noteKeywordCategories.map(([key,label])=>'<button type="button" class="note-support-tag" data-reviewed-evidence-choice aria-pressed="false" aria-disabled="true" value="'+esc(label)+'" style="--note-keyword-colour:'+noteKeywordColours[key]+';font-size:14px;padding:5px 11px;min-height:32px;line-height:1.25">'+esc(label)+'</button>').join('');
-    review.insertAdjacentHTML('beforebegin','<fieldset class="shift-evidence-review" style="border:0;padding:0;margin:12px 0"><legend style="font-weight:650">Evidence labels</legend><div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:5px 0"><p class="note-form-help" id="evidence-edit-help" style="margin:0" hidden>Edit the wording, select text to add a label, or change the labels below.</p></div><div class="note-support-tags" style="margin:0;gap:6px 8px">'+choices+'</div><input type="hidden" name="reviewedEvidenceLabels" value=""><input type="hidden" name="reviewedEvidenceLabelsManual" value="false"><input type="hidden" name="reviewedEvidencePassages" value="[]"><p class="note-form-help" id="evidence-passage-status" role="status" aria-live="polite"></p><div id="evidence-passage-list" hidden></div><div id="evidence-passage-picker" role="group" aria-label="Label selected text" hidden style="position:fixed;z-index:10000;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box;background:#fff;color:#203e4b;border:1px solid #a7bec5;border-radius:9px;padding:12px;box-shadow:0 6px 25px #0003"><p style="font-weight:650;margin:0 0 6px">Label selected text</p><div id="evidence-selection-quote" style="font-size:12px;font-weight:700;border-left:3px solid #9bbfc5;padding-left:7px;margin-bottom:8px;max-height:60px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere"></div><label style="display:block;font-size:12px">Support label<select id="evidence-passage-label" style="width:100%;margin-top:4px;min-height:34px;color:#203e4b;background:#fff"><option value="">Choose a label</option>'+noteKeywordCategories.map(([,label])=>'<option value="'+esc(label)+'">'+esc(label)+'</option>').join('')+'</select></label><div id="evidence-explanation-wrap" hidden><label style="display:block;font-size:12px;margin-top:8px">Why does this relate to the support? <textarea id="evidence-passage-explanation" placeholder="Optional explanation" maxlength="1200" rows="3" style="display:block;width:100%;box-sizing:border-box;resize:vertical;margin-top:4px;color:#203e4b;background:#fff"></textarea></label></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:9px"><button type="button" class="button secondary" id="cancel-passage">Cancel</button><button type="button" class="button" id="save-passage" disabled>Add highlight</button></div></div></fieldset>');
+    review.insertAdjacentHTML('beforebegin','<fieldset class="shift-evidence-review" style="border:0;padding:0;margin:12px 0"><legend style="font-weight:650">Evidence labels</legend><div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:5px 0"><p class="note-form-help" id="evidence-edit-help" style="margin:0" hidden>Edit the wording, select text to add a label, or change the labels below.</p></div><div class="note-support-tags" style="margin:0;gap:6px 8px">'+choices+'</div><input type="hidden" name="reviewedEvidenceLabels" value=""><input type="hidden" name="reviewedEvidenceLabelsManual" value="false"><input type="hidden" name="reviewedEvidencePassages" value="[]"><p class="note-form-help" id="evidence-passage-status" role="status" aria-live="polite"></p><div id="evidence-passage-list" hidden></div><div id="evidence-passage-picker" role="group" aria-label="Label selected text" hidden style="position:fixed;z-index:10000;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box;background:#fff;color:#203e4b;border:1px solid #a7bec5;border-radius:9px;padding:12px;box-shadow:0 6px 25px #0003"><p style="font-weight:650;margin:0 0 6px">Label selected text</p><label style="display:block;font-size:12px">Support label<select id="evidence-passage-label" style="width:100%;margin-top:4px;min-height:34px;color:#203e4b;background:#fff"><option value="">Choose a label</option>'+noteKeywordCategories.map(([,label])=>'<option value="'+esc(label)+'">'+esc(label)+'</option>').join('')+'</select></label><div id="evidence-explanation-wrap" hidden><label style="display:block;font-size:12px;margin-top:8px">Why does this relate to the support? <textarea id="evidence-passage-explanation" placeholder="Optional explanation" maxlength="1200" rows="3" style="display:block;width:100%;box-sizing:border-box;resize:vertical;margin-top:4px;color:#203e4b;background:#fff"></textarea></label></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:9px"><button type="button" class="button secondary" id="cancel-passage">Cancel</button><button type="button" class="button" id="save-passage" disabled>Add highlight</button></div></div></fieldset>');
     const field=form.elements.namedItem('reviewedEvidenceLabels'),manual=form.elements.namedItem('reviewedEvidenceLabelsManual');
     field.value=String(noteDraft.reviewedEvidenceLabels||'');
     manual.value=noteDraft.reviewedEvidenceLabelsManual==='true'?'true':'false';
     const passageField=form.elements.namedItem('reviewedEvidencePassages'),preview=form.querySelector('#note-review-highlighted'),status=form.querySelector('#evidence-passage-status');
     const edit=form.querySelector('#edit-review-note'),cancelEdit=form.querySelector('#cancel-review-note'),help=form.querySelector('#evidence-edit-help'),list=form.querySelector('#evidence-passage-list');
-    const picker=form.querySelector('#evidence-passage-picker'),category=form.querySelector('#evidence-passage-label'),explanation=form.querySelector('#evidence-passage-explanation'),explanationWrap=form.querySelector('#evidence-explanation-wrap'),quote=form.querySelector('#evidence-selection-quote'),save=form.querySelector('#save-passage');
+    const picker=form.querySelector('#evidence-passage-picker'),category=form.querySelector('#evidence-passage-label'),explanation=form.querySelector('#evidence-passage-explanation'),explanationWrap=form.querySelector('#evidence-explanation-wrap'),save=form.querySelector('#save-passage');
     const noteField=form.elements.namedItem('reviewNote');
+    // Keep the real plain-text editor for typing, native selection and saved offsets.
+    // While the label picker is open, paint the current selection bold in place.
+    const editorWrap=document.createElement('div');
+    editorWrap.style.position='relative';
+    noteField.before(editorWrap);
+    editorWrap.append(noteField);
+    const selectionMirror=document.createElement('div');
+    selectionMirror.hidden=true;
+    selectionMirror.setAttribute('aria-hidden','true');
+    Object.assign(selectionMirror.style,{position:'absolute',pointerEvents:'none',overflow:'hidden',boxSizing:'border-box',zIndex:'1',whiteSpace:'pre-wrap',overflowWrap:'anywhere'});
+    editorWrap.append(selectionMirror);
     // Keep existing edit/remove controls below the editable note, never above the review.
-    noteField.after(list);
+    editorWrap.after(list);
     passageField.value=String(noteDraft.reviewedEvidencePassages||'[]');
     let selectedPassage=null,editingIndex=-1,selectionRect=null,editSnapshot=null,lastPointer=null,pointerSelecting=false;
     const editing=()=>form.dataset.evidenceEditing==='true';
     const labels=()=>{try{return new Set(JSON.parse(field.value||'[]'));}catch(_){return new Set();}};
     const passages=()=>{try{return workerReviewedPassages({reviewedEvidencePassages:JSON.parse(passageField.value||'[]')},noteField.value,[...labels()]);}catch(_){return [];}};
+    const alignSelectionMirror=()=>{
+      if(selectionMirror.hidden||noteField.hidden)return;
+      const rect=noteField.getBoundingClientRect(),wrap=editorWrap.getBoundingClientRect();
+      const style=getComputedStyle(noteField);
+      for(const prop of ['fontFamily','fontSize','fontWeight','fontStyle','lineHeight','letterSpacing','wordSpacing','textAlign','textIndent','paddingTop','paddingRight','paddingBottom','paddingLeft','direction','color','backgroundColor','overflowWrap','wordBreak','whiteSpace'])selectionMirror.style[prop]=style[prop];
+      Object.assign(selectionMirror.style,{left:(rect.left-wrap.left+noteField.clientLeft)+'px',top:(rect.top-wrap.top+noteField.clientTop)+'px',width:noteField.clientWidth+'px',height:noteField.clientHeight+'px'});
+      selectionMirror.scrollTop=noteField.scrollTop;
+      selectionMirror.scrollLeft=noteField.scrollLeft;
+    };
+    const showSelectionInText=p=>{
+      const value=noteField.value;
+      if(value.slice(p.start,p.end)!==p.text)return;
+      const bold=document.createElement('strong');
+      bold.style.fontWeight='700';
+      bold.textContent=p.text;
+      selectionMirror.replaceChildren(document.createTextNode(value.slice(0,p.start)),bold,document.createTextNode(value.slice(p.end)+(value.endsWith('\n')?'\u200b':'')));
+      selectionMirror.hidden=false;
+      alignSelectionMirror();
+    };
     const placement=()=>{
       if(picker.hidden||!selectionRect)return;
+      alignSelectionMirror();
       const r=selectionRect;
       const width=picker.offsetWidth,height=picker.offsetHeight;
       const left=Math.max(12,Math.min(r.left,window.innerWidth-width-12));
@@ -516,7 +547,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
       picker.style.left=left+'px';picker.style.top=top+'px';
     };
     const closePicker=()=>{
-      picker.hidden=true;selectedPassage=null;editingIndex=-1;selectionRect=null;
+      picker.hidden=true;selectionMirror.hidden=true;selectionMirror.replaceChildren();selectedPassage=null;editingIndex=-1;selectionRect=null;
       category.value='';explanation.value='';explanationWrap.hidden=true;save.disabled=true;
     };
     const updateList=()=>{
@@ -534,7 +565,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     };
     const openPicker=(p,rect,index=-1)=>{
       selectedPassage=p;editingIndex=index;selectionRect=rect;
-      quote.textContent=p.text;
+      showSelectionInText(p);
       category.value=p.label||'';explanation.value=p.explanation||'';
       explanationWrap.hidden=!category.value;save.disabled=!category.value;
       save.textContent=index>=0?'Save highlight':'Add highlight';
@@ -606,6 +637,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     document.addEventListener('selectionchange',selectionChanged);
     const onScroll=()=>{if(!form.isConnected){window.removeEventListener('scroll',onScroll,true);return;}if(editing()&&!picker.hidden)placement();};
     window.addEventListener('scroll',onScroll,true);
+    noteField.addEventListener('scroll',alignSelectionMirror);
     noteField.addEventListener('input',()=>{closePicker();status.textContent='';requestAnimationFrame(updateList);});
     category.addEventListener('change',()=>{
       const existing=passages().find(p=>p.label===category.value&&p.start===selectedPassage?.start&&p.end===selectedPassage?.end);
