@@ -1477,7 +1477,11 @@ function claimedQueueHeader(rows,loaded,payAmount){
   const money=cents=>(cents/100).toLocaleString('en-AU',{style:'currency',currency:'AUD'});
   const date=key=>new Date(key+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',...(key.slice(0,4)!==today.slice(0,4)?{year:'numeric'}:{}),timeZone:'Australia/Melbourne'});
   const deposits=Array.isArray(data?.expectedDeposits)?data.expectedDeposits:null;
-  const source=deposits?deposits.filter(g=>g.kind!=='travelAllowance'):rows.map(n=>({date:invoiceDateKey({date:n.claimDate}),amount:n.amount}));
+  // The invoice queue is the source of truth for which claimed invoices are
+  // still awaiting provider payment. Raw claim aggregates can include already
+  // paid invoices; using them here leaves those amounts in the expected total.
+  // Travel allowance remains independent of invoice payment status.
+  const source=rows.filter(n=>invoiceMatchesStatus(n,'to be paid')).map(n=>({date:invoiceDateKey({date:n.claimDate}),amount:n.amount}));
   const byDate=new Map();
   for(const claim of source){
     const key=invoiceDateKey({date:claim.date}),cents=invoiceAmountCents(claim.amount);
