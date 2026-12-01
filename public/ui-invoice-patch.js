@@ -378,6 +378,18 @@ function workerEvidenceMarkedText(text,passages,escape,offset=0){
   }).join('');
 }
 window.supportWorkerEvidenceMarkedText=workerEvidenceMarkedText;
+// Add the worker's explanation directly in the paragraph containing the end
+// of its selected passage. Offsets continue to refer to the unchanged note.
+function workerExplanationSuffix(passages,paragraph,offset,escape){
+  if(!paragraph.trim())return '';
+  const end=offset+paragraph.length;
+  const entries=passages.filter(p=>{
+    if(!p.explanation)return false;
+    const anchor=p.start+p.text.trimEnd().length-1;
+    return anchor>=offset&&anchor<end;
+  });
+  return entries.map(p=>'<span class="worker-evidence-inline-explanation"> '+escape('('+p.label+': '+p.explanation+')')+'</span>').join('');
+}
 
 function reviewedEvidenceSuggestions(text){
   return noteKeywordMatches(String(text||'')).map(([,label])=>label);
@@ -450,7 +462,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
       let offset=0;
       const markup=String(review.value||'').split(/((?:\r?\n)[ \t]*(?:\r?\n)(?:[ \t]*\r?\n)*)/).map(paragraph=>{
         const start=offset;offset+=paragraph.length;
-        const marked=workerEvidenceMarkedText(paragraph,passages,esc,start);
+        const marked=workerEvidenceMarkedText(paragraph,passages,esc,start)+workerExplanationSuffix(passages,paragraph,start,esc);
         if(!paragraph.trim())return marked;
         const matches=noteKeywordMatches(paragraph).filter(([,label])=>labels.includes(label));
         if(!matches.length)return '<span style="display:block">'+marked+'</span>';
@@ -755,17 +767,6 @@ function formatShiftNoteDate(value) {
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   return weekdays[date.getUTCDay()] + ', ' + day + ' ' + months[month - 1];
 }
-  // Render explanations separately from the highlight overlay, using the saved
-  // note identity rather than the transient keyword-rendering context.
-  function noteExplanationMarkup(note){
-    const passages=workerReviewedPassages(note,note?.text).filter(p=>p.explanation);
-    if(!passages.length)return '';
-    return '<section class="worker-evidence-explanations" aria-label="Worker explanations for support labels" style="position:relative;z-index:1;border-top:1px solid #b8cdd2;margin-top:16px;padding-top:12px"><h3 style="font-size:16px;margin:0 0 10px">Worker explanations for support labels</h3>'+passages.map(p=>{
-      const key=noteKeywordCategories.find(([,label])=>label===p.label)?.[0];
-      const colour=noteKeywordColours[key]||'#9bbfc5';
-      return '<div style="border-left:3px solid '+esc(colour)+';padding:4px 10px;margin:0 0 10px;white-space:normal;overflow-wrap:anywhere"><div style="font-weight:650;margin-bottom:3px">'+esc(p.label)+'</div><div style="white-space:pre-wrap;line-height:1.5">'+esc(p.explanation)+'</div></div>';
-    }).join('')+'</section>';
-  }
   // Keep non-reviewed records on the existing path. For reviewed notes the
   // worker's selection is authoritative, including when the selection is empty.
   const automaticNoteEvidenceServices=window.noteEvidenceServices;
@@ -799,7 +800,7 @@ function formatShiftNoteDate(value) {
     const passages=workerReviewedPassages(reviewedNoteForMarkup,text,reviewed);let offset=0;
     const markedText=String(text??'').split(/((?:\r?\n)[ \t]*(?:\r?\n)(?:[ \t]*\r?\n)*)/).map(paragraph=>{
       const start=offset;offset+=paragraph.length;
-      const marked=workerEvidenceMarkedText(paragraph,passages,esc,start);
+      const marked=workerEvidenceMarkedText(paragraph,passages,esc,start)+workerExplanationSuffix(passages,paragraph,start,esc);
       if(!paragraph.trim())return marked;
       const matches=noteKeywordMatches(paragraph).filter(([,label])=>reviewed.includes(label));
       if(!matches.length)return marked;
@@ -835,12 +836,6 @@ function formatShiftNoteDate(value) {
     reviewedNoteForMarkup=null;
     let result;
     try{result=originalNotes.apply(this,arguments);}finally{reviewedNoteForMarkup=null;}
-    const reader=document.querySelector('#content .note-layout .reader');
-    if(reader){
-      const items=filteredNotes(),note=items.find(x=>x.row===selected)||items[0];
-      reader.querySelector('.worker-evidence-explanations')?.remove();
-      if(note){const markup=noteExplanationMarkup(note);if(markup)reader.insertAdjacentHTML('beforeend',markup);}
-    }
     document.querySelectorAll('.note-item small, .note-layout .reader .panel-head .muted').forEach(label => {
       const parts = label.textContent.split(' · ');
       parts[0] = formatShiftNoteDate(parts[0]);
@@ -2821,10 +2816,11 @@ function prepareInvoiceSearchScope(register) {
       const matched=new Set(noteKeywordMatches(part).filter(([,label])=>reviewed===null||reviewed.includes(label)).map(([,label])=>label));
       passages.filter(p=>p.end>start&&p.start<offset&&(reviewed===null||reviewed.includes(p.label))).forEach(p=>matched.add(p.label));
       const matches=noteKeywordCategories.filter(([,label])=>matched.has(label));
-      if(!matches.length)return '<span class="report-note-paragraph">'+html(part)+'</span>';
+      const paragraphText=html(part)+workerExplanationSuffix(passages,part,start,html);
+      if(!matches.length)return '<span class="report-note-paragraph">'+paragraphText+'</span>';
       const colours=matches.map(([key])=>safeColour(noteKeywordColours[key]));
       const dots=colours.map(colour=>'<span class="report-evidence-dot" style="--dot-colour:'+html(colour)+'"></span>').join('');
-      return '<span class="report-note-paragraph report-evidence-paragraph" title="'+html(matches.map(([,label])=>label).join(', '))+'">'+html(part)+'<span class="report-evidence-dots" aria-hidden="true">'+dots+'</span></span>';
+      return '<span class="report-note-paragraph report-evidence-paragraph" title="'+html(matches.map(([,label])=>label).join(', '))+'">'+paragraphText+'<span class="report-evidence-dots" aria-hidden="true">'+dots+'</span></span>';
     }).join('');
   }
   function reportSubmissionTimestamp(note){
@@ -2847,7 +2843,7 @@ function prepareInvoiceSearchScope(register) {
     const rows=notes.length?notes.map(note=>{
       const text=string(note.text||note.detail),dayLabels=values(note.dayLabels);
       return '<tr><td><article class="note"><h3>'+html(note.worker||'Support note')+'</h3><p class="meta">'+html([note.date||note.day||note.dateKey,note.hours!=null&&note.hours!==''?note.hours+' hours':''].filter(Boolean).join(' · '))+'</p>'+
-        '<p class="meta report-submission">'+html(reportSubmissionTimestamp(note))+'</p>'+(dayLabels?'<p class="meta">'+html(dayLabels)+'</p>':'')+reportReviewedEvidence(note)+'<div class="note-text">'+highlightEvidenceText(text,window.supportWorkerReviewedEvidence(note),window.supportWorkerReviewedPassages(note,text))+window.supportWorkerReviewedPassages(note,text).filter(p=>p.explanation).map(p=>'<span class="report-note-gap"></span><span class="report-note-paragraph">'+html('Worker explanation, '+p.label+': '+p.explanation+'\nSelected passage: '+p.text)+'</span>').join('')+'</div></article></td></tr>';
+        '<p class="meta report-submission">'+html(reportSubmissionTimestamp(note))+'</p>'+(dayLabels?'<p class="meta">'+html(dayLabels)+'</p>':'')+reportReviewedEvidence(note)+'<div class="note-text">'+highlightEvidenceText(text,window.supportWorkerReviewedEvidence(note),window.supportWorkerReviewedPassages(note,text))+'</div></article></td></tr>';
     }).join(''):'<tr><td><p class="muted">No matching shift notes.</p></td></tr>';
     return '<section><table class="report-notes-table" role="presentation"><tbody>'+rows+'</tbody></table></section>'+reportBlankShiftNoteForm();
   }
