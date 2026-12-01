@@ -386,7 +386,7 @@ function workerEvidenceFill(labels){
 function workerExplanationAt(anchors,position,escape,mark=true){
   return (anchors.get(position)||[]).map(entry=>'<span class="worker-evidence-inline-explanation"'+(mark?' style="background:'+escape(workerEvidenceFill(entry.labels))+';border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone"':'')+'> '+escape(entry.explanation)+'</span>').join('');
 }
-function workerEvidenceMarkedText(text,passages,escape,offset=0,mark=true){
+function workerEvidenceMarkedText(text,passages,escape,offset=0,mark=true,bold=false){
   const source=String(text||''),end=offset+source.length;
   const ranges=passages.filter(p=>p.end>offset&&p.start<end);
   const anchors=workerExplanationAnchors(passages,source,offset);
@@ -398,7 +398,7 @@ function workerEvidenceMarkedText(text,passages,escape,offset=0,mark=true){
     const matching=ranges.filter(p=>p.start<stop&&p.end>start),labels=[...new Set(matching.map(p=>p.label))];
     if(!mark||!labels.length)return value+explanation;
     const fill=workerEvidenceFill(labels);
-    return '<span class="worker-evidence-passage" style="background:'+escape(fill)+';border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone" title="'+escape('Worker selected: '+labels.join(', ')+matching.filter(p=>p.explanation).map(p=>'\n'+p.label+': '+p.explanation).join(''))+'">'+value+'</span>'+explanation;
+    return '<span class="worker-evidence-passage" style="'+(bold?'font-weight:700;':'')+'background:'+escape(fill)+';border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone" title="'+escape('Worker selected: '+labels.join(', ')+matching.filter(p=>p.explanation).map(p=>'\n'+p.label+': '+p.explanation).join(''))+'">'+value+'</span>'+explanation;
   }).join('');
 }
 window.supportWorkerEvidenceMarkedText=workerEvidenceMarkedText;
@@ -474,7 +474,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
       let offset=0;
       const markup=String(review.value||'').split(/((?:\r?\n)[ \t]*(?:\r?\n)(?:[ \t]*\r?\n)*)/).map(paragraph=>{
         const start=offset;offset+=paragraph.length;
-        const marked=workerEvidenceMarkedText(paragraph,passages,esc,start);
+        const marked=workerEvidenceMarkedText(paragraph,passages,esc,start,true,true);
         if(!paragraph.trim())return marked;
         const matches=noteKeywordMatches(paragraph).filter(([,label])=>labels.includes(label));
         if(!matches.length)return '<span style="display:block">'+marked+'</span>';
@@ -489,7 +489,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     const review=form.querySelector('.shift-review');
     if(!review||form.querySelector('.shift-evidence-review'))return;
     const choices=noteKeywordCategories.map(([key,label])=>'<button type="button" class="note-support-tag" data-reviewed-evidence-choice aria-pressed="false" aria-disabled="true" value="'+esc(label)+'" style="--note-keyword-colour:'+noteKeywordColours[key]+';font-size:14px;padding:5px 11px;min-height:32px;line-height:1.25">'+esc(label)+'</button>').join('');
-    review.insertAdjacentHTML('beforebegin','<fieldset class="shift-evidence-review" style="border:0;padding:0;margin:12px 0"><legend style="font-weight:650">Evidence labels</legend><div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:5px 0"><p class="note-form-help" id="evidence-edit-help" style="margin:0" hidden>Edit the wording, select text to add a label, or change the labels below.</p></div><div class="note-support-tags" style="margin:0;gap:6px 8px">'+choices+'</div><input type="hidden" name="reviewedEvidenceLabels" value=""><input type="hidden" name="reviewedEvidenceLabelsManual" value="false"><input type="hidden" name="reviewedEvidencePassages" value="[]"><p class="note-form-help" id="evidence-passage-status" role="status" aria-live="polite"></p><div id="evidence-passage-list" hidden></div><div id="evidence-passage-picker" role="group" aria-label="Label selected text" hidden style="position:fixed;z-index:10000;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box;background:#fff;color:#203e4b;border:1px solid #a7bec5;border-radius:9px;padding:12px;box-shadow:0 6px 25px #0003"><p style="font-weight:650;margin:0 0 6px">Label selected text</p><div id="evidence-selection-quote" style="font-size:12px;border-left:3px solid #9bbfc5;padding-left:7px;margin-bottom:8px;max-height:60px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere"></div><label style="display:block;font-size:12px">Support label<select id="evidence-passage-label" style="width:100%;margin-top:4px;min-height:34px;color:#203e4b;background:#fff"><option value="">Choose a label</option>'+noteKeywordCategories.map(([,label])=>'<option value="'+esc(label)+'">'+esc(label)+'</option>').join('')+'</select></label><div id="evidence-explanation-wrap" hidden><label style="display:block;font-size:12px;margin-top:8px">Why does this relate to the support? <textarea id="evidence-passage-explanation" placeholder="Optional explanation" maxlength="1200" rows="3" style="display:block;width:100%;box-sizing:border-box;resize:vertical;margin-top:4px;color:#203e4b;background:#fff"></textarea></label></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:9px"><button type="button" class="button secondary" id="cancel-passage">Cancel</button><button type="button" class="button" id="save-passage" disabled>Add highlight</button></div></div></fieldset>');
+    review.insertAdjacentHTML('beforebegin','<fieldset class="shift-evidence-review" style="border:0;padding:0;margin:12px 0"><legend style="font-weight:650">Evidence labels</legend><div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:5px 0"><p class="note-form-help" id="evidence-edit-help" style="margin:0" hidden>Edit the wording, select text to add a label, or change the labels below.</p></div><div class="note-support-tags" style="margin:0;gap:6px 8px">'+choices+'</div><input type="hidden" name="reviewedEvidenceLabels" value=""><input type="hidden" name="reviewedEvidenceLabelsManual" value="false"><input type="hidden" name="reviewedEvidencePassages" value="[]"><p class="note-form-help" id="evidence-passage-status" role="status" aria-live="polite"></p><div id="evidence-passage-list" hidden></div><div id="evidence-passage-picker" role="group" aria-label="Label selected text" hidden style="position:fixed;z-index:10000;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box;background:#fff;color:#203e4b;border:1px solid #a7bec5;border-radius:9px;padding:12px;box-shadow:0 6px 25px #0003"><p style="font-weight:650;margin:0 0 6px">Label selected text</p><div id="evidence-selection-quote" style="font-size:12px;font-weight:700;border-left:3px solid #9bbfc5;padding-left:7px;margin-bottom:8px;max-height:60px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere"></div><label style="display:block;font-size:12px">Support label<select id="evidence-passage-label" style="width:100%;margin-top:4px;min-height:34px;color:#203e4b;background:#fff"><option value="">Choose a label</option>'+noteKeywordCategories.map(([,label])=>'<option value="'+esc(label)+'">'+esc(label)+'</option>').join('')+'</select></label><div id="evidence-explanation-wrap" hidden><label style="display:block;font-size:12px;margin-top:8px">Why does this relate to the support? <textarea id="evidence-passage-explanation" placeholder="Optional explanation" maxlength="1200" rows="3" style="display:block;width:100%;box-sizing:border-box;resize:vertical;margin-top:4px;color:#203e4b;background:#fff"></textarea></label></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:9px"><button type="button" class="button secondary" id="cancel-passage">Cancel</button><button type="button" class="button" id="save-passage" disabled>Add highlight</button></div></div></fieldset>');
     const field=form.elements.namedItem('reviewedEvidenceLabels'),manual=form.elements.namedItem('reviewedEvidenceLabelsManual');
     field.value=String(noteDraft.reviewedEvidenceLabels||'');
     manual.value=noteDraft.reviewedEvidenceLabelsManual==='true'?'true':'false';
@@ -497,6 +497,8 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     const edit=form.querySelector('#edit-review-note'),cancelEdit=form.querySelector('#cancel-review-note'),help=form.querySelector('#evidence-edit-help'),list=form.querySelector('#evidence-passage-list');
     const picker=form.querySelector('#evidence-passage-picker'),category=form.querySelector('#evidence-passage-label'),explanation=form.querySelector('#evidence-passage-explanation'),explanationWrap=form.querySelector('#evidence-explanation-wrap'),quote=form.querySelector('#evidence-selection-quote'),save=form.querySelector('#save-passage');
     const noteField=form.elements.namedItem('reviewNote');
+    // Keep existing edit/remove controls below the editable note, never above the review.
+    noteField.after(list);
     passageField.value=String(noteDraft.reviewedEvidencePassages||'[]');
     let selectedPassage=null,editingIndex=-1,selectionRect=null,editSnapshot=null,lastPointer=null,pointerSelecting=false;
     const editing=()=>form.dataset.evidenceEditing==='true';
@@ -517,9 +519,9 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     };
     const updateList=()=>{
       const entries=passages();
-      list.hidden=!entries.length;
-      if(!entries.length){list.replaceChildren();return;}
-      const html='<p style="font-size:12px;font-weight:650;margin:7px 0">Selected passages</p>'+entries.map((entry,i)=>'<div style="border-left:3px solid '+esc(noteKeywordColours[noteKeywordCategories.find(([,label])=>label===entry.label)?.[0]]||'#9bbfc5')+';padding:4px 8px;margin:6px 0;font-size:12px;overflow-wrap:anywhere"><span style="font-weight:650">'+esc(entry.label)+'</span><div style="white-space:pre-wrap;margin:3px 0">'+esc(entry.text)+'</div>'+(entry.explanation?'<div style="white-space:pre-wrap">Explanation: '+esc(entry.explanation)+'</div>':'')+(editing()?'<div style="display:flex;gap:8px;margin-top:4px"><button type="button" class="button secondary" data-passage-edit="'+i+'">Edit</button><button type="button" class="button secondary" data-passage-remove="'+i+'">Remove</button></div>':'')+'</div>').join('');
+      list.hidden=!editing()||!entries.length;
+      if(list.hidden){list.replaceChildren();return;}
+      const html=entries.map((entry,i)=>'<div style="border-left:3px solid '+esc(noteKeywordColours[noteKeywordCategories.find(([,label])=>label===entry.label)?.[0]]||'#9bbfc5')+';padding:4px 8px;margin:6px 0;font-size:12px;overflow-wrap:anywhere"><span style="font-weight:650">'+esc(entry.label)+'</span><div style="white-space:pre-wrap;margin:3px 0;font-weight:700">'+esc(entry.text)+'</div>'+(entry.explanation?'<div style="white-space:pre-wrap">Explanation: '+esc(entry.explanation)+'</div>':'')+(editing()?'<div style="display:flex;gap:8px;margin-top:4px"><button type="button" class="button secondary" data-passage-edit="'+i+'">Edit</button><button type="button" class="button secondary" data-passage-remove="'+i+'">Remove</button></div>':'')+'</div>').join('');
       if(list.innerHTML!==html)list.innerHTML=html;
     };
     const store=(newLabels,newPassages)=>{
