@@ -22978,6 +22978,9 @@ function saveNote(form){
  // Capture once before disabling inputs. Never rebuild an automatic retry
  // from disabled fields or generate a new identifier for the same note.
  const payload={id:submissionId,fields:Object.fromEntries(Object.entries(noteDraft).map(([key,value])=>[key,key==='tasks'?[value,noteDraft.taskDetails].filter(Boolean).join('. '):contextChoices[key]?String(value).replace(/\n+/g,', '):value]))};
+ // Apps Script uses this flag to save the displayed paragraph verbatim.
+ // Keep the draft edit flag separate so the preview follows changes until Submit.
+ if(String(payload.fields.reviewNote||'').trim())payload.fields.reviewEdited='true';
  // Supply missing directory emails while preserving worker names and submission IDs.
  const submissionWorkerEmails={
   'freya':'freya.f.harvey@gmail.com',
@@ -23283,25 +23286,29 @@ function NDISPara_buildNote_(row,headerMap,unusedRowSeed,returnSections) {
     outcome:NDISPara_outcomeParagraph_(risks,goals,seed+59)
   };
   if(returnSections)return sections;
+  let riskText=NDISPara_outcomeParagraph_(risks,'',seed+59);
+  let goalText=NDISPara_outcomeParagraph_('',goals,seed+59);
   const proseRaw=get('Support App answer prose');
   if(proseRaw){
     let prose;try{prose=JSON.parse(proseRaw);}catch(error){throw new Error('Saved answer wording could not be read.');}
     if (typeof prose.fullNote === 'string' && prose.fullNote.trim()) return prose.fullNote.trim();
     const sectionKeys={tasks:'tasks',assistance:'assistance',difficulties:'need',enabled:'enabled',later:'later'};
     Object.keys(sectionKeys).forEach(key=>{if(typeof prose[key]==='string')sections[sectionKeys[key]]=prose[key].trim();});
-    if(typeof prose.risk==='string'||typeof prose.goals==='string')sections.outcome=[typeof prose.risk==='string'?prose.risk.trim():NDISPara_outcomeParagraph_(risks,'',seed+59),typeof prose.goals==='string'?prose.goals.trim():NDISPara_outcomeParagraph_('',goals,seed+59)].filter(Boolean).join(' ');
+    if(typeof prose.risk==='string')riskText=prose.risk.trim();
+    if(typeof prose.goals==='string')goalText=prose.goals.trim();
   }
-  const layouts=[
-    [['tasks','assistance'],['outing'],['need','context'],['enabled'],['outcome'],['later']],
-    [['need','assistance'],['tasks','outing'],['context'],['enabled','outcome'],['later']],
-    [['context'],['need','assistance'],['tasks'],['outing','enabled'],['outcome'],['later']],
-    [['assistance','tasks'],['context','need'],['outing'],['enabled'],['outcome','later']]
+  const observations=PROJECT_writtenNoteTexts_(row,headerMap).filter(text=>!NDISPara_emptyOrNo_(text));
+  const paragraphs=[
+    ...observations,
+    [sections.tasks,sections.assistance,sections.outing].filter(Boolean).join(' '),
+    sections.context,
+    sections.need,
+    sections.enabled,
+    goalText,
+    riskText,
+    sections.later
   ];
-  const layout=NDISPara_variant_(layouts,seed,'layout');
-  const paragraphs=layout.map(group=>group.map(key=>sections[key]).filter(Boolean).join(' '));
-  const notes=PROJECT_writtenNoteTexts_(row,headerMap).filter(text=>!NDISPara_emptyOrNo_(text));
-  notes.forEach((text,index)=>paragraphs.push(NDISPara_freeText_(text,seed+67+index,'worth noting',source)));
-  return NDISPara_dedupe_(paragraphs.filter(Boolean)).join('\n\n').replace(/[ \t]+\n/g,'\n').trim();
+  return NDISPara_dedupe_(paragraphs.filter(Boolean)).join('\n\n').trim();
 }
 function NDISPara_practicalParagraph_(value,assistanceLevel,seed) {
   let text=NDISPara_clean_(value),tasks=[];
@@ -23454,10 +23461,27 @@ function NDISPara_assistanceSentence_(assistanceLevel,seed) {
 }
 function NDISPara_communityParagraph_(value,appointment,details,seed,source) {
   const actions=[],extra=[];
-  const mapping=[[/walked? myra/i,'walk Myra'],[/ran errands|run errands/i,'run errands'],[/bought groceries|groceries/i,'buy groceries'],[/saw family/i,'see family'],[/saw friends/i,'see friends'],[/social activity/i,'take part in a social activity'],[/community activity/i,'take part in a community activity'],[/work|professional activity/i,'take part in work activities'],[/interstate flight/i,'take an interstate flight']];
-  NDISPara_split_(value).forEach(item=>{if(/^other$/i.test(item)||NDISPara_emptyOrNo_(item))return;const match=mapping.find(x=>x[0].test(item));if(match)actions.push(match[1]);else extra.push(item);});
+  const namedAppointment=appointment&&!NDISPara_emptyOrNo_(appointment)&&!/^other$/i.test(appointment);
+  const mapping=[
+    [/^walk(?:ed)? myra$/i,'walk Myra'],[/^dog walking$/i,'walk the dog'],
+    [/^(?:ran errands|run errands)$/i,'run errands'],[/^(?:bought groceries|groceries|grocery shopping)$/i,'buy groceries'],
+    [/^saw family$/i,'see family'],[/^saw friends$/i,'see friends'],
+    [/^social activity$/i,'take part in a social activity'],[/^community activity$/i,'take part in a community activity'],
+    [/^(?:work|professional activity|professional participation)$/i,'take part in work activities'],
+    [/^interstate flight$/i,'take an interstate flight']
+  ];
+  NDISPara_split_(value).forEach(item=>{
+    if(/^other$/i.test(item)||NDISPara_emptyOrNo_(item))return;
+    if(/^appointment$/i.test(item)){
+      if(!namedAppointment)actions.push('attend an appointment');
+      return;
+    }
+    const match=mapping.find(([pattern])=>pattern.test(item));
+    if(match)actions.push(match[1]);
+    else extra.push(item);
+  });
   const sentences=[NDISPara_groups_(actions,['I supported Georgia to {items}.','The shift included support to {items}.'],['I also supported Georgia to {items}.','Further support helped Georgia {items}.'],seed)];
-  if(appointment&&!NDISPara_emptyOrNo_(appointment)&&!/^other$/i.test(appointment)) {
+  if(namedAppointment) {
     const appt=NDISPara_cleanAppointment_(appointment);
     sentences.push(NDISPara_pick_(['I supported Georgia with '+appt+'.','I helped Georgia during '+appt+'.'],seed+7));
   }

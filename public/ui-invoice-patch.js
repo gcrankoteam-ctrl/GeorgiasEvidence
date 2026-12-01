@@ -195,32 +195,24 @@ if (typeof window.noteTaskSentences === 'function' && typeof NDISPara_variant_ =
     'Social activity':'social activities','Professional participation':'work and professional activities',
     'Self-care':'self care'
   };
-  window.noteTaskSentences=function(value,seed){
+  window.noteTaskSentences=function(value){
     const tasks=[...new Set(String(value||'').split(/,\s*/).map(x=>x.trim()).filter(Boolean))];
     if(tasks.some(task=>!Object.hasOwn(taskPhrases,task)))return NDISPara_sentence_(String(value||'').trim());
     if(!tasks.length)return '';
-    const homeTasks=new Set(['Cleaning and tidying','Laundry','Changed sheets','Food preparation']);
-    const home=tasks.filter(task=>homeTasks.has(task)).map(task=>taskPhrases[task]);
-    const remaining=tasks.filter(task=>!homeTasks.has(task)&&task!=='Communication').map(task=>taskPhrases[task]);
-    const groups=[];
-    if(home.length){
-      const homeLead=NDISPara_variant_(['I helped Georgia manage their home environment through {items}.','Part of my shift was helping Georgia with the home environment, including {items}.','I helped with {items} as part of supporting Georgia at home.'],seed,'home tasks');
-      groups.push(homeLead.replace('{items}',NDISPara_list_(home)));
+    const phrases=tasks.map(task=>taskPhrases[task]);
+    const sentences=[];
+    for(let i=0;i<phrases.length;i+=4){
+      const lead=i?'I also helped with ':'I helped Georgia with ';
+      sentences.push(lead+NDISPara_list_(phrases.slice(i,i+4))+'.');
     }
-    if(tasks.includes('Communication'))groups.push(groups.length?'I also helped Georgia with communication.':'I helped Georgia with communication.');
-    const first=NDISPara_variant_(['I helped Georgia with {items}.','During the shift, I helped Georgia with {items}.','I supported Georgia with {items}.'],seed,'plain tasks');
-    for(let i=0;i<remaining.length;i+=4){
-      const lead=groups.length?(tasks.includes('Communication')?'I helped with {items} as well.':'I also helped with {items}.'):first;
-      groups.push(lead.replace('{items}',NDISPara_list_(remaining.slice(i,i+4))));
-    }
-    return groups.join(' ');
+    return sentences.join(' ');
   };
   if(typeof window.NDISPara_assistanceSentence_==='function'){
     const original=window.NDISPara_assistanceSentence_;
     const levels={
       "supervised":["The most help Georgia needed was for me to supervise.","At most, Georgia needed supervision."],
       "reassured":["The most support Georgia needed was reassurance.","When Georgia needed the most help, they needed me to reassure them."],
-      "assisted when asked":["At most, Georgia needed me to step in when they asked for help.","The most help Georgia needed was for me to assist when they asked."],
+      "assisted when asked":["I stepped in when Georgia asked for help."],
       "helped initiate tasks":["When Georgia needed the most help, I helped them get started on tasks.","The most help Georgia needed was getting started on tasks."],
       "helped finish tasks":["When Georgia needed the most support, I helped them finish tasks.","At most, Georgia needed me to help them finish tasks."],
       "completed tasks for georgia":["When Georgia needed the most help, I did tasks for them.","At the point when Georgia needed the most support, I did tasks on their behalf."]
@@ -232,32 +224,32 @@ if (typeof window.noteTaskSentences === 'function' && typeof NDISPara_variant_ =
   }
   const wording={
     difficulties:{
-      "Physical strain": "Everyday tasks took Georgia longer and put physical strain on their body.",
-      "Exhaustion": "Physical exhaustion made looking after themselves and staying safe harder.",
-      "Thinking and planning": "Georgia had less capacity for thinking and planning.",
-      "Communication effort": "It took Georgia much more effort to communicate.",
-      "Sensory sensitivity": "Sensory demands in Georgia’s environment added to their pain and reduced their stamina.",
-      "Emotional regulation": "Georgia had difficulty with emotional regulation, which made it harder to start or finish everyday activities.",
-      "Movement and pain": "Pain made it harder for Georgia to move and get through everyday activities.",
+      "Physical strain": "Everyday tasks took longer and put a strain on Georgia’s body.",
+      "Exhaustion": "Exhaustion made it harder for Georgia to look after themselves safely.",
+      "Thinking and planning": "Thinking and planning took more effort.",
+      "Communication effort": "Communicating took Georgia much more effort.",
+      "Sensory sensitivity": "Sensory demands around Georgia added to their pain and left them with less stamina.",
+      "Emotional regulation": "When Georgia found it hard to regulate their emotions, starting or finishing tasks was harder too.",
+      "Movement and pain": "Pain made movement and everyday tasks harder for Georgia.",
       "Eating and swallowing": "Georgia needed support with eating, drinking, chewing or swallowing safely."
     },
     enabled:{
       "Communicating": "I helped Georgia communicate and be understood without using so much energy.",
-      "Safety and self care": "With my support, Georgia could look after themselves and stay physically safe, reducing the risk of injury and a decline in physical function.",
-      "Domestic tasks and meals": "Having help made household tasks, eating and drinking safer and less physically demanding for Georgia.",
-      "Professional and creative pursuits": "With support, Georgia could save more of their energy for work, creative projects and cultural participation, so they could continue contributing.",
+      "Safety and self care": "My help made self care safer and reduced the risk of injury or loss of physical function.",
+      "Domestic tasks and meals": "With help, household tasks, eating and drinking were safer and took less physical effort.",
+      "Professional and creative pursuits": "Georgia could save energy for work, creative projects and cultural activities.",
       "Connection": "The help allowed Georgia to stay connected with others and take part in the community, reducing isolation and the need for more intensive support.",
       "Appointments": "I helped Georgia access appointments, communicate and take part more fully and equally in professional and social life.",
       "Autonomy": "The help was provided without taking over, so Georgia could retain their autonomy and have their communication, choices and boundaries respected."
     },
     risk:{
-      "Self care and nutrition": "Georgia might have found it harder and more exhausting to look after themselves, get enough food and drink, and eat and drink safely",
-      "Fatigue and mood": "Georgia might have experienced severe fatigue, low motivation and a worsening mood, leaving them at greater risk of isolation and a mental health crisis",
-      "Communication and control": "communicating could have become harder, making it more difficult for Georgia to make their own decisions and retain control and autonomy",
-      "Communication, choice and control": "communicating could have become harder, making it more difficult for Georgia to make their own decisions and retain control and autonomy",
-      "Household tasks": "essential tasks around the house would have been left unfinished",
-      "Physical safety": "Georgia’s physical safety and wellbeing would have been affected",
-      "Relationships": "it could have become harder for Georgia to maintain relationships, stay connected and be part of the community, increasing the risk of isolation",
+      "Self care and nutrition": "looking after themselves and getting enough to eat and drink safely could have been harder and more exhausting for Georgia",
+      "Fatigue and mood": "severe fatigue, low motivation and lower mood could have increased the risk of isolation and a mental health crisis",
+      "Communication and control": "difficulty communicating could have made it harder for Georgia to make their own decisions and keep control",
+      "Communication, choice and control": "difficulty communicating could have made it harder for Georgia to make their own decisions and keep control",
+      "Household tasks": "essential household tasks could have gone unfinished",
+      "Physical safety": "Georgia’s physical safety and wellbeing could have suffered",
+      "Relationships": "Georgia could have become more isolated and found it harder to maintain relationships or take part in the community",
       "Appointments": "Georgia might have missed the appointment or been unable to access it"
     },
     goals:{
@@ -265,7 +257,7 @@ if (typeof window.noteTaskSentences === 'function' && typeof NDISPara_variant_ =
       'Home':'maintaining a safe, stable and suitable home',
       'Physical health':'maintaining physical function and health',
       'Communication':'communicating and being understood in daily life',
-      'Emotional wellbeing':'improving psychosocial wellbeing and developing effective communication strategies',
+      'Emotional wellbeing':'looking after their emotional and social wellbeing and finding ways to communicate that work for them',
       'Relationships and community':'maintaining relationships and community connection',
       'Professional and creative pursuits':'building skills and taking part in economic or creative activities'
     },
@@ -294,7 +286,15 @@ if (typeof window.noteTaskSentences === 'function' && typeof NDISPara_variant_ =
     recognised.sort((a,b)=>rank(a.label)-rank(b.label));
     const unique=[...new Map(recognised.map(item=>[item.label,item])).values()];
     const phrases=[...new Set(unique.map(item=>item.phrase))],sentences=[];
-    if(key==='difficulties')sentences.push(...phrases);
+    if(key==='difficulties'){
+      const labels=new Set(unique.map(item=>item.label));
+      const paired=labels.has('Movement and pain')&&labels.has('Physical strain');
+      for(const {label,phrase} of unique){
+        if(paired&&label==='Physical strain')continue;
+        sentences.push(paired&&label==='Movement and pain'?
+          'Pain made movement harder for Georgia. Everyday tasks took longer and put a strain on their body.':phrase);
+      }
+    }
     else if(key==='enabled'){
       // Combine only the two closely related outcomes if both were selected.
       // Each other outcome remains a complete sentence, without implying
@@ -303,7 +303,7 @@ if (typeof window.noteTaskSentences === 'function' && typeof NDISPara_variant_ =
       for(const {label,phrase} of unique){
         if(communicationAndAutonomy&&label==='Autonomy')continue;
         if(communicationAndAutonomy&&label==='Communicating'){
-          sentences.push('I helped Georgia communicate and be understood without using so much energy. They could make their own choices and retain control, with their communication and boundaries respected and without someone else taking over.');
+          sentences.push('I helped Georgia get their meaning across with less effort. They kept control of their decisions and I respected their choices and boundaries.');
         }else sentences.push(phrase);
       }
     }else if(key==='risk'){
@@ -313,7 +313,7 @@ if (typeof window.noteTaskSentences === 'function' && typeof NDISPara_variant_ =
       });
     }else if(key==='goals'){
       for(let i=0;i<phrases.length;i+=4){
-        const lead=i?'It also related to their goals of ':'This was part of helping Georgia work towards their goals of ';
+        const lead=i?'It also related to their goals of ':(phrases.length===1?'The shift supported Georgia’s goal of ':'The shift supported Georgia’s goals of ');
         sentences.push(lead+NDISPara_list_(phrases.slice(i,i+4))+'.');
       }
     }else if(key==='later'){
@@ -354,32 +354,44 @@ if (typeof window.noteTaskSentences === 'function' && typeof NDISPara_variant_ =
         pain:['more pain','much more pain','less pain','pain']
       };
       const states=Array.isArray(wellbeing?.states)?wellbeing.states:[];
-      // Keep movement-related pain and emotional wellbeing visible instead of
-      // burying them in a list. Only describe states the worker selected.
-      const groups=[['pain'],['general mood','anxiety'],['energy','cognition','swallowing']];
+      // Use the recorded source and distinguish a change from a usual baseline.
       const origin=NDISPara_normalise_(source);
-      const reported=origin==='georgia told me',observed=/directly observed/.test(origin),mixed=/combination|both/.test(origin);
-      const prefix=reported?'Georgia described ':mixed?'From what I observed and what Georgia told me, Georgia experienced ':observed?'I noticed ':'The note records ';
-      const out=[];
-      for(const group of groups){
-        const comparison=[],challenges=[];
-        for(const label of group){
-          const state=states.find(item=>item.label===label);
-          if(!state)continue;
-          const value=state.value,words=stateWords[label];
-          if(value==='a challenge')challenges.push(words[3]);
-          else if(/worse/.test(value))comparison.push(words[/much/.test(value)?1:0]);
-          else if(/better/.test(value))comparison.push(words[2]);
+      const subject=origin==='georgia told me'?'Georgia told me they had ':
+        /combination|both/.test(origin)?'From what I saw and what Georgia told me, they had ':
+        /directly observed/.test(origin)?'I noticed that Georgia had ':
+        /interpretation/.test(origin)?'My impression was that Georgia had ':'Georgia had ';
+      const comparison=[],challenges=[],usual=[],out=[];
+      for(const label of Object.keys(stateWords)){
+        const state=states.find(item=>item.label===label);
+        if(!state)continue;
+        const words=stateWords[label],value=state.value;
+        if(value==='usual')usual.push(words[3]);
+        else if(value==='a challenge')challenges.push(words[3]);
+        else if(/worse/.test(value))comparison.push(words[/much/.test(value)?1:0]);
+        else if(/better/.test(value))comparison.push((/much/.test(value)?'much ':'')+words[2]);
+      }
+      if(comparison.length)out.push(subject+NDISPara_list_(comparison)+' than usual.');
+      if(challenges.length){
+        out.push(subject+'difficulty with '+NDISPara_list_(challenges)+'.');
+      }
+      if(usual.length){
+        const areas=NDISPara_list_(usual);
+        const state=areas+(usual.length===1?' was':' were')+' as usual.';
+        if(out.length)out.push(state.charAt(0).toUpperCase()+state.slice(1));
+        else{
+          const lead=origin==='georgia told me'?'Georgia told me their ':
+            /combination|both/.test(origin)?'From what I saw and what Georgia told me, their ':
+            /directly observed/.test(origin)?'I noticed that their ':
+            /interpretation/.test(origin)?'My impression was that their ':'Georgia’s ';
+          out.push(lead+state);
         }
-        if(comparison.length)out.push(prefix+NDISPara_list_(comparison)+' compared with usual.');
-        if(challenges.length)out.push((reported?'Georgia described difficulty with ':mixed?'From what I observed and what Georgia told me, Georgia had difficulty with ':observed?'I noticed difficulty with ':'The note records difficulty with ')+NDISPara_list_(challenges)+'.');
       }
       // Keep the pain-location format recognised by note and calendar displays.
       if((wellbeing.worse||[]).includes('pain')||(wellbeing.challenge||[]).includes('pain')){
         if(painLocation&&!NDISPara_emptyOrNo_(painLocation))out.push('The recorded pain location was '+NDISPara_sentenceFragment_(NDISPara_lowerFirst_(painLocation))+'.');
       }
       if((wellbeing.worse||[]).includes('general mood')||(wellbeing.challenge||[]).includes('general mood')){
-        if(moodReason&&!NDISPara_emptyOrNo_(moodReason))out.push('The factor noted as affecting mood was '+NDISPara_sentenceFragment_(NDISPara_lowerFirst_(moodReason))+'.');
+        if(moodReason&&!NDISPara_emptyOrNo_(moodReason))out.push('What seemed to affect their mood was '+NDISPara_sentenceFragment_(NDISPara_lowerFirst_(moodReason))+'.');
       }
       return out.length?out.join(' '):original.apply(this,arguments);
     };
@@ -496,7 +508,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     const headers = ['Timestamp', ...Object.values(schema), 'Support App answer prose'];
     const row = [sentenceEditorState.stamp, ...Object.keys(schema).map(key =>
       key === 'tasks' ? [draft.tasks, draft.taskDetails].filter(Boolean).join('. ')
-        : String(draft[key] || '').replace(/\n+/g, ', ')), JSON.stringify(prose)];
+        : contextChoices[key] ? String(draft[key] || '').replace(/\n+/g, ', ') : String(draft[key] || '')), JSON.stringify(prose)];
     // Use the same paragraph generator and edited answer wording as the form.
     const paragraph = NDISPara_buildNote_(row, NDISPara_headerMap_(headers), 0, false);
     if (host.value !== paragraph) host.value = paragraph;
