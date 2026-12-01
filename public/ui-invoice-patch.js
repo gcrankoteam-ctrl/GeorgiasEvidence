@@ -399,7 +399,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     const host = form.querySelector('#note-review-content');
     if (!host) return;
     // Once edited, keep the person's wording through navigation and retries.
-    if (form.elements.namedItem('reviewEdited')?.value === 'true') {
+    if (form.dataset.evidenceEditing==='true'||form.elements.namedItem('reviewEdited')?.value === 'true') {
       renderShiftEvidenceReview(form);
       return;
     }
@@ -443,6 +443,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     const passages=workerReviewedPassages({reviewedEvidencePassages:rawPassages},review.value,labels);
     const passageJSON=JSON.stringify(passages);
     if(passageField.value!==passageJSON){passageField.value=passageJSON;noteDraft.reviewedEvidencePassages=passageJSON;if(formDirty)persistShiftNoteDraft();}
+    form.refreshEvidencePassageList?.();
     const preview=form.querySelector('#note-review-highlighted');
     if(preview){
       if(editing){if(preview.childElementCount||preview.textContent!==String(review.value||''))preview.textContent=String(review.value||'');return;}
@@ -464,22 +465,22 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     const review=form.querySelector('.shift-review');
     if(!review||form.querySelector('.shift-evidence-review'))return;
     const choices=noteKeywordCategories.map(([key,label])=>'<button type="button" class="note-support-tag" data-reviewed-evidence-choice aria-pressed="false" aria-disabled="true" value="'+esc(label)+'" style="--note-keyword-colour:'+noteKeywordColours[key]+';font-size:14px;padding:5px 11px;min-height:32px;line-height:1.25">'+esc(label)+'</button>').join('');
-    review.insertAdjacentHTML('beforebegin','<fieldset class="shift-evidence-review" style="border:0;padding:0;margin:12px 0"><legend style="font-weight:650">Evidence labels</legend><div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:5px 0"><button type="button" class="button secondary" id="edit-evidence-labels">Edit labels</button><p class="note-form-help" id="evidence-edit-help" style="margin:0" hidden>Select text in the note to add a label, or change the labels below.</p></div><div class="note-support-tags" style="margin:0;gap:6px 8px">'+choices+'</div><input type="hidden" name="reviewedEvidenceLabels" value=""><input type="hidden" name="reviewedEvidenceLabelsManual" value="false"><input type="hidden" name="reviewedEvidencePassages" value="[]"><p class="note-form-help" id="evidence-passage-status" role="status" aria-live="polite"></p><div id="evidence-passage-list" hidden></div><div id="evidence-passage-picker" role="group" aria-label="Label selected text" hidden style="position:fixed;z-index:10000;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box;background:#fff;color:#203e4b;border:1px solid #a7bec5;border-radius:9px;padding:12px;box-shadow:0 6px 25px #0003"><p style="font-weight:650;margin:0 0 6px">Label selected text</p><div id="evidence-selection-quote" style="font-size:12px;border-left:3px solid #9bbfc5;padding-left:7px;margin-bottom:8px;max-height:60px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere"></div><label style="display:block;font-size:12px">Support label<select id="evidence-passage-label" style="width:100%;margin-top:4px;min-height:34px;color:#203e4b;background:#fff"><option value="">Choose a label</option>'+noteKeywordCategories.map(([,label])=>'<option value="'+esc(label)+'">'+esc(label)+'</option>').join('')+'</select></label><div id="evidence-explanation-wrap" hidden><label style="display:block;font-size:12px;margin-top:8px">Why does this relate to the support? <textarea id="evidence-passage-explanation" placeholder="Optional explanation" maxlength="1200" rows="3" style="display:block;width:100%;box-sizing:border-box;resize:vertical;margin-top:4px;color:#203e4b;background:#fff"></textarea></label></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:9px"><button type="button" class="button secondary" id="cancel-passage">Cancel</button><button type="button" class="button" id="save-passage" disabled>Add highlight</button></div></div></fieldset>');
+    review.insertAdjacentHTML('beforebegin','<fieldset class="shift-evidence-review" style="border:0;padding:0;margin:12px 0"><legend style="font-weight:650">Evidence labels</legend><div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:5px 0"><p class="note-form-help" id="evidence-edit-help" style="margin:0" hidden>Edit the wording, select text to add a label, or change the labels below.</p></div><div class="note-support-tags" style="margin:0;gap:6px 8px">'+choices+'</div><input type="hidden" name="reviewedEvidenceLabels" value=""><input type="hidden" name="reviewedEvidenceLabelsManual" value="false"><input type="hidden" name="reviewedEvidencePassages" value="[]"><p class="note-form-help" id="evidence-passage-status" role="status" aria-live="polite"></p><div id="evidence-passage-list" hidden></div><div id="evidence-passage-picker" role="group" aria-label="Label selected text" hidden style="position:fixed;z-index:10000;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box;background:#fff;color:#203e4b;border:1px solid #a7bec5;border-radius:9px;padding:12px;box-shadow:0 6px 25px #0003"><p style="font-weight:650;margin:0 0 6px">Label selected text</p><div id="evidence-selection-quote" style="font-size:12px;border-left:3px solid #9bbfc5;padding-left:7px;margin-bottom:8px;max-height:60px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere"></div><label style="display:block;font-size:12px">Support label<select id="evidence-passage-label" style="width:100%;margin-top:4px;min-height:34px;color:#203e4b;background:#fff"><option value="">Choose a label</option>'+noteKeywordCategories.map(([,label])=>'<option value="'+esc(label)+'">'+esc(label)+'</option>').join('')+'</select></label><div id="evidence-explanation-wrap" hidden><label style="display:block;font-size:12px;margin-top:8px">Why does this relate to the support? <textarea id="evidence-passage-explanation" placeholder="Optional explanation" maxlength="1200" rows="3" style="display:block;width:100%;box-sizing:border-box;resize:vertical;margin-top:4px;color:#203e4b;background:#fff"></textarea></label></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:9px"><button type="button" class="button secondary" id="cancel-passage">Cancel</button><button type="button" class="button" id="save-passage" disabled>Add highlight</button></div></div></fieldset>');
     const field=form.elements.namedItem('reviewedEvidenceLabels'),manual=form.elements.namedItem('reviewedEvidenceLabelsManual');
     field.value=String(noteDraft.reviewedEvidenceLabels||'');
     manual.value=noteDraft.reviewedEvidenceLabelsManual==='true'?'true':'false';
     const passageField=form.elements.namedItem('reviewedEvidencePassages'),preview=form.querySelector('#note-review-highlighted'),status=form.querySelector('#evidence-passage-status');
-    const edit=form.querySelector('#edit-evidence-labels'),help=form.querySelector('#evidence-edit-help'),list=form.querySelector('#evidence-passage-list');
+    const edit=form.querySelector('#edit-review-note'),cancelEdit=form.querySelector('#cancel-review-note'),help=form.querySelector('#evidence-edit-help'),list=form.querySelector('#evidence-passage-list');
     const picker=form.querySelector('#evidence-passage-picker'),category=form.querySelector('#evidence-passage-label'),explanation=form.querySelector('#evidence-passage-explanation'),explanationWrap=form.querySelector('#evidence-explanation-wrap'),quote=form.querySelector('#evidence-selection-quote'),save=form.querySelector('#save-passage');
     const noteField=form.elements.namedItem('reviewNote');
     passageField.value=String(noteDraft.reviewedEvidencePassages||'[]');
-    let selectedPassage=null,editingIndex=-1,selectionRect=null,selectionRange=null;
+    let selectedPassage=null,editingIndex=-1,selectionRect=null,editSnapshot=null,lastPointer=null,pointerSelecting=false;
     const editing=()=>form.dataset.evidenceEditing==='true';
     const labels=()=>{try{return new Set(JSON.parse(field.value||'[]'));}catch(_){return new Set();}};
     const passages=()=>{try{return workerReviewedPassages({reviewedEvidencePassages:JSON.parse(passageField.value||'[]')},noteField.value,[...labels()]);}catch(_){return [];}};
     const placement=()=>{
       if(picker.hidden||!selectionRect)return;
-      const r=selectionRange?selectionRange.getBoundingClientRect():selectionRect;
+      const r=selectionRect;
       const width=picker.offsetWidth,height=picker.offsetHeight;
       const left=Math.max(12,Math.min(r.left,window.innerWidth-width-12));
       const below=r.bottom+8,above=r.top-height-8;
@@ -487,7 +488,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
       picker.style.left=left+'px';picker.style.top=top+'px';
     };
     const closePicker=()=>{
-      picker.hidden=true;selectedPassage=null;editingIndex=-1;selectionRect=null;selectionRange=null;
+      picker.hidden=true;selectedPassage=null;editingIndex=-1;selectionRect=null;
       category.value='';explanation.value='';explanationWrap.hidden=true;save.disabled=true;
     };
     const updateList=()=>{
@@ -521,45 +522,63 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
       const existing=entries.findIndex(x=>x.label===entry.label&&x.start===entry.start&&x.end===entry.end);
       if(existing>=0)entries[existing]=entry;else entries.push(entry);
       if(entries.length>100||JSON.stringify(entries).length>45000){status.textContent='Too many or excessively long passages. Remove a passage or shorten the explanation.';return false;}
-      l.add(entry.label);store(l,entries);closePicker();window.getSelection()?.removeAllRanges();
+      l.add(entry.label);store(l,entries);closePicker();noteField.setSelectionRange(p.end,p.end);
       status.textContent='Highlight saved as '+entry.label+'.';return true;
+    };
+    const finishEditing=(discard=false)=>{
+      if(!editing())return true;
+      if(!discard&&!picker.hidden&&category.value&&!apply())return false;
+      closePicker();
+      if(discard&&editSnapshot){
+        noteField.value=editSnapshot.text;
+        form.elements.namedItem('reviewEdited').value=editSnapshot.edited;
+        field.value=editSnapshot.labels;manual.value=editSnapshot.manual;
+        passageField.value=editSnapshot.passages;
+      }
+      editSnapshot=null;lastPointer=null;pointerSelecting=false;
+      form.dataset.evidenceEditing='false';noteField.hidden=true;preview.hidden=false;
+      help.hidden=true;cancelEdit.hidden=true;edit.textContent='Edit note';status.textContent='';
+      renderShiftReview(form);updateList();captureDraft();
+      edit.focus({preventScroll:true});
+      return true;
     };
     edit.addEventListener('click',()=>{
       if(isSubmitting)return;
-      if(editing()){
-        if(!picker.hidden&&category.value&&!apply())return;
-        closePicker();form.dataset.evidenceEditing='false';help.hidden=true;edit.textContent='Edit labels';status.textContent='';
-        window.getSelection()?.removeAllRanges();
-      }else{
-        if(!noteField.hidden){form.querySelector('#edit-review-note')?.click();}
-        form.querySelector('.shift-review').open=true;
-        form.dataset.evidenceEditing='true';help.hidden=false;edit.textContent='Done editing labels';status.textContent='Select a passage in the note to add a highlight.';
-      }
+      if(editing()){finishEditing();return;}
+      renderShiftReview(form);
+      editSnapshot={text:noteField.value,edited:form.elements.namedItem('reviewEdited').value,labels:field.value,manual:manual.value,passages:passageField.value};
+      form.querySelector('.shift-review').open=true;
+      form.dataset.evidenceEditing='true';help.hidden=false;cancelEdit.hidden=false;
+      edit.textContent='Done editing';status.textContent='';
+      preview.hidden=true;noteField.hidden=false;
       renderShiftEvidenceReview(form);updateList();
+      noteField.focus({preventScroll:true});
+      noteField.setSelectionRange(0,0);
     });
+    cancelEdit.addEventListener('click',()=>{if(!isSubmitting)finishEditing(true);});
+    // A native textarea supports normal typing, keyboard selection and touch
+    // selection without injecting markup into the worker's original text.
     const readSelection=()=>{
-      if(!editing()||!preview||preview.hidden||isSubmitting)return;
-      const selection=window.getSelection();
-      if(!selection||selection.isCollapsed||!selection.rangeCount)return;
-      const range=selection.getRangeAt(0);
-      if(!preview.contains(range.startContainer)||!preview.contains(range.endContainer))return;
-      const prefix=range.cloneRange();prefix.selectNodeContents(preview);prefix.setEnd(range.startContainer,range.startOffset);
-      const start=prefix.toString().length,text=range.toString(),end=start+text.length;
-      if(!text.trim()||text.length>2000||noteField.value.slice(start,end)!==text)return;
+      if(!editing()||noteField.hidden||isSubmitting||pointerSelecting||document.activeElement!==noteField)return;
+      const start=noteField.selectionStart,end=noteField.selectionEnd,text=noteField.value.slice(start,end);
+      if(!text.trim()||text.length>2000){if(!picker.hidden&&editingIndex<0)closePicker();return;}
       if(selectedPassage&&selectedPassage.start===start&&selectedPassage.end===end&&!picker.hidden&&editingIndex<0)return;
-      selectionRange=range.cloneRange();
-      openPicker({start,end,text},range.getBoundingClientRect());
+      const bounds=noteField.getBoundingClientRect();
+      const pointer=lastPointer&&lastPointer.x>=bounds.left&&lastPointer.x<=bounds.right&&lastPointer.y>=bounds.top&&lastPointer.y<=bounds.bottom?lastPointer:null;
+      const rect=pointer?{left:pointer.x,top:pointer.y,bottom:pointer.y}:bounds;
+      openPicker({start,end,text},rect);
       status.textContent='Choose a label for the selected text.';
     };
-    preview.addEventListener('pointerup',readSelection);
-    preview.addEventListener('keyup',readSelection);
+    noteField.addEventListener('pointerdown',()=>{if(editing())closePicker();lastPointer=null;pointerSelecting=true;});
+    noteField.addEventListener('pointerup',event=>{pointerSelecting=false;lastPointer={x:event.clientX,y:event.clientY};readSelection();});
+    noteField.addEventListener('pointercancel',()=>{pointerSelecting=false;});
+    noteField.addEventListener('keyup',event=>{if(['Shift','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','a','A'].includes(event.key)){lastPointer=null;readSelection();}});
+    noteField.addEventListener('select',readSelection);
     const selectionChanged=()=>{if(!form.isConnected){document.removeEventListener('selectionchange',selectionChanged);return;}readSelection();};
     document.addEventListener('selectionchange',selectionChanged);
-    const onScroll=()=>{if(!form.isConnected){window.removeEventListener('scroll',onScroll,true);return;}placement();};
+    const onScroll=()=>{if(!form.isConnected){window.removeEventListener('scroll',onScroll,true);return;}if(editing()&&!picker.hidden)placement();};
     window.addEventListener('scroll',onScroll,true);
-    preview.addEventListener('pointerdown',()=>{if(editing())closePicker();});
     noteField.addEventListener('input',()=>{closePicker();status.textContent='';requestAnimationFrame(updateList);});
-    form.querySelector('#edit-review-note')?.addEventListener('click',()=>{if(!noteField.hidden&&editing()){closePicker();form.dataset.evidenceEditing='false';help.hidden=true;edit.textContent='Edit labels';status.textContent='';updateList();}});
     category.addEventListener('change',()=>{
       const existing=passages().find(p=>p.label===category.value&&p.start===selectedPassage?.start&&p.end===selectedPassage?.end);
       explanation.value=existing?.explanation||(editingIndex>=0?selectedPassage?.explanation||'':'');
@@ -567,13 +586,13 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
       if(category.value)explanation.focus({preventScroll:true});
     });
     save.addEventListener('click',apply);
-    form.querySelector('#cancel-passage').addEventListener('click',()=>{closePicker();window.getSelection()?.removeAllRanges();status.textContent='';});
+    form.querySelector('#cancel-passage').addEventListener('click',()=>{const end=noteField.selectionEnd;closePicker();noteField.setSelectionRange(end,end);status.textContent='';});
     picker.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();closePicker();status.textContent='';edit.focus();}});
     list.addEventListener('click',event=>{
       const button=event.target.closest('[data-passage-edit],[data-passage-remove]');if(!button||!editing()||isSubmitting)return;
       const entries=passages(),index=Number(button.dataset.passageEdit??button.dataset.passageRemove),entry=entries[index];if(!entry)return;
       if(button.hasAttribute('data-passage-remove')){closePicker();entries.splice(index,1);store(labels(),entries);status.textContent='Selected highlight removed.';}
-      else{selectionRange=null;openPicker(entry,button.getBoundingClientRect(),index);category.focus({preventScroll:true});}
+      else{openPicker(entry,button.getBoundingClientRect(),index);category.focus({preventScroll:true});}
     });
     form.querySelectorAll('[data-reviewed-evidence-choice]').forEach(choice=>{
       choice.addEventListener('click',()=>{
@@ -586,7 +605,8 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     });
     // A chosen passage is committed when the worker finishes or submits,
     // even if they haven't pressed Add highlight yet.
-    form.finishEvidenceReview=()=>picker.hidden||!category.value||apply();
+    form.finishEvidenceReview=()=>finishEditing();
+    form.refreshEvidencePassageList=updateList;
     renderShiftEvidenceReview(form);updateList();
   }
   window.updateWizard = function() {
@@ -620,7 +640,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
       }
       return;
     }
-    if (wizardStep === 4) returningToReview = true;
+    if (wizardStep === 4) { if(form.finishEvidenceReview&&!form.finishEvidenceReview())return; returningToReview = true; }
     return originalShiftStep.call(this, step);
   };
   // Decorate the existing native date input, preserving its value and handlers.
@@ -666,18 +686,9 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     if (copyLabel) copyLabel.textContent = 'Send a copy of this shift note to me';
     const finish = form.querySelector('[data-step="4"]');
     finish.querySelector('textarea[name="notes"]').closest('.form-grid').insertAdjacentHTML('afterend',
-      '<details class="shift-review" open><summary id="note-review-heading">Review / edit your shift note</summary><div id="note-review-highlighted" class="note-body" style="white-space:pre-wrap;overflow-wrap:break-word;padding:8px 0" aria-label="Highlighted shift note"></div><button type="button" class="button secondary" id="edit-review-note" style="margin:6px 0 10px">Edit shift note</button><textarea id="note-review-content" class="generated-note-review" name="reviewNote" aria-label="Shift note paragraph" rows="14" maxlength="30000" hidden></textarea><input type="hidden" name="reviewEdited" value="false"></details>');
+      '<details class="shift-review" open><summary id="note-review-heading">Review / edit your shift note</summary><div style="display:flex;gap:8px;margin:6px 0 10px;flex-wrap:wrap"><button type="button" class="button secondary" id="edit-review-note">Edit note</button><button type="button" class="button secondary" id="cancel-review-note" hidden>Cancel changes</button></div><div id="note-review-highlighted" class="note-body" style="white-space:pre-wrap;overflow-wrap:break-word;padding:8px 0" aria-label="Highlighted shift note"></div><textarea id="note-review-content" class="generated-note-review" name="reviewNote" aria-label="Shift note paragraph" rows="14" maxlength="30000" hidden></textarea><input type="hidden" name="reviewEdited" value="false"></details>');
     const review = form.elements.namedItem('reviewNote');
     const reviewEdited = form.elements.namedItem('reviewEdited');
-    const preview=form.querySelector('#note-review-highlighted'),editButton=form.querySelector('#edit-review-note');
-    editButton.addEventListener('click',()=>{
-      const editing=review.hidden;
-      review.hidden=!editing;
-      preview.hidden=editing;
-      editButton.textContent=editing?'Done editing':'Edit shift note';
-      if(editing)review.focus();
-      else{renderShiftReview(form);editButton.focus();}
-    });
     reviewEdited.value = noteDraft.reviewEdited === 'true' ? 'true' : 'false';
     if (reviewEdited.value === 'true') review.value = String(noteDraft.reviewNote || '');
     review.addEventListener('input', () => {
@@ -2755,7 +2766,7 @@ function prepareInvoiceSearchScope(register) {
       step(2,'Out and about','<p>Any outings or appointments? Leave these blank if they were not part of the shift.</p>'+question('Outings during the shift',choices(outingOptions.map(option=>option[0])))+question('Which appointment? (if applicable)','<p class="meta">Choose or type an appointment. Options include Occupational therapy, Physiotherapy, Speech pathology, Psychology, Psychiatry, GP, Specialist and Dentist.</p><div class="report-form-blank"></div>')+field('Additional outing or appointment details',true))+
       step(3,'Goals and context',['goals','difficulties','enabled','risk','later'].map(context).join(''))+
       step(4,'Wellbeing','<p>How was it compared with usual? Choose only what you can report. Unselected answers stay unrecorded.</p>'+wellbeingTable+field(fields.painLocation+' (if pain was worse)')+field(fields.moodReason+' (if mood was worse)')+question('How do you know?',choices(evidenceOptions.map((option,index)=>[['I observed it','Georgia told me','Both'][index],option]),true))+field('Another source or more detail'))+
-      step(5,'Finish',field(fields.notes,true)+field('Review / edit your shift note',true)+question('Review evidence labels','<p class="meta">Labels are suggested from the note text. Choose Edit labels, select a passage, choose a support label and optionally explain how it relates. All labels can be left unselected.</p>'+choices(noteKeywordCategories.map(([,label])=>label)))+choices(['Send a copy of this shift note to me'])+field(fields.email)+field('Write a little message or heads up for the next person',true)+'<p class="report-form-submit">Submit shift note</p>')+'</section>';
+      step(5,'Finish',field(fields.notes,true)+field('Review / edit your shift note',true)+question('Review evidence labels','<p class="meta">Labels are suggested from the note text. Choose Edit note to edit the wording or select a passage, choose a support label and optionally explain how it relates. All labels can be left unselected.</p>'+choices(noteKeywordCategories.map(([,label])=>label)))+choices(['Send a copy of this shift note to me'])+field(fields.email)+field('Write a little message or heads up for the next person',true)+'<p class="report-form-submit">Submit shift note</p>')+'</section>';
   }
   // The invoice UI helpers are private to its separate closure. Use the same
   // read-only formatting and queue rules here without altering any records.
