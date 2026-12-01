@@ -337,7 +337,7 @@ function calendarEventInputs(day){
   const supported=String(e.support||'').trim().toLowerCase()==='supported';
   const displayTitle=String(e.title||'Untitled event').trim().replace(/^Rebecca(?:\s*-\s*Psychology)?$/i,'Rebecca - Psychology');
   const borderType=appointmentFunding?appointmentFunding:!isShift&&/^(?:activity|outing|other|other activity|other activities)$/i.test(rawType)?(/^(?:activity|outing)$/i.test(rawType)&&supported?'supported-activity':'other-activity'):isShift&&/^(regular|support|regular shift|support shift|other)$/i.test(rawType)?'shift':/^(additional|additional shift)$/i.test(rawType)?'additional':/^(changed|shift time change)$/i.test(rawType)?'changed':/^(cancelled|missed)$/i.test(rawType)?rawType.toLowerCase():'shift';
-  return '<article class="calendar-event-detail-card calendar-detail-'+borderType+'"><h4 class="calendar-event-detail-heading">'+esc(displayTitle)+'</h4><p class="calendar-event-detail-meta">'+esc(activityHeading||type)+' · '+esc(time||period)+'</p>'+(rows?'<dl class="calendar-event-detail-list">'+rows+'</dl>':'')+(detailsMarkup?'<div class="calendar-event-note calendar-detail-notes"><h5>Details and notes</h5>'+detailsMarkup+'</div>':'')+(e.canEdit?'<button type="button" class="button secondary" onclick="openGoogleCalendarInput(\'\','+esc(JSON.stringify(String(e.id||'')))+')">Edit event</button>':'')+'</article>';
+  return '<article class="calendar-event-detail-card calendar-detail-'+borderType+'"><h4 class="calendar-event-detail-heading">'+esc(displayTitle)+'</h4><p class="calendar-event-detail-meta">'+esc(activityHeading||type)+' · '+esc(time||period)+'</p>'+(rows?'<dl class="calendar-event-detail-list">'+rows+'</dl>':'')+(detailsMarkup?'<div class="calendar-event-note calendar-detail-notes"><h5>Details and notes</h5>'+detailsMarkup+'</div>':'')+(e.canEdit?'<div class="calendar-event-actions" style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="button secondary" onclick="openGoogleCalendarInput(\'\','+esc(JSON.stringify(String(e.id||'')))+')">Edit event</button>'+(calendarCanCancelEvent(e)?'<button type="button" class="button secondary" onclick="openCalendarCancellation('+esc(JSON.stringify(String(e.id)))+','+isShift+')">Cancel event</button>':'')+'</div>':'')+'</article>';
  };
  return events.length?'<section class="panel calendar-event-details-panel" style="margin-top:16px"><h3>Events ('+events.length+')</h3>'+events.map(display).join('')+'</section>':'';
 }
@@ -361,6 +361,34 @@ function calendarInputDialog(title,body){
  dialog.innerHTML=`<div class="panel-head"><h2>${esc(title)}</h2><button class="textbutton" type="button" onclick="document.getElementById('calendar-entry').close()">Close</button></div>${body}`;
  if(!dialog.open)dialog.showModal();return dialog;
 }
+// Cancellation uses the existing version-checked save, never a deletion.
+function calendarCanCancelEvent(event){
+ return Boolean(event?.canEdit&&event.id&&event.etag&&!calendarStatusKind(event));
+}
+function calendarCancellationInput(item,isShift,requestId){
+ const rawType=String(item.type||'').trim();
+ const originalEventType=isShift?'':calendarAppointmentFunding(rawType,item.title)?'Appointment':/appointment/i.test(rawType)?'Appointment':/activity|outing|other/i.test(rawType)?'Activity':'';
+ const title=isShift?String(item.title||'').replace(/\s+(?:[·•-]\s*)?MISSING NOTES?!?\s*$/i,'').trim():String(item.title||'').trim();
+ const description=String(item.description||item.details||'').split(/\r?\n/).filter(line=>!/^Website label:\s*/i.test(line)).join('\n');
+ return {id:item.id,etag:item.etag,scheduleVersion:item.scheduleVersion||'',requestId,
+  type:'Cancelled',title,day:item.day,until:item.allDay?item.until||item.day:item.day,
+  allDay:item.allDay===true,time:item.allDay?'':item.time||'',hours:item.allDay?'':item.hours,
+  originalDate:item.originalDate||item.day,originalPerson:item.originalPerson||title,originalEventType,
+  support:'',description,covering:false,coverEventId:'',coverEtag:''};
+}
+function openCalendarCancellation(id,isShift=false){
+ const item=(data?.calendar?.events||[]).find(event=>event.id===id);
+ if(!calendarCanCancelEvent(item))return;
+ const input=calendarCancellationInput(item,isShift,crypto.randomUUID());
+ const date=formatSupportDate(input.day);
+ const dialog=calendarInputDialog('Cancel event',`<form class="form-grid calendar-event-form"><p class="wide">Mark <strong>${esc(input.title)}</strong> on ${esc(date)} as cancelled? The event will stay in the calendar and sync with Google Calendar.</p><p class="wide" role="status" id="direct-result"></p><div class="wide" style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="button secondary" onclick="this.closest('dialog').close()">Keep event</button><button class="button" type="submit">Cancel event</button></div></form>`);
+ const form=dialog.querySelector('form');
+ form.onsubmit=event=>{
+  event.preventDefault();
+  saveCalendarInput(form,'SUPPORT_APP_calendarEventSave',input,()=>{calendarEventDrafts.delete(id);persistCalendarEventDrafts();});
+ };
+}
+
 function openGoogleCalendarInput(day,id,options={}){
  const item=id?(data?.calendar?.events||[]).find(e=>e.id===id):null;if(id&&(!item||!item.canEdit))return;
  const draftKey=id||'new',cached=calendarEventDrafts.get(draftKey);
