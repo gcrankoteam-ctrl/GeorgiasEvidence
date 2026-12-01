@@ -755,6 +755,17 @@ function formatShiftNoteDate(value) {
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   return weekdays[date.getUTCDay()] + ', ' + day + ' ' + months[month - 1];
 }
+  // Render explanations separately from the highlight overlay, using the saved
+  // note identity rather than the transient keyword-rendering context.
+  function noteExplanationMarkup(note){
+    const passages=workerReviewedPassages(note,note?.text).filter(p=>p.explanation);
+    if(!passages.length)return '';
+    return '<section class="worker-evidence-explanations" aria-label="Worker explanations for support labels" style="position:relative;z-index:1;border-top:1px solid #b8cdd2;margin-top:16px;padding-top:12px"><h3 style="font-size:16px;margin:0 0 10px">Worker explanations for support labels</h3>'+passages.map(p=>{
+      const key=noteKeywordCategories.find(([,label])=>label===p.label)?.[0];
+      const colour=noteKeywordColours[key]||'#9bbfc5';
+      return '<div style="border-left:3px solid '+esc(colour)+';padding:4px 10px;margin:0 0 10px;white-space:normal;overflow-wrap:anywhere"><div style="font-weight:650;margin-bottom:3px">'+esc(p.label)+'</div><div style="white-space:pre-wrap;line-height:1.5">'+esc(p.explanation)+'</div></div>';
+    }).join('')+'</section>';
+  }
   // Keep non-reviewed records on the existing path. For reviewed notes the
   // worker's selection is authoritative, including when the selection is empty.
   const automaticNoteEvidenceServices=window.noteEvidenceServices;
@@ -796,8 +807,7 @@ function formatShiftNoteDate(value) {
       const colours=matches.map(([key])=>noteKeywordColours[key]).join(',');
       return '<span class="note-keyword-paragraph" role="group" aria-label="'+esc(labels)+' keyword matches" data-colours="'+colours+'">'+marked+'</span>';
     }).join('');
-    const explanations=passages.filter(p=>p.explanation);
-    return markedText+(explanations.length?'<div class="worker-evidence-explanations" style="border-top:1px solid #b8cdd2;margin-top:12px;padding-top:8px;font-size:13px"><p style="font-weight:650;margin:0 0 5px">Worker explanations</p>'+explanations.map(p=>'<div style="margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere"><strong>'+esc(p.label)+'</strong><div style="font-size:12px;opacity:.8">'+esc(p.text)+'</div><div>'+esc(p.explanation)+'</div></div>').join('')+'</div>':'');
+    return markedText;
   };
 
   window.filteredNotes=function(){
@@ -811,7 +821,8 @@ function formatShiftNoteDate(value) {
   const labels=(n.dayLabels||[]).map(label=>label.text);
   const dayLabelMatch=!noteDayLabelFilter||labels.some(label=>String(label??'').trim().toLowerCase().replace(/ day$/,'')===noteDayLabelFilter.toLowerCase())||(noteDayLabelFilter==='Better'&&noteHasImprovedWellbeing(n.text));
   const dayLabels=labels.join(' ');
-  const matchesSearch=`${n.worker} ${n.date} ${n.text} ${dayLabels}`.toLowerCase().includes(search);
+  const explanationText=workerReviewedPassages(n,n.text).map(p=>p.explanation||"").join(" ");
+  const matchesSearch=`${n.worker} ${n.date} ${n.text} ${dayLabels} ${explanationText}`.toLowerCase().includes(search);
   return dayMatch&&dayLabelMatch&&categoryMatch&&evidenceMatch&&workerMatch&&matchesSearch;
  });
 };
@@ -824,6 +835,12 @@ function formatShiftNoteDate(value) {
     reviewedNoteForMarkup=null;
     let result;
     try{result=originalNotes.apply(this,arguments);}finally{reviewedNoteForMarkup=null;}
+    const reader=document.querySelector('#content .note-layout .reader');
+    if(reader){
+      const items=filteredNotes(),note=items.find(x=>x.row===selected)||items[0];
+      reader.querySelector('.worker-evidence-explanations')?.remove();
+      if(note){const markup=noteExplanationMarkup(note);if(markup)reader.insertAdjacentHTML('beforeend',markup);}
+    }
     document.querySelectorAll('.note-item small, .note-layout .reader .panel-head .muted').forEach(label => {
       const parts = label.textContent.split(' · ');
       parts[0] = formatShiftNoteDate(parts[0]);
