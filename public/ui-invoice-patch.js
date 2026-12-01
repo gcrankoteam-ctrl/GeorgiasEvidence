@@ -2203,8 +2203,7 @@ function prepareInvoiceSearchScope(register) {
     const native = document.getElementById('support-month-control');
     if (!native || native.tagName !== 'SELECT') return;
     extendCalendarPeriods(native);
-    if(view==='finances'&&mountFinanceMonthControl(native))return;
-    if (['calendar','notes','support'].includes(view) && mountMonthGrid(native)) return;
+    if (['calendar','notes','support','finances'].includes(view) && mountMonthGrid(native)) return;
     const options = Array.from(native.options);
     if (!options.length) return;
     const row = document.createElement('div');
