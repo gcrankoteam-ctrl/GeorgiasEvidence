@@ -2953,52 +2953,6 @@ function prepareInvoiceSearchScope(register) {
       return preview;
     }catch(error){if(preview&&!preview.closed)preview.close();return null;}
   }
-  // Retain the named file only in this tab's memory. The narrowly scoped
-  // service worker provides the native PDF viewer with a real filename and
-  // Content-Disposition header without uploading the report to any server.
-  const recordPdfPreviewFiles=new Map();
-  const recordPdfWorkerPath='/record-pdf-preview/worker.js';
-  let recordPdfWorkerPromise=null,recordPdfPreviewListener=false;
-  function prepareRecordPdfWorker(){
-    if(!navigator.serviceWorker||!window.MessageChannel||!crypto.randomUUID)return Promise.reject(Error('Local PDF previews are unavailable'));
-    if(!recordPdfPreviewListener){
-      navigator.serviceWorker.addEventListener('message',event=>{
-        const port=event.ports?.[0],request=event.data;
-        if(!port||request?.type!=='record-pdf-preview-read'||event.source?.scriptURL!==new URL(recordPdfWorkerPath,location.origin).href)return;
-        const entry=recordPdfPreviewFiles.get(request.token);
-        if(entry&&entry.file.name===request.filename&&!entry.preview.closed)port.postMessage({file:entry.file});
-        else port.postMessage({file:null});
-      });
-      recordPdfPreviewListener=true;
-    }
-    if(!recordPdfWorkerPromise)recordPdfWorkerPromise=(async()=>{
-      const reg=await navigator.serviceWorker.register(recordPdfWorkerPath,{scope:'/record-pdf-preview/'});
-      const active=reg.active||reg.installing||reg.waiting;
-      if(!active)throw Error('PDF preview service could not start');
-      if(active.state==='activated')return active;
-      return await new Promise((resolve,reject)=>{
-        const done=()=>{clearTimeout(timer);active.removeEventListener('statechange',changed);};
-        const changed=()=>{if(active.state==='activated'){done();resolve(active);}else if(active.state==='redundant'){done();reject(Error('PDF preview service stopped'));}};
-        const timer=setTimeout(()=>{done();reject(Error('PDF preview service took too long'));},8000);
-        active.addEventListener('statechange',changed);changed();
-      });
-    })().catch(error=>{recordPdfWorkerPromise=null;throw error;});
-    return recordPdfWorkerPromise;
-  }
-  function getRecordPdfOwner(worker){
-    return new Promise((resolve,reject)=>{
-      const channel=new MessageChannel();
-      const done=()=>{clearTimeout(timer);channel.port1.close();};
-      const timer=setTimeout(()=>{done();reject(Error('PDF preview service did not respond'));},4000);
-      channel.port1.onmessage=event=>{
-        const id=event.data?.clientId;done();
-        if(typeof id==='string'&&/^[a-zA-Z0-9_-]{8,100}$/.test(id))resolve(id);
-        else reject(Error('PDF preview owner was unavailable'));
-      };
-      try{worker.postMessage({type:'record-pdf-preview-owner'},[channel.port2]);}
-      catch(error){done();reject(error);}
-    });
-  }
   function downloadNamedRecordPdf(file){
     const url=URL.createObjectURL(file),link=document.createElement('a');
     link.href=url;link.download=file.name;link.hidden=true;document.body.append(link);link.click();link.remove();
@@ -3009,23 +2963,37 @@ function prepareInvoiceSearchScope(register) {
     const file=new File([blob],filename,{type:'application/pdf'});
     if(preview){
       if(preview.closed)return;
-      let token;
+      let url;
       try{
-        const worker=await prepareRecordPdfWorker(),owner=await getRecordPdfOwner(worker);
-        if(preview.closed)return;
-        token=crypto.randomUUID();
-        recordPdfPreviewFiles.set(token,{file,preview});
-        preview.location.replace(location.origin+'/record-pdf-preview/'+encodeURIComponent(owner)+'/'+encodeURIComponent(token)+'/'+encodeURIComponent(filename)+'#toolbar=1');
-        const release=setInterval(()=>{if(preview.closed){clearInterval(release);recordPdfPreviewFiles.delete(token);}},1000);
+        // Native PDF viewers can bypass service workers during PDF loading.
+        // Use a local object URL owned by the preview tab instead, keeping
+        // the PDF alive even if the originating app tab is refreshed.
+        url=preview.URL.createObjectURL(file);
+        const doc=preview.document;
+        doc.title=filename;
+        doc.documentElement.style.cssText='height:100%;margin:0';
+        doc.body.style.cssText='height:100%;margin:0;display:flex;flex-direction:column;background:#525659;font:14px Arial,sans-serif';
+        const bar=doc.createElement('header');
+        bar.style.cssText='flex:0 0 auto;padding:8px 16px;background:#303134;color:white;overflow-wrap:anywhere';
+        // The filename itself is a native named save link. The browser's own
+        // PDF toolbar remains available, with no separate app download button.
+        const link=doc.createElement('a');
+        link.href=url;link.download=filename;link.textContent=filename;
+        link.title='Save PDF with this filename';
+        link.style.cssText='color:inherit;text-decoration:underline;text-underline-offset:3px';
+        bar.append(link);
+        const frame=doc.createElement('iframe');
+        frame.title=filename;frame.style.cssText='flex:1 1 0;min-height:0;width:100%;border:0';
+        frame.src=url;
+        doc.body.replaceChildren(bar,frame);
         return;
       }catch(error){
-        if(token)recordPdfPreviewFiles.delete(token);
+        if(url){try{preview.URL.revokeObjectURL(url);}catch(_){}}
         if(preview.closed)return;
         preview.close();
       }
     }
-    // Browsers that block service workers or pop-ups still get the same
-    // correctly named PDF. There is no additional download button.
+    // If the preview cannot open, retain the correctly named local download.
     downloadNamedRecordPdf(file);
   }
   async function exportPdf(kind){
