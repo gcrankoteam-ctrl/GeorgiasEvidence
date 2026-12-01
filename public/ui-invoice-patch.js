@@ -2925,7 +2925,7 @@ function prepareInvoiceSearchScope(register) {
     }catch(error){if(preview&&!preview.closed)preview.close();return null;}
   }
   function presentRecordPdf(blob,preview,notesPage){
-    const filename=(notesPage?'Shift_notes':'Support_and_financial_records')+'_'+melbourneToday()+'.pdf';
+    const filename=(exampleMode?'Example Participant':'Georgia Cranko')+', '+(notesPage?'Shift Notes':'Financial Records')+', '+melbourneToday()+'.pdf';
     // A named PDF File keeps the browser's native PDF viewer in control.
     const file=new File([blob],filename,{type:'application/pdf'});
     const url=URL.createObjectURL(file);
