@@ -3268,3 +3268,125 @@ function prepareInvoiceSearchScope(register) {
   if(host)new MutationObserver(mount).observe(host,{childList:true});
   mount();
 })();
+
+
+// Read-only views over the same loaded shift notes. No changes to the form.
+(function supportPatternsAndEvidence(){
+  const categories=noteKeywordCategories.map(([key,label])=>({key,label,colour:noteKeywordColours[key]}));
+  const themes=[
+    {label:'Pain',pattern:/\b(?:pain|painful|hurting|aches?|cramps?)\b/i},
+    {label:'Movement',pattern:/\b(?:movement|mobility|dystonia|spasticity|spasms?|walking|balance|physical strain|restricted movement|moving|stiffness)\b/i},
+    {label:'Emotional regulation',pattern:/\b(?:emotional regulation|overwhelm(?:ed)?|anxiety|lower mood|worsening mood|distress(?:ed)?|frustrat(?:ion|ed))\b/i},
+    {label:'Communication',pattern:/\b(?:communication|communicat(?:e|ed|ing)|AAC|lite\s*writer|fingerspelling)\b/i},
+    {label:'Environment',pattern:/\b(?:home environment|environmental demands|sensory (?:demands|sensitivity|overload)|noise|lighting|clutter|environment(?:al)?|household tasks|cleaning|tidying|laundry)\b/i}
+  ];
+  function dateKey(note){
+    for(const value of [note.dateKey,note.date,note.day]){
+      const text=String(value??'').trim();let year,month,day,m;
+      if((m=text.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|T|\s)/))){[,year,month,day]=m;}
+      else if((m=text.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/))){[,day,month,year]=m;}
+      else if((m=text.match(/\b(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})\b/))){day=m[1];year=m[3];month=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(m[2].slice(0,3).toLowerCase())+1;}
+      if(!year||!month||!day)continue;
+      const d=new Date(Date.UTC(+year,+month-1,+day));
+      if(d.getUTCFullYear()===+year&&d.getUTCMonth()===+month-1&&d.getUTCDate()===+day)return String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+    }
+    return '';
+  }
+  function noteHours(note){const raw=String(note.hours??'').trim();return /^\d+(?:\.\d+)?(?:\s*(?:h|hr|hrs|hours?))?$/i.test(raw)?parseFloat(raw):null;}
+  function records(){
+    const source=monthSourceData?.notes??data?.notes??[],seen=new Set();
+    return source.filter(n=>{if(!n||typeof n!=='object')return false;const key=n.row==null?null:String(n.row);if(key!==null&&seen.has(key))return false;if(key!==null)seen.add(key);return true;});
+  }
+  function monthLabel(key){return new Date(key+'-01T12:00:00Z').toLocaleDateString('en-AU',{month:'short',year:'numeric',timeZone:'UTC'});}
+  const number=value=>Number(value.toFixed(2)).toLocaleString('en-AU',{maximumFractionDigits:2});
+  function patternRows(notes){
+    const rows=new Map();
+    for(const note of notes){const day=dateKey(note);if(!day)continue;
+      const key=day.slice(0,7);if(!rows.has(key))rows.set(key,{key,count:0,hours:0,known:0,topics:themes.map(()=>({count:0,hours:0,known:0}))});
+      const row=rows.get(key),hours=noteHours(note);row.count++;if(hours!==null){row.hours+=hours;row.known++;}
+      const text=String(note.text??'');
+      themes.forEach((theme,i)=>{if(!theme.pattern.test(text))return;const topic=row.topics[i];topic.count++;if(hours!==null){topic.hours+=hours;topic.known++;}});
+    }
+    return [...rows.values()].sort((a,b)=>a.key.localeCompare(b.key));
+  }
+  let patternsOpen=false;
+  function mountPatterns(){
+    if(view!=='support'||!data||content.querySelector('#support-patterns-panel'))return;
+    const panel=document.createElement('details');panel.className='panel';panel.id='support-patterns-panel';panel.open=patternsOpen;
+    panel.innerHTML='<summary style="font-size:17px;font-weight:650;cursor:pointer;color:#174e5b">Support patterns</summary><div class="patterns-content" style="margin-top:12px"></div>';
+    const host=panel.querySelector('.patterns-content');
+    function draw(){
+      const rows=patternRows(records()),max=Math.max(1,...rows.map(r=>r.hours));
+      host.innerHTML='<p class="muted">Monthly patterns from loaded shift notes. Each topic counts shifts with a mention, not severity or a confirmed difficulty. Hours are recorded hours for the whole shift, not time spent on that topic. One shift can appear in more than one topic.</p>'+(exampleMode?'<p class="muted">Fictional example records.</p>':'')+(rows.length?'<div class="table-wrap" style="overflow:auto"><table style="min-width:660px"><thead><tr><th>Month</th><th>Recorded support hours</th>'+themes.map(t=>'<th>'+esc(t.label)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr><th>'+esc(monthLabel(r.key))+'<small style="display:block;font-weight:400">'+r.count+' notes</small></th><td><strong>'+(r.known?number(r.hours)+' h':'Not recorded')+'</strong>'+(r.known?'<div style="height:5px;background:#dbe9ec;margin:4px 0;border-radius:3px"><div style="height:5px;width:'+100*r.hours/max+'%;background:#16777e;border-radius:3px"></div></div>':'')+(r.known<r.count?'<small>'+r.known+' of '+r.count+' notes with hours</small>':'')+'</td>'+r.topics.map(t=>'<td><strong>'+t.count+'</strong> <small>'+ (t.count===1?'shift':'shifts')+'</small><div style="height:4px;background:#dbe9ec;margin:3px 0;border-radius:3px" title="'+Math.round(t.count/r.count*100)+'% of recorded shifts"><div style="height:4px;width:'+100*t.count/r.count+'%;background:#638c97;border-radius:3px"></div></div><small style="display:block;color:#526d78">'+(t.count?(t.known?number(t.hours)+' h'+(t.known<t.count?' (partial)':''):'Hours not recorded'):'No mention')+'</small></td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<p>No dated shift notes are loaded.</p>');
+    }
+    panel.addEventListener('toggle',()=>{patternsOpen=panel.open;if(panel.open)draw();});
+    content.prepend(panel);if(panel.open)draw();
+  }
+  const originalSupport=window.support;
+  window.support=function(){const result=originalSupport.apply(this,arguments);mountPatterns();return result;};
+
+  // Exact worker-selected passages are authoritative. Keyword matches remain
+  // visibly distinct; do not reintroduce a label removed by worker review.
+  function evidenceFor(note,label){
+    const source=String(note.text??''),reviewed=window.supportWorkerReviewedEvidence(note);
+    if(reviewed!==null&&!reviewed.includes(label))return [];
+    const manual=window.supportWorkerReviewedPassages(note,source,reviewed).filter(p=>p.label===label);
+    const results=manual.map(p=>({text:p.text,detail:p.explanation||'',kind:'Worker highlighted',start:p.start,end:p.end}));
+    let offset=0;
+    for(const paragraph of source.split(/((?:\r?\n)[ \t]*(?:\r?\n)(?:[ \t]*\r?\n)*)/)){
+      const start=offset;offset+=paragraph.length;
+      if(!paragraph.trim()||!noteKeywordMatches(paragraph).some(([,name])=>name===label))continue;
+      if(manual.some(p=>p.start<offset&&p.end>start))continue;
+      results.push({text:paragraph.trim(),detail:'',kind:reviewed!==null?'Keyword match, worker reviewed label':'Automatic keyword match',start,end:offset});
+    }
+    if(!results.length&&reviewed?.includes(label))results.push({text:'',detail:'',kind:'Worker selected label, no matching passage',start:0,end:0});
+    return results.sort((a,b)=>a.start-b.start);
+  }
+  let searchOpen=false,filters={category:categories[0].label,worker:'',from:'',to:'',search:''};
+  function findEvidence(notes,filter){
+    const search=filter.search.trim().toLowerCase();
+    return notes.flatMap(note=>{
+      const day=dateKey(note),month=day.slice(0,7);
+      if(filter.worker&&note.worker!==filter.worker||filter.from&&(!month||month<filter.from)||filter.to&&(!month||month>filter.to))return [];
+      return evidenceFor(note,filter.category).filter(p=>!search||[p.text,p.detail,note.worker,note.date,day].join(' ').toLowerCase().includes(search)).map(p=>({...p,note,day}));
+    }).sort((a,b)=>b.day.localeCompare(a.day)||a.start-b.start);
+  }
+  function metadata(hit){return [hit.note.worker||'Worker not recorded',hit.day||hit.note.date||'Date not recorded',noteHours(hit.note)===null?'':number(noteHours(hit.note))+' hours',hit.kind].filter(Boolean).join(' · ');}
+  async function exportEvidence(hits,scope,button){
+    if(!hits.length)return;
+    button.disabled=true;button.textContent='Preparing PDF…';
+    try{
+      const heading=scope.category+' evidence';
+      const report='<!doctype html><html><body><h1>'+esc(heading)+'</h1><p class="meta">'+esc([scope.from||'All earlier months',scope.to||'All later months',scope.worker||'All workers',scope.search?'Search: '+scope.search:''].filter(Boolean).join(' · '))+'</p><p>'+hits.length+' matching passages or label records. Source wording is retained. Automatic keyword matches are not worker-selected evidence. '+(exampleMode?'Fictional example records.':'')+'</p>'+hits.map(h=>'<section><h3>'+esc(h.note.worker||'Worker not recorded')+' · '+esc(h.day||h.note.date||'Date not recorded')+'</h3><p class="meta">'+esc(h.kind)+(noteHours(h.note)===null?'':' · '+number(noteHours(h.note))+' hours')+'</p>'+(h.text?'<p>'+esc(h.text)+'</p>':'<p>No matching passage selected.</p>')+(h.detail?'<p>'+esc(h.detail)+'</p>':'')+'</section>').join('')+'</body></html>';
+      const {buildRecordPdf}=await import('/record-pdf.js');const blob=await buildRecordPdf(report,true);
+      const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='Georgia - '+scope.category+' evidence'+(scope.from?' '+scope.from:'')+(scope.to?' to '+scope.to:'')+'.pdf';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+    }catch(error){console.error('Evidence PDF failed',error);alert('Could not create the evidence PDF. Please try again.');}
+    finally{button.disabled=false;button.textContent='Download evidence PDF';}
+  }
+  function mountEvidence(){
+    const layout=content.querySelector('.note-layout');if(view!=='notes'||!layout)return;
+    const toolbar=document.querySelector('#notes-header-controls .notes-toolbar');if(!toolbar)return;
+    const toggle=document.createElement('button');toggle.type='button';toggle.className='button secondary';toggle.textContent=searchOpen?'Back to shift notes':'Evidence search';toggle.setAttribute('aria-pressed',String(searchOpen));toolbar.append(toggle);
+    toggle.addEventListener('click',()=>{searchOpen=!searchOpen;window.notes();});
+    if(!searchOpen)return;layout.style.display='none';
+    const panel=document.createElement('section');panel.className='panel';panel.id='evidence-search-panel';
+    const notes=records(),workers=[...new Set(notes.map(n=>n.worker).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+    panel.innerHTML='<div class="panel-head"><h2>Evidence search</h2></div><p class="muted">Search across all loaded months, with exact worker highlights and separately identified keyword matches.</p><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end"><label class="form-field" style="min-width:155px"><span>Support category</span><select data-evidence-field="category">'+categories.map(c=>'<option value="'+esc(c.label)+'" '+(c.label===filters.category?'selected':'')+'>'+esc(c.label)+'</option>').join('')+'</select></label><label class="form-field"><span>Worker</span><select data-evidence-field="worker"><option value="">All workers</option>'+workers.map(name=>'<option value="'+esc(name)+'" '+(name===filters.worker?'selected':'')+'>'+esc(name)+'</option>').join('')+'</select></label><label class="form-field"><span>From month</span><input type="month" data-evidence-field="from" value="'+esc(filters.from)+'"></label><label class="form-field"><span>To month</span><input type="month" data-evidence-field="to" value="'+esc(filters.to)+'"></label><label class="form-field" style="flex:1;min-width:140px"><span>Search passages</span><input type="search" data-evidence-field="search" placeholder="Keyword or detail" value="'+esc(filters.search)+'"></label><button type="button" class="button" data-evidence-export>Download evidence PDF</button></div><p role="status" class="muted" data-evidence-count></p><div data-evidence-results style="display:grid;gap:10px"></div>';
+    const results=panel.querySelector('[data-evidence-results]'),count=panel.querySelector('[data-evidence-count]'),button=panel.querySelector('[data-evidence-export]');let hits=[];
+    function draw(){
+      hits=findEvidence(notes,filters);const invalid=filters.from&&filters.to&&filters.from>filters.to;
+      count.textContent=invalid?'Choose an end month on or after the start month.':hits.length+' matching passages or label records across '+new Set(hits.map(h=>h.note)).size+' shift notes.';button.disabled=invalid||!hits.length;
+      const colour=categories.find(c=>c.label===filters.category)?.colour||'#16777e';
+      results.innerHTML=invalid?'':hits.map((h,index)=>'<article style="border-left:3px solid '+colour+';padding:10px 12px;background:#f5f8fa;border-radius:5px"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between"><small class="muted">'+esc(metadata(h))+'</small>'+(h.note.row!=null?'<button type="button" class="textbutton" data-evidence-open="'+index+'">Open full note</button>':'')+'</div><p style="white-space:pre-wrap;margin:6px 0">'+esc(h.text||'No matching passage selected.')+'</p>'+(h.detail?'<p style="white-space:pre-wrap;margin:5px 0 0;background:color-mix(in srgb,'+colour+' 19%,white);padding:5px;border-radius:3px">'+esc(h.detail)+'</p>':'')+'</article>').join('')||'<p>No matching evidence in the loaded notes.</p>';
+    }
+    panel.querySelectorAll('[data-evidence-field]').forEach(field=>field.addEventListener(field.type==='search'?'input':'change',()=>{filters[field.dataset.evidenceField]=field.value;draw();}));
+    button.addEventListener('click',()=>exportEvidence(hits.slice(),{...filters},button));
+    results.addEventListener('click',event=>{const target=event.target.closest('[data-evidence-open]');if(!target)return;const note=hits[Number(target.dataset.evidenceOpen)]?.note;if(!note)return;searchOpen=false;notesAllMonths=true;noteDay='';query='';noteWorkers=[];noteCategories=[];evidenceSupports=[];supportCategory='';noteDayLabelFilter='';selected=note.row;window.notes();});
+    layout.before(panel);draw();
+  }
+  const originalNotes=window.notes;
+  window.notes=function(){const result=originalNotes.apply(this,arguments);mountEvidence();return result;};
+
+  // Handle the page if it was rendered before this bundle finished loading.
+  if(view==='support')mountPatterns();if(view==='notes')mountEvidence();
+})();
