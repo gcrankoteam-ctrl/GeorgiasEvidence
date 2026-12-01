@@ -474,7 +474,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
       let offset=0;
       const markup=String(review.value||'').split(/((?:\r?\n)[ \t]*(?:\r?\n)(?:[ \t]*\r?\n)*)/).map(paragraph=>{
         const start=offset;offset+=paragraph.length;
-        const marked=workerEvidenceMarkedText(paragraph,passages,esc,start,false);
+        const marked=workerEvidenceMarkedText(paragraph,passages,esc,start,true,false);
         if(!paragraph.trim())return marked;
         const matchedLabels=new Set(noteKeywordMatches(paragraph).map(([,label])=>label));
         passages.filter(p=>p.end>start&&p.start<offset).forEach(p=>matchedLabels.add(p.label));
@@ -536,6 +536,16 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
       selectionMirror.hidden=false;
       alignSelectionMirror();
     };
+    // Preview the applied ranges and explanations in the note itself. The
+    // backing textarea stays unmodified; the next interaction resumes editing.
+    const showLabelledPreview=()=>{
+      const entries=passages();
+      if(!editing()||!entries.length||!picker.hidden)return;
+      const value=noteField.value;
+      selectionMirror.innerHTML=workerEvidenceMarkedText(value,entries,esc,0,true,false)+(value.endsWith('\n')?'\u200b':'');
+      selectionMirror.hidden=false;
+      alignSelectionMirror();
+    };
     const placement=()=>{
       if(picker.hidden||!selectionRect)return;
       alignSelectionMirror();
@@ -554,7 +564,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
       const entries=passages();
       list.hidden=!editing()||!entries.length;
       if(list.hidden){list.replaceChildren();return;}
-      const html=entries.map((entry,i)=>'<div style="margin:6px 0;font-size:12px;overflow-wrap:anywhere"><span title="'+esc(entry.label)+'" style="white-space:pre-wrap;background:'+esc(workerEvidenceFill([entry.label]))+';border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone">'+esc(entry.text)+(entry.explanation?' '+esc(entry.explanation):'')+'</span>'+(editing()?'<div style="display:flex;gap:8px;margin-top:4px"><button type="button" class="button secondary" data-passage-edit="'+i+'">Edit</button><button type="button" class="button secondary" data-passage-remove="'+i+'">Remove</button></div>':'')+'</div>').join('');
+      const html=entries.map((entry,i)=>'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0;font-size:12px"><span title="'+esc(entry.text)+'" style="padding:3px 6px;border-radius:4px;background:'+esc(workerEvidenceFill([entry.label]))+'">'+esc(entry.label)+'</span><button type="button" class="button secondary" data-passage-edit="'+i+'" aria-label="'+esc('Edit '+entry.label+' highlight: '+entry.text)+'">Edit</button><button type="button" class="button secondary" data-passage-remove="'+i+'" aria-label="'+esc('Remove '+entry.label+' highlight: '+entry.text)+'">Remove</button></div>').join('');
       if(list.innerHTML!==html)list.innerHTML=html;
     };
     const store=(newLabels,newPassages)=>{
@@ -581,7 +591,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
       const existing=entries.findIndex(x=>x.label===entry.label&&x.start===entry.start&&x.end===entry.end);
       if(existing>=0)entries[existing]=entry;else entries.push(entry);
       if(entries.length>100||JSON.stringify(entries).length>45000){status.textContent='Too many or excessively long passages. Remove a passage or shorten the explanation.';return false;}
-      l.add(entry.label);store(l,entries);closePicker();noteField.setSelectionRange(p.end,p.end);
+      l.add(entry.label);store(l,entries);closePicker();noteField.setSelectionRange(p.end,p.end);noteField.focus({preventScroll:true});showLabelledPreview();
       status.textContent='Highlight saved as '+entry.label+'.';return true;
     };
     const finishEditing=(discard=false)=>{
@@ -638,6 +648,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     const onScroll=()=>{if(!form.isConnected){window.removeEventListener('scroll',onScroll,true);return;}if(editing()&&!picker.hidden)placement();};
     window.addEventListener('scroll',onScroll,true);
     noteField.addEventListener('scroll',alignSelectionMirror);
+    noteField.addEventListener('keydown',()=>{if(picker.hidden&&!selectionMirror.hidden){selectionMirror.hidden=true;selectionMirror.replaceChildren();}});
     noteField.addEventListener('input',()=>{closePicker();status.textContent='';requestAnimationFrame(updateList);});
     category.addEventListener('change',()=>{
       const existing=passages().find(p=>p.label===category.value&&p.start===selectedPassage?.start&&p.end===selectedPassage?.end);
@@ -651,7 +662,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
     list.addEventListener('click',event=>{
       const button=event.target.closest('[data-passage-edit],[data-passage-remove]');if(!button||!editing()||isSubmitting)return;
       const entries=passages(),index=Number(button.dataset.passageEdit??button.dataset.passageRemove),entry=entries[index];if(!entry)return;
-      if(button.hasAttribute('data-passage-remove')){closePicker();entries.splice(index,1);store(labels(),entries);status.textContent='Selected highlight removed.';}
+      if(button.hasAttribute('data-passage-remove')){closePicker();entries.splice(index,1);store(labels(),entries);showLabelledPreview();status.textContent='Selected highlight removed.';}
       else{openPicker(entry,button.getBoundingClientRect(),index);category.focus({preventScroll:true});}
     });
     form.querySelectorAll('[data-reviewed-evidence-choice]').forEach(choice=>{
@@ -660,7 +671,7 @@ if (typeof window.submitView === 'function' && typeof window.shiftStep === 'func
         closePicker();const l=labels();let entries=passages();
         if(l.has(choice.value)){l.delete(choice.value);entries=entries.filter(p=>p.label!==choice.value);}
         else l.add(choice.value);
-        store(l,entries);status.textContent='';
+        store(l,entries);showLabelledPreview();status.textContent='';
       });
     });
     // A chosen passage is committed when the worker finishes or submits,
