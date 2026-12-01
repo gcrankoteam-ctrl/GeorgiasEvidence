@@ -8661,6 +8661,7 @@ body.submit-floating:has(#note-form) #submit-shortcut {
 /* Desktop submit shortcut expands left without moving its plus or right edge. */
 @media (min-width:700px) and (hover:hover) and (pointer:fine) {
   body:not(:has(#note-form)) #submit-shortcut {
+    inset:auto max(32px, env(safe-area-inset-right, 0px)) max(32px, env(safe-area-inset-bottom, 0px)) auto !important;
     flex-direction:row-reverse !important;
     justify-content:flex-start !important;
     padding:0 11px !important;
