@@ -190,8 +190,8 @@ if (typeof window.noteTaskSentences === 'function' && typeof NDISPara_variant_ =
   const taskPhrases={
     'Cleaning and tidying':'cleaning and tidying','Laundry':'the laundry',
     'Changed sheets':'changing the sheets','Food preparation':'preparing food',
-    'Admin':'admin','Organising':'organising things','Myra care':'looking after Myra',
-    'Dog walking':'looking after Myra','Communication':'communication',
+    'Admin':'admin','Organising':'organising things','Myra care':'Myra’s care',
+    'Dog walking':'Myra’s care','Communication':'communication',
     'Social activity':'social activities','Professional participation':'work and professional activities',
     'Self-care':'self care'
   };
@@ -214,7 +214,7 @@ if (typeof window.noteTaskSentences === 'function' && typeof NDISPara_variant_ =
     const levels={
       'supervised':['The most help Georgia needed was supervision.','At most, Georgia needed me to supervise.'],
       'reassured':['Reassurance was the most assistance Georgia needed.','At the point when Georgia needed the most help, I offered reassurance.'],
-      'assisted when asked':['The most help Georgia needed was for me to assist when asked.','At most, I helped when Georgia asked.'],
+      'assisted when asked':['The highest level of assistance was helping Georgia when asked.','The most assistance Georgia needed was help when requested.'],
       'helped initiate tasks':['At most, Georgia needed my help to get started with tasks.','The highest level of help needed was getting tasks started.'],
       'helped finish tasks':['At most, Georgia needed my help to finish tasks.','The highest level of help needed was help finishing tasks.'],
       'completed tasks for georgia':['At the point when Georgia needed the most help, I did tasks for them.','The highest level of assistance was doing tasks on Georgia’s behalf.']
@@ -229,24 +229,24 @@ if (typeof window.noteTaskSentences === 'function' && typeof NDISPara_variant_ =
       'Physical strain':'Everyday tasks took longer for Georgia and placed physical strain on their body.',
       'Exhaustion':'Physical exhaustion made self care more difficult and affected Georgia’s safety.',
       'Thinking and planning':'Georgia had less capacity for thinking and planning.',
-      'Communication effort':'Communication required much more effort from Georgia, which contributed to their need for support.',
-      'Sensory sensitivity':'Sensory demands in Georgia’s environment increased their pain and reduced their stamina.',
-      'Emotional regulation':'Difficulty with emotional regulation affected Georgia’s ability to start or finish daily activities, contributing to the need for support.',
-      'Movement and pain':'Pain restricted Georgia’s movement and their ability to carry out daily activities, contributing to the need for support.',
+      'Communication effort':'Communicating required much more effort from Georgia.',
+      'Sensory sensitivity':'Sensory demands in Georgia’s surroundings increased their pain and reduced their stamina.',
+      'Emotional regulation':'Difficulty with emotional regulation affected Georgia’s ability to start or finish daily activities.',
+      'Movement and pain':'Pain restricted Georgia’s movement and ability to carry out everyday activities.',
       'Eating and swallowing':'Georgia needed support with the safety of eating, drinking, chewing or swallowing.'
     },
     enabled:{
-      'Communicating':'communicate and be understood without using excessive energy',
-      'Safety and self care':'manage self care and stay physically safe, reducing the risk of injury and functional deterioration',
-      'Domestic tasks and meals':'manage their home environment, household tasks, eating and drinking with less physical strain and greater safety',
-      'Professional and creative pursuits':'preserve energy for work, creative projects and cultural participation, supporting ongoing contribution',
-      'Connection':'maintain relationships, social connection and community participation, reducing isolation and the need for more intensive support',
-      'Appointments':'attend appointments and participate more equally in professional and social life, with help to communicate and take part fully',
-      'Autonomy':'retain autonomy and have their communication, choices and boundaries respected without others taking over'
+      'Communicating':'With assistance, Georgia could communicate and be understood without using excessive energy.',
+      'Safety and self care':'Support helped Georgia manage self care and maintain physical safety, reducing the risk of injury and functional deterioration.',
+      'Domestic tasks and meals':'Assistance made household tasks, eating and drinking more manageable, with less physical strain and greater safety.',
+      'Professional and creative pursuits':'It helped preserve energy for work, creative projects and cultural participation, supporting Georgia’s ongoing contribution.',
+      'Connection':'Georgia was also supported to maintain relationships, social connection and community participation, reducing isolation and the need for more intensive support.',
+      'Appointments':'Support enabled Georgia to attend appointments and participate more equally in professional and social life, with help to communicate and take part fully.',
+      'Autonomy':'The assistance helped Georgia retain autonomy, with their communication, choices and boundaries respected without others taking over.'
     },
     risk:{
       'Self care and nutrition':'self care, nutrition, eating and drinking could have become harder, more exhausting and less safe',
-      'Fatigue and mood':'Georgia could have experienced severe fatigue, low motivation and worsening mood, with more isolation and a greater risk of a mental health crisis',
+      'Fatigue and mood':'Georgia could have experienced severe fatigue, low motivation and worsening mood, increasing isolation and the risk of a mental health crisis',
       'Communication and control':'communication could have become harder, making it more difficult for Georgia to make decisions, maintain control and protect their autonomy',
       'Communication, choice and control':'communication could have become harder, making it more difficult for Georgia to make decisions, maintain control and protect their autonomy',
       'Household tasks':'essential household tasks would have remained unfinished',
@@ -264,10 +264,10 @@ if (typeof window.noteTaskSentences === 'function' && typeof NDISPara_variant_ =
       'Professional and creative pursuits':'building skills and taking part in economic or creative activities'
     },
     later:{
-      'Anxiety':'Georgia’s anxiety might remain high','Fatigue':'fatigue might worsen',
-      'Pain':'pain might increase','Communication':'communication might become harder',
-      'Thinking':'thinking might become harder','Sleep':'sleep might be disrupted',
-      'Injury risk':'the risk of injury might increase','Next day support':'Georgia might need more support the following day'
+      'Anxiety':'anxiety remaining high','Fatigue':'worsening fatigue',
+      'Pain':'increasing pain','Communication':'communication becoming harder',
+      'Thinking':'thinking becoming harder','Sleep':'disrupted sleep',
+      'Injury risk':'increased risk of injury','Next day support':'Georgia needing more support the following day'
     }
   };
   function humanSection(key,value,fallback){
@@ -286,13 +286,40 @@ if (typeof window.noteTaskSentences === 'function' && typeof NDISPara_variant_ =
     if(!recognised.length)return extra.join('\n')||fallback||'';
     const rank=label=>priority.includes(label)?priority.indexOf(label):priority.length;
     recognised.sort((a,b)=>rank(a.label)-rank(b.label));
-    const phrases=[...new Set(recognised.map(item=>item.phrase))],sentences=[];
+    const unique=[...new Map(recognised.map(item=>[item.label,item])).values()];
+    const phrases=[...new Set(unique.map(item=>item.phrase))],sentences=[];
     if(key==='difficulties')sentences.push(...phrases);
-    else {
-      const starts={enabled:'With support, Georgia could {items}.',risk:'Without this support, {items}.',goals:'This support worked towards Georgia’s goals of {items}.',later:'When I left, I was concerned that {items}.'};
-      const more={enabled:'It also helped Georgia {items}.',risk:'There was also a risk that {items}.',goals:'It also supported the goals of {items}.',later:'I was also concerned that {items}.'};
-      const size=key==='risk'||key==='enabled'?1:key==='later'?3:2;
-      for(let i=0;i<phrases.length;i+=size)sentences.push((i?more[key]:starts[key]).replace('{items}',NDISPara_list_(phrases.slice(i,i+size))));
+    else if(key==='enabled'){
+      // Combine only the two closely related outcomes if both were selected.
+      // Each other outcome remains a complete sentence, without implying
+      // that a particular task caused an unrecorded improvement.
+      const communicationAndAutonomy=unique.some(x=>x.label==='Communicating')&&unique.some(x=>x.label==='Autonomy');
+      for(const {label,phrase} of unique){
+        if(communicationAndAutonomy&&label==='Autonomy')continue;
+        if(communicationAndAutonomy&&label==='Communicating'){
+          sentences.push('With assistance, Georgia could communicate and be understood without using excessive energy, while retaining autonomy and having their choices and boundaries respected without others taking over.');
+        }else if(label==='Professional and creative pursuits'&&!sentences.length){
+          sentences.push(phrase.replace(/^It helped/,'The support helped'));
+        }else if(label==='Connection'&&!sentences.length){
+          sentences.push(phrase.replace('was also supported','was supported'));
+        }else sentences.push(phrase);
+      }
+    }else if(key==='risk'){
+      phrases.forEach((phrase,index)=>{
+        const text=index?phrase.charAt(0).toUpperCase()+phrase.slice(1):'Without this support, '+phrase;
+        sentences.push(text+'.');
+      });
+    }else if(key==='goals'){
+      for(let i=0;i<phrases.length;i+=4){
+        const lead=i?'The support also related to ':'This support worked towards Georgia’s goals of ';
+        sentences.push(lead+NDISPara_list_(phrases.slice(i,i+4))+'.');
+      }
+    }else if(key==='later'){
+      // Separate short groups of concerns without repeating the same lead-in.
+      for(let i=0;i<phrases.length;i+=4){
+        const lead=i?'Other concerns included ':'When I left, I was concerned about ';
+        sentences.push(lead+NDISPara_list_(phrases.slice(i,i+4))+'.');
+      }
     }
     return [...sentences,...extra].join(' ');
   }
