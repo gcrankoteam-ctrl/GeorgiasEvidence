@@ -273,10 +273,12 @@ body.menu-open #sidebar-toggle {
   }
 }
 
-body.menu-open #nav,
-body:not(.menu-open) #nav {
-  max-height: none !important;
-  overflow: visible !important;
+@media (min-height: 621px) {
+  body.menu-open #nav,
+  body:not(.menu-open) #nav {
+    max-height: none;
+    overflow: visible;
+  }
 }
 
 /* The collapsed submit action shares the expanded button's colours. */
@@ -7385,96 +7387,85 @@ body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
   color: #fff;
 }
 
-/* Submit shift note is the menu's primary action, not another destination. */
-body.menu-open:not(.submit-floating) #submit-shortcut,
-body:not(.menu-open) #submit-shortcut,
-body.submit-floating #submit-shortcut {
-  background: #087f82 !important;
-  color: #ffffff !important;
-  border: 2px solid #a7ded6 !important;
-  box-shadow: 0 3px 8px rgba(13,54,60,.22);
+/* The shortcut stays in the menu, with a viewport anchor inside the rail. */
+#app-sidebar {
+  --menu-submit-size: 60px;
+  --menu-submit-bottom: max(20px, env(safe-area-inset-bottom, 0px));
 }
-body.menu-open:not(.submit-floating) #submit-shortcut .shell-submit-glyph,
-body:not(.menu-open) #submit-shortcut .shell-submit-glyph,
-body.submit-floating #submit-shortcut .shell-submit-glyph {
-  color: #ffffff !important;
+#app-sidebar #shell-submit-slot {
+  position: fixed;
+  inset: auto auto var(--menu-submit-bottom) max(var(--shell-row-left), env(safe-area-inset-left, 0px));
+  width: min(var(--menu-submit-size), calc(var(--shell-rail-width) - 2 * var(--shell-row-left)));
+  height: var(--menu-submit-size);
+  justify-content: flex-start;
+  pointer-events: none;
 }
-body.menu-open:not(.submit-floating) #submit-shortcut .shell-submit-label > span {
-  color: #ffffff;
-  font-weight: 750;
+body.menu-open #app-sidebar #shell-submit-slot {
+  width: calc(var(--shell-open-width) - 2 * var(--shell-row-left));
 }
-body.menu-open:not(.submit-floating) #submit-shortcut:hover,
-body:not(.menu-open) #submit-shortcut:hover,
-body.submit-floating #submit-shortcut:hover {
-  background: #09676b !important;
-  border-color: #ffffff !important;
+#shell-submit-slot #submit-shortcut {
+  position: static;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 2px solid #b2dedb;
+  border-radius: 16px;
+  background: #fff;
+  color: #006e73;
+  pointer-events: auto;
 }
-
-/* Always keep the existing submit shortcut in the lower-right corner. */
-body #submit-shortcut,
-body.menu-open:not(.submit-floating) #submit-shortcut,
-body:not(.menu-open) #submit-shortcut,
-body.submit-floating #submit-shortcut {
-  position: fixed !important;
-  inset: auto max(20px, env(safe-area-inset-right, 0px)) max(20px, env(safe-area-inset-bottom, 0px)) auto !important;
-  display: inline-flex !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 0 !important;
-  width: 60px !important;
-  min-width: 60px !important;
-  max-width: 60px !important;
-  height: 60px !important;
-  padding: 0 !important;
-  border: 2px solid #fff !important;
-  border-radius: 16px !important;
-  background: #006e73 !important;
-  color: #fff !important;
-  box-shadow: 0 0 0 3px #79d5ce, 0 7px 20px rgba(13,54,60,.32) !important;
+#shell-submit-slot #submit-shortcut:hover {
+  background: #fff;
+  color: #00575d;
+  border-color: #66c6be;
 }
-body #submit-shortcut:hover,
-body.menu-open:not(.submit-floating) #submit-shortcut:hover,
-body:not(.menu-open) #submit-shortcut:hover,
-body.submit-floating #submit-shortcut:hover {
-  background: #00575d !important;
-  box-shadow: 0 0 0 3px #a7e7e0, 0 7px 20px rgba(13,54,60,.38) !important;
+#shell-submit-slot #submit-shortcut:focus-visible {
+  outline: 3px solid #f2bd45;
+  outline-offset: 3px;
 }
-body #submit-shortcut:focus-visible,
-body.menu-open:not(.submit-floating) #submit-shortcut:focus-visible,
-body.submit-floating #submit-shortcut:focus-visible {
-  outline: 3px solid #143f55 !important;
-  outline-offset: 5px;
-}
-body #submit-shortcut .shell-submit-glyph,
-body.menu-open:not(.submit-floating) #submit-shortcut .shell-submit-glyph,
-body:not(.menu-open) #submit-shortcut .shell-submit-glyph,
-body.submit-floating #submit-shortcut .shell-submit-glyph {
-  display: inline-grid !important;
+#shell-submit-slot #submit-shortcut .shell-submit-glyph {
+  display: inline-grid;
   place-items: center;
-  flex: 0 0 34px !important;
-  width: 34px !important;
-  height: 34px !important;
-  border-radius: 50% !important;
-  background: transparent !important;
-  font: 650 38px/1 Arial, sans-serif !important;
-  color: #fff !important;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  background: none;
+  color: inherit;
+  font: 650 32px/1 Arial, sans-serif;
 }
-body #submit-shortcut .shell-submit-label,
-body.menu-open:not(.submit-floating) #submit-shortcut .shell-submit-label,
-body:not(.menu-open) #submit-shortcut .shell-submit-label,
-body.submit-floating #submit-shortcut .shell-submit-label {
-  display: none !important;
-  gap: 5px;
+#shell-submit-slot #submit-shortcut .shell-submit-label {
+  display: none;
+  align-items: center;
+  gap: .25em;
   white-space: nowrap;
-  color: #fff !important;
+  color: inherit;
 }
-body #submit-shortcut .shell-submit-label > span,
-body.menu-open:not(.submit-floating) #submit-shortcut .shell-submit-label > span,
-body.submit-floating #submit-shortcut .shell-submit-label > span {
-  font-size: 19px !important;
-  font-weight: 750 !important;
-  color: #fff !important;
+body.menu-open #shell-submit-slot #submit-shortcut .shell-submit-label {
+  display: inline-flex;
+}
+#shell-submit-slot #submit-shortcut .shell-submit-label > span {
+  color: inherit;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+@media (max-width: 699px) {
+  body:not(.menu-open) #app-sidebar #shell-submit-slot { display: none; }
+}
+@media (max-height: 620px) {
+  #app-sidebar #nav {
+    max-height: calc(100dvh - var(--shell-open-submit-top) - var(--menu-submit-size) - var(--menu-submit-bottom) - 12px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
 }
 body #nav,
 body.menu-open #nav,
@@ -8658,35 +8649,20 @@ body.submit-floating:has(#note-form) #submit-shortcut {
 /* Compact column heading bands only. */
 #app-main #content #claims-and-payments :is(#queue-claim,#queue-pay) .sheet-queue-table thead th {padding-block:4px !important;line-height:1.15 !important;height:auto !important;min-height:0 !important;}
 
-/* Desktop submit shortcut expands left without moving its plus or right edge. */
-@media (min-width:700px) and (hover:hover) and (pointer:fine) {
-  body:not(:has(#note-form)) #submit-shortcut {
-    inset:auto max(48px, env(safe-area-inset-right, 0px)) max(48px, env(safe-area-inset-bottom, 0px)) auto !important;
-    flex-direction:row-reverse !important;
-    justify-content:flex-start !important;
-    padding:0 11px !important;
-    gap:8px !important;
-    overflow:hidden;
-    transition:width 160ms ease,min-width 160ms ease,max-width 160ms ease,background-color 120ms ease;
+/* Inside an open desktop menu the shortcut expands towards the other edge. */
+@media (min-width: 700px) and (hover: hover) and (pointer: fine) {
+  body.menu-open #shell-submit-slot #submit-shortcut {
+    width: var(--menu-submit-size);
+    justify-content: flex-start;
+    padding-inline: 12px;
+    overflow: hidden;
+    transition: width 160ms ease;
   }
-  body:not(:has(#note-form)) #submit-shortcut .shell-submit-label {
-    display:inline-flex !important;
-    flex:0 0 auto;
-    align-items:center;
-    opacity:0;
-    transition:opacity 100ms ease;
-  }
-  body:not(:has(#note-form)) #submit-shortcut:is(:hover,:focus-visible) {
-    width:244px !important;
-    min-width:244px !important;
-    max-width:244px !important;
-  }
-  body:not(:has(#note-form)) #submit-shortcut:is(:hover,:focus-visible) .shell-submit-label {
-    opacity:1;
-  }
-  @media (prefers-reduced-motion:reduce) {
-    body:not(:has(#note-form)) #submit-shortcut,
-    body:not(:has(#note-form)) #submit-shortcut .shell-submit-label {transition:none;}
+  body.menu-open #shell-submit-slot #submit-shortcut .shell-submit-label { visibility: hidden; }
+  body.menu-open #shell-submit-slot #submit-shortcut:is(:hover,:focus-visible) { width: 100%; }
+  body.menu-open #shell-submit-slot #submit-shortcut:is(:hover,:focus-visible) .shell-submit-label { visibility: visible; }
+  @media (prefers-reduced-motion: reduce) {
+    body.menu-open #shell-submit-slot #submit-shortcut { transition: none; }
   }
 }
 

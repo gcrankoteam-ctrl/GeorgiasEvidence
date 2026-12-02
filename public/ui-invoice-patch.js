@@ -1381,21 +1381,6 @@ function invoiceMatchesStatus(invoice,filter){
  return invoiceQueueStage(invoice)===filter;
 }
 if(typeof window.invoiceMatchesStatus==='function')window.invoiceMatchesStatus=invoiceMatchesStatus;
-// Parse dates explicitly in Australian day/month order. Missing or invalid
-// dates remain visible for review instead of silently discarding an invoice.
-function invoiceDateKey(invoice){
- const text=String(invoice.dateKey||invoice.date||'').trim();
- let parts=text.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|T|\s)/),year,month,day;
- if(parts){[,year,month,day]=parts;}
- else if((parts=text.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/))){[,day,month,year]=parts;}
- else if((parts=text.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/))){
-  day=parts[1];year=parts[3];month=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(parts[2].slice(0,3).toLowerCase())+1;
- }
- if(!year||!month||!day)return '';
- const date=new Date(Date.UTC(Number(year),Number(month)-1,Number(day)));
- if(date.getUTCFullYear()!==Number(year)||date.getUTCMonth()+1!==Number(month)||date.getUTCDate()!==Number(day))return '';
- return String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
-}
 // Distinct sheet rows remain distinct, even when their visible values match.
 // Suppress only a repeated copy of the same row with the same invoice fields.
 // Apply the date cutoff before lists and totals are calculated. This does not
@@ -1879,7 +1864,7 @@ function prepareInvoiceSearchScope(register) {
       (!state.funding || n.allocation === state.funding) &&
       (!query || [n.provider,n.invoice,n.date,invoiceAbn(n),n.support,invoiceSupportDescription(n.support),n.allocation,n.claimId,n.goals,n.amount].map(v=>String(v??'')).join(' ').toLowerCase().includes(query))
     ).sort((a,b)=>{
-      const value = n => state.sort==='date' ? invoiceDateKey(n) : state.sort==='abn' ? invoiceAbn(n) : invoiceSortValue(n,state.sort);
+      const value = n => state.sort==='abn' ? invoiceAbn(n) : invoiceSortValue(n,state.sort);
       const x=value(a), y=value(b);
       if(x===null||x==='')return y===null||y===''?0:1;
       if(y===null||y==='')return -1;
@@ -1942,7 +1927,7 @@ function prepareInvoiceSearchScope(register) {
       if(!button)return;
       if(button.hasAttribute('data-history-sort')){
         const key=button.dataset.historySort;
-        historyState.direction=historyState.sort===key&&historyState.direction==='asc'?'desc':'asc';
+        historyState.direction=nextInvoiceSortDirection(key,historyState.sort,historyState.direction);
         historyState.sort=key;paint();
         section.querySelector('.table-wrap')?.scrollTo({top:0});
       }
