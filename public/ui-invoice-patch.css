@@ -7390,7 +7390,7 @@ body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
 /* The shortcut stays in the menu, with a viewport anchor inside the rail. */
 #app-sidebar {
   --menu-submit-size: 60px;
-  --menu-submit-bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  --menu-submit-bottom: max(40px, env(safe-area-inset-bottom, 0px));
 }
 #app-sidebar #shell-submit-slot {
   position: fixed;
@@ -7445,6 +7445,7 @@ body.menu-open #app-sidebar #shell-submit-slot {
   align-items: center;
   gap: .25em;
   white-space: nowrap;
+  overflow: hidden;
   color: inherit;
 }
 body.menu-open #shell-submit-slot #submit-shortcut .shell-submit-label {
@@ -7456,6 +7457,22 @@ body.menu-open #shell-submit-slot #submit-shortcut .shell-submit-label {
   font-size: 16px;
   font-weight: 700;
   line-height: 1.2;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #app-sidebar #shell-submit-slot {
+    transition: width var(--shell-motion) cubic-bezier(.2,.75,.25,1);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  #shell-submit-slot #submit-shortcut { transition: transform 140ms ease; }
+  #shell-submit-slot #submit-shortcut:hover { transform: translateY(-4px); }
+  /* Keep the lower edge clickable as the button moves away from the pointer. */
+  #shell-submit-slot #submit-shortcut:hover::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 6px;
+  }
 }
 @media (max-width: 699px) {
   body:not(.menu-open) #app-sidebar #shell-submit-slot { display: none; }
@@ -8648,23 +8665,6 @@ body.submit-floating:has(#note-form) #submit-shortcut {
 
 /* Compact column heading bands only. */
 #app-main #content #claims-and-payments :is(#queue-claim,#queue-pay) .sheet-queue-table thead th {padding-block:4px !important;line-height:1.15 !important;height:auto !important;min-height:0 !important;}
-
-/* Inside an open desktop menu the shortcut expands towards the other edge. */
-@media (min-width: 700px) and (hover: hover) and (pointer: fine) {
-  body.menu-open #shell-submit-slot #submit-shortcut {
-    width: var(--menu-submit-size);
-    justify-content: flex-start;
-    padding-inline: 12px;
-    overflow: hidden;
-    transition: width 160ms ease;
-  }
-  body.menu-open #shell-submit-slot #submit-shortcut .shell-submit-label { visibility: hidden; }
-  body.menu-open #shell-submit-slot #submit-shortcut:is(:hover,:focus-visible) { width: 100%; }
-  body.menu-open #shell-submit-slot #submit-shortcut:is(:hover,:focus-visible) .shell-submit-label { visibility: visible; }
-  @media (prefers-reduced-motion: reduce) {
-    body.menu-open #shell-submit-slot #submit-shortcut { transition: none; }
-  }
-}
 
 /* Make the final, validated form submission unmistakable, not the navigation shortcut. */
 #app-main #note-form .wizard-footer #save-note:not([hidden]) {
