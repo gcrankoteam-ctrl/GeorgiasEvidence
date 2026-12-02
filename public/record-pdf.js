@@ -384,5 +384,3 @@ export async function buildRecordPdf(report,notesPage){
   }else for(const child of doc.body.children)await render(child);
   return pdf.finish();
 }
-
-
