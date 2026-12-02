@@ -22661,7 +22661,18 @@ function invoiceSortValue(n,key){
  return String(value).trim().toLocaleLowerCase();
 }
 function invoiceMatchesStatus(invoice,filter){const status=String(invoice.status||'').trim().toLowerCase();if(filter==='all')return true;if(filter==='to be paid')return !invoice.paid&&(status==='to be paid'||status==='to be claimed');if(filter==='paid')return String(invoice.paid).toLowerCase()==='true'||status==='paid';return status===filter;}
-function compareInvoices(a,b){const x=invoiceSortValue(a,invoiceSort.key),y=invoiceSortValue(b,invoiceSort.key);if(x===null||x==='')return y===null||y===''?0:1;if(y===null||y==='')return -1;const result=typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),undefined,{numeric:true});return invoiceSort.direction==='asc'?result:-result;}
+function compareInvoices(a,b,key=invoiceSort.key,direction=invoiceSort.direction,valueFor=invoiceSortValue){
+ const aPaid=invoiceMatchesStatus(a,'paid');
+ const bPaid=invoiceMatchesStatus(b,'paid');
+ if(aPaid!==bPaid)return aPaid?1:-1;
+
+ const sortKey=key==='paid'&&!aPaid?'date':key;
+ const x=valueFor(a,sortKey),y=valueFor(b,sortKey);
+ if(x===null||x==='')return y===null||y===''?0:1;
+ if(y===null||y==='')return -1;
+ const order=typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),undefined,{numeric:true});
+ return direction==='asc'?order:-order;
+}
 const invoiceRegisterColumns=[['date','Date'],['provider','Provider'],['invoice','Invoice'],['amount','Amount'],['support','Support'],['allocation','Funding allocation'],['claimId','Claim'],['goals','Goals'],['paid','Paid']];
 function invoiceHead(key,label){const selected=invoiceSort.key===key;return `<th scope="col" aria-sort="${selected?(invoiceSort.direction==='asc'?'ascending':'descending'):'none'}"><button type="button" class="invoice-sort" onclick="sortInvoices('${key}')">${label}${selected?(invoiceSort.direction==='asc'?' ↑':' ↓'):''}</button></th>`;}
 // Counts describe records returned by the server. They do not imply that an

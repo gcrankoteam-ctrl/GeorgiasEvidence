@@ -1857,20 +1857,14 @@ function prepareInvoiceSearchScope(register) {
   const historyColumns = [['date','Date'],['provider','Provider'],['abn','ABN'],['invoice','Invoice'],['amount','Amount'],['support','Support description'],['allocation','Funding allocation'],['claimId','Claim ID'],['goals','Goals'],['paid','Paid']];
   function historyFilteredRows(source, state) {
     const query = state.query.trim().toLowerCase();
+    const sortValue = state.sort==='abn' ? invoiceAbn : invoiceSortValue;
     return uniqueInvoiceDisplayRows(source).filter(n =>
       invoiceMatchesStatus(n, state.status) &&
       (!state.provider || n.provider === state.provider) &&
       (!state.year || invoiceYear(n) === state.year) &&
       (!state.funding || n.allocation === state.funding) &&
       (!query || [n.provider,n.invoice,n.date,invoiceAbn(n),n.support,invoiceSupportDescription(n.support),n.allocation,n.claimId,n.goals,n.amount].map(v=>String(v??'')).join(' ').toLowerCase().includes(query))
-    ).sort((a,b)=>{
-      const value = n => state.sort==='abn' ? invoiceAbn(n) : invoiceSortValue(n,state.sort);
-      const x=value(a), y=value(b);
-      if(x===null||x==='')return y===null||y===''?0:1;
-      if(y===null||y==='')return -1;
-      const order=typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),undefined,{numeric:true});
-      return state.direction==='asc'?order:-order;
-    });
+    ).sort((a,b)=>compareInvoices(a,b,state.sort,state.direction,sortValue));
   }
   function renderInlineInvoiceHistory(register) {
     if (invoiceHistoryMode || view !== 'finances' || !data?.financeUnlocked) return;
