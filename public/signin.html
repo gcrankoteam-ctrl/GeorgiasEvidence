@@ -1,1 +1,127 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in · Georgia’s Support App</title><style>body{margin:0;background:#eaf3f7;color:#234657;font:16px/1.6 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}main{background:#f8fcfd;box-shadow:inset 0 3px #348e93;border:1px solid #a5cfd2;border-radius:16px;padding:36px;width:min(360px,calc(100vw - 100px))}h1{font-size:26px;line-height:1.2}p{color:#4c6875}label{display:block;margin-top:18px}input,button{box-sizing:border-box;width:100%;padding:12px;border-radius:8px;border:1px solid #a5cfd2;font:inherit}button{margin-top:24px;background:#176b80;color:white;cursor:pointer}button:disabled{opacity:.6}#message{color:#8c3434}</style></head><body><main><h1>Georgia’s Support Evidence</h1><form id="signin"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><button id="submit">Sign in</button><p id="message" role="alert"></p></form><p>Access is for Georgia and approved support people. Contact Georgia if you need help signing in.</p></main><script type="module">import{signIn,noteDestination}from'/auth.js';document.querySelector('form').addEventListener('submit',async e=>{e.preventDefault();const b=document.querySelector('button');b.disabled=true;document.querySelector('#message').textContent='';try{await signIn(document.querySelector('#email').value.trim(),document.querySelector('#password').value);location.replace(noteDestination());}catch(error){document.querySelector('#message').textContent=error.message;}finally{b.disabled=false;}});</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Shift note · Georgia's Support Evidence</title>
+<style>
+:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#234657;background:#eaf3f7}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:clamp(18px,4vw,46px);display:grid;place-items:start center}
+main{width:min(100%,740px);background:#fff;border:1px solid #a5cfd2;padding:clamp(22px,5vw,42px)}
+h1{font-size:clamp(24px,4vw,32px);line-height:1.2;margin:0 0 12px}
+h2{font-size:18px;line-height:1.3;margin:24px 0 8px}
+p{line-height:1.55}
+#status{color:#4c6875}
+#note-body,#noteworthy{white-space:pre-wrap;overflow-wrap:break-word;line-height:1.6}
+#note-body{background:#e8f3f7;border-left:3px solid #348e93;padding:16px 18px}
+#metadata{color:#4c6875}
+nav{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:22px}
+a,button{font:inherit;border:1px solid #a9c8d6;padding:10px 16px;text-decoration:none;cursor:pointer;color:#245469;background:#fff;border-radius:6px}
+a.primary{background:#176b80;color:#fff}
+a:focus-visible,button:focus-visible{outline:3px solid #246bba;outline-offset:3px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Shift note</h1>
+<p id="status" role="status">Checking your sign-in.</p>
+<article id="note" hidden aria-label="Saved shift note">
+<p id="metadata"></p>
+<h2>Shift notes</h2>
+<div id="note-body"></div>
+<section id="noteworthy-section" hidden>
+<h2>Something worth noting about this day</h2>
+<p id="noteworthy"></p>
+</section>
+</article>
+<nav aria-label="Note actions">
+<a id="signin" class="primary" hidden>Sign in to view note</a>
+<a id="full-app" hidden>Open in Support Evidence</a>
+<button type="button" id="signout" hidden>Sign out</button>
+</nav>
+</main>
+<script type="module">
+import { session, accessToken, signOut } from '/auth.js';
+const params=new URLSearchParams(location.search);
+const row=Number(params.get('noteRow'));
+const valid=Number.isSafeInteger(row)&&row>=2;
+const status=document.getElementById('status');
+const signin=document.getElementById('signin');
+const fullApp=document.getElementById('full-app');
+const signout=document.getElementById('signout');
+if(valid){
+ signin.href='/signin?view=note&noteRow='+row;
+ fullApp.href='/app.html?noteRow='+row;
+}else{
+ status.textContent='This note link is invalid. Request a new link.';
+}
+function requireSignIn(message){
+ status.textContent=message||'Sign in to view this private shift note.';
+ signin.hidden=false;
+}
+function formatShiftNoteDate(value) {
+  const raw = String(value || '').trim();
+  const local = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(raw);
+  const iso = /^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/.exec(raw);
+  if (!local && !iso) return raw;
+  const [year, month, day] = (local ? [local[3], local[2], local[1]] : iso.slice(1, 4)).map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return raw;
+  const weekdays = ['Sun', 'Mon', 'Tues', 'Wed', 'Thurs', 'Fri', 'Sat'];
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return weekdays[date.getUTCDay()] + ', ' + day + ' ' + months[month - 1];
+}
+function showNote(note){
+ document.getElementById('note').hidden=false;
+ document.getElementById('metadata').textContent=[note.worker,formatShiftNoteDate(note.date),note.hours?String(note.hours)+' hrs':''].filter(Boolean).join(' · ');
+ document.getElementById('note-body').textContent=String(note.text||'The generated shift note is not available yet.');
+ const noteworthy=String(note.worthNoting||'').trim();
+ document.getElementById('noteworthy-section').hidden=!noteworthy;
+ document.getElementById('noteworthy').textContent=noteworthy;
+ status.textContent='Private note. This page is read only.';
+ fullApp.hidden=false;
+ signout.hidden=false;
+}
+async function load(){
+ if(!valid)return;
+ if(!session()){requireSignIn();return;}
+ try{
+  const token=await accessToken();
+  const response=await fetch('/api/rpc',{
+   method:'POST',
+   headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+   body:JSON.stringify({action:'SUPPORT_APP_data',args:['','']}),
+   cache:'no-store'
+  });
+  let body;
+  try{body=await response.json();}catch{throw Error('Could not read the saved notes.');}
+  if(!response.ok){
+   if(response.status===401||response.status===403){requireSignIn('Please sign in with an approved account.');return;}
+   throw Error(body?.error||'Could not load the note.');
+  }
+  const notes=body?.result?.notes;
+  if(!Array.isArray(notes))throw Error('The note list could not be loaded.');
+  const note=notes.find(item=>Number(item?.row)===row);
+  if(!note){
+   status.textContent='This note could not be found. It may not have finished processing.';
+   fullApp.hidden=false;
+   signout.hidden=false;
+   return;
+  }
+  showNote(note);
+ }catch(error){
+  if(/sign in|session expired/i.test(String(error?.message||''))){requireSignIn('Your session has expired. Sign in again.');return;}
+  status.textContent=String(error?.message||'Could not load the note.');
+  fullApp.hidden=false;
+  signout.hidden=false;
+ }
+}
+signout.addEventListener('click',()=>signOut());
+await load();
+</script>
+</body>
+</html>
