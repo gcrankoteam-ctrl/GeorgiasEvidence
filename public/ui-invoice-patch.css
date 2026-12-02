@@ -229,7 +229,7 @@
 }
 
 
-/* The navigation scrolls with the document instead of inside a second scroll area. */
+/* Align the menu toggle with the navigation icons. */
 #sidebar-toggle {
   top: 26px;
   left: calc(var(--shell-app-left) + var(--shell-row-left) + var(--shell-icon-size) / 2 - 22px);
@@ -1333,14 +1333,6 @@ body.menu-open:not(.submit-floating) #submit-shortcut:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 4px;
 }
-/* Reserve the taller row so the four navigation options never overlap it. */
-body.menu-open #nav {
-  top: calc(var(--shell-open-submit-top) + var(--shell-submit-height) + var(--shell-open-row-gap));
-}
-body.menu-open #app-workspace {
-  min-height: max(100dvh, calc(var(--shell-open-submit-top) + var(--shell-submit-height) + 4 * var(--shell-open-row-height) + 4 * var(--shell-open-row-gap) + 48px));
-}
-
 /* Read each funding category from its plan balance through monthly spending. */
 #app-main #plan-expenditure {
   border: 0;
@@ -7387,21 +7379,23 @@ body:has(#nav [data-view="calendar"][aria-current="page"]) #app-main,
   color: #fff;
 }
 
-/* The shortcut stays in the menu, with a viewport anchor inside the rail. */
+/* The bottom action shares the rail with the four navigation links. */
 #app-sidebar {
-  --menu-submit-size: 60px;
+  --menu-submit-size: 76px;
+  --menu-submit-inset: max(10px, env(safe-area-inset-left, 0px));
+  --menu-submit-lift: 8px;
   --menu-submit-bottom: max(40px, env(safe-area-inset-bottom, 0px));
 }
 #app-sidebar #shell-submit-slot {
-  position: fixed;
-  inset: auto auto var(--menu-submit-bottom) max(var(--shell-row-left), env(safe-area-inset-left, 0px));
-  width: min(var(--menu-submit-size), calc(var(--shell-rail-width) - 2 * var(--shell-row-left)));
+  position: absolute;
+  inset: auto auto var(--menu-submit-bottom) var(--menu-submit-inset);
+  width: min(var(--menu-submit-size), calc(100% - 2 * var(--menu-submit-inset)));
   height: var(--menu-submit-size);
   justify-content: flex-start;
   pointer-events: none;
 }
 body.menu-open #app-sidebar #shell-submit-slot {
-  width: calc(var(--shell-open-width) - 2 * var(--shell-row-left));
+  width: calc(100% - 2 * var(--menu-submit-inset));
 }
 #shell-submit-slot #submit-shortcut {
   position: static;
@@ -7416,7 +7410,7 @@ body.menu-open #app-sidebar #shell-submit-slot {
   height: 100%;
   padding: 0;
   border: 2px solid #b2dedb;
-  border-radius: 16px;
+  border-radius: 999px;
   background: #fff;
   color: #006e73;
   pointer-events: auto;
@@ -7433,12 +7427,12 @@ body.menu-open #app-sidebar #shell-submit-slot {
 #shell-submit-slot #submit-shortcut .shell-submit-glyph {
   display: inline-grid;
   place-items: center;
-  flex: 0 0 32px;
-  width: 32px;
-  height: 32px;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
   background: none;
   color: inherit;
-  font: 650 32px/1 Arial, sans-serif;
+  font: 650 38px/1 Arial, sans-serif;
 }
 #shell-submit-slot #submit-shortcut .shell-submit-label {
   display: none;
@@ -7454,35 +7448,51 @@ body.menu-open #shell-submit-slot #submit-shortcut .shell-submit-label {
 #shell-submit-slot #submit-shortcut .shell-submit-label > span {
   color: inherit;
   font-family: inherit;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
   line-height: 1.2;
 }
-@media (prefers-reduced-motion: no-preference) {
-  #app-sidebar #shell-submit-slot {
-    transition: width var(--shell-motion) cubic-bezier(.2,.75,.25,1);
-  }
-}
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   #shell-submit-slot #submit-shortcut { transition: transform 140ms ease; }
-  #shell-submit-slot #submit-shortcut:hover { transform: translateY(-4px); }
+  #shell-submit-slot #submit-shortcut:hover { transform: translateY(calc(-1 * var(--menu-submit-lift))); }
   /* Keep the lower edge clickable as the button moves away from the pointer. */
   #shell-submit-slot #submit-shortcut:hover::after {
     content: '';
     position: absolute;
     inset: 100% 0 auto;
-    height: 6px;
+    height: calc(var(--menu-submit-lift) + 2px);
   }
 }
 @media (max-width: 699px) {
   body:not(.menu-open) #app-sidebar #shell-submit-slot { display: none; }
 }
 @media (max-height: 620px) {
+  #app-sidebar {
+    --shell-open-submit-top: 76px;
+    --shell-open-row-height: 48px;
+    --shell-open-row-gap: 6px;
+  }
   #app-sidebar #nav {
-    max-height: calc(100dvh - var(--shell-open-submit-top) - var(--menu-submit-size) - var(--menu-submit-bottom) - 12px);
+    gap: var(--shell-open-row-gap);
+    max-height: calc(100dvh - var(--shell-open-submit-top) - var(--menu-submit-size) - var(--menu-submit-bottom) - var(--menu-submit-lift) - 2px);
     overflow-y: auto;
+    overscroll-behavior: contain;
     scrollbar-width: thin;
   }
+}
+@media (max-height: 420px) {
+  #app-sidebar {
+    --shell-open-submit-top: 54px;
+    --shell-open-row-height: 44px;
+    --shell-open-row-gap: 4px;
+    --menu-submit-size: 56px;
+    --menu-submit-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  }
+  #app-sidebar #nav .shell-nav-link {
+    height: var(--shell-open-row-height);
+    min-height: var(--shell-open-row-height);
+  }
+  #sidebar-toggle { top: 6px; }
 }
 body #nav,
 body.menu-open #nav,

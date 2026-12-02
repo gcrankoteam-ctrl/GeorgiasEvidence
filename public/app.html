@@ -18917,8 +18917,7 @@ main a:not(.button) {
 /*
  * Responsive menu adapted from the supplied inline-to-floating reference.
  * Open: compact teal sidebar, white menu rows and a stacked submit button.
- * Collapsed: all five actions stay in the rail. Submit floats on scroll in either state.
- * The rail and its four links remain in document space when the page scrolls.
+ * The desktop rail keeps the navigation available as the page scrolls.
  */
 :root {
   --shell-app-left: 0px;
@@ -18981,9 +18980,6 @@ body {
   padding: 0 0 0 var(--shell-rail-width);
   transition: padding-left var(--shell-motion) cubic-bezier(.2,.75,.25,1);
 }
-#app-workspace {
-  min-height: max(100dvh, calc(var(--shell-open-submit-top) + 5 * var(--shell-open-row-height) + 4 * var(--shell-open-row-gap) + 48px));
-}
 #app-main {
   width: 100%;
   max-width: none;
@@ -19021,15 +19017,14 @@ body {
   min-width: 0;
 }
 
-/* Width changes only. The closed drawer is still visible and interactive.
-   It is absolute inside the document, not a second floating control. */
+/* Anchor the rail to the viewport while its width follows the menu state. */
 #app-sidebar {
-  position: absolute;
+  position: fixed;
   inset: 0 auto 0 0;
   z-index: 9100;
   display: block;
   width: var(--shell-rail-width);
-  min-height: 100%;
+  min-height: 0;
   margin: 0;
   padding: 0;
   border: 0;
@@ -19250,10 +19245,9 @@ body.submit-floating #submit-shortcut:hover {
   cursor: wait;
 }
 
-/* The menu toggle scrolls with the document and stays aligned with the rail.
-   Its touch target stays usable while the panel narrows. */
+/* Keep the menu toggle available at every scroll position. */
 #sidebar-toggle {
-  position: absolute;
+  position: fixed;
   top: 20px;
   left: calc(var(--shell-app-left) + 20px);
   right: auto;
@@ -23092,7 +23086,7 @@ function exampleSubmit(form){relaxEditingRequirements();const invalid=[...form.e
 document.addEventListener('click',event=>{const a=event.target.closest('a');if(exampleMode&&a&&a.id!=='workbook'&&a.href&&a.href.startsWith(SHEET)){event.preventDefault();document.getElementById('foot').textContent='Example record. This fictional entry has no row in your workbook.';}});
 
 
-function setSidebar(collapsed,keepScroll=false){
+function setSidebar(collapsed){
   const button=document.getElementById('sidebar-toggle');
   const main=document.getElementById('app-main');
   const wasOpen=document.body.classList.contains('menu-open');
@@ -23106,21 +23100,18 @@ function setSidebar(collapsed,keepScroll=false){
   button.setAttribute('aria-label',collapsed?'Open menu':'Close menu');
   button.title=collapsed?'Open menu':'Close menu';
   document.getElementById('menu-toggle-lines').setAttribute('d',collapsed?'M2 6h20M2 12h20M2 18h20':'M2 2l20 20M22 2L2 22');
-  // The icons stay in document space. Keep them in view after either toggle;
-  // restoring an earlier scroll position on collapse could hide the whole rail.
-  if(wasOpen!==!collapsed&&!keepScroll)window.scrollTo({top:0,behavior:'instant'});
 }
 function toggleSidebar(){setSidebar(document.body.classList.contains('menu-open'));}
 // Empty rail space is also a menu toggle. Navigation links retain their actions.
 document.getElementById('app-sidebar')?.addEventListener('click',event=>{
   if(!(event.target instanceof Element)||event.target.closest('a,button,input,select,textarea,label,summary'))return;
-  setSidebar(document.body.classList.contains('menu-open'),true);
+  setSidebar(document.body.classList.contains('menu-open'));
 });
 // Clicking outside the rail collapses it without consuming the click or jumping to the top.
 document.addEventListener('click',event=>{
   if(!document.body.classList.contains('menu-open')||!(event.target instanceof Element))return;
   if(event.target.closest('#app-sidebar,#sidebar-toggle,#submit-shortcut,dialog[open],#claims-and-payments .sheet-queue .table-wrap'))return;
-  setSidebar(true,true);
+  setSidebar(true);
 });
 
 // Route only after the existing unsaved-note and saving guards have accepted it.
