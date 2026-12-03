@@ -337,7 +337,7 @@ function calendarEventInputs(day){
   const supported=String(e.support||'').trim().toLowerCase()==='supported';
   const displayTitle=String(e.title||'Untitled event').trim().replace(/^Rebecca(?:\s*-\s*Psychology)?$/i,'Rebecca - Psychology');
   const borderType=appointmentFunding?appointmentFunding:!isShift&&/^(?:activity|outing|other|other activity|other activities)$/i.test(rawType)?(/^(?:activity|outing)$/i.test(rawType)&&supported?'supported-activity':'other-activity'):isShift&&/^(regular|support|regular shift|support shift|other)$/i.test(rawType)?'shift':/^(additional|additional shift)$/i.test(rawType)?'additional':/^(changed|shift time change)$/i.test(rawType)?'changed':/^(cancelled|missed)$/i.test(rawType)?rawType.toLowerCase():'shift';
-  return '<article class="calendar-event-detail-card calendar-detail-'+borderType+'"><h4 class="calendar-event-detail-heading">'+esc(displayTitle)+'</h4><p class="calendar-event-detail-meta">'+esc(activityHeading||type)+' · '+esc(time||period)+'</p>'+(rows?'<dl class="calendar-event-detail-list">'+rows+'</dl>':'')+(detailsMarkup?'<div class="calendar-event-note calendar-detail-notes"><h5>Details and notes</h5>'+detailsMarkup+'</div>':'')+(e.canEdit?'<div class="calendar-event-actions" style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="button secondary" onclick="openGoogleCalendarInput(\'\','+esc(JSON.stringify(String(e.id||'')))+')">Edit event</button>'+(calendarCanCancelEvent(e)?'<button type="button" class="button secondary" onclick="openCalendarCancellation('+esc(JSON.stringify(String(e.id)))+','+isShift+')">Cancel event</button>':'')+'</div>':'')+'</article>';
+  return '<article class="calendar-event-detail-card calendar-detail-'+borderType+'"><h4 class="calendar-event-detail-heading">'+esc(displayTitle)+'</h4><p class="calendar-event-detail-meta">'+esc(activityHeading||type)+' · '+esc(time||period)+'</p>'+(rows?'<dl class="calendar-event-detail-list">'+rows+'</dl>':'')+(detailsMarkup?'<div class="calendar-event-note calendar-detail-notes"><h5>Details and notes</h5>'+detailsMarkup+'</div>':'')+(e.canEdit?'<div class="calendar-event-actions" style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="button secondary" onclick="openGoogleCalendarInput(\'\','+esc(JSON.stringify(String(e.id||'')))+')">Edit event</button>'+(calendarCanCancelEvent(e)?'<button type="button" class="button secondary" onclick="openCalendarCancellation('+esc(JSON.stringify(String(e.id)))+','+isShift+')">Cancel event</button>':'')+(isShift?calendarAwayButton(e,Number(day.number)):'')+'</div>':'')+'</article>';
  };
  return events.length?'<section class="panel calendar-event-details-panel" style="margin-top:16px"><h3>Events ('+events.length+')</h3>'+events.map(display).join('')+'</section>':'';
 }
@@ -364,6 +364,31 @@ function calendarInputDialog(title,body){
 // Cancellation uses the existing version-checked save, never a deletion.
 function calendarCanCancelEvent(event){
  return Boolean(event?.canEdit&&event.id&&event.etag&&!calendarStatusKind(event));
+}
+// Away is a shift status, not a new event or a deletion.
+function calendarAwayButton(event,dayNumber){
+ if(!event?.canEdit||calendarStatusKind(event))return '';
+ if(!event.id||!event.etag)return '<button type="button" class="button secondary" disabled title="Refresh the calendar before marking this shift away">Away</button>';
+ return '<button type="button" class="button secondary" onclick="openCalendarAway('+esc(JSON.stringify(String(event.id)))+','+dayNumber+')">Away</button>';
+}
+function calendarAwayInput(item,requestId){
+ const input=calendarCancellationInput(item,true,requestId);
+ return {...input,type:'Away'};
+}
+function openCalendarAway(id,dayNumber){
+ const item=(data?.calendar?.events||[]).find(event=>event.id===id);
+ if(!calendarCanCancelEvent(item))return;
+ const day=(data?.calendar?.days||[]).find(day=>Number(day.number)===Number(dayNumber));
+ if(!day||!calendarDayDisplayModel(day).shifts.some(event=>event.id===id))return;
+ const input=calendarAwayInput(item,crypto.randomUUID());
+ const date=formatSupportDate(input.day)+(input.until!==input.day?' to '+formatSupportDate(input.until):'');
+ const time=input.allDay?'':input.time?' at '+input.time:'';
+ const dialog=calendarInputDialog('Mark away',`<form class="form-grid calendar-event-form"><p class="wide">Mark <strong>${esc(input.title)}</strong> as away for the shift on ${esc(date+time)}? The shift will stay in the calendar as Away and sync with Google Calendar.</p><p class="wide" role="status" id="direct-result"></p><div class="wide" style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="button secondary" onclick="this.closest('dialog').close()">Keep shift</button><button class="button" type="submit">Mark away</button></div></form>`);
+ const form=dialog.querySelector('form');
+ form.onsubmit=event=>{
+  event.preventDefault();
+  saveCalendarInput(form,'SUPPORT_APP_calendarEventSave',input,()=>{calendarEventDrafts.delete(id);persistCalendarEventDrafts();});
+ };
 }
 function calendarCancellationInput(item,isShift,requestId){
  const rawType=String(item.type||'').trim();
