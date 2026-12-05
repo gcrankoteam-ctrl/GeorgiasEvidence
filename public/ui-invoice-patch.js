@@ -1353,13 +1353,35 @@ if (typeof window.previewRawClaims === 'function') {
 if (typeof window.saveRawClaims === 'function') {
   const originalSaveRawClaims = window.saveRawClaims;
   window.saveRawClaims = async function() {
+    const field = document.getElementById('raw-claims-paste');
+    const hadValidBatch = Boolean(field?.value.trim()) && rawClaimsBatch.length > 0 && rawClaimsBatch.every(row => row.valid);
     rawClaimsPreviewEditing = false;
-    try { return await originalSaveRawClaims.apply(this, arguments); }
-    finally {
+    try {
+      const result = await originalSaveRawClaims.apply(this, arguments);
+      // The original saver only clears the pasted text when every row is saved.
+      if (!exampleMode && hadValidBatch && field.value === '') {
+        window.invalidateRawClaimsPreview();
+        setRawClaimsPreviewVisible(false);
+        refresh(true);
+      }
+      return result;
+    } finally {
+      if (field) field.disabled = false;
       showRawClaimsSave(false);
-      // The next batch can be pasted immediately without an extra edit button.
       setRawClaimsPreviewVisible(false);
     }
+  };
+}
+if (typeof window.saveRawClaim === 'function') {
+  const originalSaveRawClaim = window.saveRawClaim;
+  window.saveRawClaim = function(event) {
+    const form = event.target;
+    // The original manual saver resets this form only after a confirmed save.
+    const afterSave = () => queueMicrotask(() => refresh(true));
+    form.removeEventListener('reset', form.rawClaimRefreshAfterSave);
+    form.rawClaimRefreshAfterSave = afterSave;
+    form.addEventListener('reset', afterSave, { once: true });
+    return originalSaveRawClaim.apply(this, arguments);
   };
 }
 
