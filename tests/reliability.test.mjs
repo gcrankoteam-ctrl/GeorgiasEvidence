@@ -111,3 +111,20 @@ test('a busy finance response offers an explicit non-mutating retry',()=>{
  assert.match(app,/onclick="refresh\(true\)">Retry loading Finances/);
  assert.match(app,/This does not submit or change any claims/);
 });
+
+
+test('supported all-day calendar activities nest only in an unambiguous active shift',async()=>{
+ const {runInNewContext}=await import('node:vm');
+ const source=app.slice(app.indexOf('function calendarDayLayout(day){'),app.indexOf('function calendarOrdinaryDay('));
+ const layout=runInNewContext(source+';calendarDayLayout',{data:{calendar:{events:[]}},calendarCompactDayLabel:()=>null,calendarCompactFactorLabel:()=>null,workerNames:()=>[],calendarClockMinutes:()=>null,calendarMergeNoteEvents:(events,shifts,labels)=>{for(const item of events)item.noteWorker=item.meta.noteWorker;return labels;}});
+ const shift=(name,extra={})=>({type:'shift',title:name,isShift:true,...extra});
+ const activity=(extra={})=>({type:'activity',title:'Party',isShift:false,allDay:true,support:'supported',...extra});
+ const run=meta=>layout({regularLines:Object.keys(meta),lineMetadata:meta,supportLabels:[]}).entries;
+ const nested=entries=>entries.filter(e=>e.kind==='shift').flatMap(e=>e.item.events).map(e=>e.title);
+ const outside=entries=>entries.filter(e=>e.kind==='event').map(e=>e.item.title);
+ assert.deepEqual(Array.from(nested(run({Hannah:shift('Hannah'),Party:activity()}))),['Party']);
+ assert.deepEqual(Array.from(outside(run({Hannah:shift('Hannah'),Ruby:shift('Ruby'),Party:activity()}))),['Party']);
+ assert.deepEqual(Array.from(nested(run({Hannah:shift('Hannah'),Ruby:shift('Ruby'),Party:activity({noteWorker:'Ruby'})}))),['Party']);
+ assert.deepEqual(Array.from(outside(run({Hannah:shift('Hannah',{type:'cancelled shift'}),Party:activity()}))),['Party']);
+ assert.deepEqual(Array.from(outside(run({Hannah:shift('Hannah'),Party:activity({support:'unsupported'})}))),['Party']);
+});
