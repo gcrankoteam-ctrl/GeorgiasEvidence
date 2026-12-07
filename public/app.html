@@ -21968,7 +21968,11 @@ function calendarDayLayout(day){
  for(const event of events){
   const supported=String(event.meta.support||'').trim().toLowerCase()==='supported';
   let target=null;
-  if(supported&&!event.allDay){
+  if(supported&&event.allDay){
+   const activeShifts=shifts.filter(shift=>!/(?:\baway\b|\bmissed\b|\bcancell?ed\b|\bdid not happen\b)/i.test([shift.meta.type,shift.title,shift.line].join(' ')));
+   const named=event.noteWorker?activeShifts.filter(shift=>matchingName(shift.title,event.noteWorker)):[];
+   if(named.length===1)target=named[0];else if(!event.noteWorker&&activeShifts.length===1)target=activeShifts[0];
+  }else if(supported&&!event.allDay){
    const ranked=shifts.filter(shift=>event.start!==null&&shift.start!==null&&shift.end!==null&&(event.end!==null?Math.min(event.end,shift.end)>Math.max(event.start,shift.start):event.start>=shift.start&&event.start<shift.end)).map(shift=>({shift,overlap:event.end!==null?Math.max(0,Math.min(event.end,shift.end)-Math.max(event.start,shift.start)):0,contains:event.end!==null&&event.start>=shift.start&&event.end<=shift.end})).sort((a,b)=>Number(b.contains)-Number(a.contains)||b.overlap-a.overlap||(a.shift.end??1440)-(b.shift.end??1440)||compare(a.shift,b.shift));
    target=(event.noteWorker?ranked.find(item=>matchingName(item.shift.title,event.noteWorker)):null)?.shift||ranked[0]?.shift||null;
    if(!target&&event.start===null){const named=event.noteWorker?shifts.filter(shift=>matchingName(shift.title,event.noteWorker)):[];if(named.length===1)target=named[0];else if(shifts.length===1)target=shifts[0];}
