@@ -204,3 +204,28 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.match(api.messageMarkup(),/not sent/);assert.match(api.messageMarkup(),/not delivery receipts/);
  const header=api.recordsHeader('day');assert.match(header,/My day/);assert.match(header,/Financial claims/);assert.match(header,/Trends in wellbeing/);assert.match(header,/Handovers and emails/);
 });
+
+test('five wellbeing choices retain the original anchors and support hours distinguish missing from zero',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {runInNewContext}=await import('node:vm');
+ const src=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
+ const first=src.slice(src.indexOf('  const recordTabs='),src.indexOf('  function dayMarkup(){'));
+ const second=src.slice(src.indexOf('  function dateKey(raw)'),src.indexOf('  function reviewEntries(){'));
+ const {dayFactors,personalScore,supportHoursValue,weeklyHours,dailyRecord,sharedDay,asDaily}=runInNewContext(first+second+';({dayFactors,personalScore,supportHoursValue,weeklyHours,dailyRecord,sharedDay,asDaily})',{crypto,formatDate:d=>d,effects:{},rows:[],today:()=> '2026-12-07'});
+ assert.ok(dayFactors.every(f=>f[2].length===5));
+ const pain=dayFactors.find(f=>f[0]==='pain');
+ assert.equal(personalScore({ratings:{pain:'More'}},pain),-1);
+ assert.equal(personalScore({ratings:{pain:'A bit more'}},pain),-0.5);
+ assert.equal(personalScore({ratings:{pain:'Less'}},pain),1);
+ assert.equal(supportHoursValue(null),null);
+ assert.equal(supportHoursValue(''),null);
+ assert.equal(supportHoursValue(0),0);
+ assert.equal(supportHoursValue('2.25'),2.25);
+ assert.equal(supportHoursValue(25),null);
+ const d={id:recordId,date:'2026-12-07',ratings:{},choices:{},notes:{},share:{1:{handover:true}},supportHours:0,appointment:false,effect:'',anxiety:0,approach:''};
+ assert.equal(asDaily(dailyRecord(d)).supportHours,0);
+ assert.match(sharedDay(d,'handover'),/Support hours: 0 hrs/);
+ assert.throws(()=>dailyRecord({...d,supportHours:24.5}));
+ const hours=weeklyHours([d,{...d,date:'2026-12-08',supportHours:2.25}], [{row:1,date:'7 Dec 2026',hours:'2 hrs'},{row:1,date:'7 Dec 2026',hours:'2 hrs'},{row:2,date:'8 Dec 2026',hours:1.33}],['2026-11-30','2026-12-07']);
+ assert.deepEqual(Array.from(hours,r=>Array.from(r.values)),[[null,null],[2.25,3.33]]);
+});

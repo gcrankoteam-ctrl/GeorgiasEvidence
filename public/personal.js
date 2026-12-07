@@ -127,8 +127,25 @@
     #personal-space .records-choice{padding:0;border:0;display:grid;gap:6px;min-width:0}
     #personal-space .records-choice legend{font-weight:600;color:#24484c;margin-bottom:6px}
     #personal-space .records-rating-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
-    #personal-space .records-rating{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-    #personal-space .records-rating .personal-chip{border-color:transparent;padding:9px 6px;border-radius:7px}
+    #personal-space .records-rating{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+    #personal-space .records-rating .personal-chip{border:1px solid #dce6e5;background:#f8fbfa;padding:8px 4px;border-radius:9px;font-size:12px;min-height:50px;white-space:normal;line-height:1.25}
+    #personal-space .records-factor{background:#f8fbfa;border:1px solid #dbe7e5;border-radius:12px;padding:10px}
+    #personal-space .records-factor legend{display:flex;align-items:center;gap:6px;padding:0 4px}
+    .records-factor-icon{display:inline-grid;place-items:center;min-width:24px;min-height:24px;border-radius:8px;background:#e0eeeb;color:#386f6a;font-size:16px}
+    #personal-space .records-rating .personal-chip[aria-pressed=true][data-score="-1"]{background:#f5ded9;border-color:#b77c71;color:#6d3c33}
+    #personal-space .records-rating .personal-chip[aria-pressed=true][data-score="-0.5"]{background:#f5ead7;border-color:#c2a46a;color:#6c542e}
+    #personal-space .records-rating .personal-chip[aria-pressed=true][data-score="0"]{background:#e4eaee;border-color:#91a5b0;color:#344a56}
+    #personal-space .records-rating .personal-chip[aria-pressed=true][data-score="0.5"]{background:#e0efe2;border-color:#95b49c;color:#345e43}
+    #personal-space .records-rating .personal-chip[aria-pressed=true][data-score="1"]{background:#cfe8dd;border-color:#6ba18b;color:#245a45}
+    #personal-space .records-choice-chip{display:inline-flex;align-items:center;gap:6px;white-space:normal;border-radius:12px}
+    .records-chip-icon{font-size:17px;line-height:1}.records-chip-check{font-weight:750;font-size:14px;color:#21676d}.records-chip-rank{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:50%;background:#367a73;color:white;font-size:12px}
+    #personal-space [data-day-choice="appreciation"][aria-pressed=true]{background:#f3ead6;border-color:#baa577;color:#70552c}
+    #personal-space [data-day-choice="observations"][aria-pressed=true]{background:#e8e4f1;border-color:#a49aba;color:#544675}
+    #personal-space .records-hours{background:#edf5f3;border-radius:12px;padding:14px}
+    #personal-space .records-hours-top{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+    #personal-space .records-hours-top label{width:130px}.records-hours-top span{padding-bottom:10px;font-size:14px;color:#31575b}
+    #personal-space .records-hours .personal-chip{min-width:50px}
+    @media(max-width:450px){#personal-space .records-rating .personal-chip{font-size:11px;padding:8px 3px}}
     #personal-space .records-rating .personal-chip[aria-pressed=true]{border-color:#49827b}
     #personal-space .records-sharing{display:flex;flex-wrap:wrap;gap:14px;border-top:1px solid #e5eceb;padding-top:12px}
     #personal-space .records-sharing label,#personal-space .records-inline{display:flex;align-items:center;gap:7px;font-size:14px;color:#24484c}
@@ -272,40 +289,51 @@
   const sections=['Wellbeing','Support',"Today's capacity and goals",'Observations and handover'];
   const dailyPrefix='MY_DAY_V1:';
   const reviewPrefix='MY_REVIEW_EXCERPT_V1:';
+  // Keep the original three response values and their original scores.
+  // Additional choices sit between those anchors, so historical trends stay comparable.
   const dayFactors=[
-    ['regulation','Emotional regulation',['Harder','Usual','Easier'],[-1,0,1],/regulat|distress|overwhelm/i],
-    ['sleep','Sleep',['Poor','Usual','Restorative'],[-1,0,1],/sleep|rested|restorative/i],
-    ['sensory','Sensory sensitivity',['Less','Usual','More'],[1,0,-1],/sensory|sensitivity|noise|light|overstimulat/i],
-    ['communication','Communication',['Harder','Usual','Easier'],[-1,0,1],/communicat|understood|AAC|fingerspell/i],
-    ['thinking','Cognitive processing',['Harder','Usual','Easier'],[-1,0,1],/cogniti|processing|planning|thinking|decision|initiat/i],
-    ['pain','Pain',['Less','Usual','More'],[1,0,-1],/pain|aching|discomfort/i],
-    ['movement','Ease of movement',['Harder','Usual','Easier'],[-1,0,1],/movement|dystonia|spasm|mobility|physical strain/i],
-    ['fatigue','Physical fatigue',['Less','Usual','More'],[1,0,-1],/fatigue|exhaust|energy|tired/i]
+    ['regulation','Emotional regulation',['Harder','A bit harder','Usual','A bit easier','Easier'],[-1,-0.5,0,0.5,1],/regulat|distress|overwhelm/i,'◐'],
+    ['sleep','Sleep',['Poor','Restless','Usual','Good','Restorative'],[-1,-0.5,0,0.5,1],/sleep|rested|restorative/i,'☾'],
+    ['sensory','Sensory sensitivity',['More','A bit more','Usual','A bit less','Less'],[-1,-0.5,0,0.5,1],/sensory|sensitivity|noise|light|overstimulat/i,'◉'],
+    ['communication','Communication',['Harder','A bit harder','Usual','A bit easier','Easier'],[-1,-0.5,0,0.5,1],/communicat|understood|AAC|fingerspell/i,'☏'],
+    ['thinking','Cognitive processing',['Harder','A bit harder','Usual','A bit easier','Easier'],[-1,-0.5,0,0.5,1],/cogniti|processing|planning|thinking|decision|initiat/i,'◎'],
+    ['pain','Pain',['More','A bit more','Usual','A bit less','Less'],[-1,-0.5,0,0.5,1],/pain|aching|discomfort/i,'✳'],
+    ['movement','Ease of movement',['Harder','A bit harder','Usual','A bit easier','Easier'],[-1,-0.5,0,0.5,1],/movement|dystonia|spasm|mobility|physical strain/i,'↗'],
+    ['fatigue','Physical fatigue',['More','A bit more','Usual','A bit less','Less'],[-1,-0.5,0,0.5,1],/fatigue|exhaust|energy|tired/i,'◒']
   ];
   const choiceLists={
-    helped:['Daily tasks','Self care','Movement','Communication','Food and eating','Emotional regulation','Planning and initiating','Social connection','Admin'],
-    enabled:['Work','Create','Rest','Go out','Socialise','Attend appointments','Make decisions','Complete tasks','Conserve energy'],
-    activities:['Domestic chores','Laundry','Cooked or prepared food','Ate','Showered','Got dressed','Dog walk','Groceries','Admin','Worked','Socialised','Went outside','Rested','Creative activity'],
-    priorities:['Emails, replies and messages','NDIS admin','Finances','Making appointments','Domestic chores','Dog walk','Groceries','Self care','Preparing food','Work','Creative projects','Social commitments','Making decisions'],
-    tomorrow:['Domestic chores','Shower','Get dressed','Prepare food','Dog walk','Groceries','Admin','Work','Creative things','Appointment','Go out','Socialise','Rest'],
-    tomorrowHelp:['Getting started','Working out priorities','Physical assistance','Communication','Emotional regulation','Making decisions','Managing fatigue','Getting somewhere','Finishing tasks']
+    helped:['Daily tasks','Self care','Showering','Getting dressed','Domestic chores','Laundry','Cooking','Food and eating','Swallowing safely','Movement','Positioning','Pain management','Communication','Being understood','Emotional regulation','Sensory demands','Planning and initiating','Making decisions','Admin','Social connection','Appointments','Going out','Rest and pacing'],
+    enabled:['Work','Write','Create','Rest','Go out','Socialise','Attend appointments','Make decisions','Complete tasks','Conserve energy','Eat a meal','Prepare food','Self care','Spend time with Myra','Have time alone','Enjoy something','Keep up with admin','Get started'],
+    activities:['Domestic chores','Dishes','Laundry','Changed sheets','Cooked or prepared food','Ate','Showered','Got dressed','Brushed teeth','Dog walk','Groceries','Admin','Replied to messages','Worked','Writing','Socialised','Went outside','Attended an appointment','Rested','Creative activity','Read','Spent time with Myra'],
+    unmanaged:['Domestic chores','Laundry','Preparing food','Eating','Showering','Getting dressed','Admin','Replying to messages','Work','Creative activities','Going out','Socialising','Resting'],
+    priorities:['Emails, replies and messages','NDIS admin','Finances','Making appointments','Domestic chores','Laundry','Dog walk','Groceries','Self care','Showering','Getting dressed','Preparing food','Making calls','Work','Creative projects','Social commitments','Making decisions'],
+    appreciation:['Being understood','Practical help','Patience','Company','Humour','Having space','Not having to explain','Getting something done','A quiet moment','Myra','Something I enjoyed'],
+    observations:['Waited for me','Listened','Followed my lead','Helped me get started','Understood what I needed','Gave me space','We communicated well','I felt rushed','Overexplained','Missed how much effort it took','Something felt different'],
+    appointmentChanges:['Pain','Movement','Communication','Emotional regulation','Understanding','Energy','Confidence','Practical strategies','No noticeable change'],
+    tomorrow:['Domestic chores','Laundry','Shower','Get dressed','Prepare food','Eat','Dog walk','Groceries','Emails and replies','NDIS admin','Admin','Work','Creative things','Appointment','Go out','Socialise','Rest','Time with Myra'],
+    tomorrowHelp:['Getting started','Working out priorities','Physical assistance','Communication','Emotional regulation','Making decisions','Managing fatigue','Sensory demands','Personal care','Food and eating','Getting somewhere','Finishing tasks','Giving me space']
   };
+  const choiceIcons={'Domestic chores':'⌂','Laundry':'◫','Dishes':'◡','Cooked or prepared food':'♨','Preparing food':'♨','Prepare food':'♨','Cooking':'♨','Ate':'🍴','Eating':'🍴','Eat':'🍴','Food and eating':'🍴','Showered':'🚿','Shower':'🚿','Showering':'🚿','Got dressed':'♧','Get dressed':'♧','Getting dressed':'♧','Dog walk':'🐾','Myra':'🐾','Time with Myra':'🐾','Spent time with Myra':'🐾','Spend time with Myra':'🐾','Groceries':'◧','Admin':'▤','NDIS admin':'▤','Emails, replies and messages':'✉','Emails and replies':'✉','Replying to messages':'✉','Replied to messages':'✉','Work':'▣','Worked':'▣','Writing':'✎','Write':'✎','Creative activity':'✎','Creative things':'✎','Creative projects':'✎','Rest':'☾','Rested':'☾','Rest and pacing':'☾','Communication':'☏','Socialise':'♧','Socialised':'♧','Appointments':'◷','Appointment':'◷','Attended an appointment':'◷'};
   const approachChoices=["Don't mention it, write for the next person.","Mention it, expect tears.","Ask if I feel up to it.","Bring enthusiasm and support."];
   const anxietyLabels=['Not recorded','None','Mild','Moderate','High','Overwhelming'];
   function parsePayload(value,prefix){try{if(typeof value!=='string'||!value.startsWith(prefix))return null;const parsed=JSON.parse(value.slice(prefix.length));return parsed&&typeof parsed==='object'?parsed:null;}catch{return null;}}
   function asDaily(row){const d=parsePayload(row?.outcome,dailyPrefix);return d&&row.kind==='evidence'&&d.date===row.record_date&&d.ratings&&d.choices&&d.notes&&d.share?{...d,id:row.id}:null;}
   function dayEntries(records=rows){return records.map(asDaily).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date));}
-  function blankDay(date){return {id:crypto.randomUUID(),date,ratings:{},choices:{},notes:{},share:{},appointment:false,effect:'',anxiety:0,approach:''};}
+  function blankDay(date){return {id:crypto.randomUUID(),date,ratings:{},choices:{},notes:{},share:{},supportHours:null,appointment:false,effect:'',anxiety:0,approach:''};}
   function dayDraftFor(date,records=rows){return dayEntries(records).filter(d=>d.date===date).at(-1)||blankDay(date);}
+  function supportHoursValue(value){
+    if(value===null||value===undefined||String(value).trim()==='')return null;
+    const n=Number(value);return Number.isFinite(n)&&n>=0&&n<=24&&Math.abs(n*4-Math.round(n*4))<0.00001?n:null;
+  }
   function daySections(d){
     const c=d.choices||{},n=d.notes||{},r=d.ratings||{};
     const add=(label,value)=>String(value??'').trim()?label+': '+value:'';
     const list=(label,key)=>add(label,(c[key]||[]).join(', '));
     return [
       [...dayFactors.map(f=>add(f[1],r[f[0]])),add('Wellbeing',n.wellbeing)].filter(Boolean).join('\n'),
-      [list('Support helped with','helped'),list('Support allowed me to','enabled'),add('Support',n.support),...(d.appointment?[add('Appointment',n.appointment),add('Effectiveness',effects[d.effect]),add('Outcome',n.appointmentOutcome)]:[])].filter(Boolean).join('\n'),
-      [list('Things I managed','activities'),add('Things I could not manage',n.unmanaged),add('Priorities',(c.priorities||[]).map((v,i)=>(i+1)+'. '+v).join('; ')),add('Details',n.priorities),d.anxiety>0?add('Anxiety',anxietyLabels[d.anxiety]):'',add('How to approach this',d.approach)].filter(Boolean).join('\n'),
-      [add('Appreciation',n.appreciation),add('Observation',n.observation),list('Tomorrow','tomorrow'),list('Support tomorrow','tomorrowHelp'),add('Tomorrow details',n.tomorrow)].filter(Boolean).join('\n')
+      [supportHoursValue(d.supportHours)!==null?add('Support hours',supportHoursValue(d.supportHours)+' hrs'):'',list('Support helped with','helped'),list('Support allowed me to','enabled'),add('Support',n.support),...(d.appointment?[add('Appointment',n.appointment),add('Effectiveness',effects[d.effect]),list('What changed','appointmentChanges'),add('Outcome',n.appointmentOutcome)]:[])].filter(Boolean).join('\n'),
+      [list('Things I managed','activities'),list('Things I could not manage','unmanaged'),add('Other things I could not manage',n.unmanaged),add('Priorities',(c.priorities||[]).map((v,i)=>(i+1)+'. '+v).join('; ')),add('Details',n.priorities),d.anxiety>0?add('Anxiety',anxietyLabels[d.anxiety]):'',add('How to approach this',d.approach)].filter(Boolean).join('\n'),
+      [list('Appreciation','appreciation'),add('Appreciation details',n.appreciation),list('Observation','observations'),add('Observation details',n.observation),list('Tomorrow','tomorrow'),list('Support tomorrow','tomorrowHelp'),add('Tomorrow details',n.tomorrow)].filter(Boolean).join('\n')
     ];
   }
   function sharedDay(d,target){
@@ -314,6 +342,7 @@
     return included.join('\n\n');
   }
   function dailyRecord(d){
+    if(d.supportHours!==null&&d.supportHours!==undefined&&String(d.supportHours).trim()!==''&&supportHoursValue(d.supportHours)===null)throw Error('Enter support hours from 0 to 24 in quarter-hour increments.');
     const payload=dailyPrefix+JSON.stringify(d);
     const summary=daySections(d).filter(Boolean).join('\n\n');
     if(!summary&&!d.notes?.handover?.trim())throw Error('Add something to your day before saving.');
@@ -324,16 +353,19 @@
     const d=dailyDraft;
     if(!d)return '<p class="personal-meta">Loading your private form…</p>';
     const textField=(key,label)=>'<label>'+safe(label)+'<textarea rows="2" maxlength="500" data-day-note="'+key+'">'+safe(d.notes[key]||'')+'</textarea></label>';
-    const chip=(key,value,selected,rank)=>'<button type="button" class="personal-chip" data-day-choice="'+key+'" data-value="'+safe(value)+'" aria-pressed="'+selected+'">'+(rank>0?rank+'. ':'')+safe(value)+'</button>';
+    const chip=(key,value,selected,rank)=>'<button type="button" class="personal-chip records-choice-chip" data-day-choice="'+key+'" data-value="'+safe(value)+'" aria-pressed="'+selected+'">'+(rank>0?'<span class="records-chip-rank">'+rank+'</span>':choiceIcons[value]?'<span aria-hidden="true" class="records-chip-icon">'+safe(choiceIcons[value])+'</span>':'')+'<span>'+safe(value)+'</span>'+(selected&&rank<=0?'<span aria-hidden="true" class="records-chip-check">✓</span>':'')+'</button>';
     const group=(key,label,ranked=false)=>'<fieldset class="records-choice"><legend>'+safe(label)+'</legend><div class="personal-chips">'+choiceLists[key].map(v=>chip(key,v,(d.choices[key]||[]).includes(v),ranked?(d.choices[key]||[]).indexOf(v)+1:0)).join('')+'</div></fieldset>';
-    const rating=f=>'<fieldset class="records-choice"><legend>'+safe(f[1])+'</legend><div class="records-rating">'+f[2].map(v=>'<button type="button" class="personal-chip" data-day-rating="'+f[0]+'" data-value="'+safe(v)+'" aria-pressed="'+(d.ratings[f[0]]===v)+'">'+safe(v)+'</button>').join('')+'</div></fieldset>';
+    const rating=f=>'<fieldset class="records-choice records-factor"><legend><span class="records-factor-icon" aria-hidden="true">'+safe(f[5])+'</span>'+safe(f[1])+'</legend><div class="records-rating">'+f[2].map((v,i)=>'<button type="button" class="personal-chip" data-day-rating="'+f[0]+'" data-score="'+f[3][i]+'" data-value="'+safe(v)+'" aria-pressed="'+(d.ratings[f[0]]===v)+'">'+safe(v)+'</button>').join('')+'</div></fieldset>';
     const share=i=>'<div class="records-sharing"><label><input type="checkbox" data-day-share="'+i+'" data-target="handover" '+(d.share[i]?.handover?'checked':'')+'> Include in handover</label><label><input type="checkbox" data-day-share="'+i+'" data-target="sunday" '+(d.share[i]?.sunday?'checked':'')+'> Include in Sunday email</label></div>';
     const panel=(i,body)=>'<details class="records-day-section" data-day-panel="'+i+'" '+(dayOpen.has(i)?'open':'')+'><summary>'+safe(sections[i])+'</summary><div class="records-section-body">'+body+share(i)+'</div></details>';
     const wellbeing='<div class="records-rating-grid">'+dayFactors.map(rating).join('')+'</div>'+textField('wellbeing','Anything else about how I feel.');
-    const appointment='<label class="records-inline"><input type="checkbox" data-day-appointment '+(d.appointment?'checked':'')+'> I had an appointment.</label>'+(d.appointment?'<label>Appointment or practitioner<input type="text" maxlength="160" data-day-note="appointment" value="'+safe(d.notes.appointment||'')+'"></label><fieldset class="records-choice"><legend>How effective was it?</legend><div class="personal-chips">'+Object.entries(effects).map(([key,value])=>'<button type="button" class="personal-chip" data-day-effect="'+key+'" aria-pressed="'+(d.effect===key)+'">'+safe(value)+'</button>').join('')+'</div></fieldset>'+textField('appointmentOutcome','What changed, or what did not?'):'');
-    const support=group('helped','What did support help me with?')+group('enabled','What did support allow me to do?')+textField('support','Something support made possible.')+appointment;
-    const capacity=group('activities','What did I manage today?')+textField('unmanaged','Anything I could not manage.')+'<p class="personal-meta">Select in order of priority.</p>'+group('priorities','What am I putting off?',true)+'<button type="button" class="records-arrow" data-day-details aria-label="'+(showTaskDetails?'Hide':'Show')+' details" aria-expanded="'+showTaskDetails+'">'+(showTaskDetails?'⌃':'⌄')+'</button>'+(showTaskDetails?textField('priorities','Anything specific.'):'')+'<div class="records-range"><label>Anxiety about these things <output id="records-anxiety-label">'+safe(anxietyLabels[d.anxiety]||anxietyLabels[0])+'</output><input type="range" min="0" max="5" step="1" data-day-anxiety value="'+Number(d.anxiety||0)+'"></label><div class="records-range-labels"><span>Skip</span><span>None</span><span>Moderate</span><span>Overwhelming</span></div></div><fieldset class="records-choice"><legend>How I want this approached</legend><div class="personal-chips">'+approachChoices.map(v=>'<button type="button" class="personal-chip" data-day-approach="'+safe(v)+'" aria-pressed="'+(d.approach===v)+'">'+safe(v)+'</button>').join('')+'</div></fieldset>';
-    const observations=textField('appreciation','A thing I am appreciative of')+textField('observation','An observation about my support person')+'<h3>Tomorrow</h3>'+group('tomorrow','What do I want or need to do?')+group('tomorrowHelp','What might I need help with?')+textField('tomorrow','Anything specific.')+'<div class="records-handover-note">'+textField('handover','For the next person')+'</div>';
+    const appointment='<label class="records-inline"><input type="checkbox" data-day-appointment '+(d.appointment?'checked':'')+'> I had an appointment.</label>'+(d.appointment?'<label>Appointment or practitioner<input type="text" maxlength="160" data-day-note="appointment" value="'+safe(d.notes.appointment||'')+'"></label><fieldset class="records-choice"><legend>How effective was it?</legend><div class="personal-chips">'+Object.entries(effects).map(([key,value])=>'<button type="button" class="personal-chip" data-day-effect="'+key+'" aria-pressed="'+(d.effect===key)+'">'+safe(value)+'</button>').join('')+'</div></fieldset>'+group('appointmentChanges','What did the appointment affect?')+textField('appointmentOutcome','What changed, or what did not?'):'');
+    const hours=supportHoursValue(d.supportHours);
+    const recorded=noteHoursFor(existingNotes().filter(n=>noteDate(n)===d.date));
+    const hoursMarkup='<fieldset class="records-choice records-hours"><legend>How many hours of support did I have?</legend><div class="records-hours-top"><label>Hours <input type="number" min="0" max="24" step="0.25" data-support-hours value="'+(d.supportHours===null||d.supportHours===undefined?'':safe(d.supportHours))+'" placeholder="Not recorded"></label><span id="records-support-hours-label">'+(hours===null?'Not recorded':safe(hours)+' hrs')+'</span></div><div class="personal-chips">'+[0,0.5,1,2,3,4,5,6,8,10,12].map(v=>'<button type="button" class="personal-chip" data-day-hours="'+v+'" aria-pressed="'+(hours===v)+'">'+v+' h</button>').join('')+'</div>'+(recorded!==null?'<p class="personal-meta">Submitted shift notes record '+safe(recorded)+' hours. '+(supportHoursValue(recorded)!==null?'<button type="button" class="textbutton" data-day-hours="'+recorded+'" data-hours-source="recorded">Use this amount</button>':'')+'</p>':'')+'<button type="button" class="textbutton" data-clear-hours>Clear</button></fieldset>';
+    const support=hoursMarkup+group('helped','What did support help me with?')+group('enabled','What did support allow me to do?')+textField('support','Something support made possible.')+appointment;
+    const capacity=group('activities','What did I manage today?')+group('unmanaged','What did I not manage?')+textField('unmanaged','Anything I could not manage.')+'<p class="personal-meta">Select in order of priority.</p>'+group('priorities','What am I putting off?',true)+'<button type="button" class="records-arrow" data-day-details aria-label="'+(showTaskDetails?'Hide':'Show')+' details" aria-expanded="'+showTaskDetails+'">'+(showTaskDetails?'⌃':'⌄')+'</button>'+(showTaskDetails?textField('priorities','Anything specific.'):'')+'<div class="records-range"><label>Anxiety about these things <output id="records-anxiety-label">'+safe(anxietyLabels[d.anxiety]||anxietyLabels[0])+'</output><input type="range" min="0" max="5" step="1" data-day-anxiety value="'+Number(d.anxiety||0)+'"></label><div class="records-range-labels"><span>Skip</span><span>None</span><span>Moderate</span><span>Overwhelming</span></div></div><fieldset class="records-choice"><legend>How I want this approached</legend><div class="personal-chips">'+approachChoices.map(v=>'<button type="button" class="personal-chip" data-day-approach="'+safe(v)+'" aria-pressed="'+(d.approach===v)+'">'+safe(v)+'</button>').join('')+'</div></fieldset>';
+    const observations=group('appreciation','A thing I am appreciative of')+textField('appreciation','Anything else I appreciate')+group('observations','An observation about my support person')+textField('observation','Anything else I noticed')+'<h3>Tomorrow</h3>'+group('tomorrow','What do I want or need to do?')+group('tomorrowHelp','What might I need help with?')+textField('tomorrow','Anything specific.')+'<div class="records-handover-note">'+textField('handover','For the next person')+'</div>';
     return '<section class="personal-section records-day"><header><div><h2>My day</h2><p>Everything is optional.</p></div><label>Date<input type="date" data-day-date value="'+safe(d.date)+'"></label></header><form data-daily-form>'+panel(0,wellbeing)+panel(1,support)+panel(2,capacity)+panel(3,observations)+'<div class="records-save-row"><p role="status">'+safe(dayMessage)+'</p><button type="button" class="personal-action" data-day-preview>Review sharing</button><button type="submit" class="personal-action primary" '+(saving?'disabled':'')+'>'+(saving?'Saving…':'Save my day')+'</button></div></form>'+(showDayPreview?'<div class="records-preview"><h3>Handover draft</h3><pre>'+safe(sharedDay(d,'handover')||'Nothing selected.')+'</pre><h3>Sunday email draft</h3><pre>'+safe(sharedDay(d,'sunday')||'Nothing selected.')+'</pre><p class="personal-meta">Private records are not transmitted automatically by this form.</p></div>':'')+'</section>';
   }
   function dateKey(raw){
@@ -360,6 +392,15 @@
   const mean=values=>values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
   function noteDate(n){return dateKey(n.dateKey)||dateKey(n.date);}
   function existingNotes(){return monthSourceData?.notes||data?.notes||[];}
+  function noteHoursFor(notes){
+    const seen=new Set(),hours=[];
+    for(const note of notes){const id=note.row!=null?'row:'+note.row:JSON.stringify([note.worker,note.date,note.hours,note.text]);if(seen.has(id))continue;seen.add(id);
+      const raw=String(note.hours??'').trim().match(/^(\d+(?:\.\d+)?)(?:\s*(?:h|hr|hrs|hours?))?$/i);const n=raw?Number(raw[1]):null;if(n!==null&&Number.isFinite(n)&&n>=0&&n<=24)hours.push(n);}
+    return hours.length?Math.round(hours.reduce((a,b)=>a+b,0)*100)/100:null;
+  }
+  function weeklyHours(entries,notes,weeks){
+    return weeks.map(week=>{const values=entries.filter(d=>weekKey(d.date)===week).map(d=>supportHoursValue(d.supportHours)).filter(v=>v!==null);return {values:[values.length?values.reduce((a,b)=>a+b,0):null,noteHoursFor(notes.filter(n=>weekKey(noteDate(n))===week))]};});
+  }
   function evidenceMatches(entries,notes,f,week){
     const byDay=new Map(entries.filter(d=>weekKey(d.date)===week&&(personalScore(d,f)!==null||daySections(d).some(v=>f[4].test(v)))).map(d=>[d.date,d]));
     const matches=[];
@@ -423,21 +464,23 @@
     const matching=evidenceMatches(entries,notes,dayFactors.find(f=>f[0]===trendFactor)||dayFactors[0],trendWeek),kept=reviewEntries();
     evidenceDisplay=matching;
     const option=(value,label,selected)=>'<option value="'+safe(value)+'" '+(String(value)===String(selected)?'selected':'')+'>'+safe(label)+'</option>';
+    const supportHours=weeklyHours(entries,notes,display);
     const appointments=entries.filter(d=>d.appointment&&d.date>=weeks[0]).map(d=>({date:d.date,name:d.notes.appointment||'Not specified',effect:d.effect||'unknown',outcome:d.notes.appointmentOutcome||''})).concat(rows.filter(r=>r.kind==='appointment'&&r.record_date>=weeks[0]).map(r=>({date:r.record_date,name:r.title,effect:r.effectiveness||'unknown',outcome:r.outcome||''})));
     const names=[...new Set(appointments.map(a=>a.name))];
-    const participation=display.map(w=>{const ds=entries.filter(d=>weekKey(d.date)===w);return {values:[ds.length?ds.filter(d=>(d.choices.activities||[]).length>0).length:null,ds.length?ds.filter(d=>dayFactors.some(f=>personalScore(d,f)===-1)).length:null]};});
+    const participation=display.map(w=>{const ds=entries.filter(d=>weekKey(d.date)===w);return {values:[ds.length?ds.filter(d=>(d.choices.activities||[]).length>0).length:null,ds.length?ds.filter(d=>dayFactors.some(f=>{const score=personalScore(d,f);return score!==null&&score<0;})).length:null]};});
     const intro='<div class="records-trend-controls"><label>Period<select data-trend-period>'+[[4,'Month'],[13,'3 months'],[26,'6 months'],[52,'Year']].map(v=>option(v[0],v[1],trendPeriod)).join('')+'</select></label><button type="button" class="personal-action" data-trend-older '+(trendOffset+4>=weeks.length?'disabled':'')+'>‹ Earlier</button><span>'+safe(formatDate(display[0]))+' to '+safe(formatDate(display.at(-1)))+'</span><button type="button" class="personal-action" data-trend-newer '+(!trendOffset?'disabled':'')+'>Later ›</button></div>';
     const dayExportOptions=exportParts.has('My daily records')?'<div><h3>Choose daily records</h3>'+entries.filter(d=>d.date>=weeks[0]).map(d=>'<label class="records-inline"><input type="checkbox" data-export-day="'+safe(d.id)+'" '+(excludedDays.has(d.id)?'':'checked')+'> '+safe(formatDate(d.date))+'</label>').join('')+'<label class="records-inline"><input type="checkbox" data-export-private-observation '+(exportPrivateObservations?'checked':'')+'> Include private support-person observations</label></div>':'';
     const selected=kept.map(m=>'<label class="records-inline"><input type="checkbox" data-export-match="'+safe(m.id)+'" '+(excludedExport.has(m.id)?'':'checked')+'> '+safe(m.factor)+' · '+safe(formatDate(m.date))+' · '+safe(m.worker)+'</label><p class="records-quote">'+safe(m.sentence)+'</p>').join('');
     return '<section class="personal-section"><h2>Trends in wellbeing</h2>'+intro+barChart(display.map(formatDate),dayFactors.map(f=>f[1]),weekly)+'<p class="personal-meta">Each weekly average uses only recorded answers. Zero represents usual. Unrecorded values are not treated as zero.</p></section>'+
       '<section class="personal-section"><h2>My observations and worker observations</h2><label>Week<select data-trend-week>'+display.map(w=>option(w,formatDate(w),trendWeek)).join('')+'</select></label>'+barChart(['My observations','Worker ratings'],dayFactors.map(f=>f[1]),comparison)+'<p class="personal-meta">Only explicitly comparable ratings are included. Missing observations do not indicate an absence of difficulty.</p></section>'+
       '<section class="personal-section"><h2>Participation and wellbeing</h2>'+barChart(['Days with activities','Days with a worse factor'],display.map(formatDate),participation,false)+'</section>'+
+      '<section class="personal-section"><h2>Support hours</h2>'+barChart(['My recorded hours','Hours in worker notes'],display.map(formatDate),supportHours,false)+'<p class="personal-meta">Totals include only recorded hours. Missing entries are not counted as zero.</p></section>'+
       '<section class="personal-section"><h2>Appointment effectiveness</h2>'+(names.length?barChart(['Helpful','Partly helpful','Not helpful or harder','Too early to tell'],names.map(x=>x),names.map(name=>({values:['helpful','partly','not_helpful','unknown'].map(k=>appointments.filter(a=>a.name===name&&(k==='not_helpful'?['not_helpful','worse'].includes(a.effect):a.effect===k)).length)})),false)+appointments.map(a=>'<details><summary>'+safe(formatDate(a.date))+' · '+safe(a.name)+' · '+safe(effects[a.effect]||effects.unknown)+'</summary><p>'+safe(a.outcome)+'</p></details>').join(''):'<p class="personal-meta">No recorded appointment outcomes in this period.</p>')+'</section>'+
       (data?.financeUnlocked&&data.planExpenditure?planNeedsPanel(data.planExpenditure):'<section class="personal-section"><h2>Estimated needs</h2><p class="personal-meta">Waiting for the funding records.</p></section>')+
       '<section class="personal-section"><h2>Goals and risks</h2>'+goalRiskMarkup(entries,notes,display)+'<details><summary>My recorded goals and risks</summary>'+section('goal')+section('risk')+'</details>'+'<p class="personal-meta">Related sentences can be selected below; a mention is not an established incident or evidence of causality.</p></section>'+
       '<section class="personal-section"><h2>Related evidence</h2><div class="records-trend-controls"><label>Factor<select data-trend-factor>'+dayFactors.map(f=>option(f[0],f[1],trendFactor)).join('')+'</select></label><label>Week<select data-trend-week>'+display.map(w=>option(w,formatDate(w),trendWeek)).join('')+'</select></label></div>'+
       (matching.length?matching.map((m,index)=>{const previous=kept.find(r=>r.key===m.key);return '<article class="personal-card"><p class="personal-meta">'+safe(formatDate(m.date))+' · '+safe(m.factor)+'</p><strong>My record</strong><p>'+safe(m.personal)+'</p><strong>Related shift note sentence</strong><p class="records-quote">'+safe(m.sentence)+'</p><p class="personal-meta">'+safe(m.worker)+(m.noteRow?' · <a href="/note.html?noteRow='+m.noteRow+'" target="_blank" rel="noopener">Open original</a>':'')+'</p><button type="button" class="personal-action" data-keep-match="'+index+'" '+(previous?'disabled':'')+'>'+(previous?'Kept for review':'Keep for review')+'</button></article>';}).join(''):'<p class="personal-meta">No same-day matching sentences are available for this factor and week.</p>')+'</section>'+
-      '<section class="personal-section"><h2>Prepare for my NDIS review</h2><p>Choose the excerpts to include. Excluding them here does not change any original records.</p>'+(selected||'<p class="personal-meta">No saved evidence extracts yet.</p>')+'<div class="records-sharing">'+['Weekly trends','Differences in observations','Participation and wellbeing','Appointment effectiveness','Goals and risks','My daily records'].map(label=>'<label><input type="checkbox" data-export-part="'+safe(label)+'" '+(exportParts.has(label)?'checked':'')+'> '+safe(label)+'</label>').join('')+'</div>'+dayExportOptions+'<button type="button" class="personal-action primary" data-export-review>Export review document</button></section>';
+      '<section class="personal-section"><h2>Prepare for my NDIS review</h2><p>Choose the excerpts to include. Excluding them here does not change any original records.</p>'+(selected||'<p class="personal-meta">No saved evidence extracts yet.</p>')+'<div class="records-sharing">'+['Weekly trends','Differences in observations','Participation and wellbeing','Support hours','Appointment effectiveness','Goals and risks','My daily records'].map(label=>'<label><input type="checkbox" data-export-part="'+safe(label)+'" '+(exportParts.has(label)?'checked':'')+'> '+safe(label)+'</label>').join('')+'</div>'+dayExportOptions+'<button type="button" class="personal-action primary" data-export-review>Export review document</button></section>';
   }
   function messageMarkup(){
     const entries=dayEntries(),current=weekKey(today()),recent=entries.filter(d=>d.date>=current&&d.date<=today());
@@ -451,11 +494,11 @@
     const entries=dayEntries().filter(d=>d.date>=weekKeys(trendPeriod)[0]&&!excludedDays.has(d.id));
     const kept=reviewEntries().filter(m=>!excludedExport.has(m.id));
     const root=document.getElementById('personal-space');
-    const titles=['Trends in wellbeing','My observations and worker observations','Participation and wellbeing','Appointment effectiveness','Goals and risks'];
-    const flags=['Weekly trends','Differences in observations','Participation and wellbeing','Appointment effectiveness','Goals and risks'];
+    const titles=['Trends in wellbeing','My observations and worker observations','Participation and wellbeing','Support hours','Appointment effectiveness','Goals and risks'];
+    const flags=['Weekly trends','Differences in observations','Participation and wellbeing','Support hours','Appointment effectiveness','Goals and risks'];
     const charts=Array.from(root.querySelectorAll('#records-tab-content > .personal-section')).filter(el=>titles.includes(el.querySelector('h2')?.textContent)).filter(el=>exportParts.has(flags[titles.indexOf(el.querySelector('h2')?.textContent)])).map(el=>{const copy=el.cloneNode(true);copy.querySelectorAll('button,input,select').forEach(x=>x.remove());if(el.querySelector('h2')?.textContent==='Goals and risks')copy.querySelectorAll('details').forEach(x=>x.remove());return copy.outerHTML;}).join('');
     const extracts=kept.map(m=>'<article><h3>'+safe(m.factor)+' · '+safe(formatDate(m.date))+'</h3><p>My record: '+safe(m.personal)+'</p><blockquote>'+safe(m.sentence)+'</blockquote><p>'+safe(m.worker)+(m.noteRow?' · <a href="'+location.origin+'/note.html?noteRow='+Number(m.noteRow)+'">Original record</a>':'')+'</p></article>').join('');
-    const own=exportParts.has('My daily records')?entries.map(d=>'<article><h3>'+safe(formatDate(d.date))+'</h3><pre>'+safe(daySections(exportPrivateObservations?d:{...d,notes:{...d.notes,observation:''}}).filter(Boolean).join('\n\n'))+'</pre></article>').join(''):'';
+    const own=exportParts.has('My daily records')?entries.map(d=>'<article><h3>'+safe(formatDate(d.date))+'</h3><pre>'+safe(daySections(exportPrivateObservations?d:{...d,notes:{...d.notes,observation:''},choices:{...d.choices,observations:[]}}).filter(Boolean).join('\n\n'))+'</pre></article>').join(''):'';
     const html='<!doctype html><meta charset="utf-8"><title>My NDIS review evidence</title><style>body{font-family:system-ui;color:#24484c;max-width:1000px;margin:2rem auto;padding:1rem}article,section{break-inside:avoid;margin:1rem 0}pre,p,blockquote{white-space:pre-wrap}.records-chart-row{display:grid;grid-template-columns:170px 1fr;gap:8px}.records-chart-track{height:14px;position:relative;background:#f0f4f3;margin:3px}.records-bar{position:absolute;height:10px;top:2px}.records-chart-legend{display:flex;gap:12px}.records-chart-legend i{display:inline-block;width:10px;height:10px}.records-chart-axis{display:none}.records-chart-missing{font-size:10px}</style><h1>My NDIS review evidence</h1><p>Period: '+safe(formatDate(weekKeys(trendPeriod)[0]))+' to '+safe(formatDate(today()))+'</p>'+charts+'<h2>Selected evidence extracts</h2>'+extracts+own;
     const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='My NDIS review evidence.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
@@ -581,6 +624,8 @@
     el.onclick=event=>{
       const b=event.target.closest('button');if(!b||saving)return;const d=b.dataset;
       if(d.retry!==undefined){refresh();return;}
+      if(d.dayHours!==undefined&&dailyDraft){const n=supportHoursValue(d.dayHours);if(n!==null){dailyDraft.supportHours=d.hoursSource==='recorded'?n:supportHoursValue(dailyDraft.supportHours)===n?null:n;dirty=true;dayMessage='';draw();}return;}
+      if(d.clearHours!==undefined&&dailyDraft){dailyDraft.supportHours=null;dirty=true;dayMessage='';draw();return;}
       if(d.dayChoice&&dailyDraft){const key=d.dayChoice,v=d.value,old=dailyDraft.choices[key]||[];dailyDraft.choices[key]=old.includes(v)?old.filter(x=>x!==v):[...old,v];dirty=true;dayMessage='';draw();return;}
       if(d.dayRating&&dailyDraft){dailyDraft.ratings[d.dayRating]=dailyDraft.ratings[d.dayRating]===d.value?'':d.value;dirty=true;dayMessage='';draw();return;}
       if(d.dayEffect&&dailyDraft){dailyDraft.effect=dailyDraft.effect===d.dayEffect?'':d.dayEffect;dirty=true;draw();return;}
@@ -624,9 +669,10 @@
       if(d.delete!==undefined&&confirm('Delete this private record permanently?'))remove();
     };
     el.querySelectorAll('form[data-form] input,form[data-form] select,form[data-form] textarea,form[data-daily-form] input,form[data-daily-form] textarea').forEach(input=>{input.disabled=saving;});
-    el.oninput=event=>{if(saving)return;const target=event.target;if(dailyDraft&&target.dataset.dayNote){dailyDraft.notes[target.dataset.dayNote]=target.value;dirty=true;dayMessage='';return;}if(dailyDraft&&target.matches('[data-day-anxiety]')){dailyDraft.anxiety=Number(target.value);dirty=true;const out=document.getElementById('records-anxiety-label');if(out)out.textContent=anxietyLabels[dailyDraft.anxiety];return;}const f=target.closest('form[data-form]');if(f)capture(f);};
+    el.oninput=event=>{if(saving)return;const target=event.target;if(dailyDraft&&target.matches('[data-support-hours]')){dailyDraft.supportHours=target.value===''?null:target.value;dirty=true;dayMessage='';const out=document.getElementById('records-support-hours-label'),n=supportHoursValue(dailyDraft.supportHours);if(out)out.textContent=n===null?'Not recorded':n+' hrs';return;}if(dailyDraft&&target.dataset.dayNote){dailyDraft.notes[target.dataset.dayNote]=target.value;dirty=true;dayMessage='';return;}if(dailyDraft&&target.matches('[data-day-anxiety]')){dailyDraft.anxiety=Number(target.value);dirty=true;const out=document.getElementById('records-anxiety-label');if(out)out.textContent=anxietyLabels[dailyDraft.anxiety];return;}const f=target.closest('form[data-form]');if(f)capture(f);};
     el.onchange=event=>{
       const target=event.target;
+      if(target.matches('[data-support-hours]')){draw();return;}
       if(target.matches('[data-day-date]')){if(!target.value)return;if(dirty&&!confirm('Discard unsaved changes and open another day?')){target.value=dailyDraft.date;return;}dailyDraft=dayDraftFor(target.value);dirty=false;dayMessage='';draw();return;}
       if(target.matches('[data-day-share]')){const i=target.dataset.dayShare,key=target.dataset.target;dailyDraft.share[i]={...(dailyDraft.share[i]||{}),[key]:target.checked};dirty=true;return;}
       if(target.matches('[data-day-appointment]')){dailyDraft.appointment=target.checked;dirty=true;draw();return;}
