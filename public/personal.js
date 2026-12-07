@@ -25,12 +25,13 @@
   const money=n=>(n/100).toLocaleString('en-AU',{style:'currency',currency:'AUD'});
   const formatDate=s=>s?new Date(s+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric',timeZone:'Australia/Melbourne'}):'';
   let rows=[],month='',filters={},ndisSummary=null,ndisLoading=false,ndisError='',ndisRequest=0,allowed=false,loaded=false,loading=false,error='',limited=false,form=null,dirty=false,saving=false,version=0;
+  let recordsTab='day',dailyDraft=null,dayOpen=new Set([0]),showFactors=false,showTaskDetails=false,showDayPreview=false,dayMessage='',trendPeriod=4,trendOffset=0,trendWeek='',trendFactor='pain',evidenceDisplay=[],excludedExport=new Set(),excludedDays=new Set(),exportPrivateObservations=false,exportParts=new Set(['Weekly trends','Goals and risks']);
   async function rpc(action,args=[]){
     const a=await auth;
     if(!a.session())throw Error('Sign in to see your private area.');
     const protectedAction=action!=='Access';
     const passwordSession=protectedAction?financeToken:'';
-    if(protectedAction&&!passwordSession)throw Error('Unlock My space with your finance password.');
+    if(protectedAction&&!passwordSession)throw Error('Unlock My records with your finance password.');
     const token=await a.accessToken();
     const res=await fetch('/api/rpc',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'SUPPORT_APP_personal'+action,args:protectedAction?[passwordSession,...args]:args}),signal:AbortSignal.timeout(20000)});
     const body=await res.json();
@@ -105,29 +106,74 @@
     @media(max-width:600px){#personal-space{gap:12px}#personal-space .personal-section{padding:14px;gap:12px}#personal-space .personal-card{padding:13px}#personal-space .personal-nav button{flex:1 1 auto}}
   `;
   style.textContent+='\n#personal-finance-return{flex:0 0 auto;align-self:center}';
+  style.textContent+=`
+    .records-shared-header{display:grid;gap:10px;margin-bottom:12px}
+    .records-header-top{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    .records-header-top>label{display:grid;gap:3px;font-size:12px;color:#31575b;max-width:220px}
+    .records-header-top input[type=month]{min-height:36px;max-width:220px;padding:6px 9px!important;background:#276e74!important;color:white!important}
+    .records-funding-mini{display:grid;gap:3px;min-width:min(100%,280px);width:33%}
+    .records-funding-line{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#f7fbfc;padding:5px 8px;color:#24484c;font-size:11px}
+    .records-funding-line span{text-align:right}.records-funding-line small{font-size:10px}
+    .records-funding-progress{grid-column:1/-1;height:4px;background:#dbe9e9}.records-funding-progress i{display:block;height:4px;background:#24737b}
+    .records-tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid #b4cdd0}
+    .records-tabs button{background:transparent;color:#24484c;border:0;border-bottom:3px solid transparent;padding:10px 17px;min-height:44px;font:inherit;cursor:pointer;font-weight:600}
+    .records-full-link{text-align:right}.records-tabs button[aria-current=page]{border-color:#28767c;background:#e1eeef}
+    #records-shared-claims,#records-tab-content{display:grid;gap:13px;min-width:0}
+    #personal-space .records-day>header{align-items:center}#personal-space .records-day>header label{max-width:220px}
+    #personal-space .records-day form,.records-section-body{display:grid;gap:13px}
+    #personal-space .records-day-section{border:1px solid #d4e0df;border-radius:12px;background:#fff;min-width:0}
+    #personal-space .records-day-section>summary{font-size:18px;font-weight:650;color:#24484c;padding:17px 15px;cursor:pointer}
+    #personal-space .records-section-body{padding:15px;border-top:1px solid #e4eeed}
+    #personal-space .records-choice{padding:0;border:0;display:grid;gap:6px;min-width:0}
+    #personal-space .records-choice legend{font-weight:600;color:#24484c;margin-bottom:6px}
+    #personal-space .records-rating-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+    #personal-space .records-rating{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+    #personal-space .records-rating .personal-chip{border-color:transparent;padding:9px 6px;border-radius:7px}
+    #personal-space .records-rating .personal-chip[aria-pressed=true]{border-color:#49827b}
+    #personal-space .records-sharing{display:flex;flex-wrap:wrap;gap:14px;border-top:1px solid #e5eceb;padding-top:12px}
+    #personal-space .records-sharing label,#personal-space .records-inline{display:flex;align-items:center;gap:7px;font-size:14px;color:#24484c}
+    #personal-space input[type=checkbox]{width:20px;height:20px;min-height:20px;flex:none}
+    #personal-space .records-save-row{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+    .records-save-row p{margin-right:auto;color:#36776f}
+    #personal-space .records-arrow{background:none;border:0;color:#416a6b;padding:4px;justify-self:start;min-width:44px;min-height:34px;cursor:pointer;font-size:20px}
+    #personal-space .records-range input[type=range]{padding:0;border:0;accent-color:#43857e;height:27px;min-height:27px}
+    .records-range output{float:right}.records-range-labels{display:flex;justify-content:space-between;font-size:11px;color:#536e70}
+    .records-preview,.records-handover-note{background:#e8f1ef;padding:14px;border-radius:9px}.records-preview pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+    .records-chart{display:grid;gap:4px;font-size:12px}.records-chart-legend{display:flex;flex-wrap:wrap;gap:9px}.records-chart-legend i{display:inline-block;width:10px;height:10px;margin-right:3px}
+    .records-chart-row{display:grid;grid-template-columns:minmax(95px,25%) minmax(0,1fr);align-items:center;gap:6px;border-bottom:1px solid #edf1f0;padding:3px 0}
+    .records-chart-axis{display:grid;grid-template-columns:25% 25% 25% 25%;font-size:11px;color:#536e70;text-align:center}
+    .records-chart-bars{display:grid;gap:2px}.records-chart-track{height:8px;background:#eef3f3;position:relative;overflow:hidden}
+    .records-chart-track.relative:after{content:'';position:absolute;top:0;bottom:0;width:1px;left:50%;background:#7b9696}
+    .records-bar{position:absolute;top:1px;height:6px;border-radius:2px}.records-chart-missing{font-size:9px;color:#76908f;display:block;padding-left:4px;line-height:8px}
+    .records-trend-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.records-trend-controls label{display:grid;gap:3px;min-width:120px}
+    .records-quote{border-left:3px solid #6ca098;padding-left:10px;white-space:pre-wrap}
+    @media(max-width:650px){#personal-space .records-rating-grid{grid-template-columns:1fr}.records-funding-mini{width:100%}.records-tabs button{padding:8px 9px}.records-sharing{gap:8px}.records-header-top{align-items:stretch}}
+  `;
   document.head.append(style);
   function menu(){
     const nav=document.getElementById('nav');if(!nav||nav.querySelector('[data-view=personal]'))return;
-    const a=document.createElement('a');a.className='shell-nav-link';a.href='#personal';a.dataset.view='personal';a.setAttribute('aria-label','My space');a.title='My space';
-    a.innerHTML='<span class="shell-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="7" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3M15.5 16.5l2 2 4-4"/></svg></span><span class="nav-label">My space</span>';
+    const a=document.createElement('a');a.className='shell-nav-link';a.href='#personal';a.dataset.view='personal';a.setAttribute('aria-label',"Georgia's records");a.title="Georgia's records";
+    a.innerHTML='<span class="shell-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="7" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3M15.5 16.5l2 2 4-4"/></svg></span><span class="nav-label">Georgia\'s records</span>';
     nav.append(a);window.nav();window.renderPersonalFinanceNavigation?.();
   }
-  function wipe(){version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
+  function wipe(){dailyDraft=null;recordsTab='day';dayOpen=new Set([0]);showFactors=false;showTaskDetails=false;showDayPreview=false;dayMessage='';trendPeriod=4;trendOffset=0;trendWeek='';evidenceDisplay=[];excludedExport=new Set();excludedDays=new Set();exportPrivateObservations=false;version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
   const previousGo=window.go;
+  const isRecordsView=v=>['personal','finances','invoicehistory'].includes(v);
   window.go=function(dest){
-    if(view==='personal'&&dest!=='personal'){
-      if(saving)return;
-      if(dirty&&!confirm('Leave this unsaved private record?'))return;
-      previousGo.apply(this,arguments);
-      if(view!=='personal')wipe();
-      return;
-    }
-    return previousGo.apply(this,arguments);
+    const inside=isRecordsView(view),next=isRecordsView(dest);
+    if(inside&&saving)return;
+    if(inside&&!next&&dirty&&!confirm('Leave this unsaved private record?'))return;
+    if(dest==='personal'&&!inside)recordsTab='day';
+    if(dest==='finances'||dest==='invoicehistory'){recordsTab='finance';ndisRequest++;ndisLoading=false;if(loading){version++;loading=false;}}
+    if(dest==='personal'&&recordsTab==='finance')recordsTab='day';
+    const result=previousGo.apply(this,arguments);
+    if(inside&&!isRecordsView(view))wipe();
+    return result;
   };
-  window.addEventListener('pagehide',()=>{if(view==='personal'){content.replaceChildren();wipe();}});
-  window.addEventListener('pageshow',event=>{if(event.persisted&&view==='personal'){allowed=false;window.renderPersonal();}});
-  window.addEventListener('storage',event=>{if(event.key==='georgia-support-session'||event.key===null){allowed=false;document.querySelector('#nav [data-view=personal]')?.remove();if(view==='personal'){content.replaceChildren();wipe();window.renderPersonal();}}});
-  window.addEventListener('beforeunload',event=>{if(view==='personal'&&(dirty||saving)){event.preventDefault();event.returnValue='';}});
+  window.addEventListener('pagehide',()=>{if(isRecordsView(view)){content.replaceChildren();wipe();}});
+  window.addEventListener('pageshow',event=>{if(event.persisted&&isRecordsView(view)){allowed=false;lockFinanceSession();}});
+  window.addEventListener('storage',event=>{if(event.key==='georgia-support-session'||event.key===null){allowed=false;document.querySelector('#nav [data-view=personal]')?.remove();wipe();if(isRecordsView(view)){content.replaceChildren();lockFinanceSession();}}});
+  window.addEventListener('beforeunload',event=>{if(isRecordsView(view)&&(dirty||saving)){event.preventDefault();event.returnValue='';}});
   async function refresh(){
     if(view!=='personal'||loading||saving||form)return;
     if(allowed&&!financeToken){window.renderPersonal();return;}
@@ -138,19 +184,20 @@
       menu();
       if(!financeToken)return;
       const result=await rpc('List');if(request!==version||view!=='personal')return;
-      rows=Array.isArray(result.records)?result.records:[];limited=result.limited===true;loaded=true;loadNdisSummary();
+      rows=Array.isArray(result.records)?result.records:[];limited=result.limited===true;loaded=true;if(!dailyDraft||!dirty)dailyDraft=dayDraftFor(dailyDraft?.date||today());loadNdisSummary();
     }catch(e){if(request!==version||view!=='personal')return;error=e.message;if([401,403].includes(e.status)){allowed=false;rows=[];loaded=false;document.querySelector('#nav [data-view=personal]')?.remove();}}
     finally{if(request===version&&view==='personal'){loading=false;if(allowed&&!financeToken)window.renderPersonal();else draw();}}
   }
   const originalRefresh=window.refresh;
-  window.refresh=function(){if(view==='personal')return refresh();return originalRefresh.apply(this,arguments);};
+  window.refresh=function(){if(view==='personal'){loadNdisSummary(true);return refresh();}return originalRefresh.apply(this,arguments);};
   window.renderPersonal=function(){
     if(view!=='personal')return;
     if(allowed&&!financeToken){
+      if(loaded||dailyDraft||rows.length)wipe();
       if(!document.getElementById('finance-unlock-form'))financeLockView();
       return;
     }
-    if(!document.getElementById('personal-space')){content.innerHTML='<div id="personal-space"></div>';draw();}
+    if(!document.getElementById('personal-space')){content.innerHTML='<div id="personal-space"></div>';draw();}else if(loaded)syncSharedFinance();
     if(!loaded&&!loading&&!error)refresh();
   };
   window.lockPersonalRecords=function(){
@@ -158,38 +205,36 @@
     if(view==='personal'){content.replaceChildren();window.renderPersonal();}
   };
   window.renderPersonalFinanceNavigation=function(){
-    const previous=document.getElementById('personal-finance-return');
-    if(!['finances','invoicehistory'].includes(view)||!allowed){previous?.remove();return;}
-    if(previous)return;
-    const wrapper=document.createElement('div');wrapper.id='personal-finance-return';wrapper.className='personal-finance-return';
-    const back=document.createElement('button');back.type='button';back.className='button secondary';back.textContent='Back to My space';back.onclick=()=>window.go('personal');
-    wrapper.append(back);const intro=document.querySelector('.intro');intro?.prepend(wrapper);
-  };
-  function ndisOverviewMarkup(){
-    if(!financeToken)return '';
-    if(ndisLoading&&!ndisSummary)return '<p class="personal-meta" role="status">Loading your NDIS finance overview…</p>';
-    if(ndisError&&!ndisSummary)return '<p class="personal-meta">'+safe(ndisError)+'</p>';
-    if(!ndisSummary)return '<p class="personal-meta">Your existing NDIS finance records appear here after they load.</p>';
-    const facts=[['Core available',ndisSummary.core],['Capacity Building available',ndisSummary.cb],['Invoices to claim',ndisSummary.claim],['Invoices to pay',ndisSummary.pay]].filter(([,value])=>value!==null&&value!==undefined&&value!=='');
-    return '<div class="personal-grid">'+facts.map(([label,value])=>'<div class="personal-card"><div class="personal-meta">'+safe(label)+'</div><strong class="personal-number">'+safe(value)+'</strong></div>').join('')+'</div>';
-  }
-  function syncNdisOverview(){const target=document.getElementById('personal-ndis-overview');if(target&&view==='personal'&&financeToken)target.innerHTML=ndisOverviewMarkup();}
-  function loadNdisSummary(){
-    if(view!=='personal'||!financeToken||ndisLoading)return;
-    const request=++ndisRequest,token=financeToken;
-    const active=()=>view==='personal'&&ndisRequest===request&&financeToken===token;
-    function apply(result){
-      if(!active())return;
-      ndisLoading=false;ndisError='';
-      if(result?.financeUnlocked!==true){ndisError='The finance overview is unavailable. Open the full finance tools.';syncNdisOverview();return;}
-      const plan=result.planExpenditure||{},queue=result.queues||{};
-      const count=key=>Array.isArray(queue[key])?uniqueInvoiceDisplayRows(queue[key]).length:null;
-      ndisSummary={core:plan.core?.available??null,cb:plan.capacity?.available??null,claim:count('claim'),pay:count('pay')};
-      syncNdisOverview();
+    if(!['finances','invoicehistory'].includes(view)||!allowed||!financeToken||!data?.financeUnlocked)return;
+    recordsTab='finance';
+    const old=document.getElementById('records-finance-header');old?.remove();
+    const header=document.createElement('div');header.id='records-finance-header';header.innerHTML=recordsHeader('finance');
+    content.prepend(header);bindRecordsHeader(header);
+    // Reuse the original live claims markup and all of its controls.
+    const claims=document.getElementById('claims-and-payments'),actions=content.querySelector('.invoice-check-action');
+    if(claims){header.after(claims);if(actions)claims.after(actions);}
+    // Estimated needs belongs in the trends tab, not the finance tab.
+    content.querySelector('#support-needs')?.remove();
+    document.querySelector('#finance-section-nav a[href="#support-needs"]')?.remove();
+    if(!content.querySelector('[data-records-trends-return]')){
+      const link=document.createElement('button');link.type='button';link.className='button secondary';link.dataset.recordsTrendsReturn='1';link.textContent='Estimated needs and evidence';link.onclick=()=>switchRecordsTab('trends');header.append(link);
     }
-    if(data?.financeUnlocked===true){apply(data);return;}
-    ndisLoading=true;ndisError='';syncNdisOverview();
-    google.script.run.withSuccessHandler(apply).withFailureHandler(()=>{if(!active())return;ndisLoading=false;ndisError='The finance overview could not load. Open the full finance tools.';syncNdisOverview();}).SUPPORT_APP_data(token,journalMonthKey||'');
+  };
+  function syncSharedFinance(){
+    const target=document.getElementById('records-shared-claims');
+    if(target&&view==='personal'&&financeToken){target.innerHTML=sharedFinanceMarkup();bindRecordsHeader(target);window.prepareRecordsClaims?.();const header=document.getElementById('records-personal-header');if(header){header.innerHTML=recordsHeader(recordsTab);bindRecordsHeader(header);}}
+  }
+  function loadNdisSummary(force=false){
+    if(view!=='personal'||!financeToken||ndisLoading)return;
+    const request=++ndisRequest,token=financeToken,key=journalMonthKey||'';
+    const active=()=>view==='personal'&&ndisRequest===request&&financeToken===token;
+    if(!force&&data?.financeUnlocked===true&&monthSourceData){syncSharedFinance();return;}
+    ndisLoading=true;ndisError='';syncSharedFinance();
+    google.script.run.withSuccessHandler(result=>{
+      if(!active())return;ndisLoading=false;
+      if(result?.financeUnlocked!==true||!result.journal){ndisError='The finance records could not be loaded.';syncSharedFinance();return;}
+      ndisError='';applyDashboardResult(result);syncSharedFinance();if(recordsTab==='trends'||recordsTab==='messages')draw();
+    }).withFailureHandler(()=>{if(!active())return;ndisLoading=false;ndisError='Claims and payments could not load. Use Refresh to retry.';syncSharedFinance();}).SUPPORT_APP_data(token,key);
   }
   const button=(label,attrs='',primary=false)=>'<button type="button" class="personal-action'+(primary?' primary':'')+'" '+attrs+'>'+safe(label)+'</button>';
   const cards=items=>'<div class="personal-grid">'+items.join('')+'</div>';
@@ -209,7 +254,7 @@
     return '<div class="personal-records">'+(items.length?items.map(recordMarkup).join(''):'<p class="personal-meta">'+safe(empty)+'</p>')+'</div>';
   }
   function section(kind){
-    const own=rows.filter(r=>r.kind===kind);
+    const own=rows.filter(r=>r.kind===kind&&!asDaily(r)&&!parsePayload(r.outcome,reviewPrefix));
     const financeMonth=month||today().slice(0,7);
     const monthly=own.filter(r=>r.record_date.startsWith(financeMonth));
     const income=monthly.filter(r=>r.status==='done'&&r.direction==='income').reduce((sum,r)=>sum+r.amount_cents,0);
@@ -223,12 +268,221 @@
       '<label>Find '+safe(groups[kind].toLowerCase())+' <input type="search" data-search="'+kind+'" value="'+safe(filters[kind]||'')+'" placeholder="Search records"></label></div>'+
       (form?.kind===kind?editMarkup():'')+list(items)+'</section>';
   }
+  const recordTabs=[['day','My day'],['finance','Financial claims'],['trends','Trends in wellbeing'],['messages','Handovers and emails']];
+  const sections=['Wellbeing','Support',"Today's capacity and goals",'Observations and handover'];
+  const dailyPrefix='MY_DAY_V1:';
+  const reviewPrefix='MY_REVIEW_EXCERPT_V1:';
+  const dayFactors=[
+    ['regulation','Emotional regulation',['Harder','Usual','Easier'],[-1,0,1],/regulat|distress|overwhelm/i],
+    ['sleep','Sleep',['Poor','Usual','Restorative'],[-1,0,1],/sleep|rested|restorative/i],
+    ['sensory','Sensory sensitivity',['Less','Usual','More'],[1,0,-1],/sensory|sensitivity|noise|light|overstimulat/i],
+    ['communication','Communication',['Harder','Usual','Easier'],[-1,0,1],/communicat|understood|AAC|fingerspell/i],
+    ['thinking','Cognitive processing',['Harder','Usual','Easier'],[-1,0,1],/cogniti|processing|planning|thinking|decision|initiat/i],
+    ['pain','Pain',['Less','Usual','More'],[1,0,-1],/pain|aching|discomfort/i],
+    ['movement','Ease of movement',['Harder','Usual','Easier'],[-1,0,1],/movement|dystonia|spasm|mobility|physical strain/i],
+    ['fatigue','Physical fatigue',['Less','Usual','More'],[1,0,-1],/fatigue|exhaust|energy|tired/i]
+  ];
+  const choiceLists={
+    helped:['Daily tasks','Self care','Movement','Communication','Food and eating','Emotional regulation','Planning and initiating','Social connection','Admin'],
+    enabled:['Work','Create','Rest','Go out','Socialise','Attend appointments','Make decisions','Complete tasks','Conserve energy'],
+    activities:['Domestic chores','Laundry','Cooked or prepared food','Ate','Showered','Got dressed','Dog walk','Groceries','Admin','Worked','Socialised','Went outside','Rested','Creative activity'],
+    priorities:['Emails, replies and messages','NDIS admin','Finances','Making appointments','Domestic chores','Dog walk','Groceries','Self care','Preparing food','Work','Creative projects','Social commitments','Making decisions'],
+    tomorrow:['Domestic chores','Shower','Get dressed','Prepare food','Dog walk','Groceries','Admin','Work','Creative things','Appointment','Go out','Socialise','Rest'],
+    tomorrowHelp:['Getting started','Working out priorities','Physical assistance','Communication','Emotional regulation','Making decisions','Managing fatigue','Getting somewhere','Finishing tasks']
+  };
+  const approachChoices=["Don't mention it, write for the next person.","Mention it, expect tears.","Ask if I feel up to it.","Bring enthusiasm and support."];
+  const anxietyLabels=['Not recorded','None','Mild','Moderate','High','Overwhelming'];
+  function parsePayload(value,prefix){try{if(typeof value!=='string'||!value.startsWith(prefix))return null;const parsed=JSON.parse(value.slice(prefix.length));return parsed&&typeof parsed==='object'?parsed:null;}catch{return null;}}
+  function asDaily(row){const d=parsePayload(row?.outcome,dailyPrefix);return d&&row.kind==='evidence'&&d.date===row.record_date&&d.ratings&&d.choices&&d.notes&&d.share?{...d,id:row.id}:null;}
+  function dayEntries(records=rows){return records.map(asDaily).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date));}
+  function blankDay(date){return {id:crypto.randomUUID(),date,ratings:{},choices:{},notes:{},share:{},appointment:false,effect:'',anxiety:0,approach:''};}
+  function dayDraftFor(date,records=rows){return dayEntries(records).filter(d=>d.date===date).at(-1)||blankDay(date);}
+  function daySections(d){
+    const c=d.choices||{},n=d.notes||{},r=d.ratings||{};
+    const add=(label,value)=>String(value??'').trim()?label+': '+value:'';
+    const list=(label,key)=>add(label,(c[key]||[]).join(', '));
+    return [
+      [...dayFactors.map(f=>add(f[1],r[f[0]])),add('Wellbeing',n.wellbeing)].filter(Boolean).join('\n'),
+      [list('Support helped with','helped'),list('Support allowed me to','enabled'),add('Support',n.support),...(d.appointment?[add('Appointment',n.appointment),add('Effectiveness',effects[d.effect]),add('Outcome',n.appointmentOutcome)]:[])].filter(Boolean).join('\n'),
+      [list('Things I managed','activities'),add('Things I could not manage',n.unmanaged),add('Priorities',(c.priorities||[]).map((v,i)=>(i+1)+'. '+v).join('; ')),add('Details',n.priorities),d.anxiety>0?add('Anxiety',anxietyLabels[d.anxiety]):'',add('How to approach this',d.approach)].filter(Boolean).join('\n'),
+      [add('Appreciation',n.appreciation),add('Observation',n.observation),list('Tomorrow','tomorrow'),list('Support tomorrow','tomorrowHelp'),add('Tomorrow details',n.tomorrow)].filter(Boolean).join('\n')
+    ];
+  }
+  function sharedDay(d,target){
+    const included=daySections(d).filter((value,i)=>value&&d.share?.[i]?.[target]===true);
+    if(target==='handover'&&d.notes?.handover?.trim())included.push(d.notes.handover.trim());
+    return included.join('\n\n');
+  }
+  function dailyRecord(d){
+    const payload=dailyPrefix+JSON.stringify(d);
+    const summary=daySections(d).filter(Boolean).join('\n\n');
+    if(!summary&&!d.notes?.handover?.trim())throw Error('Add something to your day before saving.');
+    if(payload.length>8000||summary.length>8000)throw Error('This record is too long. Shorten the optional comments before saving.');
+    return {id:d.id,kind:'evidence',status:'done',title:'My day, '+formatDate(d.date),record_date:d.date,due_date:'',notes:summary,outcome:payload,link:'',amount_cents:null,direction:null,effectiveness:null};
+  }
+  function dayMarkup(){
+    const d=dailyDraft;
+    if(!d)return '<p class="personal-meta">Loading your private form…</p>';
+    const textField=(key,label)=>'<label>'+safe(label)+'<textarea rows="2" maxlength="500" data-day-note="'+key+'">'+safe(d.notes[key]||'')+'</textarea></label>';
+    const chip=(key,value,selected,rank)=>'<button type="button" class="personal-chip" data-day-choice="'+key+'" data-value="'+safe(value)+'" aria-pressed="'+selected+'">'+(rank>0?rank+'. ':'')+safe(value)+'</button>';
+    const group=(key,label,ranked=false)=>'<fieldset class="records-choice"><legend>'+safe(label)+'</legend><div class="personal-chips">'+choiceLists[key].map(v=>chip(key,v,(d.choices[key]||[]).includes(v),ranked?(d.choices[key]||[]).indexOf(v)+1:0)).join('')+'</div></fieldset>';
+    const rating=f=>'<fieldset class="records-choice"><legend>'+safe(f[1])+'</legend><div class="records-rating">'+f[2].map(v=>'<button type="button" class="personal-chip" data-day-rating="'+f[0]+'" data-value="'+safe(v)+'" aria-pressed="'+(d.ratings[f[0]]===v)+'">'+safe(v)+'</button>').join('')+'</div></fieldset>';
+    const share=i=>'<div class="records-sharing"><label><input type="checkbox" data-day-share="'+i+'" data-target="handover" '+(d.share[i]?.handover?'checked':'')+'> Include in handover</label><label><input type="checkbox" data-day-share="'+i+'" data-target="sunday" '+(d.share[i]?.sunday?'checked':'')+'> Include in Sunday email</label></div>';
+    const panel=(i,body)=>'<details class="records-day-section" data-day-panel="'+i+'" '+(dayOpen.has(i)?'open':'')+'><summary>'+safe(sections[i])+'</summary><div class="records-section-body">'+body+share(i)+'</div></details>';
+    const wellbeing='<div class="records-rating-grid">'+dayFactors.map(rating).join('')+'</div>'+textField('wellbeing','Anything else about how I feel.');
+    const appointment='<label class="records-inline"><input type="checkbox" data-day-appointment '+(d.appointment?'checked':'')+'> I had an appointment.</label>'+(d.appointment?'<label>Appointment or practitioner<input type="text" maxlength="160" data-day-note="appointment" value="'+safe(d.notes.appointment||'')+'"></label><fieldset class="records-choice"><legend>How effective was it?</legend><div class="personal-chips">'+Object.entries(effects).map(([key,value])=>'<button type="button" class="personal-chip" data-day-effect="'+key+'" aria-pressed="'+(d.effect===key)+'">'+safe(value)+'</button>').join('')+'</div></fieldset>'+textField('appointmentOutcome','What changed, or what did not?'):'');
+    const support=group('helped','What did support help me with?')+group('enabled','What did support allow me to do?')+textField('support','Something support made possible.')+appointment;
+    const capacity=group('activities','What did I manage today?')+textField('unmanaged','Anything I could not manage.')+'<p class="personal-meta">Select in order of priority.</p>'+group('priorities','What am I putting off?',true)+'<button type="button" class="records-arrow" data-day-details aria-label="'+(showTaskDetails?'Hide':'Show')+' details" aria-expanded="'+showTaskDetails+'">'+(showTaskDetails?'⌃':'⌄')+'</button>'+(showTaskDetails?textField('priorities','Anything specific.'):'')+'<div class="records-range"><label>Anxiety about these things <output id="records-anxiety-label">'+safe(anxietyLabels[d.anxiety]||anxietyLabels[0])+'</output><input type="range" min="0" max="5" step="1" data-day-anxiety value="'+Number(d.anxiety||0)+'"></label><div class="records-range-labels"><span>Skip</span><span>None</span><span>Moderate</span><span>Overwhelming</span></div></div><fieldset class="records-choice"><legend>How I want this approached</legend><div class="personal-chips">'+approachChoices.map(v=>'<button type="button" class="personal-chip" data-day-approach="'+safe(v)+'" aria-pressed="'+(d.approach===v)+'">'+safe(v)+'</button>').join('')+'</div></fieldset>';
+    const observations=textField('appreciation','A thing I am appreciative of')+textField('observation','An observation about my support person')+'<h3>Tomorrow</h3>'+group('tomorrow','What do I want or need to do?')+group('tomorrowHelp','What might I need help with?')+textField('tomorrow','Anything specific.')+'<div class="records-handover-note">'+textField('handover','For the next person')+'</div>';
+    return '<section class="personal-section records-day"><header><div><h2>My day</h2><p>Everything is optional.</p></div><label>Date<input type="date" data-day-date value="'+safe(d.date)+'"></label></header><form data-daily-form>'+panel(0,wellbeing)+panel(1,support)+panel(2,capacity)+panel(3,observations)+'<div class="records-save-row"><p role="status">'+safe(dayMessage)+'</p><button type="button" class="personal-action" data-day-preview>Review sharing</button><button type="submit" class="personal-action primary" '+(saving?'disabled':'')+'>'+(saving?'Saving…':'Save my day')+'</button></div></form>'+(showDayPreview?'<div class="records-preview"><h3>Handover draft</h3><pre>'+safe(sharedDay(d,'handover')||'Nothing selected.')+'</pre><h3>Sunday email draft</h3><pre>'+safe(sharedDay(d,'sunday')||'Nothing selected.')+'</pre><p class="personal-meta">Private records are not transmitted automatically by this form.</p></div>':'')+'</section>';
+  }
+  function dateKey(raw){
+    const str=String(raw||'').trim(),iso=str.match(/^\d{4}-\d{2}-\d{2}/);if(iso)return iso[0];
+    const local=str.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/);
+    if(local){const value=local[3]+'-'+local[2].padStart(2,'0')+'-'+local[1].padStart(2,'0');return Number.isNaN(Date.parse(value))?'':value;}
+    const named=str.match(/^(\d{1,2})\s+([A-Za-z]+)[,\s]+(\d{4})$/);
+    if(named){const months=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],index=months.indexOf(named[2].slice(0,3).toLowerCase());if(index>=0)return named[3]+'-'+String(index+1).padStart(2,'0')+'-'+named[1].padStart(2,'0');}
+    const t=Date.parse(str);if(!Number.isFinite(t))return '';const d=new Date(t);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+  }
+  function weekKey(raw){const date=dateKey(raw);if(!date)return '';const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10);}
+  function weekKeys(count,now=today()){const end=weekKey(now);return Array.from({length:count},(_,i)=>{const d=new Date(end+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-7*(count-1-i));return d.toISOString().slice(0,10);});}
+  function personalScore(d,f){const i=f[2].indexOf(d.ratings?.[f[0]]);return i<0?null:f[3][i];}
+  function workerScore(n,f){
+    const key={pain:'pain',movement:'movement',fatigue:'energy',sleep:'sleep',sensory:'sensory',thinking:'cognition',communication:'communication',regulation:'emotionalRegulation'}[f[0]];
+    if(!key)return null;
+    const raw=String(n.wellbeing?.[key]??n[key]??'').trim().toLowerCase();
+    // Only compare explicitly recorded relative ratings, never infer from prose or absence.
+    if(/^(?:usual|as usual|ordinary|same as usual)$/.test(raw))return 0;
+    if(/^(?:better|better than usual)$/.test(raw))return 1;
+    if(/^(?:worse|worse than usual)$/.test(raw))return -1;
+    return null;
+  }
+  const mean=values=>values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
+  function noteDate(n){return dateKey(n.dateKey)||dateKey(n.date);}
+  function existingNotes(){return monthSourceData?.notes||data?.notes||[];}
+  function evidenceMatches(entries,notes,f,week){
+    const byDay=new Map(entries.filter(d=>weekKey(d.date)===week&&(personalScore(d,f)!==null||daySections(d).some(v=>f[4].test(v)))).map(d=>[d.date,d]));
+    const matches=[];
+    for(const n of notes){
+      const date=noteDate(n),d=byDay.get(date);
+      if(!d)continue;
+      const text=String(n.text||n.detail||'');
+      const segments=typeof Intl.Segmenter==='function'?Array.from(new Intl.Segmenter('en-AU',{granularity:'sentence'}).segment(text),entry=>entry.segment):(text.match(/[^.!?\n]+(?:[.!?]+|$)/g)||[]);
+      for(let index=0;index<segments.length;index++){
+        const sentence=segments[index].trim();if(!sentence||!f[4].test(sentence))continue;
+        const sourceId=Number.isSafeInteger(Number(n.row))&&Number(n.row)>=2?Number(n.row):null;
+        matches.push({key:[d.id,sourceId||n.worker,date,index,f[0]].join('|'),personalId:d.id,date,worker:String(n.worker||'Not recorded'),noteRow:sourceId,factor:f[1],personal:d.ratings[f[0]]||daySections(d).flatMap(v=>v.split('\n')).find(v=>f[4].test(v))||'',sentence});
+      }
+    }
+    return matches.slice(0,60);
+  }
+  function reviewEntries(){return rows.map(r=>{const v=parsePayload(r.outcome,reviewPrefix);return v?{...v,id:r.id}:null;}).filter(Boolean);}
+  function barChart(series,labels,rowsData,relative=true){
+    const max=relative?1:Math.max(1,...rowsData.flatMap(r=>r.values).filter(Number.isFinite)),colors=['#94b2c8','#527da3','#a5bda2','#42857f'];
+    return '<div class="records-chart" role="table" aria-label="Weekly comparison"><div class="records-chart-legend">'+series.map((label,i)=>'<span><i style="background:'+colors[i%4]+'"></i>'+safe(label)+'</span>').join('')+'</div><div class="records-chart-axis"><span></span><span>'+ (relative?'Worse than usual':'0')+'</span><span>'+(relative?'Usual':'')+'</span><span>'+(relative?'Better than usual':safe(max))+'</span></div>'+rowsData.map((r,i)=>'<div class="records-chart-row"><span class="records-chart-label">'+safe(labels[i])+'</span><div class="records-chart-bars">'+r.values.map((v,j)=>'<div class="records-chart-track '+(relative?'relative':'')+'" title="'+safe(series[j]+': '+(Number.isFinite(v)?v.toFixed(2):'Not recorded'))+'">'+(Number.isFinite(v)?'<span class="records-bar" style="background:'+colors[j%4]+';left:'+ (relative?(v<0?50-Math.abs(v)*50:50):0)+'%;width:'+Math.max(v===0?0.6:0.4,Math.abs(v)/max*(relative?50:100))+'%"></span>':'<span class="records-chart-missing">Not recorded</span>')+'</div>').join('')+'</div></div>').join('')+'</div>';
+  }
+  const riskTopics=[['Pain and injury',/pain|injur|spasm|physical strain/i],['Swallowing',/swallow|chok|aspirat/i],['Exhaustion',/fatigue|exhaust|tired/i],['Communication difficulties',/communicat|AAC|fingerspell/i],['Emotional distress',/distress|anxious|anxiety|overwhelm/i],['Support gaps',/without support|support unavailable|cancelled shift|no support|unmet/i]];
+  const goalTopic=goal=>{
+    if(/communicat/i.test(goal))return /communicat|AAC|fingerspell/i;
+    if(/physical|health|movement|mobility/i.test(goal))return /movement|pain|physio|position|physical/i;
+    if(/emotion|wellbeing|psychosocial/i.test(goal))return /mood|emotion|distress|anxiety|psycholog/i;
+    if(/relationship|community|social/i.test(goal))return /social|community|friend|outings?/i;
+    if(/work|professional|economic|skill|creative/i.test(goal))return /work|professional|creativ|writing|participat/i;
+    if(/home|daily|self care/i.test(goal))return /daily|home|domestic|laundry|shower|cook|food|self care/i;
+    return null;
+  };
+  function topicEvidence(notes,pattern,week){
+    if(!pattern)return [];
+    return notes.filter(n=>weekKey(noteDate(n))===week).flatMap(n=>{
+      const text=String(n.text||n.detail||'');
+      const sentences=typeof Intl.Segmenter==='function'?Array.from(new Intl.Segmenter('en-AU',{granularity:'sentence'}).segment(text),v=>v.segment):[text];
+      return sentences.filter(x=>pattern.test(x)).map(sentence=>({sentence:sentence.trim(),worker:String(n.worker||'Not recorded'),date:noteDate(n),row:Number.isSafeInteger(Number(n.row))&&Number(n.row)>=2?Number(n.row):null}));
+    });
+  }
+  function goalRiskMarkup(entries,notes,display){
+    const plan=data?.financeUnlocked?data.planExpenditure:null;
+    const goals=[...new Set((plan?.needs||[]).flatMap(n=>(n.supports||[]).map(r=>String(goalDisplayText(r.goal)||r.goal||'').trim())).filter(Boolean))];
+    const quote=m=>'<p class="records-quote">'+safe(m.sentence)+'</p><p class="personal-meta">'+safe(m.worker)+' · '+safe(formatDate(m.date))+(m.row?' · <a href="/note.html?noteRow='+m.row+'" target="_blank" rel="noopener">Original note</a>':'')+'</p>';
+    const risks=riskTopics.map(([name,re])=>({name,re,values:display.map(w=>{const ns=notes.filter(n=>weekKey(noteDate(n))===w);return ns.length?ns.filter(n=>re.test(String(n.text||n.detail||''))).length:null;})}));
+    const goalDetails=goals.map(goal=>{
+      const pattern=goalTopic(goal),matches=topicEvidence(notes,pattern,trendWeek);
+      const personal=entries.filter(d=>weekKey(d.date)===trendWeek).map(d=>({date:d.date,text:[daySections(d)[1],daySections(d)[2]].filter(Boolean).join('\n')})).filter(x=>pattern&&pattern.test(x.text));
+      return '<details class="personal-card"><summary>'+safe(goal)+'</summary><h3>Support and capacity in my records</h3>'+(personal.length?personal.slice(0,4).map(x=>'<p class="personal-meta">'+safe(formatDate(x.date))+'</p><p>'+safe(x.text)+'</p>').join(''):'<p class="personal-meta">No matched personal records for this week.</p>')+'<h3>Related worker evidence</h3>'+(matches.length?matches.slice(0,4).map(quote).join(''):'<p class="personal-meta">No topic matches found in loaded notes.</p>')+'</details>';
+    }).join('');
+    const riskDetails=risks.map(r=>{
+      const matches=topicEvidence(notes,r.re,trendWeek),protective=matches.filter(m=>/support|assist|help|supervis/i.test(m.sentence)),gaps=matches.filter(m=>/without|unable|unavailable|cancel|unmet/i.test(m.sentence));
+      return '<details class="personal-card"><summary>'+safe(r.name)+'</summary><h3>Related support observations</h3>'+(protective.length?protective.slice(0,3).map(quote).join(''):'<p class="personal-meta">No explicit support sentences found.</p>')+'<h3>Possible gaps and unmet needs</h3>'+(gaps.length?gaps.slice(0,3).map(quote).join(''):'<p class="personal-meta">No matching gap statements found.</p>')+'</details>';
+    }).join('');
+    return '<h3>Evidence by existing NDIS goal</h3>'+(goalDetails||'<p class="personal-meta">No goal wording loaded from Estimated needs.</p>')+'<h3>Recurring risk-related mentions</h3>'+barChart(display.map(formatDate),risks.map(r=>r.name),risks,false)+'<p class="personal-meta">Counts are notes mentioning the topic, not confirmed incidents. The extracts are suggested matches for your review, not judgments about cause or support effectiveness.</p>'+riskDetails;
+  }
+  function trendMarkup(){
+    const entries=dayEntries(),notes=existingNotes(),weeks=weekKeys(trendPeriod),display=weeks.slice(Math.max(0,weeks.length-trendOffset-4),weeks.length-trendOffset);
+    if(!display.includes(trendWeek))trendWeek=display.at(-1);
+    const weekly=dayFactors.map(f=>({values:display.map(w=>mean(entries.filter(d=>weekKey(d.date)===w).map(d=>personalScore(d,f)).filter(v=>v!==null)))}));
+    const comparison=dayFactors.map(f=>({values:[mean(entries.filter(d=>weekKey(d.date)===trendWeek).map(d=>personalScore(d,f)).filter(v=>v!==null)),mean(notes.filter(n=>weekKey(noteDate(n))===trendWeek).map(n=>workerScore(n,f)).filter(v=>v!==null))]}));
+    const matching=evidenceMatches(entries,notes,dayFactors.find(f=>f[0]===trendFactor)||dayFactors[0],trendWeek),kept=reviewEntries();
+    evidenceDisplay=matching;
+    const option=(value,label,selected)=>'<option value="'+safe(value)+'" '+(String(value)===String(selected)?'selected':'')+'>'+safe(label)+'</option>';
+    const appointments=entries.filter(d=>d.appointment&&d.date>=weeks[0]).map(d=>({date:d.date,name:d.notes.appointment||'Not specified',effect:d.effect||'unknown',outcome:d.notes.appointmentOutcome||''})).concat(rows.filter(r=>r.kind==='appointment'&&r.record_date>=weeks[0]).map(r=>({date:r.record_date,name:r.title,effect:r.effectiveness||'unknown',outcome:r.outcome||''})));
+    const names=[...new Set(appointments.map(a=>a.name))];
+    const participation=display.map(w=>{const ds=entries.filter(d=>weekKey(d.date)===w);return {values:[ds.length?ds.filter(d=>(d.choices.activities||[]).length>0).length:null,ds.length?ds.filter(d=>dayFactors.some(f=>personalScore(d,f)===-1)).length:null]};});
+    const intro='<div class="records-trend-controls"><label>Period<select data-trend-period>'+[[4,'Month'],[13,'3 months'],[26,'6 months'],[52,'Year']].map(v=>option(v[0],v[1],trendPeriod)).join('')+'</select></label><button type="button" class="personal-action" data-trend-older '+(trendOffset+4>=weeks.length?'disabled':'')+'>‹ Earlier</button><span>'+safe(formatDate(display[0]))+' to '+safe(formatDate(display.at(-1)))+'</span><button type="button" class="personal-action" data-trend-newer '+(!trendOffset?'disabled':'')+'>Later ›</button></div>';
+    const dayExportOptions=exportParts.has('My daily records')?'<div><h3>Choose daily records</h3>'+entries.filter(d=>d.date>=weeks[0]).map(d=>'<label class="records-inline"><input type="checkbox" data-export-day="'+safe(d.id)+'" '+(excludedDays.has(d.id)?'':'checked')+'> '+safe(formatDate(d.date))+'</label>').join('')+'<label class="records-inline"><input type="checkbox" data-export-private-observation '+(exportPrivateObservations?'checked':'')+'> Include private support-person observations</label></div>':'';
+    const selected=kept.map(m=>'<label class="records-inline"><input type="checkbox" data-export-match="'+safe(m.id)+'" '+(excludedExport.has(m.id)?'':'checked')+'> '+safe(m.factor)+' · '+safe(formatDate(m.date))+' · '+safe(m.worker)+'</label><p class="records-quote">'+safe(m.sentence)+'</p>').join('');
+    return '<section class="personal-section"><h2>Trends in wellbeing</h2>'+intro+barChart(display.map(formatDate),dayFactors.map(f=>f[1]),weekly)+'<p class="personal-meta">Each weekly average uses only recorded answers. Zero represents usual. Unrecorded values are not treated as zero.</p></section>'+
+      '<section class="personal-section"><h2>My observations and worker observations</h2><label>Week<select data-trend-week>'+display.map(w=>option(w,formatDate(w),trendWeek)).join('')+'</select></label>'+barChart(['My observations','Worker ratings'],dayFactors.map(f=>f[1]),comparison)+'<p class="personal-meta">Only explicitly comparable ratings are included. Missing observations do not indicate an absence of difficulty.</p></section>'+
+      '<section class="personal-section"><h2>Participation and wellbeing</h2>'+barChart(['Days with activities','Days with a worse factor'],display.map(formatDate),participation,false)+'</section>'+
+      '<section class="personal-section"><h2>Appointment effectiveness</h2>'+(names.length?barChart(['Helpful','Partly helpful','Not helpful or harder','Too early to tell'],names.map(x=>x),names.map(name=>({values:['helpful','partly','not_helpful','unknown'].map(k=>appointments.filter(a=>a.name===name&&(k==='not_helpful'?['not_helpful','worse'].includes(a.effect):a.effect===k)).length)})),false)+appointments.map(a=>'<details><summary>'+safe(formatDate(a.date))+' · '+safe(a.name)+' · '+safe(effects[a.effect]||effects.unknown)+'</summary><p>'+safe(a.outcome)+'</p></details>').join(''):'<p class="personal-meta">No recorded appointment outcomes in this period.</p>')+'</section>'+
+      (data?.financeUnlocked&&data.planExpenditure?planNeedsPanel(data.planExpenditure):'<section class="personal-section"><h2>Estimated needs</h2><p class="personal-meta">Waiting for the funding records.</p></section>')+
+      '<section class="personal-section"><h2>Goals and risks</h2>'+goalRiskMarkup(entries,notes,display)+'<details><summary>My recorded goals and risks</summary>'+section('goal')+section('risk')+'</details>'+'<p class="personal-meta">Related sentences can be selected below; a mention is not an established incident or evidence of causality.</p></section>'+
+      '<section class="personal-section"><h2>Related evidence</h2><div class="records-trend-controls"><label>Factor<select data-trend-factor>'+dayFactors.map(f=>option(f[0],f[1],trendFactor)).join('')+'</select></label><label>Week<select data-trend-week>'+display.map(w=>option(w,formatDate(w),trendWeek)).join('')+'</select></label></div>'+
+      (matching.length?matching.map((m,index)=>{const previous=kept.find(r=>r.key===m.key);return '<article class="personal-card"><p class="personal-meta">'+safe(formatDate(m.date))+' · '+safe(m.factor)+'</p><strong>My record</strong><p>'+safe(m.personal)+'</p><strong>Related shift note sentence</strong><p class="records-quote">'+safe(m.sentence)+'</p><p class="personal-meta">'+safe(m.worker)+(m.noteRow?' · <a href="/note.html?noteRow='+m.noteRow+'" target="_blank" rel="noopener">Open original</a>':'')+'</p><button type="button" class="personal-action" data-keep-match="'+index+'" '+(previous?'disabled':'')+'>'+(previous?'Kept for review':'Keep for review')+'</button></article>';}).join(''):'<p class="personal-meta">No same-day matching sentences are available for this factor and week.</p>')+'</section>'+
+      '<section class="personal-section"><h2>Prepare for my NDIS review</h2><p>Choose the excerpts to include. Excluding them here does not change any original records.</p>'+(selected||'<p class="personal-meta">No saved evidence extracts yet.</p>')+'<div class="records-sharing">'+['Weekly trends','Differences in observations','Participation and wellbeing','Appointment effectiveness','Goals and risks','My daily records'].map(label=>'<label><input type="checkbox" data-export-part="'+safe(label)+'" '+(exportParts.has(label)?'checked':'')+'> '+safe(label)+'</label>').join('')+'</div>'+dayExportOptions+'<button type="button" class="personal-action primary" data-export-review>Export review document</button></section>';
+  }
+  function messageMarkup(){
+    const entries=dayEntries(),current=weekKey(today()),recent=entries.filter(d=>d.date>=current&&d.date<=today());
+    const drafts=target=>recent.map(d=>({date:d.date,text:sharedDay(d,target)})).filter(x=>x.text);
+    const next=drafts('handover'),sunday=drafts('sunday');
+    const renderDraft=(name,items,target)=>'<section class="personal-section"><h2>'+safe(name)+'</h2><p class="personal-meta">Pending content from approved selections, not sent.</p>'+(items.length?items.map(x=>'<article class="personal-card"><caption>'+safe(formatDate(x.date))+'</caption><p>'+safe(x.text)+'</p><button type="button" class="personal-action" data-edit-draft="'+safe(x.date)+'">Edit source selections</button></article>').join(''):'<p class="personal-meta">Nothing selected.</p>')+'<button type="button" class="personal-action" data-copy-draft="'+target+'" '+(!items.length?'disabled':'')+'>Copy draft</button></section>';
+    const handovers=monthSourceData?.handovers||data?.handovers||[];
+    return renderDraft('Next handover',next,'handover')+renderDraft('Sunday email',sunday,'sunday')+'<section class="personal-section"><h2>Recorded handovers</h2>'+(handovers.length?handovers.slice(0,30).map(h=>'<details><summary>'+safe(h.date||'')+' · '+safe(h.worker||'')+'</summary><p>'+safe(h.comment||'')+'</p></details>').join(''):'<p class="personal-meta">No handover records loaded.</p>')+'<p class="personal-meta">Existing handover records are not delivery receipts. Sent email history and automatic inclusion of private sections have not yet been connected.</p></section>';
+  }
+  function exportReview(){
+    const entries=dayEntries().filter(d=>d.date>=weekKeys(trendPeriod)[0]&&!excludedDays.has(d.id));
+    const kept=reviewEntries().filter(m=>!excludedExport.has(m.id));
+    const root=document.getElementById('personal-space');
+    const titles=['Trends in wellbeing','My observations and worker observations','Participation and wellbeing','Appointment effectiveness','Goals and risks'];
+    const flags=['Weekly trends','Differences in observations','Participation and wellbeing','Appointment effectiveness','Goals and risks'];
+    const charts=Array.from(root.querySelectorAll('#records-tab-content > .personal-section')).filter(el=>titles.includes(el.querySelector('h2')?.textContent)).filter(el=>exportParts.has(flags[titles.indexOf(el.querySelector('h2')?.textContent)])).map(el=>{const copy=el.cloneNode(true);copy.querySelectorAll('button,input,select').forEach(x=>x.remove());if(el.querySelector('h2')?.textContent==='Goals and risks')copy.querySelectorAll('details').forEach(x=>x.remove());return copy.outerHTML;}).join('');
+    const extracts=kept.map(m=>'<article><h3>'+safe(m.factor)+' · '+safe(formatDate(m.date))+'</h3><p>My record: '+safe(m.personal)+'</p><blockquote>'+safe(m.sentence)+'</blockquote><p>'+safe(m.worker)+(m.noteRow?' · <a href="'+location.origin+'/note.html?noteRow='+Number(m.noteRow)+'">Original record</a>':'')+'</p></article>').join('');
+    const own=exportParts.has('My daily records')?entries.map(d=>'<article><h3>'+safe(formatDate(d.date))+'</h3><pre>'+safe(daySections(exportPrivateObservations?d:{...d,notes:{...d.notes,observation:''}}).filter(Boolean).join('\n\n'))+'</pre></article>').join(''):'';
+    const html='<!doctype html><meta charset="utf-8"><title>My NDIS review evidence</title><style>body{font-family:system-ui;color:#24484c;max-width:1000px;margin:2rem auto;padding:1rem}article,section{break-inside:avoid;margin:1rem 0}pre,p,blockquote{white-space:pre-wrap}.records-chart-row{display:grid;grid-template-columns:170px 1fr;gap:8px}.records-chart-track{height:14px;position:relative;background:#f0f4f3;margin:3px}.records-bar{position:absolute;height:10px;top:2px}.records-chart-legend{display:flex;gap:12px}.records-chart-legend i{display:inline-block;width:10px;height:10px}.records-chart-axis{display:none}.records-chart-missing{font-size:10px}</style><h1>My NDIS review evidence</h1><p>Period: '+safe(formatDate(weekKeys(trendPeriod)[0]))+' to '+safe(formatDate(today()))+'</p>'+charts+'<h2>Selected evidence extracts</h2>'+extracts+own;
+    const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='My NDIS review evidence.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  function sharedFinanceMarkup(){
+    if(!data?.financeUnlocked)return '<p class="personal-meta">'+safe(ndisError||'Loading claims and payments…')+'</p>';
+    return financeQueues()+'<div class="records-full-link"><button type="button" class="personal-action" data-record-tab="finance">Full finances →</button></div>';
+  }
+  function fundingMini(){
+    const plan=data?.financeUnlocked?data.planExpenditure:null;
+    if(!plan)return '';
+    return '<div class="records-funding-mini">'+[['Core',plan.core],['Capacity Building',plan.capacity]].filter(([,c])=>c).map(([name,c])=>{const num=v=>Number(String(v||'').replace(/[^0-9.-]/g,'')),budget=num(c.budget),spent=num(c.monthSpent),amount=budget>0?Math.min(100,Math.max(0,spent/budget*100)):0;return '<div class="records-funding-line"><strong>'+safe(name)+'</strong><span>Remaining this month <b>'+safe(c.remaining||'')+'</b></span><div class="records-funding-progress"><i style="width:'+amount+'%"></i></div><small>Spent '+safe(c.monthSpent||'')+'</small><small>Monthly budget '+safe(c.budget||'')+'</small></div>';}).join('')+'</div>';
+  }
+  function tabsMarkup(active){return '<nav class="records-tabs" aria-label="My records tabs">'+recordTabs.map(([key,label])=>'<button type="button" data-record-tab="'+key+'" '+(active===key?'aria-current="page"':'')+'>'+safe(label)+'</button>').join('')+'</nav>';}
+  function recordsHeader(active){return '<div class="records-shared-header"><div class="records-header-top"><label>Month<input type="month" data-record-month value="'+safe(journalMonthKey||today().slice(0,7))+'"></label>'+fundingMini()+'</div>'+tabsMarkup(active)+'</div>';}
+  function switchRecordsTab(key){
+    if(!recordTabs.some(t=>t[0]===key)||saving)return;
+    if(key==='finance'){recordsTab='finance';window.go('finances');return;}
+    recordsTab=key;if(view!=='personal'){window.go('personal');return;}draw();
+  }
+  function bindRecordsHeader(root){
+    root.querySelectorAll('[data-record-tab]').forEach(b=>b.onclick=()=>switchRecordsTab(b.dataset.recordTab));
+    const monthInput=root.querySelector('[data-record-month]');if(monthInput)monthInput.onchange=e=>{if(!e.target.value)return;if(view==='personal'){journalMonthKey=e.target.value;loadNdisSummary(true);}else loadAppMonth(e.target.value);};
+  }
   function main(){
-    const follow=rows.filter(r=>isOpen(r)&&r.due_date).sort((a,b)=>a.due_date.localeCompare(b.due_date));
-    const checkin='<section class="personal-section" id="personal-checkin"><header><div><h2>My own record</h2><p>Record your experience in your own words, with optional entries for any of the sections below.</p></div>'+button('Fill in my form','data-checkin '+(form?'disabled':''),true)+'</header>'+(form?.kind==='checkin'?checkinMarkup():'')+'</section>';
-    const ndis='<section class="personal-section" id="personal-ndis" aria-labelledby="personal-ndis-title"><header><div><h2 id="personal-ndis-title">NDIS finances</h2><p>Your NDIS claims, payments, invoices and funding. The current finance tools are part of My space.</p></div>'+button('Full NDIS finance tools','data-route="finances"')+'</header><div id="personal-ndis-overview">'+ndisOverviewMarkup()+'</div></section>';
-    const pending='<section class="personal-section" id="personal-followups"><h2>Upcoming and overdue follow ups</h2>'+list(follow.slice(0,8),'No dated follow ups.')+(follow.length>8?'<p class="personal-meta">'+(follow.length-8)+' additional dated records are listed in their sections below.</p>':'')+'</section>';
-    return checkin+pending+section('finance')+ndis+section('evidence')+section('goal')+section('risk')+section('appointment')+section('admin');
+    if(recordsTab==='trends')return trendMarkup()+'<details class="personal-section"><summary>Other private records</summary>'+section('evidence')+section('finance')+section('admin')+'</details>';
+    if(recordsTab==='messages')return messageMarkup();
+    return dayMarkup();
   }
   const checkinSteps=['Day and support','Out and about','Goals and context','Wellbeing','Finish'];
   function checkinMarkup(){
@@ -300,13 +554,21 @@
     const el=document.getElementById('personal-space');if(!el||view!=='personal')return;
     if(allowed&&!financeToken){window.renderPersonal();return;}
     const notice=error?'<p role="alert" class="personal-alert">'+safe(error)+'</p>':'';
-    if(!allowed){el.innerHTML=card('My space','<p>This area is only available to Georgia’s verified account.</p>'+notice+(loading?'<p role="status">Checking access…</p>':button('Try again','data-retry')));wire(el);return;}
-    const navigation='<nav class="personal-nav" aria-label="Jump to a section">'+[['checkin','My own record'],['followups','Follow ups'],['finance','Personal finances'],['ndis','NDIS finances'],...Object.entries(groups).filter(([k])=>k!=='finance')].map(([v,l])=>'<button type="button" data-jump="'+v+'">'+safe(l)+'</button>').join('')+'</nav>';
-    if(!loaded){el.innerHTML=card('My space','<p>Private records are separate from the support worker notes and communications.</p>'+notice+(loading?'<p role="status">Loading private records…</p>':button('Try again','data-retry')))+cards([card('NDIS finances',button('Open finances','data-route="finances"')),card('Existing evidence',button('Shift notes','data-route="notes"')),card('Appointments',button('Calendar','data-route="calendar"'))]);wire(el);return;}
-    el.innerHTML='<p class="personal-meta">Only your verified account can access these records. These are not included in worker emails or shift notes.</p><div class="personal-actions">'+button('Lock My space','data-lock')+'</div>'+navigation+notice+
-      (limited?'<p role="status" class="personal-alert">Showing the newest 1,000 records. Totals may be incomplete.</p>':'')+
+    if(!allowed){el.innerHTML=card('My records','<p>This area is only available to Georgia’s verified account.</p>'+notice+(loading?'<p role="status">Checking access…</p>':button('Try again','data-retry')));wire(el);return;}
+    if(!loaded){el.innerHTML=card('My records','<p>Private records are separate from the support worker notes and communications.</p>'+notice+(loading?'<p role="status">Loading private records…</p>':button('Try again','data-retry')));wire(el);return;}
+    if(!dailyDraft)dailyDraft=dayDraftFor(today());
+    let body=document.getElementById('records-tab-content');
+    if(!body){
+      el.innerHTML='<div id="records-personal-header">'+recordsHeader(recordsTab)+'</div><div id="records-shared-claims">'+sharedFinanceMarkup()+'</div><div id="records-tab-content"></div>';
+      body=document.getElementById('records-tab-content');bindRecordsHeader(el);window.prepareRecordsClaims?.();
+    }else{
+      const header=document.getElementById('records-personal-header');
+      if(header&&header.querySelector('[aria-current=page]')?.dataset.recordTab!==recordsTab){header.innerHTML=recordsHeader(recordsTab);bindRecordsHeader(header);}
+    }
+    body.innerHTML=notice+
+      (limited?'<p role="status" class="personal-alert">Showing the newest 1,000 records. Earlier entries may not be included.</p>':'')+
       (loading?'<p role="status">Refreshing…</p>':'')+main();
-    wire(el);
+    wire(el);el.querySelectorAll('[data-day-panel]').forEach(p=>p.addEventListener('toggle',()=>{if(!p.isConnected)return;const i=Number(p.dataset.dayPanel);if(p.open)dayOpen.add(i);else dayOpen.delete(i);}));
   }
   function capture(f,markDirty=true){
     const d=Object.fromEntries(new FormData(f));Object.assign(form,d);
@@ -319,6 +581,22 @@
     el.onclick=event=>{
       const b=event.target.closest('button');if(!b||saving)return;const d=b.dataset;
       if(d.retry!==undefined){refresh();return;}
+      if(d.dayChoice&&dailyDraft){const key=d.dayChoice,v=d.value,old=dailyDraft.choices[key]||[];dailyDraft.choices[key]=old.includes(v)?old.filter(x=>x!==v):[...old,v];dirty=true;dayMessage='';draw();return;}
+      if(d.dayRating&&dailyDraft){dailyDraft.ratings[d.dayRating]=dailyDraft.ratings[d.dayRating]===d.value?'':d.value;dirty=true;dayMessage='';draw();return;}
+      if(d.dayEffect&&dailyDraft){dailyDraft.effect=dailyDraft.effect===d.dayEffect?'':d.dayEffect;dirty=true;draw();return;}
+      if(d.dayApproach&&dailyDraft){dailyDraft.approach=dailyDraft.approach===d.dayApproach?'':d.dayApproach;dirty=true;draw();return;}
+      if(d.dayMore!==undefined){showFactors=!showFactors;draw();return;}
+      if(d.dayDetails!==undefined){showTaskDetails=!showTaskDetails;draw();return;}
+      if(d.dayPreview!==undefined){showDayPreview=!showDayPreview;draw();return;}
+      if(d.trendOlder!==undefined){trendOffset=Math.min(trendPeriod-1,trendOffset+4);draw();return;}
+      if(d.trendNewer!==undefined){trendOffset=Math.max(0,trendOffset-4);draw();return;}
+      if(d.keepMatch!==undefined){keepMatch(Number(d.keepMatch));return;}
+      if(d.exportReview!==undefined){exportReview();return;}
+      if(d.editDraft&&dailyDraft){if(dirty&&!confirm('Discard unsaved changes to open that day?'))return;dailyDraft=dayDraftFor(d.editDraft);dirty=false;recordsTab='day';draw();return;}
+      if(d.copyDraft){
+        const current=weekKey(today()),lines=dayEntries().filter(x=>x.date>=current&&x.date<=today()).map(x=>{const t=sharedDay(x,d.copyDraft);return t?formatDate(x.date)+'\n'+t:'';}).filter(Boolean).join('\n\n');
+        if(lines)navigator.clipboard.writeText(lines).then(()=>{b.textContent='Copied';},()=>{error='Copy failed. Select the draft text to copy it.';draw();});return;
+      }
       if(d.chip&&form?.kind==='checkin'){
         const field=el.querySelector('[data-form]').elements.namedItem(d.chip);
         if(!field)return;
@@ -336,7 +614,7 @@
         capture(f,false);form.step=Math.max(0,Math.min(4,Number(d.step)));error='';draw();
         const heading=document.getElementById('personal-checkin-step');heading?.focus({preventScroll:true});heading?.scrollIntoView({block:'nearest'});return;
       }
-      if(d.lock!==undefined){if(dirty&&!confirm('Lock My space and discard unsaved changes?'))return;lockFinanceSession();return;}
+      if(d.lock!==undefined){if(dirty&&!confirm('Lock My records and discard unsaved changes?'))return;lockFinanceSession();return;}
       if(d.route){go(d.route);return;}
       if(d.jump){document.getElementById('personal-'+d.jump)?.scrollIntoView({block:'start'});return;}
       if(d.checkin!==undefined&&!form&&!loading){form={kind:'checkin',step:0,record_date:today(),ids:Object.fromEntries(Object.keys(groups).map(k=>[k,crypto.randomUUID()]))};dirty=false;error='';draw();el.querySelector('[data-form] [name=record_date]')?.focus();return;}
@@ -345,10 +623,40 @@
       if(d.cancel!==undefined){if(dirty&&!confirm('Discard changes to this private record?'))return;form=null;dirty=false;error='';draw();return;}
       if(d.delete!==undefined&&confirm('Delete this private record permanently?'))remove();
     };
-    el.querySelectorAll('form input,form select,form textarea').forEach(input=>{input.disabled=saving;});
-    el.oninput=event=>{if(saving)return;const f=event.target.closest('form[data-form]');if(f)capture(f);};
-    el.onchange=event=>{if(event.target.matches('[data-month]')){month=event.target.value;draw();}else if(event.target.matches('[data-search]')){filters[event.target.dataset.search]=event.target.value;draw();}else{const f=event.target.closest('form[data-form]');if(f)capture(f);}};
-    el.onsubmit=event=>{if(!event.target.matches('form[data-form]'))return;event.preventDefault();if(form?.kind==='checkin'&&form.step!==4)return;capture(event.target);save();};
+    el.querySelectorAll('form[data-form] input,form[data-form] select,form[data-form] textarea,form[data-daily-form] input,form[data-daily-form] textarea').forEach(input=>{input.disabled=saving;});
+    el.oninput=event=>{if(saving)return;const target=event.target;if(dailyDraft&&target.dataset.dayNote){dailyDraft.notes[target.dataset.dayNote]=target.value;dirty=true;dayMessage='';return;}if(dailyDraft&&target.matches('[data-day-anxiety]')){dailyDraft.anxiety=Number(target.value);dirty=true;const out=document.getElementById('records-anxiety-label');if(out)out.textContent=anxietyLabels[dailyDraft.anxiety];return;}const f=target.closest('form[data-form]');if(f)capture(f);};
+    el.onchange=event=>{
+      const target=event.target;
+      if(target.matches('[data-day-date]')){if(!target.value)return;if(dirty&&!confirm('Discard unsaved changes and open another day?')){target.value=dailyDraft.date;return;}dailyDraft=dayDraftFor(target.value);dirty=false;dayMessage='';draw();return;}
+      if(target.matches('[data-day-share]')){const i=target.dataset.dayShare,key=target.dataset.target;dailyDraft.share[i]={...(dailyDraft.share[i]||{}),[key]:target.checked};dirty=true;return;}
+      if(target.matches('[data-day-appointment]')){dailyDraft.appointment=target.checked;dirty=true;draw();return;}
+      if(target.matches('[data-trend-period]')){trendPeriod=Number(target.value);trendOffset=0;trendWeek='';draw();return;}
+      if(target.matches('[data-trend-week]')){trendWeek=target.value;draw();return;}
+      if(target.matches('[data-trend-factor]')){trendFactor=target.value;draw();return;}
+      if(target.matches('[data-export-match]')){if(target.checked)excludedExport.delete(target.dataset.exportMatch);else excludedExport.add(target.dataset.exportMatch);return;}
+      if(target.matches('[data-export-day]')){if(target.checked)excludedDays.delete(target.dataset.exportDay);else excludedDays.add(target.dataset.exportDay);return;}
+      if(target.matches('[data-export-private-observation]')){exportPrivateObservations=target.checked;return;}
+      if(target.matches('[data-export-part]')){if(target.checked)exportParts.add(target.dataset.exportPart);else exportParts.delete(target.dataset.exportPart);draw();return;}
+      if(target.matches('[data-month]')){month=target.value;draw();}else if(target.matches('[data-search]')){filters[target.dataset.search]=target.value;draw();}else{const f=target.closest('form[data-form]');if(f)capture(f);}
+    };
+    el.onsubmit=event=>{if(event.target.matches('form[data-daily-form]')){event.preventDefault();saveDay();return;}if(!event.target.matches('form[data-form]'))return;event.preventDefault();if(form?.kind==='checkin'&&form.step!==4)return;capture(event.target);save();};
+  }
+  async function saveDay(){
+    if(saving||!dailyDraft||!financeToken)return;
+    const ticket=version;let record;
+    try{record=dailyRecord(dailyDraft);}catch(e){error=e.message;draw();return;}
+    saving=true;error='';draw();
+    try{const result=await rpc('Save',[record]);if(ticket!==version||view!=='personal')return;if(!result?.record?.id)throw Error('Save was not confirmed.');rows=[result.record,...rows.filter(x=>x.id!==result.record.id)];dailyDraft=asDaily(result.record)||dailyDraft;dirty=false;dayMessage='Saved.';}
+    catch(e){if(ticket===version&&view==='personal')error=e.message;}
+    finally{if(ticket===version&&view==='personal'){saving=false;draw();}}
+  }
+  async function keepMatch(index){
+    const match=evidenceDisplay[index];if(!match||saving||reviewEntries().some(x=>x.key===match.key))return;
+    const ticket=version;const record={id:crypto.randomUUID(),kind:'evidence',status:'done',title:'Review evidence, '+match.factor,record_date:match.date,due_date:'',notes:match.sentence,outcome:reviewPrefix+JSON.stringify(match),link:match.noteRow?location.origin+'/note.html?noteRow='+match.noteRow:'',amount_cents:null,direction:null,effectiveness:null};
+    saving=true;error='';draw();
+    try{const result=await rpc('Save',[record]);if(ticket!==version||view!=='personal')return;if(!result?.record?.id)throw Error('Save was not confirmed.');rows=[result.record,...rows.filter(x=>x.id!==record.id)];}
+    catch(e){if(ticket===version&&view==='personal')error=e.message;}
+    finally{if(ticket===version&&view==='personal'){saving=false;draw();}}
   }
   async function save(){
     if(saving||!form)return;const ticket=version;saving=true;error='';draw();

@@ -120,11 +120,15 @@ test('the combined form creates only the sections supplied with stable identifie
  assert.throws(()=>build({ids,record_date:entry.record_date}));
  assert.throws(()=>build({ids,record_date:entry.record_date,finance_title:'Incomplete'}));
 });
-test('the single page uses sections instead of exclusive tab views',async()=>{
+test('My records has four tabs, a shared finance header and an inline daily form',async()=>{
  const {readFileSync}=await import('node:fs');
  const source=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
  assert.doesNotMatch(source,/data-tab=/);
- assert.match(source,/section\('finance'\).*section\('evidence'\).*section\('goal'\).*section\('risk'\).*section\('appointment'\).*section\('admin'\)/);
+ assert.match(source,/recordTabs=\[\['day','My day'\],\['finance','Financial claims'\],\['trends','Trends in wellbeing'\],\['messages','Handovers and emails'\]\]/);
+ assert.match(source,/function sharedFinanceMarkup/);
+ assert.match(source,/return financeQueues\(\)/);
+ assert.match(source,/return dayMarkup\(\)/);
+ assert.match(source,/function switchRecordsTab/);
  assert.match(source,/if\(allowed&&!financeToken\)/);
  assert.match(source,/lockPersonalRecords=function\(\)/);
 });
@@ -148,4 +152,55 @@ test('personal check-in has five short steps and choice answers become private e
  assert.equal(records.find(r=>r.kind==='appointment').effectiveness,'partly');
  assert.match(records.find(r=>r.kind==='goal').notes,/Communication/);
  assert.match(records.find(r=>r.kind==='risk').notes,/Swallowing/);
+});
+
+test('private day form records optional answers, ranked priorities and explicit sharing choices',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {runInNewContext}=await import('node:vm');
+ const src=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
+ const start=src.indexOf('  const recordTabs='),end=src.indexOf('  function dayMarkup(){');
+ const helper=runInNewContext(src.slice(start,end)+';({asDaily,daySections,sharedDay,dailyRecord,dayFactors})',{crypto,formatDate:d=>d,effects:{helpful:'Helpful'},rows:[]});
+ const d={id:recordId,date:'2026-12-07',ratings:{pain:'More'},choices:{priorities:['Groceries','NDIS admin'],activities:['Ate','Showered']},notes:{observation:'This observation is private.',handover:'A note for the next person.'},share:{2:{handover:true}},appointment:false,effect:'',anxiety:4,approach:'Ask if I feel up to it.'};
+ const r=helper.dailyRecord(d);
+ assert.equal(validateRecord(r).kind,'evidence');
+ assert.equal(helper.asDaily(r).ratings.pain,'More');
+ assert.match(helper.sharedDay(d,'handover'),/1. Groceries; 2. NDIS admin/);
+ assert.match(helper.sharedDay(d,'handover'),/A note for the next person/);
+ assert.doesNotMatch(helper.sharedDay(d,'handover'),/This observation is private/);
+ assert.equal(helper.sharedDay(d,'sunday'),'');
+ assert.deepEqual(Array.from(helper.dayFactors,f=>f[1]),['Emotional regulation','Sleep','Sensory sensitivity','Communication','Cognitive processing','Pain','Ease of movement','Physical fatigue']);
+});
+test('trends use recorded ratings only and evidence retains the actual source sentence',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {runInNewContext}=await import('node:vm');
+ const src=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
+ const first=src.slice(src.indexOf('  const recordTabs='),src.indexOf('  function dayMarkup(){'));
+ const second=src.slice(src.indexOf('  function dateKey(raw)'),src.indexOf('  function reviewEntries(){'));
+ const {personalScore,workerScore,evidenceMatches,weekKey,dayFactors}=runInNewContext(first+second+';({personalScore,workerScore,evidenceMatches,weekKey,dayFactors})',{crypto,formatDate:d=>d,effects:{},rows:[],today:()=> '2026-12-07'});
+ const pain=dayFactors.find(f=>f[0]==='pain'),daily={id:recordId,date:'2026-12-07',ratings:{pain:'More'},choices:{},notes:{},share:{}};
+ assert.equal(personalScore(daily,pain),-1);
+ assert.equal(personalScore({...daily,ratings:{}},pain),null);
+ assert.equal(workerScore({text:'Pain was worse.'},pain),null);
+ assert.equal(workerScore({wellbeing:{pain:'Worse than usual'}},pain),-1);
+ assert.equal(weekKey('7/12/2026'),'2026-12-07');
+ const notes=[{worker:'Example worker',date:'7 Dec 2026',row:7,text:'Pain required additional support. Georgia completed the task.'}];
+ const matches=evidenceMatches([daily],notes,pain,'2026-12-07');
+ assert.equal(matches.length,1);
+ assert.equal(matches[0].sentence,'Pain required additional support.');
+ assert.equal(matches[0].noteRow,7);
+ assert.equal(matches[0].personal,'More');
+ assert.equal(evidenceMatches([daily],[{...notes[0],date:'8 Dec 2026'}],pain,'2026-12-07').length,0);
+});
+
+test('records tabs render without private entries, and sharing drafts do not claim delivery',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {runInNewContext}=await import('node:vm');
+ const src=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
+ const fragment=src.slice(src.indexOf('  const recordTabs='),src.indexOf('  function main(){'));
+ const scope={crypto,today:()=> '2026-12-07',safe:v=>String(v??''),formatDate:v=>String(v??''),effects:{unknown:'Too early to tell',helpful:'Helpful',partly:'Partly helpful',not_helpful:'Not helpful',worse:'Made things harder'},rows:[],dailyDraft:{id:recordId,date:'2026-12-07',ratings:{},choices:{},notes:{},share:{},appointment:false,anxiety:0,approach:''},dayOpen:new Set([0]),showFactors:false,showTaskDetails:false,dayMessage:'',showDayPreview:false,saving:false,trendPeriod:4,trendOffset:0,trendWeek:'',trendFactor:'pain',evidenceDisplay:[],excludedExport:new Set(),excludedDays:new Set(),exportPrivateObservations:false,exportParts:new Set(),data:null,monthSourceData:null,section:key=>key,planNeedsPanel:()=>'',goalDisplayText:v=>v,financeToken:'token',journalMonthKey:'2026-12',ndisError:''};
+ const api=runInNewContext(fragment+';({dayMarkup,trendMarkup,messageMarkup,recordsHeader})',scope);
+ const day=api.dayMarkup();assert.match(day,/My day/);assert.match(day,/data-daily-form/);assert.match(day,/Include in handover/);assert.match(day,/Include in Sunday email/);assert.doesNotMatch(day,/Trends in wellbeing/);
+ const trend=api.trendMarkup();assert.match(trend,/Estimated needs/);assert.match(trend,/My observations and worker observations/);assert.match(trend,/Not recorded/);
+ assert.match(api.messageMarkup(),/not sent/);assert.match(api.messageMarkup(),/not delivery receipts/);
+ const header=api.recordsHeader('day');assert.match(header,/My day/);assert.match(header,/Financial claims/);assert.match(header,/Trends in wellbeing/);assert.match(header,/Handovers and emails/);
 });
