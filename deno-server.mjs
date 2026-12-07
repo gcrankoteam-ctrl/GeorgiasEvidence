@@ -20,6 +20,7 @@ const assets = new Map([
   ['/signin.html', ['signin.html', 'text/html; charset=utf-8']],
   ['/app.html', ['app.html', 'text/html; charset=utf-8']],
   ['/wellbeing-report.js', ['wellbeing-report.js', 'text/javascript; charset=utf-8']],
+  ['/personal.js', ['personal.js', 'text/javascript; charset=utf-8']],
   ['/auth.js', ['auth.js', 'text/javascript; charset=utf-8']],
   ['/bridge.js', ['bridge.js', 'text/javascript; charset=utf-8']],
   ['/calendar-input.js', ['calendar-input.js', 'text/javascript; charset=utf-8']],
