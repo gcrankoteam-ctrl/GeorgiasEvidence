@@ -208,7 +208,7 @@
       const shortcut=document.getElementById('submit-shortcut');
       checkingShortcut=true;if(shortcut)shortcut.disabled=true;
       try{const result=await rpc('Access');allowed=result.allowed===true;accountChecked=true;}
-      catch(e){alert('Could not check which form belongs to your account. Please try again.');return;}
+      catch(e){if(confirm('Could not verify which form belongs to your account. '+e.message+' Open the ordinary shift note form instead?'))return originalNoteShortcut.apply(this,arguments);return;}
       finally{checkingShortcut=false;if(shortcut)shortcut.disabled=isSubmitting;}
     }
     if(!allowed)return originalNoteShortcut.apply(this,arguments);

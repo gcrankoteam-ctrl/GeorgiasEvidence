@@ -18,12 +18,21 @@ function mocked(email,confirmed=true,respond=()=>Response.json([]),financeApprov
  };
  return {calls,fetcher};
 }
-test('workers cannot open, read, save, or delete private records',async()=>{
- for(const [action,args] of [['Access',[]],['List',[]],['Save',[record]],['SaveBatch',[[record]]],['Delete',[recordId]]]){
+test('approved workers get the ordinary form without private access',async()=>{
+ const {calls,fetcher}=mocked(worker);
+ const response=await handle(request('Access'),env,fetcher);
+ assert.equal(response.status,200);assert.deepEqual((await response.json()).result,{allowed:false});assert.equal(calls.length,1);
+});
+test('workers cannot read, save, or delete private records',async()=>{
+ for(const [action,args] of [['List',[]],['Save',[record]],['SaveBatch',[[record]]],['Delete',[recordId]]]){
   const {calls,fetcher}=mocked(worker);
   const res=await handle(request(action,args),env,fetcher);
   assert.equal(res.status,403);assert.equal(calls.length,1);
  }
+});
+test('an unapproved account cannot use the role probe',async()=>{
+ const {calls,fetcher}=mocked('not-approved@example.net');
+ const res=await handle(request('Access'),env,fetcher);assert.equal(res.status,403);assert.equal(calls.length,1);
 });
 test('an unconfirmed owner account cannot read private records',async()=>{
  const {calls,fetcher}=mocked(owner,false);
