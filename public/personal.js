@@ -218,11 +218,18 @@
     #personal-space .records-day-text>summary:focus-visible{outline:2px solid var(--section-ink);outline-offset:-3px;border-radius:8px}
     #personal-space .records-day-text>summary .records-note-filled{color:#49736d;font-size:12px;font-weight:500;margin-left:auto;white-space:nowrap}
     #personal-space .records-day-text>div{padding:0 10px 10px}
-    #personal-space .records-day-start{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:20px;background:#f4f6fa;border:1px solid #d9e3e5;border-radius:12px;padding:14px}
+    #personal-space .records-day-start{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);width:100%;max-width:740px;box-sizing:border-box;justify-self:start;align-items:start;gap:16px;background:#f4f6fa;border:1px solid #d9e3e5;border-radius:12px;padding:14px}
     #personal-space .records-day-date{display:grid;gap:10px;min-width:0;color:#2e515e;font-size:16px;font-weight:650;line-height:1.35}
-    #personal-space .records-day-date input{background:#f0f6f8;border:1px solid #b9cdd0;border-radius:10px;color:#24484c;font-size:20px;font-weight:650;min-height:88px;padding:12px}
+    #personal-space .records-date-display{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px;min-height:88px;padding:6px;box-sizing:border-box;background:#f0f6f8;border:1px solid #b9cdd0;border-radius:10px;color:#24484c}
+    #personal-space .records-date-display time{font-size:18px;font-weight:650}
+    #personal-space .records-date-display button{min-height:44px;border:0;border-radius:7px;background:#e5eff1;color:#174e60;font:inherit;cursor:pointer;padding:4px}
+    #personal-space .records-date-display button[data-day-date-step]{font-size:22px}
+    #personal-space .records-date-display button[data-change-day-date]{background:transparent}
+    #personal-space .records-date-display button:focus-visible{outline:2px solid #176b7a;outline-offset:-2px}
+    #personal-space .records-date-display input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;min-height:0;padding:0;border:0;bottom:0;right:0}
+    #personal-space .records-date-display input.records-picker-visible{grid-column:1/-1;position:static;opacity:1;pointer-events:auto;width:100%;min-height:44px;height:auto;border:1px solid #b9cdd0;padding:8px}
     #personal-space .records-day-start .records-hours{background:transparent;border:0;padding:0;border-radius:0}
-    @media(max-width:650px){#personal-space .records-day-start{grid-template-columns:minmax(0,1fr);gap:14px;padding:13px}#personal-space .records-day-date input{min-height:58px}}
+    @media(max-width:650px){#personal-space .records-day-start{grid-template-columns:minmax(0,1fr);gap:14px;padding:13px}#personal-space .records-date-display{min-height:58px}}
     #personal-space .records-hours-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px}
     #personal-space .records-duration-unit{display:grid;gap:6px;min-width:0;text-align:center;color:#31575b;font-size:14px}
     #personal-space .records-duration-control{display:grid;grid-template-columns:minmax(0,1fr) 46px;border:1px solid #b9cdd0;border-radius:10px;background:#d7eaee;overflow:hidden;min-height:88px}
@@ -535,7 +542,9 @@
     const support=group('helped','What did support help me with?')+group('enabled','What did support allow me to do?')+textField('support','Something support made possible.')+appointment;
     const capacity=group('activities','What did I manage today?')+group('unmanaged','What did I not manage?')+textField('unmanaged','Anything I could not manage.')+'<p class="personal-meta">Select in order of priority.</p>'+group('priorities','What am I putting off?',true)+textField('priorities','Anything specific.')+'<div class="records-range"><label>Anxiety about these things <output id="records-anxiety-label">'+safe(anxietyLabels[d.anxiety]||anxietyLabels[0])+'</output><input type="range" min="0" max="5" step="1" data-day-anxiety value="'+Number(d.anxiety||0)+'"></label><div class="records-range-labels"><span>Skip</span><span>None</span><span>Moderate</span><span>Overwhelming</span></div></div><fieldset class="records-choice"><legend>How I want this approached</legend><div class="personal-chips">'+[...new Set([...approachChoices,...(d.approach?[d.approach]:[])])].map(v=>'<button type="button" class="personal-chip" data-day-approach="'+safe(v)+'" aria-pressed="'+(d.approach===v)+'">'+safe(v)+'</button>').join('')+'</div></fieldset>';
     const observations=textField('appreciation','A thing I am appreciative of')+textField('observation','An observation about my support person')+'<h3>Tomorrow</h3>'+group('tomorrow','What do I want or need to do?')+group('tomorrowHelp','What might I need help with?')+textField('tomorrow','Anything specific.')+'<div class="records-handover-note">'+textField('handover','For the next person')+'</div>';
-    return '<section class="personal-section records-day"><header><div><h2>My day</h2><p>Everything is optional.</p></div></header><form data-daily-form><div class="records-day-start"><label class="records-day-date">Date<input type="date" data-day-date value="'+safe(d.date)+'"></label>'+hoursMarkup+'</div>'+panel(0,wellbeing)+panel(1,support)+panel(2,capacity)+panel(3,observations)+'<div class="records-save-row"><p role="status">'+safe(dayMessage)+'</p><button type="button" class="personal-action" data-day-preview>Review sharing</button><button type="submit" class="personal-action primary" '+(saving?'disabled':'')+'>'+(saving?'Saving…':'Save my day')+'</button></div></form>'+(showDayPreview?'<div class="records-preview"><h3>Handover draft</h3><pre>'+safe(sharedDay(d,'handover')||'Nothing selected.')+'</pre><h3>Sunday email draft</h3><pre>'+safe(sharedDay(d,'sunday')||'Nothing selected.')+'</pre><p class="personal-meta">Private records are not transmitted automatically by this form.</p></div>':'')+'</section>';
+    const dayDateLabel=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(d.date+'T12:00:00Z'));
+    const dayDateMarkup='<div class="records-day-date"><span>Date</span><div class="records-date-display"><button type="button" data-day-date-step="-1" aria-label="Previous day">‹</button><button type="button" data-change-day-date aria-label="Choose date, '+safe(dayDateLabel)+'"><time datetime="'+safe(d.date)+'">'+safe(dayDateLabel)+'</time></button><button type="button" data-day-date-step="1" aria-label="Next day">›</button><input type="date" aria-label="Date" tabindex="-1" data-day-date value="'+safe(d.date)+'"></div></div>';
+    return '<section class="personal-section records-day"><header><div><h2>My day</h2><p>Everything is optional.</p></div></header><form data-daily-form><div class="records-day-start">'+dayDateMarkup+hoursMarkup+'</div>'+panel(0,wellbeing)+panel(1,support)+panel(2,capacity)+panel(3,observations)+'<div class="records-save-row"><p role="status">'+safe(dayMessage)+'</p><button type="button" class="personal-action" data-day-preview>Review sharing</button><button type="submit" class="personal-action primary" '+(saving?'disabled':'')+'>'+(saving?'Saving…':'Save my day')+'</button></div></form>'+(showDayPreview?'<div class="records-preview"><h3>Handover draft</h3><pre>'+safe(sharedDay(d,'handover')||'Nothing selected.')+'</pre><h3>Sunday email draft</h3><pre>'+safe(sharedDay(d,'sunday')||'Nothing selected.')+'</pre><p class="personal-meta">Private records are not transmitted automatically by this form.</p></div>':'')+'</section>';
   }
   function dateKey(raw){
     const str=String(raw||'').trim(),iso=str.match(/^\d{4}-\d{2}-\d{2}/);if(iso)return iso[0];
@@ -757,8 +766,10 @@
     const el=document.getElementById('personal-space');if(!el||view!=='personal')return;
     if(allowed&&!financeToken){window.renderPersonal();return;}
     const notice=error?'<p role="alert" class="personal-alert">'+safe(error)+'</p>':'';
-    if(!allowed){el.innerHTML=card('My records','<p>This area is only available to Georgia’s verified account.</p>'+notice+(loading?'<p role="status">Checking access…</p>':button('Try again','data-retry')));wire(el);return;}
-    if(!loaded){el.innerHTML=card('My records','<p>Private records are separate from the support worker notes and communications.</p>'+notice+(loading?'<p role="status">Loading private records…</p>':button('Try again','data-retry')));wire(el);return;}
+    if(!loaded&&loading){el.innerHTML='';el.setAttribute('aria-busy','true');return;}
+    el.removeAttribute('aria-busy');
+    if(!allowed){el.innerHTML=card('My records','<p>This area is only available to Georgia’s verified account.</p>'+notice+button('Try again','data-retry'));wire(el);return;}
+    if(!loaded){el.innerHTML=card('My records',notice+button('Try again','data-retry'));wire(el);return;}
     if(!dailyDraft)dailyDraft=dayDraftFor(today());
     let body=document.getElementById('records-tab-content');
     if(!body){
@@ -782,9 +793,24 @@
 
   }
   function wire(el){
+    function changeDayDate(value){
+      if(!value||!dailyDraft||value===dailyDraft.date)return false;
+      if(dirty&&!confirm('Discard unsaved changes and open another day?'))return false;
+      dailyDraft=dayDraftFor(value);dayTextOpen.clear();dirty=false;dayMessage='';draw();return true;
+    }
     el.onclick=event=>{
       const b=event.target.closest('button');if(!b||saving)return;const d=b.dataset;
       if(d.retry!==undefined){refresh();return;}
+      if(d.dayDateStep!==undefined&&dailyDraft){
+        const next=new Date(dailyDraft.date+'T12:00:00Z');next.setUTCDate(next.getUTCDate()+Number(d.dayDateStep));
+        changeDayDate(next.toISOString().slice(0,10));return;
+      }
+      if(d.changeDayDate!==undefined){
+        const picker=el.querySelector('[data-day-date]');
+        if(!picker)return;
+        if(typeof picker.showPicker==='function'){try{picker.showPicker();return;}catch{}}
+        picker.classList.add('records-picker-visible');picker.tabIndex=0;picker.focus();return;
+      }
       if(d.durationStep!==undefined&&dailyDraft){
         dailyDraft.supportHours=stepSupportDuration(dailyDraft.supportHours,d.unit,Number(d.durationStep));
         const [hours,minutes]=supportDurationParts(dailyDraft.supportHours);
@@ -857,7 +883,7 @@
         if(n!==null&&target.dataset.supportHours==='minutes')target.value=String(Math.round(n*60)%60).padStart(2,'0');
         return;
       }
-      if(target.matches('[data-day-date]')){if(!target.value)return;if(dirty&&!confirm('Discard unsaved changes and open another day?')){target.value=dailyDraft.date;return;}dailyDraft=dayDraftFor(target.value);dayTextOpen.clear();dirty=false;dayMessage='';draw();return;}
+      if(target.matches('[data-day-date]')){if(!changeDayDate(target.value)&&dailyDraft)target.value=dailyDraft.date;return;}
       if(target.matches('[data-day-share]')){const i=target.dataset.dayShare,key=target.dataset.target;dailyDraft.share[i]={...(dailyDraft.share[i]||{}),[key]:target.checked};dirty=true;return;}
       if(target.matches('[data-day-appointment]')){dailyDraft.appointment=target.checked;dirty=true;draw();return;}
       if(target.matches('[data-trend-period]')){trendPeriod=Number(target.value);trendOffset=0;trendWeek='';draw();return;}
