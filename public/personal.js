@@ -167,29 +167,51 @@
     @media(max-width:650px){#personal-space .records-rating-grid{grid-template-columns:1fr}.records-funding-mini{width:100%}.records-tabs button{padding:8px 9px}.records-sharing{gap:8px}.records-header-top{align-items:stretch}}
   `;
   document.head.append(style);
+  let accountChecked=false,checkingShortcut=false;
   function menu(){
-    const nav=document.getElementById('nav');if(!nav||nav.querySelector('[data-view=personal]'))return;
-    const a=document.createElement('a');a.className='shell-nav-link';a.href='#personal';a.dataset.view='personal';a.setAttribute('aria-label',"Georgia's records");a.title="Georgia's records";
-    a.innerHTML='<span class="shell-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="7" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3M15.5 16.5l2 2 4-4"/></svg></span><span class="nav-label">Georgia\'s records</span>';
-    nav.append(a);window.nav();window.renderPersonalFinanceNavigation?.();
+    accountChecked=true;
+    window.renderPersonalFinanceNavigation?.();
   }
+  const originalNoteShortcut=window.openShiftNoteFromShell;
+  window.openShiftNoteFromShell=async function(){
+    if(checkingShortcut||isSubmitting)return;
+    if(!accountChecked){
+      const shortcut=document.getElementById('submit-shortcut');
+      checkingShortcut=true;if(shortcut)shortcut.disabled=true;
+      try{const result=await rpc('Access');allowed=result.allowed===true;accountChecked=true;}
+      catch(e){alert('Could not check which form belongs to your account. Please try again.');return;}
+      finally{checkingShortcut=false;if(shortcut)shortcut.disabled=isSubmitting;}
+    }
+    if(!allowed)return originalNoteShortcut.apply(this,arguments);
+    document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
+    recordsTab='day';if(view==='personal')draw();
+    navigateFromShell('personal');
+  };
+  window.renderShiftNoteLink=function(){
+    const existing=document.getElementById('notes-submit-shift-link');
+    if(view!=='notes'){existing?.remove();return;}
+    const refresh=document.getElementById('refresh');if(!refresh)return;
+    const link=existing||document.createElement('a');
+    link.id='notes-submit-shift-link';link.className='button secondary';link.href='#submit';link.textContent='Submit shift note';
+    link.onclick=event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();navigateFromShell('submit');};
+    if(refresh.nextElementSibling!==link)refresh.after(link);
+  };
   function wipe(){dailyDraft=null;recordsTab='day';dayOpen=new Set([0]);showFactors=false;showTaskDetails=false;showDayPreview=false;dayMessage='';trendPeriod=4;trendOffset=0;trendWeek='';evidenceDisplay=[];excludedExport=new Set();excludedDays=new Set();exportPrivateObservations=false;version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
   const previousGo=window.go;
-  const isRecordsView=v=>['personal','finances','invoicehistory'].includes(v);
+  const isRecordsView=v=>v==='personal';
   window.go=function(dest){
     const inside=isRecordsView(view),next=isRecordsView(dest);
     if(inside&&saving)return;
     if(inside&&!next&&dirty&&!confirm('Leave this unsaved private record?'))return;
     if(dest==='personal'&&!inside)recordsTab='day';
-    if(dest==='finances'||dest==='invoicehistory'){recordsTab='finance';ndisRequest++;ndisLoading=false;if(loading){version++;loading=false;}}
-    if(dest==='personal'&&recordsTab==='finance')recordsTab='day';
+    if(dest==='finances'||dest==='invoicehistory'){ndisRequest++;ndisLoading=false;if(loading){version++;loading=false;}}
     const result=previousGo.apply(this,arguments);
     if(inside&&!isRecordsView(view))wipe();
     return result;
   };
   window.addEventListener('pagehide',()=>{if(isRecordsView(view)){content.replaceChildren();wipe();}});
-  window.addEventListener('pageshow',event=>{if(event.persisted&&isRecordsView(view)){allowed=false;lockFinanceSession();}});
-  window.addEventListener('storage',event=>{if(event.key==='georgia-support-session'||event.key===null){allowed=false;document.querySelector('#nav [data-view=personal]')?.remove();wipe();if(isRecordsView(view)){content.replaceChildren();lockFinanceSession();}}});
+  window.addEventListener('pageshow',event=>{if(event.persisted&&isRecordsView(view)){allowed=false;accountChecked=false;lockFinanceSession();}});
+  window.addEventListener('storage',event=>{if(event.key==='georgia-support-session'||event.key===null){allowed=false;accountChecked=false;document.getElementById('finance-my-records-link')?.remove();wipe();if(isRecordsView(view)){content.replaceChildren();lockFinanceSession();}}});
   window.addEventListener('beforeunload',event=>{if(isRecordsView(view)&&(dirty||saving)){event.preventDefault();event.returnValue='';}});
   async function refresh(){
     if(view!=='personal'||loading||saving||form)return;
@@ -202,7 +224,7 @@
       if(!financeToken)return;
       const result=await rpc('List');if(request!==version||view!=='personal')return;
       rows=Array.isArray(result.records)?result.records:[];limited=result.limited===true;loaded=true;if(!dailyDraft||!dirty)dailyDraft=dayDraftFor(dailyDraft?.date||today());loadNdisSummary();
-    }catch(e){if(request!==version||view!=='personal')return;error=e.message;if([401,403].includes(e.status)){allowed=false;rows=[];loaded=false;document.querySelector('#nav [data-view=personal]')?.remove();}}
+    }catch(e){if(request!==version||view!=='personal')return;error=e.message;if([401,403].includes(e.status)){allowed=false;accountChecked=false;rows=[];loaded=false;document.getElementById('finance-my-records-link')?.remove();}}
     finally{if(request===version&&view==='personal'){loading=false;if(allowed&&!financeToken)window.renderPersonal();else draw();}}
   }
   const originalRefresh=window.refresh;
@@ -222,24 +244,18 @@
     if(view==='personal'){content.replaceChildren();window.renderPersonal();}
   };
   window.renderPersonalFinanceNavigation=function(){
-    if(!['finances','invoicehistory'].includes(view)||!allowed||!financeToken||!data?.financeUnlocked)return;
-    recordsTab='finance';
-    const old=document.getElementById('records-finance-header');old?.remove();
-    const header=document.createElement('div');header.id='records-finance-header';header.innerHTML=recordsHeader('finance');
-    content.prepend(header);bindRecordsHeader(header);
-    // Reuse the original live claims markup and all of its controls.
-    const claims=document.getElementById('claims-and-payments'),actions=content.querySelector('.invoice-check-action');
-    if(claims){header.after(claims);if(actions)claims.after(actions);}
-    // Estimated needs belongs in the trends tab, not the finance tab.
-    content.querySelector('#support-needs')?.remove();
-    document.querySelector('#finance-section-nav a[href="#support-needs"]')?.remove();
-    if(!content.querySelector('[data-records-trends-return]')){
-      const link=document.createElement('button');link.type='button';link.className='button secondary';link.dataset.recordsTrendsReturn='1';link.textContent='Estimated needs and evidence';link.onclick=()=>switchRecordsTab('trends');header.append(link);
-    }
+    if(view!=='finances'||!allowed||!financeToken||!data?.financeUnlocked)return;
+    const exports=content.querySelector('.finance-workbook-link [data-record-pdf="notes"]');
+    if(!exports||content.querySelector('#finance-my-records-link'))return;
+    const link=document.createElement('a');link.id='finance-my-records-link';link.className='button secondary';link.href='#personal';link.textContent='My records';
+    link.onclick=event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();navigateFromShell('personal');};
+    exports.after(link);
   };
+  new MutationObserver(()=>window.renderPersonalFinanceNavigation()).observe(content,{childList:true,subtree:true});
   function syncSharedFinance(){
-    const target=document.getElementById('records-shared-claims');
-    if(target&&view==='personal'&&financeToken){target.innerHTML=sharedFinanceMarkup();bindRecordsHeader(target);window.prepareRecordsClaims?.();const header=document.getElementById('records-personal-header');if(header){header.innerHTML=recordsHeader(recordsTab);bindRecordsHeader(header);}}
+    if(view!=='personal'||!financeToken)return;
+    const header=document.getElementById('records-personal-header');
+    if(header){header.innerHTML=recordsHeader(recordsTab);bindRecordsHeader(header);}
   }
   function loadNdisSummary(force=false){
     if(view!=='personal'||!financeToken||ndisLoading)return;
@@ -285,7 +301,7 @@
       '<label>Find '+safe(groups[kind].toLowerCase())+' <input type="search" data-search="'+kind+'" value="'+safe(filters[kind]||'')+'" placeholder="Search records"></label></div>'+
       (form?.kind===kind?editMarkup():'')+list(items)+'</section>';
   }
-  const recordTabs=[['day','My day'],['finance','Financial claims'],['trends','Trends in wellbeing'],['messages','Handovers and emails']];
+  const recordTabs=[['day','My day'],['trends','Trends in wellbeing'],['messages','Handovers and emails']];
   const sections=['Wellbeing','Support',"Today's capacity and goals",'Observations and handover'];
   const dailyPrefix='MY_DAY_V1:';
   const reviewPrefix='MY_REVIEW_EXCERPT_V1:';
@@ -502,20 +518,11 @@
     const html='<!doctype html><meta charset="utf-8"><title>My NDIS review evidence</title><style>body{font-family:system-ui;color:#24484c;max-width:1000px;margin:2rem auto;padding:1rem}article,section{break-inside:avoid;margin:1rem 0}pre,p,blockquote{white-space:pre-wrap}.records-chart-row{display:grid;grid-template-columns:170px 1fr;gap:8px}.records-chart-track{height:14px;position:relative;background:#f0f4f3;margin:3px}.records-bar{position:absolute;height:10px;top:2px}.records-chart-legend{display:flex;gap:12px}.records-chart-legend i{display:inline-block;width:10px;height:10px}.records-chart-axis{display:none}.records-chart-missing{font-size:10px}</style><h1>My NDIS review evidence</h1><p>Period: '+safe(formatDate(weekKeys(trendPeriod)[0]))+' to '+safe(formatDate(today()))+'</p>'+charts+'<h2>Selected evidence extracts</h2>'+extracts+own;
     const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='My NDIS review evidence.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
-  function sharedFinanceMarkup(){
-    if(!data?.financeUnlocked)return '<p class="personal-meta">'+safe(ndisError||'Loading claims and payments…')+'</p>';
-    return financeQueues()+'<div class="records-full-link"><button type="button" class="personal-action" data-record-tab="finance">Full finances →</button></div>';
-  }
-  function fundingMini(){
-    const plan=data?.financeUnlocked?data.planExpenditure:null;
-    if(!plan)return '';
-    return '<div class="records-funding-mini">'+[['Core',plan.core],['Capacity Building',plan.capacity]].filter(([,c])=>c).map(([name,c])=>{const num=v=>Number(String(v||'').replace(/[^0-9.-]/g,'')),budget=num(c.budget),spent=num(c.monthSpent),amount=budget>0?Math.min(100,Math.max(0,spent/budget*100)):0;return '<div class="records-funding-line"><strong>'+safe(name)+'</strong><span>Remaining this month <b>'+safe(c.remaining||'')+'</b></span><div class="records-funding-progress"><i style="width:'+amount+'%"></i></div><small>Spent '+safe(c.monthSpent||'')+'</small><small>Monthly budget '+safe(c.budget||'')+'</small></div>';}).join('')+'</div>';
-  }
   function tabsMarkup(active){return '<nav class="records-tabs" aria-label="My records tabs">'+recordTabs.map(([key,label])=>'<button type="button" data-record-tab="'+key+'" '+(active===key?'aria-current="page"':'')+'>'+safe(label)+'</button>').join('')+'</nav>';}
-  function recordsHeader(active){return '<div class="records-shared-header"><div class="records-header-top"><label>Month<input type="month" data-record-month value="'+safe(journalMonthKey||today().slice(0,7))+'"></label>'+fundingMini()+'</div>'+tabsMarkup(active)+'</div>';}
+  function recordsHeader(active){return '<div class="records-shared-header">'+tabsMarkup(active)+'</div>';}
   function switchRecordsTab(key){
     if(!recordTabs.some(t=>t[0]===key)||saving)return;
-    if(key==='finance'){recordsTab='finance';window.go('finances');return;}
+    
     recordsTab=key;if(view!=='personal'){window.go('personal');return;}draw();
   }
   function bindRecordsHeader(root){
@@ -602,8 +609,8 @@
     if(!dailyDraft)dailyDraft=dayDraftFor(today());
     let body=document.getElementById('records-tab-content');
     if(!body){
-      el.innerHTML='<div id="records-personal-header">'+recordsHeader(recordsTab)+'</div><div id="records-shared-claims">'+sharedFinanceMarkup()+'</div><div id="records-tab-content"></div>';
-      body=document.getElementById('records-tab-content');bindRecordsHeader(el);window.prepareRecordsClaims?.();
+      el.innerHTML='<div id="records-personal-header">'+recordsHeader(recordsTab)+'</div><div id="records-tab-content"></div>';
+      body=document.getElementById('records-tab-content');bindRecordsHeader(el);
     }else{
       const header=document.getElementById('records-personal-header');
       if(header&&header.querySelector('[aria-current=page]')?.dataset.recordTab!==recordsTab){header.innerHTML=recordsHeader(recordsTab);bindRecordsHeader(header);}
@@ -722,5 +729,5 @@
     catch(e){if(ticket===version&&view==='personal')error=e.message;}
     finally{if(ticket===version&&view==='personal'){saving=false;draw();}}
   }
-  rpc('Access').then(result=>{if(result.allowed===true){allowed=true;menu();window.renderPersonalFinanceNavigation?.();if(view==='personal')window.renderPersonal();}}).catch(()=>{});
+  rpc('Access').then(result=>{accountChecked=true;allowed=result.allowed===true;if(allowed){menu();if(view==='personal')window.renderPersonal();}window.renderShiftNoteLink();}).catch(()=>{window.renderShiftNoteLink();});
 })();

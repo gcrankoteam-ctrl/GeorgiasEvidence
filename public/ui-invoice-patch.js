@@ -1439,7 +1439,7 @@ function invoiceLoadedLabel(){
  return date&&Number.isFinite(date.getTime())?date.toLocaleString('en-AU',{timeZone:'Australia/Melbourne'}):'';
 }
 function updateInvoiceStatus(){
- const financeView=view==='finances'||view==='invoicehistory'||(view==='personal'&&!!document.getElementById('claims-and-payments'));
+ const financeView=view==='finances'||view==='invoicehistory';
  const financeLoading=financeView&&(invoiceRequests>0||financeAccessRequests>0||fullDataLoading||journalLoading);
  let notice=document.getElementById('finance-load-status');
  if(financeLoading&&!notice){
@@ -1451,7 +1451,7 @@ function updateInvoiceStatus(){
   notice.textContent='Loading financial records…';
   document.getElementById('content')?.prepend(notice);
  }else if(!financeLoading&&notice)notice.remove();
- if(!financeView||!data?.financeUnlocked)return;
+ if((view!=='finances'&&view!=='invoicehistory')||!data?.financeUnlocked)return;
  const source=queueHistorySource(),loaded=source!==null,time=invoiceLoadedLabel();
  const loading=invoiceRequests>0||fullDataLoading||journalLoading;
  const foot=document.getElementById('foot');
@@ -2120,7 +2120,7 @@ function prepareInvoiceSearchScope(register) {
   // Preserve local payment feedback across the existing re-render and refresh.
   let paymentFeedback = null;
   function renderInvoicePaymentFeedback() {
-    if (!paymentFeedback || !['finances','invoicehistory','personal'].includes(view) || !data?.financeUnlocked) return;
+    if (!paymentFeedback || !['finances','invoicehistory'].includes(view) || !data?.financeUnlocked) return;
     const host = document.getElementById(paymentFeedback.scope === 'queue' ? 'claims-and-payments' : paymentFeedback.scope === 'history' ? 'invoice-history-panel' : 'invoice-register');
     if (!host) return;
     let message = host.querySelector(':scope > .invoice-payment-feedback');
@@ -2135,7 +2135,6 @@ function prepareInvoiceSearchScope(register) {
     message.dataset.kind = paymentFeedback.kind;
     if (message.textContent !== paymentFeedback.message) message.textContent = paymentFeedback.message;
   }
-  window.prepareRecordsClaims = function(){if(view==='personal'&&data?.financeUnlocked&&document.getElementById('claims-and-payments')){prepareInvoiceProviderForm();updateInvoiceStatus();renderInvoicePaymentFeedback();}};
   window.showInvoicePaymentFeedback = (message, kind, scope) => {
     paymentFeedback = {message, kind, scope};
     renderInvoicePaymentFeedback();
@@ -2673,7 +2672,7 @@ function prepareInvoiceSearchScope(register) {
     window.render = function() {
       const result = originalRender.apply(this, arguments);
       updateInvoiceStatus();
-      if (!['finances','invoicehistory','personal'].includes(view)) paymentFeedback = null;
+      if (!['finances','invoicehistory'].includes(view)) paymentFeedback = null;
       renderInvoicePaymentFeedback();
       syncPageStatus();
       return result;

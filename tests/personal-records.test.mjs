@@ -120,13 +120,13 @@ test('the combined form creates only the sections supplied with stable identifie
  assert.throws(()=>build({ids,record_date:entry.record_date}));
  assert.throws(()=>build({ids,record_date:entry.record_date,finance_title:'Incomplete'}));
 });
-test('My records has four tabs, a shared finance header and an inline daily form',async()=>{
+test('My records has an inline daily form and independent tabs, separate from finances',async()=>{
  const {readFileSync}=await import('node:fs');
  const source=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
  assert.doesNotMatch(source,/data-tab=/);
- assert.match(source,/recordTabs=\[\['day','My day'\],\['finance','Financial claims'\],\['trends','Trends in wellbeing'\],\['messages','Handovers and emails'\]\]/);
- assert.match(source,/function sharedFinanceMarkup/);
- assert.match(source,/return financeQueues\(\)/);
+ assert.match(source,/recordTabs=\[\['day','My day'\],\['trends','Trends in wellbeing'\],\['messages','Handovers and emails'\]\]/);
+ assert.doesNotMatch(source,/function sharedFinanceMarkup/);
+ assert.match(source,/finance-my-records-link/);
  assert.match(source,/return dayMarkup\(\)/);
  assert.match(source,/function switchRecordsTab/);
  assert.match(source,/if\(allowed&&!financeToken\)/);
@@ -202,7 +202,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  const day=api.dayMarkup();assert.match(day,/My day/);assert.match(day,/data-daily-form/);assert.match(day,/Include in handover/);assert.match(day,/Include in Sunday email/);assert.doesNotMatch(day,/Trends in wellbeing/);
  const trend=api.trendMarkup();assert.match(trend,/Estimated needs/);assert.match(trend,/My observations and worker observations/);assert.match(trend,/Not recorded/);
  assert.match(api.messageMarkup(),/not sent/);assert.match(api.messageMarkup(),/not delivery receipts/);
- const header=api.recordsHeader('day');assert.match(header,/My day/);assert.match(header,/Financial claims/);assert.match(header,/Trends in wellbeing/);assert.match(header,/Handovers and emails/);
+ const header=api.recordsHeader('day');assert.match(header,/My day/);assert.doesNotMatch(header,/Financial claims/);assert.match(header,/Trends in wellbeing/);assert.match(header,/Handovers and emails/);
 });
 
 test('five wellbeing choices retain the original anchors and support hours distinguish missing from zero',async()=>{
@@ -228,4 +228,21 @@ test('five wellbeing choices retain the original anchors and support hours disti
  assert.throws(()=>dailyRecord({...d,supportHours:24.5}));
  const hours=weeklyHours([d,{...d,date:'2026-12-08',supportHours:2.25}], [{row:1,date:'7 Dec 2026',hours:'2 hrs'},{row:1,date:'7 Dec 2026',hours:'2 hrs'},{row:2,date:'8 Dec 2026',hours:1.33}],['2026-11-30','2026-12-07']);
  assert.deepEqual(Array.from(hours,r=>Array.from(r.values)),[[null,null],[2.25,3.33]]);
+});
+
+test('owner shortcut and finance export link are separate from the ordinary shift-note route',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const source=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
+ const app=readFileSync(new URL('../public/app.html',import.meta.url),'utf8');
+ assert.match(source,/window.openShiftNoteFromShell=async function/);
+ assert.match(source,/if\(!allowed\)return originalNoteShortcut.apply/);
+ assert.match(source,/navigateFromShell\('personal'\)/);
+ assert.match(source,/view!=='finances'\|\|!allowed\|\|!financeToken/);
+ assert.match(source,/exports.after\(link\)/);
+ assert.match(source,/refresh.nextElementSibling!==link\)refresh.after\(link\)/);
+ assert.match(source,/navigateFromShell\('submit'\)/);
+ assert.match(app,/href="#finances" data-view="finances"/);
+ assert.match(app,/window.renderShiftNoteLink\?\.\(\)/);
+ assert.match(source,/MutationObserver\(\(\)=>window.renderPersonalFinanceNavigation\(\)\)/);
+ assert.doesNotMatch(source,/nav.append\(a\)/);
 });
