@@ -209,6 +209,9 @@ test('records tabs render without private entries, and sharing drafts do not cla
  const scope={crypto,today:()=> '2026-12-07',safe:v=>String(v??''),formatDate:v=>String(v??''),effects:{unknown:'Too early to tell',helpful:'Helpful',partly:'Partly helpful',not_helpful:'Not helpful',worse:'Made things harder'},rows:[],dailyDraft:{id:recordId,date:'2026-12-07',ratings:{},choices:{},notes:{},share:{},appointment:false,anxiety:0,approach:''},dayOpen:new Set([0,1,2,3]),showFactors:false,showTaskDetails:false,dayMessage:'',showDayPreview:false,saving:false,trendPeriod:4,trendOffset:0,trendWeek:'',trendFactor:'pain',evidenceDisplay:[],excludedExport:new Set(),excludedDays:new Set(),exportPrivateObservations:false,exportParts:new Set(),data:null,monthSourceData:null,section:key=>key,planNeedsPanel:()=>'',goalDisplayText:v=>v,financeToken:'token',journalMonthKey:'2026-12',ndisError:''};
  const api=runInNewContext(fragment+';({dayMarkup,trendMarkup,messageMarkup,recordsHeader})',scope);
  const day=api.dayMarkup();assert.match(day,/My day/);assert.match(day,/data-daily-form/);assert.match(day,/Include in handover/);assert.match(day,/Include in Sunday email/);assert.doesNotMatch(day,/Trends in wellbeing/);
+ assert.ok(day.indexOf('data-day-date')<day.indexOf('data-support-hours="hours"'));
+ assert.ok(day.indexOf('data-support-hours="minutes"')<day.indexOf('data-day-panel="0"'));
+ assert.equal((day.match(/data-support-hours="hours"/g)||[]).length,1);
  assert.match(day,/data-day-text="appreciation" ><summary><span>A thing I am appreciative of<\/span>.*?<textarea[^>]+data-day-note="appreciation"/);
  assert.match(day,/data-day-text="observation" ><summary><span>An observation about my support person<\/span>.*?<textarea[^>]+data-day-note="observation"/);
  assert.doesNotMatch(day,/data-day-choice="(?:appreciation|observations)"/);
