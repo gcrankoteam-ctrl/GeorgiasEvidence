@@ -186,9 +186,9 @@
     #personal-space .records-day-section>summary::after{content:'⌄';margin-left:auto;font-size:18px;color:var(--section-ink)}
     #personal-space .records-day-section[open]>summary::after{content:'⌃'}
     #personal-space .records-section-number{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--section-ink);color:white;font-size:15px;flex:none}
-    #personal-space .records-section-body{padding:12px 24px 24px;gap:25px;border-top:0}
+    #personal-space .records-section-body{padding:14px 26px 26px;gap:28px;border-top:0}
     #personal-space .records-choice{gap:10px}
-    #personal-space .records-choice legend{font-size:16px;line-height:1.35;font-weight:650;margin-bottom:10px;color:#2e515e}
+    #personal-space .records-choice legend{font-size:16px;line-height:1.45;font-weight:650;margin-bottom:12px;color:#2e515e}
     #personal-space .records-rating-grid{gap:16px}
     #personal-space .records-factor{padding:10px 0 14px;border:0;border-bottom:1px solid #cfcede;border-radius:0;background:transparent}
     #personal-space .records-factor legend{padding:0;gap:8px}
@@ -211,17 +211,19 @@
     #personal-space .records-day .records-section-body>label.records-inline{display:flex}
     #personal-space .records-day textarea{background:#fcfefe;border-color:#cadce2;border-radius:10px;min-height:76px}
     #personal-space .records-day-text{min-width:0;border:1px solid #cadce2;border-radius:9px;background:rgba(255,255,255,.58)}
-    #personal-space .records-day-text>summary{display:flex;align-items:center;gap:8px;list-style:none;min-height:44px;padding:10px 12px;margin:0;box-sizing:border-box;color:#2e515e;font-size:15px;font-weight:550;cursor:pointer}
+    #personal-space .records-day-text>summary{display:flex;align-items:center;gap:12px;list-style:none;min-height:48px;padding:12px 15px;margin:0;box-sizing:border-box;color:#2e515e;font-size:15px;font-weight:550;cursor:pointer}
     #personal-space .records-day-text>summary::-webkit-details-marker{display:none}
     #personal-space .records-day-text>summary::after{content:'⌄';margin-left:auto;font-size:18px;color:var(--section-ink)}
     #personal-space .records-day-text[open]>summary::after{content:'⌃'}
     #personal-space .records-day-text>summary:focus-visible{outline:2px solid var(--section-ink);outline-offset:-3px;border-radius:8px}
     #personal-space .records-day-text>summary .records-note-filled{color:#49736d;font-size:12px;font-weight:500;margin-left:auto;white-space:nowrap}
     #personal-space .records-day-text>div{padding:0 10px 10px}
-    #personal-space .records-day-start{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,0.9fr);width:100%;max-width:740px;box-sizing:border-box;justify-self:start;align-items:start;gap:16px;background:#f4f6fa;border:1px solid #d9e3e5;border-radius:12px;padding:14px}
+    #personal-space .records-day-start{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-areas:"date hours" "person hours";width:100%;max-width:740px;box-sizing:border-box;justify-self:start;align-items:start;column-gap:22px;row-gap:16px;background:#f4f6fa;border:1px solid #d9e3e5;border-radius:12px;padding:18px}
     #personal-space .records-day-date,#personal-space .records-day-person{display:grid;gap:10px;min-width:0;color:#2e515e;font-size:16px;font-weight:650;line-height:1.35}
-    #personal-space .records-day-person input{background:#f0f6f8;border:1px solid #b9cdd0;border-radius:10px;color:#24484c;font-size:16px;font-weight:500;min-height:88px;padding:10px}
-    @media(max-width:800px){#personal-space .records-day-start{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}#personal-space .records-day-person{grid-column:1/-1}#personal-space .records-day-person input{min-height:54px}}
+    #personal-space .records-day-date{grid-area:date}
+    #personal-space .records-day-person{grid-area:person}
+    #personal-space .records-day-person input{background:#f0f6f8;border:1px solid #b9cdd0;border-radius:10px;color:#24484c;font-size:16px;font-weight:500;min-height:54px;padding:12px}
+    #personal-space .records-day-start .records-hours{grid-area:hours}
     #personal-space .records-date-display{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px;min-height:88px;padding:6px;box-sizing:border-box;background:#f0f6f8;border:1px solid #b9cdd0;border-radius:10px;color:#24484c}
     #personal-space .records-date-display time{font-size:18px;font-weight:650}
     #personal-space .records-date-display button{min-height:44px;border:0;border-radius:7px;background:#e5eff1;color:#174e60;font:inherit;cursor:pointer;padding:4px}
@@ -231,7 +233,7 @@
     #personal-space .records-date-display input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;min-height:0;padding:0;border:0;bottom:0;right:0}
     #personal-space .records-date-display input.records-picker-visible{grid-column:1/-1;position:static;opacity:1;pointer-events:auto;width:100%;min-height:44px;height:auto;border:1px solid #b9cdd0;padding:8px}
     #personal-space .records-day-start .records-hours{background:transparent;border:0;padding:0;border-radius:0}
-    @media(max-width:650px){#personal-space .records-day-start{grid-template-columns:minmax(0,1fr);gap:14px;padding:13px}#personal-space .records-date-display{min-height:58px}}
+    @media(max-width:650px){#personal-space .records-day-start{grid-template-columns:minmax(0,1fr);grid-template-areas:"date" "hours" "person";gap:18px;padding:15px}#personal-space .records-date-display{min-height:58px}}
     #personal-space .records-hours-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px}
     #personal-space .records-duration-unit{display:grid;gap:6px;min-width:0;text-align:center;color:#31575b;font-size:14px}
     #personal-space .records-duration-control{display:grid;grid-template-columns:minmax(0,1fr) 46px;border:1px solid #b9cdd0;border-radius:10px;background:#d7eaee;overflow:hidden;min-height:88px}
@@ -265,6 +267,39 @@
     .records-trend-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.records-trend-controls label{display:grid;gap:3px;min-width:120px}
     .records-quote{border-left:3px solid #6ca098;padding-left:10px;white-space:pre-wrap}
     @media(max-width:650px){#personal-space .records-rating-grid{grid-template-columns:1fr}.records-funding-mini{width:100%}.records-tabs button{padding:8px 9px}.records-sharing{gap:8px}.records-header-top{align-items:stretch}}
+    /* Keep daily form questions visually separate and readable at every width. */
+    #personal-space .records-day form{gap:24px}
+    #personal-space .records-day>header{padding:6px 0 16px}
+    #personal-space .records-day-section>summary{gap:12px;padding:18px 24px;font-size:20px;line-height:1.35}
+    #personal-space .records-day .records-choice{min-width:0;gap:12px}
+    #personal-space .records-day .records-choice legend{padding:0 0 3px;line-height:1.45}
+    #personal-space .records-rating-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px}
+    #personal-space .records-factor{border:1px solid #d5d1e5;border-radius:10px;background:rgba(255,255,255,.38);padding:12px 12px 15px}
+    #personal-space .records-factor legend{padding:0 5px;gap:9px}
+    #personal-space .records-rating{gap:7px}
+    #personal-space .records-rating .personal-chip{min-height:82px;padding:9px 5px;gap:7px;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+    #personal-space .records-day .records-choice[data-choice-group]>.personal-chips{gap:12px}
+    #personal-space .records-day .records-choice[data-choice-group] .records-choice-chip{line-height:1.4}
+    #personal-space .records-day .records-choice:not([data-choice-group]):not(.records-factor):not(.records-hours)>.personal-chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+    #personal-space .records-day .records-choice:not([data-choice-group]):not(.records-factor):not(.records-hours)>.personal-chips .personal-chip{white-space:normal;line-height:1.4;min-height:58px}
+    #personal-space .records-day .records-sharing{gap:10px 24px;padding-top:18px}
+    #personal-space .records-day .records-sharing label{min-height:44px;line-height:1.4}
+    #personal-space .records-day .records-range{background:rgba(255,255,255,.45);border:1px solid #cadce2;border-radius:9px;padding:14px;display:grid;gap:10px}
+    #personal-space .records-day .records-range label{display:block;line-height:1.45}
+    #personal-space .records-day .records-range-labels{font-size:12px;gap:4px;flex-wrap:wrap}
+    #personal-space .records-day .records-save-row{gap:12px;padding:3px 0 12px}
+    #personal-space .records-day textarea{line-height:1.5;padding:12px}
+    @media(max-width:650px){
+      #personal-space .records-day-section>summary{padding:17px 15px;font-size:18px}
+      #personal-space .records-section-body{padding:12px 15px 20px;gap:25px}
+      #personal-space .records-rating-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+      #personal-space .records-factor{padding:8px 7px 12px}
+      #personal-space .records-rating{gap:5px}
+      #personal-space .records-rating .personal-chip{font-size:12px;min-height:80px;padding:7px 3px}
+      #personal-space .records-day .records-choice[data-choice-group]>.personal-chips{gap:9px}
+      #personal-space .records-day .records-sharing{gap:4px 14px}
+    }
+
   `;
   document.head.append(style);
   let accountChecked=false,checkingShortcut=false;
@@ -296,7 +331,7 @@
     link.onclick=event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();navigateFromShell('submit');};
     if(refresh.nextElementSibling!==link)refresh.after(link);
   };
-  function wipe(){dailyDraft=null;recordsTab='day';dayOpen=new Set([0,1,2,3]);dayTextOpen.clear();showFactors=false;showDayPreview=false;dayMessage='';trendPeriod=4;trendOffset=0;trendWeek='';evidenceDisplay=[];excludedExport=new Set();excludedDays=new Set();exportPrivateObservations=false;version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
+  function wipe(){dailyDraft=null;recordsTab='day';dayOpen=new Set([0,1,2,3]);dayTextOpen.clear();dayWorkerCalendars.clear();dayWorkerPending.clear();showFactors=false;showDayPreview=false;dayMessage='';trendPeriod=4;trendOffset=0;trendWeek='';evidenceDisplay=[];excludedExport=new Set();excludedDays=new Set();exportPrivateObservations=false;version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
   const previousGo=window.go;
   const isRecordsView=v=>v==='personal';
   window.go=function(dest){
@@ -328,7 +363,7 @@
     finally{if(request===version&&view==='personal'){loading=false;if(allowed&&!financeToken)window.renderPersonal();else draw();}}
   }
   const originalRefresh=window.refresh;
-  window.refresh=function(){if(view==='personal'){loadNdisSummary(true);return refresh();}return originalRefresh.apply(this,arguments);};
+  window.refresh=function(){if(view==='personal'){dayWorkerCalendars.clear();dayWorkerPending.clear();loadNdisSummary(true);return refresh();}return originalRefresh.apply(this,arguments);};
   window.renderPersonal=function(){
     if(view!=='personal')return;
     if(allowed&&!financeToken){
@@ -403,6 +438,7 @@
   }
   const recordTabs=[['day','My day'],['trends','Trends in wellbeing'],['messages','Handovers and emails']];
   let dayTextOpen=new Set();
+  const autoWorkerDrafts=new WeakMap(),dayWorkerCalendars=new Map(),dayWorkerPending=new Map();
   const sections=['Wellbeing','Support',"Today's capacity and goals",'Observations and handover'];
   const dailyPrefix='MY_DAY_V1:';
   const reviewPrefix='MY_REVIEW_EXCERPT_V1:';
@@ -526,9 +562,74 @@
     if(payload.length>8000||summary.length>8000)throw Error('This record is too long. Shorten the optional comments before saving.');
     return {id:d.id,kind:'evidence',status:'done',title:'My day, '+formatDate(d.date),record_date:d.date,due_date:'',notes:summary,outcome:payload,link:'',amount_cents:null,direction:null,effectiveness:null};
   }
+  function dayWorkerName(value){
+    return String(value||'').replace(/\s*(?:[·•-]\s*)?MISSING NOTES?!?\s*$/i,'').split(/[·•]/)[0].trim();
+  }
+  function dayWorkerKey(value){
+    const k=dayWorkerName(value).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+    return ({elana:'ela',craig:'mr pea','mr pea':'mr pea'})[k]||k;
+  }
+  function dayWorkerMatch(a,b){
+    const x=dayWorkerKey(a),y=dayWorkerKey(b);
+    return Boolean(x&&y&&(x===y||x.startsWith(y+' ')||y.startsWith(x+' ')));
+  }
+  function daySupportNames(date,calendar,notes=[]){
+    const names=[],add=value=>{const name=dayWorkerName(value);if(name&&!names.some(previous=>dayWorkerMatch(previous,name)))names.push(name);};
+    const onDay=n=>dateKey(n.day||n.dateKey||n.date)===date;
+    [...notes,...(calendar?.supportNotes||[])].filter(onDay).forEach(n=>add(n.worker));
+    const events=(calendar?.events||[]).filter(e=>e.day&&date>=String(e.day)&&date<=String(e.until||e.day));
+    const unavailable=value=>/\b(?:away|missed|cancelled|canceled|did not happen|not needed)\b/i.test(String(value||''));
+    const day=(calendar?.days||[]).find(x=>Number(x.number)===Number(date.slice(8)));
+    const metadata=day?.lineMetadata||{};
+    const status=[...events.filter(e=>unavailable(e.type)),...Object.entries(metadata).filter(([line,m])=>unavailable(m.type)||unavailable(line)).map(([line,m])=>({...m,title:m.title||dayWorkerName(line)}))];
+    const isActiveShift=e=>!/appointment|activity|outing/i.test(String(e.type||''))&&!unavailable([e.type,e.title].join(' '))&&(e.isShift===true||/regular|support|additional|changed|shift/i.test(String(e.type||'')));
+    const blocked=(e,name)=>status.some(s=>dayWorkerMatch(s.title,name)&&(!s.time||!e.time||s.time===e.time));
+    events.filter(e=>isActiveShift(e)||Object.values(metadata).some(m=>m.eventId&&m.eventId===e.id&&isActiveShift(m))).forEach(e=>{
+      const name=dayWorkerName(e.title);if(!unavailable([e.type,e.title].join(' '))&&!blocked(e,name))add(name);
+    });
+    Object.entries(metadata).forEach(([line,m])=>{
+      if(!isActiveShift(m)||unavailable(line))return;
+      const name=dayWorkerName(m.title||line);
+      if(!blocked(m,name))add(name);
+    });
+    return names;
+  }
+  function calendarForDay(date){
+    const key=date.slice(0,7);
+    const monthKey=c=>c?.monthKey||dateKey('1 '+(c?.month||'')).slice(0,7);
+    return dayWorkerCalendars.get(key)||[data?.calendar,monthSourceData?.calendar].find(c=>c&&monthKey(c)===key)||null;
+  }
+  function prefillSupportPerson(d){
+    if(!d?.notes)return false;
+    const current=d.notes.supportPerson;
+    const previouslyAuto=autoWorkerDrafts.has(d)&&autoWorkerDrafts.get(d)===current;
+    if(Object.prototype.hasOwnProperty.call(d.notes,'supportPerson')&&!previouslyAuto)return false;
+    const value=daySupportNames(d.date,calendarForDay(d.date),existingNotes()).join(', ').slice(0,160);
+    if(!value&&!previouslyAuto)return false;
+    if(current===value)return false;
+    d.notes.supportPerson=value;autoWorkerDrafts.set(d,value);return true;
+  }
+  function loadDayWorkerCalendar(date){
+    const key=date.slice(0,7),calendar=calendarForDay(date);
+    if(dayWorkerCalendars.has(key)||dayWorkerPending.has(key)||(calendar?.source==='google-calendar-and-support-notes'&&Array.isArray(calendar.events))||!window.google?.script?.run)return;
+    const request=Symbol(key),token=financeToken;dayWorkerPending.set(key,request);
+    const finish=result=>{
+      if(dayWorkerPending.get(key)!==request)return;dayWorkerPending.delete(key);
+      if(view!=='personal'||!allowed||financeToken!==token||!result||result.monthKey!==key||!Array.isArray(result.days))return;
+      dayWorkerCalendars.set(key,result);
+      if(saving||dailyDraft?.date.slice(0,7)!==key||recordsTab!=='day')return;
+      if(prefillSupportPerson(dailyDraft)){
+        const field=document.querySelector('#personal-space [data-day-note="supportPerson"]');
+        if(field)field.value=dailyDraft.notes.supportPerson;
+      }
+    };
+    try{google.script.run.withSuccessHandler(finish).withFailureHandler(()=>{if(dayWorkerPending.get(key)===request)dayWorkerPending.delete(key);}).SUPPORT_APP_calendarMonth(key);}
+    catch{if(dayWorkerPending.get(key)===request)dayWorkerPending.delete(key);}
+  }
   function dayMarkup(){
     const d=dailyDraft;
     if(!d)return '<p class="personal-meta">Loading your private form…</p>';
+    prefillSupportPerson(d);
     const textField=(key,label,single=false)=>{
       const value=d.notes[key]||'',field=single?'<input type="text" maxlength="160" aria-label="'+safe(label)+'" data-day-note="'+key+'" value="'+safe(value)+'">':'<textarea rows="2" maxlength="500" aria-label="'+safe(label)+'" data-day-note="'+key+'">'+safe(value)+'</textarea>';
       return '<details class="records-day-text" data-day-text="'+key+'" '+(dayTextOpen.has(key)?'open':'')+'><summary><span>'+safe(label)+'</span><span class="records-note-filled">'+(String(value).trim()?'Has note':'')+'</span></summary><div>'+field+'</div></details>';
@@ -797,6 +898,7 @@
       (loading?'<p role="status">Refreshing…</p>':'')+main();
     wire(el);el.querySelectorAll('[data-day-panel]').forEach(p=>p.addEventListener('toggle',()=>{if(!p.isConnected)return;const i=Number(p.dataset.dayPanel);if(p.open)dayOpen.add(i);else dayOpen.delete(i);}));
     el.querySelectorAll('[data-day-text]').forEach(p=>p.addEventListener('toggle',()=>{if(!p.isConnected)return;const key=p.dataset.dayText;if(p.open)dayTextOpen.add(key);else dayTextOpen.delete(key);}));
+    if(recordsTab==='day'&&dailyDraft)loadDayWorkerCalendar(dailyDraft.date);
   }
   function capture(f,markDirty=true){
     const d=Object.fromEntries(new FormData(f));Object.assign(form,d);
@@ -888,7 +990,7 @@
       dailyDraft.supportHours=n;
       if(Number.isNaN(n))target.setCustomValidity('Enter 0 to 24 hours, with minutes in 15 minute increments.');
       refreshDurationDisplay();return;
-    }if(dailyDraft&&target.dataset.dayNote){dailyDraft.notes[target.dataset.dayNote]=target.value;const badge=target.closest('[data-day-text]')?.querySelector('.records-note-filled');if(badge)badge.textContent=target.value.trim()?'Has note':'';dirty=true;dayMessage='';return;}if(dailyDraft&&target.matches('[data-day-anxiety]')){dailyDraft.anxiety=Number(target.value);dirty=true;const out=document.getElementById('records-anxiety-label');if(out)out.textContent=anxietyLabels[dailyDraft.anxiety];return;}const f=target.closest('form[data-form]');if(f)capture(f);};
+    }if(dailyDraft&&target.dataset.dayNote){dailyDraft.notes[target.dataset.dayNote]=target.value;if(target.dataset.dayNote==='supportPerson')autoWorkerDrafts.delete(dailyDraft);const badge=target.closest('[data-day-text]')?.querySelector('.records-note-filled');if(badge)badge.textContent=target.value.trim()?'Has note':'';dirty=true;dayMessage='';return;}if(dailyDraft&&target.matches('[data-day-anxiety]')){dailyDraft.anxiety=Number(target.value);dirty=true;const out=document.getElementById('records-anxiety-label');if(out)out.textContent=anxietyLabels[dailyDraft.anxiety];return;}const f=target.closest('form[data-form]');if(f)capture(f);};
     el.onchange=event=>{
       const target=event.target;
       if(target.matches('[data-support-hours]')){
