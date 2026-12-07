@@ -416,6 +416,52 @@
     }
     @media(max-width:350px){#personal-space .records-day .records-choice[data-choice-group] .records-choice-chip{flex-direction:column;justify-content:center;text-align:center;padding:7px;min-height:64px}}
 
+    /* Match the worker form's 26px question rhythm, 10px tile gaps and comfortable targets. */
+    #personal-space .records-day .records-day-start{padding:24px 28px 26px;row-gap:18px;column-gap:23px}
+    #personal-space .records-day .records-day-date,#personal-space .records-day .records-day-person{gap:8px}
+    #personal-space .records-day .records-day-section>summary{padding:22px 28px 20px;min-height:70px}
+    #personal-space .records-day .records-section-body{padding:0 28px 26px;gap:24px}
+    #personal-space .records-day .journal-question{padding:18px 0 22px;gap:20px}
+    #personal-space .records-day .journal-question-title{font-size:16px;line-height:1.45;padding-top:8px}
+    #personal-space .records-day .records-choice[data-choice-group]>.personal-chips{grid-template-columns:repeat(auto-fit,minmax(min(100%,149px),1fr));gap:10px}
+    #personal-space .records-day .records-choice[data-choice-group] .records-choice-chip{min-height:74px;padding:12px 18px 12px 11px;gap:9px;font-size:15px;line-height:1.4;border-radius:10px}
+    #personal-space .records-day .records-choice[data-choice-group="helped"] .records-choice-chip{flex-direction:column;justify-content:center;text-align:center;min-height:114px;padding:16px 10px;gap:11px;font-size:16px}
+    #personal-space .records-day .records-choice[data-choice-group="helped"] .records-chip-icon{width:29px;height:29px}
+    #personal-space .records-day .records-choice[data-choice-group="helped"] .records-chip-icon svg{width:29px;height:29px}
+    #personal-space .records-day .journal-factor{padding:16px 12px;gap:16px}
+    #personal-space .records-day .journal-factor-title{font-size:16px;gap:10px}
+    #personal-space .records-day .records-rating{gap:8px}
+    #personal-space .records-day .records-rating .personal-chip{min-height:84px;padding:12px 8px;gap:6px;font-size:13px;border-radius:8px}
+    #personal-space .records-day .records-task-rows{gap:10px}
+    #personal-space .records-day .records-task-row{padding:11px 12px;gap:9px;border-radius:10px}
+    #personal-space .records-day .records-task-name{font-size:15px;line-height:1.4}
+    #personal-space .records-day .records-task-status{min-height:48px;padding:8px 5px;font-size:13px}
+    #personal-space .records-day .records-day-text>summary{min-height:50px;padding:13px 15px;font-size:15px}
+    #personal-space .records-day .records-sharing{padding:8px 14px;gap:6px 18px}
+    #personal-space .records-day .records-sharing label{min-height:44px}
+    @media(max-width:850px){
+      #personal-space .records-day .journal-question{gap:12px}
+      #personal-space .records-day .journal-question-title{padding-top:0}
+      #personal-space .records-day .journal-factor{gap:10px}
+      #personal-space .records-day .records-rating .personal-chip{min-height:80px;padding:8px 4px}
+    }
+    @media(max-width:650px){
+      #personal-space .records-day .records-day-start{padding:16px 16px 20px;gap:18px}
+      #personal-space .records-day .records-day-section>summary{padding:18px 16px;font-size:18px;min-height:64px}
+      #personal-space .records-day .records-section-body{padding:0 16px 20px;gap:22px}
+      #personal-space .records-day .journal-question{padding:14px 0 18px;gap:12px}
+      #personal-space .records-day .journal-factor{padding:13px 7px;gap:9px}
+      #personal-space .records-day .journal-factor-title{font-size:15px}
+      #personal-space .records-day .records-rating{gap:5px}
+      #personal-space .records-day .records-rating .personal-chip{font-size:11px;padding:7px 2px;min-height:76px}
+      #personal-space .records-day .records-choice[data-choice-group]>.personal-chips{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+      #personal-space .records-day .records-choice[data-choice-group] .records-choice-chip{font-size:14px;gap:6px;min-height:70px;padding:10px 7px}
+      #personal-space .records-day .records-choice[data-choice-group="helped"] .records-choice-chip{min-height:112px;padding:13px 8px;gap:9px}
+      #personal-space .records-day .records-task-row{padding:9px 7px;gap:6px}
+      #personal-space .records-day .records-task-name{font-size:13px}
+      #personal-space .records-day .records-task-status{font-size:12px}
+    }
+
   `;
   document.head.append(style);
   let accountChecked=false,checkingShortcut=false;
