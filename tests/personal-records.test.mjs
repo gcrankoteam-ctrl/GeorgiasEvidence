@@ -212,6 +212,9 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.equal((day.match(/data-day-rating="regulation"/g)||[]).length,5);
  assert.doesNotMatch(day,/data-day-extra=/);
  assert.equal((day.match(/data-day-panel="\d" open/g)||[]).length,4);
+ assert.equal((day.match(/class="records-section-number"/g)||[]).length,4);
+ assert.equal((day.match(/class="records-score-symbol"/g)||[]).length,40);
+ assert.match(day,/data-day-choice="activities" data-value="Dog walk" aria-pressed="false"><span aria-hidden="true" class="records-chip-icon"><svg/);
  assert.doesNotMatch(day,/data-day-choice="helped" data-value="Swallowing safely"/);
  scope.dailyDraft.ratings.regulation='A bit harder';
  scope.dailyDraft.choices.helped=['Swallowing safely'];
