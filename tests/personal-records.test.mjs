@@ -267,3 +267,25 @@ test('owner shortcut and finance export link are separate from the ordinary shif
  assert.match(source,/MutationObserver\(\(\)=>window.renderPersonalFinanceNavigation\(\)\)/);
  assert.doesNotMatch(source,/nav.append\(a\)/);
 });
+
+test('support duration separates hours and minutes without changing stored decimal hours',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {runInNewContext}=await import('node:vm');
+ const src=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
+ const fragment=src.slice(src.indexOf('  function supportHoursValue('),src.indexOf('  function daySections('));
+ const {supportDurationParts,supportDurationValue,stepSupportDuration}=runInNewContext(fragment+';({supportDurationParts,supportDurationValue,stepSupportDuration})');
+ assert.deepEqual(Array.from(supportDurationParts(null)),['','']);
+ assert.deepEqual(Array.from(supportDurationParts(0)),['0','00']);
+ assert.deepEqual(Array.from(supportDurationParts(5.75)),['5','45']);
+ assert.equal(supportDurationValue('5','15'),5.25);
+ assert.equal(supportDurationValue('',''),null);
+ assert.equal(supportDurationValue('0','00'),0);
+ assert.ok(Number.isNaN(supportDurationValue('24','15')));
+ assert.ok(Number.isNaN(supportDurationValue('5','20')));
+ assert.equal(stepSupportDuration(5.75,'minutes',1),6);
+ assert.equal(stepSupportDuration(23.75,'hours',1),24);
+ assert.equal(stepSupportDuration(0,'minutes',-1),0);
+ assert.equal(stepSupportDuration(4.5,'hours',-1),3.5);
+ assert.match(src,/durationUnit\('hours',wholeHours,24,1\)/);
+ assert.match(src,/durationUnit\('minutes',minutes,45,15\)/);
+});
