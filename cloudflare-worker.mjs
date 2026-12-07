@@ -39,7 +39,8 @@ export function createHandler({apiHandler = handle} = {}) {
       SUPABASE_URL: String(env.SUPABASE_URL || '').trim().replace(/\/rest\/v1\/?$/, '').replace(/\/$/, ''),
       SUPABASE_ANON_KEY: String(env.SUPABASE_ANON_KEY || '').trim(),
       APPS_SCRIPT_URL: String(env.APPS_SCRIPT_URL || '').trim(),
-      BRIDGE_SECRET: env.BRIDGE_SECRET || ''
+      BRIDGE_SECRET: env.BRIDGE_SECRET || '',
+      SUPABASE_CACHE_KEY: env.SUPABASE_CACHE_KEY || ''
     };
 
     if (url.pathname.startsWith('/api/')) {
@@ -76,3 +77,4 @@ export function createHandler({apiHandler = handle} = {}) {
 }
 
 export default {fetch: createHandler()};
+
