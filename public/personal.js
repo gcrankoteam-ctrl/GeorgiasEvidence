@@ -24,7 +24,7 @@
   const safe=s=>esc(s);
   const money=n=>(n/100).toLocaleString('en-AU',{style:'currency',currency:'AUD'});
   const formatDate=s=>s?new Date(s+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric',timeZone:'Australia/Melbourne'}):'';
-  let rows=[],month='',filters={},allowed=false,loaded=false,loading=false,error='',limited=false,form=null,dirty=false,saving=false,version=0;
+  let rows=[],month='',filters={},ndisSummary=null,ndisLoading=false,ndisError='',ndisRequest=0,allowed=false,loaded=false,loading=false,error='',limited=false,form=null,dirty=false,saving=false,version=0;
   async function rpc(action,args=[]){
     const a=await auth;
     if(!a.session())throw Error('Sign in to see your private area.');
@@ -55,6 +55,27 @@
     #personal-space .personal-section-tools{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
     #personal-space .personal-section-tools label{display:grid;gap:4px;flex:1 1 180px;max-width:350px;font-size:13px;color:#536e70}
     #personal-space .personal-form fieldset{border:1px solid #c5d7d7;border-radius:12px;padding:15px;display:grid;gap:12px;min-width:0}
+    #personal-space .personal-wizard-progress{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;list-style:none;margin:0;padding:0}
+    #personal-space .personal-wizard-progress button{width:100%;height:100%;min-height:58px;border:1px solid #cfddda;border-radius:10px;background:#f6f9f8;font:inherit;font-size:13px;color:#536e70;padding:8px 5px;cursor:pointer}
+    #personal-space .personal-wizard-progress button span{display:block;font-size:15px;font-weight:700;margin-bottom:4px}
+    #personal-space .personal-wizard-progress button[aria-current=step]{background:#245e64;color:white;border-color:#245e64}
+    #personal-space .personal-wizard-progress button[data-complete=true]{background:#e3efeb;color:#245e64}
+    #personal-space .personal-choice-group{border:0;padding:0;display:grid;gap:8px}
+    #personal-space .personal-choice-group legend{font-size:15px;padding:0}
+    #personal-space .personal-chips{display:flex;flex-wrap:wrap;gap:7px}
+    #personal-space .personal-chip{flex:0 1 auto;border:1px solid #c6d8d6;border-radius:9px;color:#31575b;background:#fff;padding:10px 13px;min-height:44px;font:inherit;font-size:14px;cursor:pointer}
+    #personal-space .personal-chip[aria-pressed=true]{background:#d9ece7;border-color:#49827b;color:#164e4d;font-weight:650}
+    #personal-space .personal-ratings{display:grid;gap:9px}
+    #personal-space .personal-ratings .personal-choice-group{display:grid;grid-template-columns:minmax(100px,1fr) 2fr;gap:8px;align-items:center}
+    #personal-space .personal-ratings .personal-choice-group legend{float:left}
+    #personal-space .personal-ratings .personal-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+    #personal-space .personal-ratings .personal-chip{padding:9px 6px}
+    #personal-space .personal-wizard-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid #dce8e5;padding-top:12px}
+    #personal-space .personal-wizard-foot .next{margin-left:auto}
+    #personal-space .personal-review{display:grid;gap:7px}
+    #personal-space .personal-review article{border:1px solid #cfddda;background:#f8fbfa;padding:11px 13px;border-radius:9px;overflow-wrap:anywhere}
+    #personal-space .personal-review article p{white-space:pre-wrap;margin:5px 0 0;font-size:14px}
+    @media(max-width:550px){#personal-space .personal-wizard-progress{grid-template-columns:repeat(3,minmax(0,1fr))}#personal-space .personal-ratings .personal-choice-group{grid-template-columns:1fr}#personal-space .personal-ratings .personal-choice-group legend{float:none}#personal-space .personal-wizard-foot .next{margin-left:0}}
     #personal-space .personal-form legend{color:#245e64;font-size:17px;font-weight:650;padding:0 7px}
     #personal-space .personal-form fieldset p{font-size:13px;color:#536e70;white-space:normal}
     #personal-space .personal-summary{padding:14px 16px;background:#edf5f3;border-radius:11px;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline}
@@ -83,14 +104,15 @@
     #personal-space details summary{cursor:pointer;margin-top:3px}
     @media(max-width:600px){#personal-space{gap:12px}#personal-space .personal-section{padding:14px;gap:12px}#personal-space .personal-card{padding:13px}#personal-space .personal-nav button{flex:1 1 auto}}
   `;
+  style.textContent+='\n#personal-finance-return{flex:0 0 auto;align-self:center}';
   document.head.append(style);
   function menu(){
     const nav=document.getElementById('nav');if(!nav||nav.querySelector('[data-view=personal]'))return;
     const a=document.createElement('a');a.className='shell-nav-link';a.href='#personal';a.dataset.view='personal';a.setAttribute('aria-label','My space');a.title='My space';
     a.innerHTML='<span class="shell-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="7" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3M15.5 16.5l2 2 4-4"/></svg></span><span class="nav-label">My space</span>';
-    nav.append(a);window.nav();
+    nav.append(a);window.nav();window.renderPersonalFinanceNavigation?.();
   }
-  function wipe(){version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';}
+  function wipe(){version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
   const previousGo=window.go;
   window.go=function(dest){
     if(view==='personal'&&dest!=='personal'){
@@ -116,7 +138,7 @@
       menu();
       if(!financeToken)return;
       const result=await rpc('List');if(request!==version||view!=='personal')return;
-      rows=Array.isArray(result.records)?result.records:[];limited=result.limited===true;loaded=true;
+      rows=Array.isArray(result.records)?result.records:[];limited=result.limited===true;loaded=true;loadNdisSummary();
     }catch(e){if(request!==version||view!=='personal')return;error=e.message;if([401,403].includes(e.status)){allowed=false;rows=[];loaded=false;document.querySelector('#nav [data-view=personal]')?.remove();}}
     finally{if(request===version&&view==='personal'){loading=false;if(allowed&&!financeToken)window.renderPersonal();else draw();}}
   }
@@ -135,6 +157,40 @@
     wipe();
     if(view==='personal'){content.replaceChildren();window.renderPersonal();}
   };
+  window.renderPersonalFinanceNavigation=function(){
+    const previous=document.getElementById('personal-finance-return');
+    if(!['finances','invoicehistory'].includes(view)||!allowed){previous?.remove();return;}
+    if(previous)return;
+    const wrapper=document.createElement('div');wrapper.id='personal-finance-return';wrapper.className='personal-finance-return';
+    const back=document.createElement('button');back.type='button';back.className='button secondary';back.textContent='Back to My space';back.onclick=()=>window.go('personal');
+    wrapper.append(back);const intro=document.querySelector('.intro');intro?.prepend(wrapper);
+  };
+  function ndisOverviewMarkup(){
+    if(!financeToken)return '';
+    if(ndisLoading&&!ndisSummary)return '<p class="personal-meta" role="status">Loading your NDIS finance overview…</p>';
+    if(ndisError&&!ndisSummary)return '<p class="personal-meta">'+safe(ndisError)+'</p>';
+    if(!ndisSummary)return '<p class="personal-meta">Your existing NDIS finance records appear here after they load.</p>';
+    const facts=[['Core available',ndisSummary.core],['Capacity Building available',ndisSummary.cb],['Invoices to claim',ndisSummary.claim],['Invoices to pay',ndisSummary.pay]].filter(([,value])=>value!==null&&value!==undefined&&value!=='');
+    return '<div class="personal-grid">'+facts.map(([label,value])=>'<div class="personal-card"><div class="personal-meta">'+safe(label)+'</div><strong class="personal-number">'+safe(value)+'</strong></div>').join('')+'</div>';
+  }
+  function syncNdisOverview(){const target=document.getElementById('personal-ndis-overview');if(target&&view==='personal'&&financeToken)target.innerHTML=ndisOverviewMarkup();}
+  function loadNdisSummary(){
+    if(view!=='personal'||!financeToken||ndisLoading)return;
+    const request=++ndisRequest,token=financeToken;
+    const active=()=>view==='personal'&&ndisRequest===request&&financeToken===token;
+    function apply(result){
+      if(!active())return;
+      ndisLoading=false;ndisError='';
+      if(result?.financeUnlocked!==true){ndisError='The finance overview is unavailable. Open the full finance tools.';syncNdisOverview();return;}
+      const plan=result.planExpenditure||{},queue=result.queues||{};
+      const count=key=>Array.isArray(queue[key])?uniqueInvoiceDisplayRows(queue[key]).length:null;
+      ndisSummary={core:plan.core?.available??null,cb:plan.capacity?.available??null,claim:count('claim'),pay:count('pay')};
+      syncNdisOverview();
+    }
+    if(data?.financeUnlocked===true){apply(data);return;}
+    ndisLoading=true;ndisError='';syncNdisOverview();
+    google.script.run.withSuccessHandler(apply).withFailureHandler(()=>{if(!active())return;ndisLoading=false;ndisError='The finance overview could not load. Open the full finance tools.';syncNdisOverview();}).SUPPORT_APP_data(token,journalMonthKey||'');
+  }
   const button=(label,attrs='',primary=false)=>'<button type="button" class="personal-action'+(primary?' primary':'')+'" '+attrs+'>'+safe(label)+'</button>';
   const cards=items=>'<div class="personal-grid">'+items.join('')+'</div>';
   const card=(title,body)=>'<section class="personal-card"><h2>'+safe(title)+'</h2>'+body+'</section>';
@@ -170,37 +226,55 @@
   function main(){
     const follow=rows.filter(r=>isOpen(r)&&r.due_date).sort((a,b)=>a.due_date.localeCompare(b.due_date));
     const checkin='<section class="personal-section" id="personal-checkin"><header><div><h2>My own record</h2><p>Record your experience in your own words, with optional entries for any of the sections below.</p></div>'+button('Fill in my form','data-checkin '+(form?'disabled':''),true)+'</header>'+(form?.kind==='checkin'?checkinMarkup():'')+'</section>';
-    const ndis='<section class="personal-section" id="personal-ndis" aria-labelledby="personal-ndis-title"><header><div><h2 id="personal-ndis-title">NDIS finances</h2><p>Claims, invoices, expected deposits and funding. The existing finance password is still required.</p></div>'+button('Open NDIS finances','data-route="finances"')+'</header></section>';
+    const ndis='<section class="personal-section" id="personal-ndis" aria-labelledby="personal-ndis-title"><header><div><h2 id="personal-ndis-title">NDIS finances</h2><p>Your NDIS claims, payments, invoices and funding. The current finance tools are part of My space.</p></div>'+button('Full NDIS finance tools','data-route="finances"')+'</header><div id="personal-ndis-overview">'+ndisOverviewMarkup()+'</div></section>';
     const pending='<section class="personal-section" id="personal-followups"><h2>Upcoming and overdue follow ups</h2>'+list(follow.slice(0,8),'No dated follow ups.')+(follow.length>8?'<p class="personal-meta">'+(follow.length-8)+' additional dated records are listed in their sections below.</p>':'')+'</section>';
     return checkin+pending+section('finance')+ndis+section('evidence')+section('goal')+section('risk')+section('appointment')+section('admin');
   }
+  const checkinSteps=['Day and support','Out and about','Goals and context','Wellbeing','Finish'];
   function checkinMarkup(){
-    const r=form;
+    const r=form,step=Math.max(0,Math.min(4,r.step||0));
     const inp=(label,name,type='text',extra='')=>'<label>'+safe(label)+'<input name="'+name+'" type="'+type+'" value="'+safe(r[name]||'')+'" '+extra+'></label>';
-    const area=(label,name)=>'<label>'+safe(label)+'<textarea name="'+name+'" maxlength="2000">'+safe(r[name]||'')+'</textarea></label>';
+    const area=(label,name)=>'<label>'+safe(label)+'<textarea name="'+name+'" maxlength="1500" rows="3">'+safe(r[name]||'')+'</textarea></label>';
     const select=(label,name,options)=>'<label>'+safe(label)+'<select name="'+name+'">'+Object.entries(options).map(([v,l])=>'<option value="'+v+'" '+((r[name]||'')===v?'selected':'')+'>'+safe(l)+'</option>').join('')+'</select></label>';
     const fieldset=(title,body)=>'<fieldset><legend>'+safe(title)+'</legend>'+body+'</fieldset>';
-    return '<form class="personal-form" data-form>'+(error?'<p role="alert" class="personal-alert">'+safe(error)+'</p>':'')+'<p class="personal-meta">Complete only what is relevant. Each completed part creates a separate private record on this page. Nothing is sent to your support workers.</p>'+inp('Date','record_date','date','required')+
-      fieldset('Daily experience and evidence',select('How was functioning compared with usual?','daily_rating',{'':'Not recorded',better:'Better than usual',usual:'Usual',worse:'Worse than usual',rough:'Rough'})+area('What happened today, or what was difficult?','daily_experience')+area('How did pain, movement, communication, energy or emotional regulation affect you?','daily_functioning')+area('What support did you need, and what did it enable?','daily_support')+area('What mattered that would not be apparent from a shift note?','daily_evidence')+inp('Document link, optional','daily_link','url'))+
-      fieldset('Appointment outcome',inp('Appointment or practitioner','appointment_title')+select('Effectiveness','appointment_effect',{'':'Not recorded',...effects})+area('Purpose, what happened and what was agreed','appointment_notes')+area('What changed, what did not, and what follow up is needed?','appointment_outcome')+inp('Follow up date, optional','appointment_due','date'))+
-      fieldset('Goal update',inp('Goal','goal_title')+area('Progress or what you hoped to do','goal_notes')+area('Barriers, support needed or next step','goal_outcome')+inp('Review date, optional','goal_due','date'))+
-      fieldset('Risk or concern',inp('Risk','risk_title')+area('What happened or might happen?','risk_notes')+area('Impact, protective support and gaps','risk_outcome')+inp('Review date, optional','risk_due','date'))+
-      fieldset('Personal finances',inp('Transaction description','finance_title')+cards([select('Transaction type','finance_direction',{'':'Choose if relevant',expense:'Expense',income:'Income'}),inp('Amount in AUD','finance_amount','number','min="0" max="10000000" step="0.01"')])+select('Payment status','finance_status',{'':'Not recorded',open:'Not yet paid or received',done:'Paid or received'})+area('Details','finance_notes')+inp('Due date, optional','finance_due','date'))+
-      fieldset('Admin and reminders',inp('Task or follow up','admin_title')+area('Details and next step','admin_notes')+inp('Due date, optional','admin_due','date'))+
-      '<div class="personal-actions"><button class="personal-action primary" type="submit" '+(saving?'disabled':'')+'>'+(saving?'Saving…':'Save my record')+'</button>'+button('Cancel','data-cancel '+(saving?'disabled':''))+'</div></form>';
+    const chips=(label,name,values,multiple=false)=>{
+      const current=String(r[name]||'').split(' | ').filter(Boolean);
+      return '<fieldset class="personal-choice-group"><legend>'+safe(label)+'</legend><input type="hidden" name="'+name+'" value="'+safe(r[name]||'')+'"><div class="personal-chips">'+values.map(value=>'<button type="button" class="personal-chip" data-chip="'+name+'" data-value="'+safe(value)+'" data-multiple="'+multiple+'" aria-pressed="'+current.includes(value)+'">'+safe(value)+'</button>').join('')+'</div></fieldset>';
+    };
+    const rating=(name,label)=>chips(label,name,['Worse','Usual','Better']);
+    const progress='<ol class="personal-wizard-progress" aria-label="Personal form steps">'+checkinSteps.map((label,i)=>'<li><button type="button" data-step="'+i+'" data-complete="'+(i<step)+'" '+(step===i?'aria-current="step"':'')+'><span>'+String(i+1)+'</span>'+safe(label)+'</button></li>').join('')+'</ol>';
+    let body='';
+    if(step===0)body=inp('Date','record_date','date','required')+chips('What did you need support with?','daily_activities',['Daily activities','Self care','Household tasks','Communication','Planning and admin','Appointments','Social activities','Work and creative activities'],true)+chips('Highest level of support needed','daily_assistance',['Supervision','Prompting or reassurance','Assistance when asked','Help starting tasks','Help finishing tasks','Tasks completed for me'])+area('What did I need, and what helped?','daily_support');
+    if(step===1)body=chips('What did you do?','daily_participation',['Home activities','Appointment','Community outing','Social activity','Work or study','Creative activity'],true)+fieldset('Appointment, if relevant',inp('Appointment or practitioner','appointment_title')+chips('How helpful was it?','appointment_effect_label',Object.values(effects))+area('What happened, what changed, or what did not help?','appointment_outcome')+inp('Follow up date, optional','appointment_due','date'));
+    if(step===2)body=chips('Which goals were relevant?','goal_choices',['Daily activities','Home','Physical health','Communication','Emotional wellbeing','Relationships and community','Work and creative participation'],true)+area('What progress, barriers or support mattered?','goal_notes')+chips('What risks or concerns were relevant?','risk_choices',['Pain or injury','Swallowing','Fatigue','Communication','Emotional distress','Environmental demands','Support gaps'],true)+area('What happened or what support was needed?','risk_notes')+inp('Review or follow up date, optional','risk_due','date');
+    if(step===3)body=chips('How was your day overall?','daily_rating_label',['Good','Ordinary day','One factor better','One factor worse','Rough'])+'<div class="personal-ratings">'+[
+      ['daily_pain','Pain'],['daily_movement','Movement'],['daily_energy','Energy'],['daily_communication','Communication'],['daily_mood','Emotional regulation'],['daily_environment','Environmental demands']
+    ].map(([name,label])=>rating(name,label)).join('')+'</div>'+area('Anything about your experience that the ratings do not capture?','daily_experience');
+    if(step===4){
+      const optional=(title,details,open)=>'<details '+(open?'open':'')+' class="personal-card"><summary>'+safe(title)+'</summary><div class="personal-form">'+details+'</div></details>';
+      body=area('Anything worth noting for my evidence?','daily_evidence')+inp('Document link, optional','daily_link','url')+
+      optional('Add a personal expense or income, optional',inp('Description','finance_title')+cards([select('Transaction type','finance_direction',{'':'Choose if relevant',expense:'Expense',income:'Income'}),inp('Amount in AUD','finance_amount','number','min="0" max="10000000" step="0.01"')])+select('Payment status','finance_status',{'':'Not recorded',open:'Not yet paid or received',done:'Paid or received'})+area('Details','finance_notes')+inp('Due date, optional','finance_due','date'),Boolean(r.finance_title||r.finance_amount))+
+      optional('Add an admin task or reminder, optional',inp('Task or follow up','admin_title')+area('Details and next step','admin_notes')+inp('Due date, optional','admin_due','date'),Boolean(r.admin_title||r.admin_notes))+'<div id="personal-checkin-review" aria-live="polite">'+checkinReview(r)+'</div>';
+    }
+    return '<form class="personal-form" data-form><p class="personal-meta">Like your worker form, but from your perspective. Skip any question. Nothing is sent to workers.</p>'+progress+(error?'<p role="alert" class="personal-alert">'+safe(error)+'</p>':'')+'<h3 id="personal-checkin-step" tabindex="-1">'+safe(checkinSteps[step])+'</h3>'+body+
+      '<div class="personal-wizard-foot">'+(step>0?button('Back','data-step="'+(step-1)+'"'):'')+'<span class="personal-meta">Step '+(step+1)+' of 5</span>'+button('Cancel','data-cancel '+(saving?'disabled':''))+(step<4?'<button type="button" class="personal-action primary next" data-step="'+(step+1)+'">Continue</button>':'<button class="personal-action primary next" type="submit" '+(saving?'disabled':'')+'>'+(saving?'Saving…':'Save my record')+'</button>')+'</div></form>';
+  }
+  function checkinReview(r){
+    try{const items=checkinRecords(r);return '<div class="personal-review"><h3>What will be saved</h3>'+items.map(item=>'<article><strong>'+safe(groups[item.kind])+' · '+safe(item.title)+'</strong>'+(item.kind==='finance'?'<p>'+safe(money(item.amount_cents))+'</p>':'')+(item.kind==='appointment'?'<p>'+safe(effects[item.effectiveness])+'</p>':'')+(item.notes?'<p>'+safe(item.notes)+'</p>':'')+(item.outcome?'<p>'+safe(item.outcome)+'</p>':'')+'</article>').join('')+'</div>';}catch(e){return '<p class="personal-meta">'+safe(e.message)+'</p>';}
   }
   function checkinRecords(r){
     const out=[];
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(r.record_date||''))throw Error('Choose the date on the first step.');
     const has=(...names)=>names.some(n=>String(r[n]??'').trim());
     const labeled=entries=>entries.filter(([,v])=>String(v??'').trim()).map(([label,v])=>label+': '+v.trim()).join('\n\n');
     const add=(kind,details)=>out.push({id:r.ids[kind],kind,status:'open',title:'',record_date:r.record_date,due_date:'',notes:'',outcome:'',link:'',amount_cents:null,direction:null,effectiveness:null,...details});
-    if(has('daily_rating','daily_experience','daily_functioning','daily_support','daily_evidence','daily_link')){
+    if(has('daily_rating','daily_rating_label','daily_experience','daily_functioning','daily_support','daily_evidence','daily_link','daily_activities','daily_assistance','daily_participation','daily_pain','daily_movement','daily_energy','daily_communication','daily_mood','daily_environment')){
       const ratings={better:'Better than usual',usual:'Usual',worse:'Worse than usual',rough:'Rough'};
-      add('evidence',{title:'Personal check-in',notes:labeled([['Compared with usual',ratings[r.daily_rating]],['Daily experience',r.daily_experience],['Functioning',r.daily_functioning],['Support needed and what it enabled',r.daily_support]]),outcome:r.daily_evidence||'',link:r.daily_link||''});
+      add('evidence',{title:'Personal check-in',notes:labeled([['Day',r.daily_rating_label||ratings[r.daily_rating]],['Support needed with',r.daily_activities],['Highest level of support',r.daily_assistance],['Participation',r.daily_participation],['Pain',r.daily_pain],['Movement',r.daily_movement],['Energy',r.daily_energy],['Communication',r.daily_communication],['Emotional regulation',r.daily_mood],['Environmental demands',r.daily_environment],['Daily experience',r.daily_experience],['Functioning',r.daily_functioning],['Support needed and what it enabled',r.daily_support]]),outcome:r.daily_evidence||'',link:r.daily_link||''});
     }
-    if(has('appointment_title','appointment_effect','appointment_notes','appointment_outcome','appointment_due'))add('appointment',{title:r.appointment_title?.trim()||'Appointment outcome',effectiveness:r.appointment_effect||'unknown',notes:r.appointment_notes||'',outcome:r.appointment_outcome||'',due_date:r.appointment_due||''});
-    if(has('goal_title','goal_notes','goal_outcome','goal_due'))add('goal',{title:r.goal_title?.trim()||'Goal update',notes:r.goal_notes||'',outcome:r.goal_outcome||'',due_date:r.goal_due||'',status:'ongoing'});
-    if(has('risk_title','risk_notes','risk_outcome','risk_due'))add('risk',{title:r.risk_title?.trim()||'Risk or concern',notes:r.risk_notes||'',outcome:r.risk_outcome||'',due_date:r.risk_due||''});
+    if(has('appointment_title','appointment_effect','appointment_effect_label','appointment_notes','appointment_outcome','appointment_due'))add('appointment',{title:r.appointment_title?.trim()||'Appointment outcome',effectiveness:r.appointment_effect||Object.keys(effects).find(key=>effects[key]===r.appointment_effect_label)||'unknown',notes:r.appointment_notes||'',outcome:r.appointment_outcome||'',due_date:r.appointment_due||''});
+    if(has('goal_title','goal_choices','goal_notes','goal_outcome','goal_due'))add('goal',{title:r.goal_title?.trim()||'Goal update',notes:labeled([['Goals',r.goal_choices],['Progress or barriers',r.goal_notes]]),outcome:r.goal_outcome||'',due_date:r.goal_due||'',status:'ongoing'});
+    if(has('risk_title','risk_choices','risk_notes','risk_outcome','risk_due'))add('risk',{title:r.risk_title?.trim()||'Risk or concern',notes:labeled([['Concerns',r.risk_choices],['Impact and support',r.risk_notes]]),outcome:r.risk_outcome||'',due_date:r.risk_due||''});
     if(has('finance_title','finance_direction','finance_amount','finance_status','finance_notes','finance_due')){
       const value=Number(r.finance_amount);
       if(!has('finance_title')||!r.finance_direction||!has('finance_amount')||!Number.isFinite(value)||value<0||value>10000000)throw Error('In personal finances, enter a description, transaction type and valid amount, or leave that section blank.');
@@ -234,19 +308,38 @@
       (loading?'<p role="status">Refreshing…</p>':'')+main();
     wire(el);
   }
-  function capture(f){
+  function capture(f,markDirty=true){
     const d=Object.fromEntries(new FormData(f));Object.assign(form,d);
     if(form.kind==='finance')form.amount_cents=d.amount===''?null:Math.round(Number(d.amount)*100);
-    delete form.amount;dirty=true;
+    delete form.amount;if(markDirty)dirty=true;
+    if(form.kind==='checkin'&&form.step===4){const preview=document.getElementById('personal-checkin-review');if(preview)preview.innerHTML=checkinReview(form);}
+
   }
   function wire(el){
     el.onclick=event=>{
       const b=event.target.closest('button');if(!b||saving)return;const d=b.dataset;
       if(d.retry!==undefined){refresh();return;}
+      if(d.chip&&form?.kind==='checkin'){
+        const field=el.querySelector('[data-form]').elements.namedItem(d.chip);
+        if(!field)return;
+        let values=String(field.value||'').split(' | ').filter(Boolean);
+        const selected=values.includes(d.value);
+        values=d.multiple==='true'?(selected?values.filter(v=>v!==d.value):[...values,d.value]):(selected?[]:[d.value]);
+        field.value=values.join(' | ');form[d.chip]=field.value;dirty=true;
+        el.querySelectorAll('[data-chip]').forEach(chip=>{if(chip.dataset.chip===d.chip)chip.setAttribute('aria-pressed',String(values.includes(chip.dataset.value)));});
+        return;
+      }
+      if(d.step!==undefined&&form?.kind==='checkin'){
+        const f=el.querySelector('[data-form]');
+        if(!f)return;
+        if(Number(d.step)>form.step&&!f.reportValidity())return;
+        capture(f,false);form.step=Math.max(0,Math.min(4,Number(d.step)));error='';draw();
+        const heading=document.getElementById('personal-checkin-step');heading?.focus({preventScroll:true});heading?.scrollIntoView({block:'nearest'});return;
+      }
       if(d.lock!==undefined){if(dirty&&!confirm('Lock My space and discard unsaved changes?'))return;lockFinanceSession();return;}
       if(d.route){go(d.route);return;}
       if(d.jump){document.getElementById('personal-'+d.jump)?.scrollIntoView({block:'start'});return;}
-      if(d.checkin!==undefined&&!form&&!loading){form={kind:'checkin',record_date:today(),ids:Object.fromEntries(Object.keys(groups).map(k=>[k,crypto.randomUUID()]))};dirty=false;error='';draw();el.querySelector('[data-form] [name=record_date]')?.focus();return;}
+      if(d.checkin!==undefined&&!form&&!loading){form={kind:'checkin',step:0,record_date:today(),ids:Object.fromEntries(Object.keys(groups).map(k=>[k,crypto.randomUUID()]))};dirty=false;error='';draw();el.querySelector('[data-form] [name=record_date]')?.focus();return;}
       if(d.new&&!form&&!loading){error='';form={id:crypto.randomUUID(),kind:d.new,status:'open',title:'',record_date:today(),due_date:'',notes:'',outcome:'',link:'',amount_cents:null,direction:'expense',effectiveness:'unknown'};dirty=false;draw();el.querySelector('[name=title]')?.focus();return;}
       if(d.edit&&!form&&!loading){const record=rows.find(r=>r.id===d.edit);if(!record)return;form={...record};dirty=false;error='';draw();el.querySelector('[data-form] [name=title]')?.focus();return;}
       if(d.cancel!==undefined){if(dirty&&!confirm('Discard changes to this private record?'))return;form=null;dirty=false;error='';draw();return;}
@@ -255,7 +348,7 @@
     el.querySelectorAll('form input,form select,form textarea').forEach(input=>{input.disabled=saving;});
     el.oninput=event=>{if(saving)return;const f=event.target.closest('form[data-form]');if(f)capture(f);};
     el.onchange=event=>{if(event.target.matches('[data-month]')){month=event.target.value;draw();}else if(event.target.matches('[data-search]')){filters[event.target.dataset.search]=event.target.value;draw();}else{const f=event.target.closest('form[data-form]');if(f)capture(f);}};
-    el.onsubmit=event=>{if(!event.target.matches('form[data-form]'))return;event.preventDefault();capture(event.target);save();};
+    el.onsubmit=event=>{if(!event.target.matches('form[data-form]'))return;event.preventDefault();if(form?.kind==='checkin'&&form.step!==4)return;capture(event.target);save();};
   }
   async function save(){
     if(saving||!form)return;const ticket=version;saving=true;error='';draw();
@@ -275,5 +368,5 @@
     catch(e){if(ticket===version&&view==='personal')error=e.message;}
     finally{if(ticket===version&&view==='personal'){saving=false;draw();}}
   }
-  rpc('Access').then(result=>{if(result.allowed===true){allowed=true;menu();if(view==='personal')window.renderPersonal();}}).catch(()=>{});
+  rpc('Access').then(result=>{if(result.allowed===true){allowed=true;menu();window.renderPersonalFinanceNavigation?.();if(view==='personal')window.renderPersonal();}}).catch(()=>{});
 })();

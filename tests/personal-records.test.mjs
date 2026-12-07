@@ -128,3 +128,24 @@ test('the single page uses sections instead of exclusive tab views',async()=>{
  assert.match(source,/if\(allowed&&!financeToken\)/);
  assert.match(source,/lockPersonalRecords=function\(\)/);
 });
+
+test('personal check-in has five short steps and choice answers become private evidence',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {runInNewContext}=await import('node:vm');
+ const src=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
+ const scope={safe:v=>String(v??''),groups:{evidence:'Evidence',appointment:'Appointment outcomes',goal:'Goals',risk:'Risks'},effects:{unknown:'Too early to tell',helpful:'Helpful',partly:'Partly helpful',not_helpful:'Not helpful',worse:'Made things harder'},cards:a=>a.join(''),button:l=>l,saving:false,error:'',money:n=>String(n)};
+ const ids={evidence:'e',appointment:'a',goal:'g',risk:'r',finance:'f',admin:'d'};
+ scope.form={step:0,ids,record_date:'2026-12-07',daily_activities:'Self care | Communication',daily_assistance:'Help finishing tasks',daily_pain:'Worse',goal_choices:'Communication',risk_choices:'Swallowing',appointment_effect_label:'Partly helpful'};
+ const fragment=src.slice(src.indexOf('  const checkinSteps='),src.indexOf('  function editMarkup(){'));
+ const api=runInNewContext(fragment+';({checkinMarkup,checkinRecords})',scope);
+ const first=api.checkinMarkup();assert.match(first,/What did you need support with/);assert.doesNotMatch(first,/How helpful was it/);assert.match(first,/Step 1 of 5/);
+ scope.form.step=1;const second=api.checkinMarkup();assert.match(second,/How helpful was it/);assert.doesNotMatch(second,/Highest level of support needed/);
+ scope.form.step=3;assert.match(api.checkinMarkup(),/Emotional regulation/);
+ scope.form.step=4;assert.match(api.checkinMarkup(),/What will be saved/);assert.match(api.checkinMarkup(),/Save my record/);
+ const records=api.checkinRecords(scope.form);
+ assert.match(records.find(r=>r.kind==='evidence').notes,/Self care \| Communication/);
+ assert.match(records.find(r=>r.kind==='evidence').notes,/Pain: Worse/);
+ assert.equal(records.find(r=>r.kind==='appointment').effectiveness,'partly');
+ assert.match(records.find(r=>r.kind==='goal').notes,/Communication/);
+ assert.match(records.find(r=>r.kind==='risk').notes,/Swallowing/);
+});
