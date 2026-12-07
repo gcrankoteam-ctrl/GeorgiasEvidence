@@ -209,6 +209,11 @@ test('records tabs render without private entries, and sharing drafts do not cla
  const scope={crypto,today:()=> '2026-12-07',safe:v=>String(v??''),formatDate:v=>String(v??''),effects:{unknown:'Too early to tell',helpful:'Helpful',partly:'Partly helpful',not_helpful:'Not helpful',worse:'Made things harder'},rows:[],dailyDraft:{id:recordId,date:'2026-12-07',ratings:{},choices:{},notes:{},share:{},appointment:false,anxiety:0,approach:''},dayOpen:new Set([0,1,2,3]),showFactors:false,showTaskDetails:false,dayMessage:'',showDayPreview:false,saving:false,trendPeriod:4,trendOffset:0,trendWeek:'',trendFactor:'pain',evidenceDisplay:[],excludedExport:new Set(),excludedDays:new Set(),exportPrivateObservations:false,exportParts:new Set(),data:null,monthSourceData:null,section:key=>key,planNeedsPanel:()=>'',goalDisplayText:v=>v,financeToken:'token',journalMonthKey:'2026-12',ndisError:''};
  const api=runInNewContext(fragment+';({dayMarkup,trendMarkup,messageMarkup,recordsHeader,daySupportHours,prefillSupportHours})',scope);
  const day=api.dayMarkup();
+ assert.match(day,/<nav class="journal-nav" aria-label="Daily journal sections"/);
+ assert.equal((day.match(/data-day-jump="/g)||[]).length,4);
+ assert.equal((day.match(/class="records-choice records-factor journal-factor"/g)||[]).length,8);
+ assert.match(day,/aria-controls="journal-section-0"/);
+ assert.match(day,/id="journal-section-0" data-day-panel="0" open/);
  const calendar={monthKey:'2026-12',events:[{id:'a',day:'2026-12-07',type:'Regular',title:'Ruby',time:'8:00',hours:4},{id:'b',day:'2026-12-07',type:'Regular',title:'Hannah',time:'12:00',hours:2},{id:'c',day:'2026-12-07',type:'Cancelled',title:'Hannah'},{id:'d',day:'2026-12-07',type:'Regular',title:'Ela',time:'15:00',hours:3},{id:'e',day:'2026-12-07',type:'Appointment',title:'Physio',hours:1}],days:[],supportNotes:[{row:8,day:'2026-12-07',worker:'Ruby',hours:3.5}]};
  scope.data={calendar,notes:[{row:8,date:'2026-12-07',worker:'Ruby',hours:3.5}]};
  assert.equal(api.daySupportHours('2026-12-07',calendar,scope.data.notes),6.5);
