@@ -155,8 +155,21 @@
     .records-day-date,.records-day-person{display:grid;min-width:0;gap:7px}
     .records-day-date,.records-day-person,.records-hours legend{color:var(--ink);font-size:14px;font-weight:650;line-height:20px}
     .records-day .records-hours legend{padding:0;margin:0 0 7px}
-    .records-date-display,.records-duration-control,#personal-space .records-day-person input{min-width:0;min-height:58px;background:#f1f7f8;border:1px solid #abc8cb;border-radius:7px;color:var(--ink)}
-    #personal-space .records-day-person input{font-size:16px;font-weight:500;padding:8px 12px}
+    .records-person-picker{position:relative;min-width:0}
+    .records-person-picker summary{list-style:none;display:flex;align-items:center;gap:6px;cursor:pointer;min-height:58px;padding:6px 10px;border-radius:7px;border:1px solid #abc8cb;background:#f1f7f8}
+    .records-person-picker summary::-webkit-details-marker{display:none}
+    .records-person-picker summary::after{content:'';margin:0 5px 4px auto;flex:none;width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+    .records-person-picker[open] summary::after{transform:rotate(225deg);margin-top:8px}
+    .records-person-values{display:flex;flex-wrap:wrap;gap:4px;min-width:0;overflow-wrap:anywhere;font-size:15px;font-weight:500}
+    .records-person-values span,.records-person-options label{background:var(--person-bg);border-radius:5px;padding:6px 9px;color:#142d32}
+    .records-person-menu{position:absolute;z-index:15;top:calc(100% + 4px);right:0;width:max(100%,min(270px,75vw));padding:8px;border:1px solid #abc8cb;border-radius:9px;background:white;box-shadow:0 6px 18px #163d4926}
+    .records-person-options{display:grid;gap:4px;max-height:min(290px,40vh);overflow:auto}
+    #personal-space .records-person-options label{display:flex;align-items:center;gap:9px;min-height:44px;font-size:15px;cursor:pointer;overflow-wrap:anywhere}
+    #personal-space .records-person-options input[type=checkbox]{margin:0;accent-color:#15565b}
+    #personal-space .records-person-menu input[type=text]{margin-top:6px;min-height:44px;width:100%}
+    @container (max-width:760px){.records-person-menu{width:100%}}
+    .records-date-display,.records-duration-control,#personal-space .records-day-person input[type=text]{min-width:0;min-height:58px;background:#f1f7f8;border:1px solid #abc8cb;border-radius:7px;color:var(--ink)}
+    #personal-space .records-day-person input[type=text]{font-size:16px;font-weight:500;padding:8px 12px}
     .records-date-display{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}
     .records-date-display button,.records-duration-arrows button{font:inherit;color:var(--teal);border:0;background:transparent;min-height:44px;padding:0}
     .records-date-display [data-day-date-step]{font-size:27px;line-height:1}
@@ -393,6 +406,10 @@
     if(inside&&!isRecordsView(view))wipe();
     return result;
   };
+  document.addEventListener('pointerdown',event=>{
+    const picker=document.querySelector('#personal-space .records-person-picker[open]');
+    if(picker&&!picker.contains(event.target))picker.open=false;
+  },true);
   window.addEventListener('pagehide',()=>{if(isRecordsView(view)){content.replaceChildren();wipe();}});
   window.addEventListener('pageshow',event=>{if(event.persisted&&isRecordsView(view)){allowed=false;accountChecked=false;lockFinanceSession();}});
   window.addEventListener('storage',event=>{if(event.key==='georgia-support-session'||event.key===null){allowed=false;accountChecked=false;document.getElementById('finance-my-records-link')?.remove();wipe();if(isRecordsView(view)){content.replaceChildren();lockFinanceSession();}}});
@@ -518,6 +535,7 @@
     tomorrowHelp:['Getting started','Working out priorities','Physical assistance','Communication','Emotional regulation','Making decisions','Managing fatigue','Sensory demands','Personal care','Food and eating','Getting somewhere','Finishing tasks','Giving me space']
   };
   const compactChoices={
+    pace:['A slower pace','My usual pace','A faster pace','Decide on the day'],
     helped:['Self care','Domestic chores','Food and eating','Movement','Communication','Emotional regulation','Admin','Rest and pacing'],
     enabled:['Work','Write','Rest','Go out','Socialise','Attend appointments','Complete tasks','Conserve energy'],
     activities:['Domestic chores','Cooked or prepared food','Ate','Showered','Got dressed','Dog walk','Groceries','Replied to messages','Worked','Socialised'],
@@ -547,8 +565,23 @@
     if(status===0)choices.unmanaged.push(value);
   }
   const managedStatusLabels=['Not managed','Not recorded','Managed'];
+  // Show a single answer for equivalent labels without rewriting saved records.
+  const supportLabel=value=>value==='Communicating'?'Communication':value;
+  function supportAnswers(choices){
+    return [...new Set([...(choices.helped||[]),...(choices.enabled||[])].map(supportLabel))];
+  }
+  function toggleSupportAnswer(choices,value){
+    if(supportAnswers(choices).includes(value)){
+      for(const key of ['helped','enabled']){
+        if(choices[key])choices[key]=choices[key].filter(answer=>supportLabel(answer)!==value);
+      }
+    }else{
+      const key=workerTaskLabels.includes(value)?'helped':'enabled';
+      choices[key]=[...(choices[key]||[]),value];
+    }
+  }
   function shownChoices(key,selected=[]){
-    const mirrored={helped:workerTaskLabels,enabled:workerEnabledLabels,activities:workerActivityLabels,unmanaged:workerActivityLabels,
+    const mirrored={helped:[...workerTaskLabels,...workerEnabledLabels.map(supportLabel)],activities:workerActivityLabels,unmanaged:workerActivityLabels,
       priorities:['Emails, replies and messages','NDIS admin','Food preparation','Cleaning and tidying','Professional participation','Organising an appointment']};
     if(key==='tomorrow'||key==='tomorrowHelp')return [...new Set(selected)];
     const primary=mirrored[key]||compactChoices[key]||choiceLists[key]||[];
@@ -589,9 +622,9 @@
     const priorities=[add('Priorities',(c.priorities||[]).map((v,i)=>(i+1)+'. '+dayTaskLabel(v)).join('; ')),add('Details',n.priorities),d.anxiety>0?add('Anxiety',anxietyLabels[d.anxiety]):'',add('How to approach this',d.approach)];
     return [
       [...dayFactors.map(f=>add(f[1],r[f[0]])),add('Wellbeing',n.wellbeing)].filter(Boolean).join('\n'),
-      [add('Support person',n.supportPerson),supportHoursValue(d.supportHours)!==null?add('Support hours',supportHoursValue(d.supportHours)+' hrs'):'',list('Support helped with','helped'),list('Support allowed me to','enabled'),add('Support',n.support),...(d.appointment?[add('Appointment',n.appointment),add('Effectiveness',effects[d.effect]),list('What changed','appointmentChanges'),add('Outcome',n.appointmentOutcome)]:[])].filter(Boolean).join('\n'),
+      [add('Support person',n.supportPerson),supportHoursValue(d.supportHours)!==null?add('Support hours',supportHoursValue(d.supportHours)+' hrs'):'',add('Support helped with',supportAnswers(c).map(dayTaskLabel).join(', ')),add('Support',n.support),...(d.appointment?[add('Appointment',n.appointment),add('Effectiveness',effects[d.effect]),list('What changed','appointmentChanges'),add('Outcome',n.appointmentOutcome)]:[])].filter(Boolean).join('\n'),
       [list('Things I managed','activities'),list('Things I could not manage','unmanaged'),add('Other things I could not manage',n.unmanaged),...(d.prioritiesUnderTomorrow?[]:priorities)].filter(Boolean).join('\n'),
-      [list('Appreciation','appreciation'),add('Appreciation details',n.appreciation),list('Observation','observations'),add('Observation details',n.observation),...(d.prioritiesUnderTomorrow?priorities:[]),list('Tomorrow','tomorrow'),list('Support tomorrow','tomorrowHelp'),add('Tomorrow details',n.tomorrow)].filter(Boolean).join('\n')
+      [list('Appreciation','appreciation'),add('Appreciation details',n.appreciation),list('Observation','observations'),add('Observation details',n.observation),list('Pace for tomorrow','pace'),...(d.prioritiesUnderTomorrow?priorities:[]),list('Tomorrow','tomorrow'),list('Support tomorrow','tomorrowHelp'),add('Tomorrow details',n.tomorrow)].filter(Boolean).join('\n')
     ];
   }
   function sharedDay(d,target){
@@ -663,6 +696,32 @@
     const monthKey=c=>c?.monthKey||dateKey('1 '+(c?.month||'')).slice(0,7);
     return dayWorkerCalendars.get(key)||[data?.calendar,monthSourceData?.calendar].find(c=>c&&monthKey(c)===key)||null;
   }
+  function personNames(value){
+    return String(value||'').split(',').map(name=>name.trim()).filter(Boolean);
+  }
+  function personStyle(name){
+    const colour=typeof workerColour==='function'?workerColour(name)?.[0]:null;
+    return '--person-bg:'+safe(colour||'#e4eff2');
+  }
+  function personValues(value){
+    return personNames(value).map(name=>'<span style="'+personStyle(name)+'">'+safe(name)+'</span>').join('')||'Choose names';
+  }
+  function personOptions(names,value){
+    const selected=personNames(value).map(dayWorkerKey);
+    const seen=new Set();
+    return [...personNames(value),...names].map(name=>{
+      const key=dayWorkerKey(name);
+      if(!key||seen.has(key))return '';
+      seen.add(key);
+      return '<label style="'+personStyle(name)+'"><input type="checkbox" data-person-option value="'+safe(name)+'"'+(selected.includes(key)?' checked':'')+'>'+safe(name)+'</label>';
+    }).join('');
+  }
+  function syncPersonPicker(field){
+    const picker=field.closest('.records-person-picker');
+    picker.querySelector('.records-person-values').innerHTML=personValues(field.value);
+    const selected=personNames(field.value).map(dayWorkerKey);
+    picker.querySelectorAll('[data-person-option]').forEach(input=>{input.checked=selected.includes(dayWorkerKey(input.value));});
+  }
   function prefillSupportPerson(d){
     if(!d?.notes)return false;
     const current=d.notes.supportPerson;
@@ -692,7 +751,7 @@
       if(saving||dailyDraft?.date.slice(0,7)!==key||recordsTab!=='day')return;
       if(prefillSupportPerson(dailyDraft)){
         const field=document.querySelector('#personal-space [data-day-note="supportPerson"]');
-        if(field)field.value=dailyDraft.notes.supportPerson;
+        if(field){field.value=dailyDraft.notes.supportPerson;syncPersonPicker(field);}
       }
       if(prefillSupportHours(dailyDraft)){
         const [hours,minutes]=supportDurationParts(dailyDraft.supportHours),n=supportHoursValue(dailyDraft.supportHours);
@@ -718,7 +777,7 @@
       return '<button type="button" class="personal-chip records-choice-chip" data-day-choice="'+key+'" data-value="'+safe(value)+'" aria-pressed="'+selected+'"><span class="records-mark" aria-hidden="true">'+mark+'</span><span>'+safe(dayTaskLabel(value))+'</span>'+(rank>0?'<span class="day-sr">Priority '+rank+'</span>':'')+'</button>';
     };
     const group=(key,label,ranked=false)=>{
-      const selected=d.choices[key]||[],visible=shownChoices(key,selected);
+      const selected=key==='helped'?supportAnswers(d.choices):d.choices[key]||[],visible=shownChoices(key,selected);
       const hint=ranked?'<span class="journal-hint">Select in order of priority.</span>':'';
       return '<div class="records-choice journal-question" data-choice-group="'+key+'" role="group" aria-labelledby="journal-question-'+key+'"><div class="journal-question-title" id="journal-question-'+key+'">'+safe(label)+hint+'</div><div class="personal-chips">'+visible.map(v=>chip(key,v,selected.includes(v),ranked?selected.indexOf(v)+1:0)).join('')+'</div></div>';
     };
@@ -733,11 +792,15 @@
     const recorded=noteHoursFor(notesForDay);
     const knownWorkers=typeof workerNames==='function'?workerNames():[];
     const suggestedWorkers=[...new Set([...notesForDay.map(n=>n.worker),...knownWorkers,...existingNotes().map(n=>n.worker)].filter(n=>typeof n==='string'&&n.trim()).map(n=>n.trim()))].slice(0,60);
-    const supportPersonMarkup='<label class="records-day-person">Support person<input type="text" aria-label="Support person" data-day-note="supportPerson" list="records-support-person-options" maxlength="160" placeholder="Name or names" value="'+safe(d.notes.supportPerson||'')+'"><datalist id="records-support-person-options">'+suggestedWorkers.map(name=>'<option value="'+safe(name)+'"></option>').join('')+'</datalist></label>';
+    const personValue=d.notes.supportPerson||'';
+    const supportPersonMarkup='<div class="records-day-person"><span id="day-person-label">Support person</span>'+
+      '<details class="records-person-picker"><summary aria-labelledby="day-person-label day-person-current"><span class="records-person-values" id="day-person-current">'+personValues(personValue)+'</span></summary>'+
+      '<div class="records-person-menu"><div class="records-person-options">'+personOptions(suggestedWorkers,personValue)+'</div>'+
+      '<input type="text" aria-label="Support person" data-day-note="supportPerson" maxlength="160" autocomplete="off" placeholder="Name or names" value="'+safe(personValue)+'"></div></details></div>';
     const [wholeHours,minutes]=supportDurationParts(d.supportHours);
     const durationUnit=(unit,value,max,step)=>'<div class="records-duration-unit"><div class="records-duration-control"><input id="records-duration-'+unit+'" type="number" inputmode="numeric" min="0" max="'+max+'" step="'+step+'" data-support-hours="'+unit+'" value="'+safe(value)+'" placeholder="00"><label for="records-duration-'+unit+'">'+(unit==='hours'?'Hours':'Minutes')+'</label><div class="records-duration-arrows"><button type="button" data-duration-step="1" data-unit="'+unit+'" aria-label="Increase '+unit+'">▴</button><button type="button" data-duration-step="-1" data-unit="'+unit+'" aria-label="Decrease '+unit+'">▾</button></div></div></div>';
     const hoursMarkup='<fieldset class="records-choice records-hours"><legend>Support hours</legend><div class="records-hours-top">'+durationUnit('hours',wholeHours,24,1)+durationUnit('minutes',minutes,45,15)+'</div><output class="day-sr" id="records-support-hours-label">'+(hours===null?'Not recorded':safe(hours)+' hrs')+'</output><details class="day-presets"><summary>Quick hours</summary><div class="personal-chips">'+[0,2,4,6,8].map(v=>'<button type="button" class="personal-chip" data-day-hours="'+v+'" aria-pressed="'+(hours===v)+'">'+v+' h</button>').join('')+'</div>'+(recorded!==null?'<p class="personal-meta">Submitted shift notes record '+safe(recorded)+' hours. '+(supportHoursValue(recorded)!==null?'<button type="button" class="textbutton" data-day-hours="'+recorded+'" data-hours-source="recorded">Use this amount</button>':'')+'</p>':'')+'<button type="button" class="textbutton" data-clear-hours>Clear hours</button></details></fieldset>';
-    const support=group('helped','What did support help me with?')+group('enabled','What did support allow me to do?')+textField('support','Something support made possible.')+appointment;
+    const support=group('helped','What did support help me with?')+textField('support','Something support made possible.')+appointment;
     const taskStatus=value=>{
       const status=managedStatus(d.choices,value),both=(d.choices.activities||[]).includes(value)&&(d.choices.unmanaged||[]).includes(value);
       const label=both?'Both recorded':managedStatusLabels[status];
@@ -760,7 +823,7 @@
       (d.notes.tomorrow||dayTextOpen.has('tomorrow')?textField('tomorrow','Previous notes for tomorrow.'):'');
     const sharingHint=d.prioritiesUnderTomorrow?'':'<p class="journal-hint">For this older entry, the Capacity sharing settings in section 2 still apply to priorities, anxiety and approach.</p>';
     const observations=textField('appreciation','A thing I am appreciative of')+textField('observation','An observation about my support person')+
-      '<h3>Tomorrow</h3>'+sharingHint+priorities+previousPlans+'<div class="records-handover-note">'+textField('handover','For the next person')+'<p class="journal-hint">This note goes into the handover draft.</p></div>';
+      '<h3>Tomorrow</h3>'+group('pace','What pace would suit me tomorrow?')+sharingHint+priorities+previousPlans+'<div class="records-handover-note">'+textField('handover','For the next person')+'<p class="journal-hint">This note goes into the handover draft.</p></div>';
     const dayDateLabel=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(d.date+'T12:00:00Z'));
     const dayDateMarkup='<div class="records-day-date"><span>Date</span><div class="records-date-display"><button type="button" data-day-date-step="-1" aria-label="Previous day">‹</button><button type="button" data-change-day-date aria-label="Choose date, '+safe(dayDateLabel)+'"><time datetime="'+safe(d.date)+'">'+safe(dayDateLabel)+'</time></button><button type="button" data-day-date-step="1" aria-label="Next day">›</button><input type="date" aria-label="Date" tabindex="-1" data-day-date value="'+safe(d.date)+'"></div></div>';
     const journalNav='<nav class="journal-nav" aria-label="Daily journal sections">'+['Wellbeing','Support','Handover'].map((label,i)=>'<button type="button" data-day-jump="'+i+'" aria-controls="journal-section-'+i+'" aria-label="Go to '+safe(sections[i])+'"><span>0'+(i+1)+'</span><span>'+label+'</span></button>').join('')+'</nav>';
@@ -1029,6 +1092,14 @@
       if(dirty&&!confirm('Discard unsaved changes and open another day?'))return false;
       dailyDraft=dayDraftFor(value);dayTextOpen.clear();dirty=false;dayMessage='';draw();return true;
     }
+    const picker=el.querySelector('.records-person-picker');
+    if(picker){
+      picker.onkeydown=event=>{
+        if(event.key==='Escape'){event.preventDefault();picker.open=false;picker.querySelector('summary').focus();}
+        if(event.key==='Enter'&&event.target.type==='text'){event.preventDefault();picker.open=false;picker.querySelector('summary').focus();}
+      };
+      picker.onfocusout=event=>{if(event.relatedTarget&&!picker.contains(event.relatedTarget))picker.open=false;};
+    }
     function updateTask(row,status){
       const toggle=row.querySelector('[data-task-toggle]');
       setManagedStatus(dailyDraft.choices,toggle.dataset.value,status);
@@ -1077,7 +1148,13 @@
       }
       if(d.dayHours!==undefined&&dailyDraft){const n=supportHoursValue(d.dayHours);if(n!==null){dailyDraft.supportHours=d.hoursSource==='recorded'?n:supportHoursValue(dailyDraft.supportHours)===n?null:n;dailyDraft.supportHoursManual=true;autoDurationDrafts.delete(dailyDraft);dirty=true;dayMessage='';redrawDayControl(b);}return;}
       if(d.clearHours!==undefined&&dailyDraft){dailyDraft.supportHours=null;dailyDraft.supportHoursManual=true;autoDurationDrafts.delete(dailyDraft);dirty=true;dayMessage='';redrawDayControl(b);return;}
-      if(d.dayChoice&&dailyDraft){const key=d.dayChoice,v=d.value,old=dailyDraft.choices[key]||[];dailyDraft.choices[key]=old.includes(v)?old.filter(x=>x!==v):[...old,v];dirty=true;dayMessage='';redrawDayControl(b);return;}
+      if(d.dayChoice&&dailyDraft){
+        const key=d.dayChoice,v=d.value,old=dailyDraft.choices[key]||[];
+        if(key==='helped')toggleSupportAnswer(dailyDraft.choices,v);
+        else if(key==='pace')dailyDraft.choices.pace=old.includes(v)?[]:[v];
+        else dailyDraft.choices[key]=old.includes(v)?old.filter(x=>x!==v):[...old,v];
+        dirty=true;dayMessage='';redrawDayControl(b);return;
+      }
       if(d.dayRating&&dailyDraft){dailyDraft.ratings[d.dayRating]=dailyDraft.ratings[d.dayRating]===d.value?'':d.value;dirty=true;dayMessage='';redrawDayControl(b);return;}
       if(d.dayEffect&&dailyDraft){dailyDraft.effect=dailyDraft.effect===d.dayEffect?'':d.dayEffect;dirty=true;dayMessage='';redrawDayControl(b);return;}
       if(d.dayApproach&&dailyDraft){dailyDraft.approach=dailyDraft.approach===d.dayApproach?'':d.dayApproach;dirty=true;dayMessage='';redrawDayControl(b);return;}
@@ -1141,12 +1218,22 @@
       dailyDraft.supportHours=n;dailyDraft.supportHoursManual=true;autoDurationDrafts.delete(dailyDraft);
       if(Number.isNaN(n))target.setCustomValidity('Enter 0 to 24 hours, with minutes in 15 minute increments.');
       refreshDurationDisplay();return;
-    }if(dailyDraft&&target.dataset.dayNote){dailyDraft.notes[target.dataset.dayNote]=target.value;if(target.dataset.dayNote==='supportPerson')autoWorkerDrafts.delete(dailyDraft);const badge=target.closest('[data-day-text]')?.querySelector('.records-note-filled');if(badge)badge.textContent=target.value.trim()?'Has note':'';dayInputChanged();return;}if(dailyDraft&&target.matches('[data-day-anxiety]')){dailyDraft.anxiety=Number(target.value);target.setAttribute('aria-valuetext',anxietyLabels[dailyDraft.anxiety]);dayInputChanged();const out=document.getElementById('records-anxiety-label');if(out)out.textContent=anxietyLabels[dailyDraft.anxiety];return;}const f=target.closest('form[data-form]');if(f)capture(f);};
+    }if(dailyDraft&&target.dataset.dayNote){dailyDraft.notes[target.dataset.dayNote]=target.value;if(target.dataset.dayNote==='supportPerson'){autoWorkerDrafts.delete(dailyDraft);target.setCustomValidity('');syncPersonPicker(target);}const badge=target.closest('[data-day-text]')?.querySelector('.records-note-filled');if(badge)badge.textContent=target.value.trim()?'Has note':'';dayInputChanged();return;}if(dailyDraft&&target.matches('[data-day-anxiety]')){dailyDraft.anxiety=Number(target.value);target.setAttribute('aria-valuetext',anxietyLabels[dailyDraft.anxiety]);dayInputChanged();const out=document.getElementById('records-anxiety-label');if(out)out.textContent=anxietyLabels[dailyDraft.anxiety];return;}const f=target.closest('form[data-form]');if(f)capture(f);};
     el.onchange=event=>{
       const target=event.target;
       if(target.matches('[data-support-hours]')){
         const n=supportHoursValue(dailyDraft?.supportHours);
         if(n!==null&&target.dataset.supportHours==='minutes')target.value=String(Math.round(n*60)%60).padStart(2,'0');
+        return;
+      }
+      if(target.matches('[data-person-option]')&&dailyDraft&&!saving){
+        const field=picker.querySelector('[data-day-note="supportPerson"]');
+        const names=personNames(field.value).filter(name=>dayWorkerKey(name)!==dayWorkerKey(target.value));
+        if(target.checked)names.push(target.value);
+        const value=names.join(', ');
+        if(value.length>field.maxLength){target.checked=false;field.setCustomValidity('Names must fit within 160 characters.');field.reportValidity();field.setCustomValidity('');return;}
+        field.value=value;
+        field.dispatchEvent(new Event('input',{bubbles:true}));
         return;
       }
       if(target.matches('[data-day-date]')){if(!changeDayDate(target.value)&&dailyDraft)target.value=dailyDraft.date;return;}
