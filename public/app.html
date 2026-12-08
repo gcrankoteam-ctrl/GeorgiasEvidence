@@ -22618,8 +22618,33 @@ function parseRawClaims(text){
 }
 function renderRawClaimsPreview(){const el=document.getElementById('raw-claims-preview');el.innerHTML='<table><thead><tr>'+['Claim ID','Claim date','Category','Start','End','Amount','Status','Result'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rawClaimsBatch.map(r=>'<tr>'+r.source.slice(0,7).map(v=>'<td>'+esc(v)+'</td>').join('')+'<td>'+esc(r.status)+'</td></tr>').join('')+'</tbody></table>';}
 function previewRawClaims(){try{rawClaimsBatch=parseRawClaims(document.getElementById('raw-claims-paste').value);renderRawClaimsPreview();document.getElementById('raw-claims-save').hidden=!rawClaimsBatch.some(r=>r.valid);document.getElementById('raw-claims-save').disabled=false;document.getElementById('raw-claims-save').textContent='Save rows';}catch(e){rawClaimsBatch=[];document.getElementById('raw-claims-preview').textContent=e.message;document.getElementById('raw-claims-save').hidden=true;}}
-async function saveRawClaims(){const button=document.getElementById('raw-claims-save');button.disabled=true;document.getElementById('raw-claims-paste').disabled=true;let allSaved=!exampleMode&&rawClaimsBatch.length>0&&rawClaimsBatch.every(r=>r.valid);for(const r of rawClaimsBatch){if(!r.valid)continue;if(exampleMode){r.status='Example only. Not saved.';r.valid=false;renderRawClaimsPreview();continue;}r.status='Saving…';renderRawClaimsPreview();const result=await new Promise(resolve=>google.script.run.withSuccessHandler(x=>resolve({ok:true,value:x})).withFailureHandler(e=>resolve({ok:false,message:e.message})).SUPPORT_APP_saveRawClaim(financeToken,r.input));if(!result.ok||!result.value?.saved)allSaved=false;r.valid=false;r.status=result.ok?result.value.message:'Could not confirm save: '+result.message;renderRawClaimsPreview();if(!result.ok)break;}document.getElementById('raw-claims-paste').disabled=false;if(allSaved){document.getElementById('raw-claims-paste').value='';button.hidden=true;}button.textContent='Finished. Preview again for another batch.';}
-function saveRawClaim(e){e.preventDefault();const form=e.target,result=document.getElementById('raw-claim-result'),input=Object.fromEntries(new FormData(form));if(!form.reportValidity())return;if(exampleMode){result.textContent='Example only. No claim was saved.';return;}const button=form.querySelector('button');button.disabled=true;result.textContent='Saving claim.';google.script.run.withSuccessHandler(r=>{button.disabled=false;result.textContent=r.message;if(r.saved)form.reset();}).withFailureHandler(e=>{button.disabled=false;result.textContent=e.message||'Could not confirm the save. Your entry is retained.';}).SUPPORT_APP_saveRawClaim(financeToken,input);}
+async function saveRawClaims(){
+ const button=document.getElementById('raw-claims-save'),field=document.getElementById('raw-claims-paste');
+ const token=financeToken,batch=rawClaimsBatch;
+ button.disabled=true;field.disabled=true;
+ try{
+  for(const r of batch){
+   if(!r.valid)continue;
+   if(exampleMode){r.status='Example only. Not saved.';r.valid=false;renderRawClaimsPreview();continue;}
+   if(!token||financeToken!==token||!field.isConnected)break;
+   r.status='Saving…';renderRawClaimsPreview();
+   const result=await new Promise(resolve=>google.script.run.withSuccessHandler(x=>resolve({ok:true,value:x})).withFailureHandler(e=>resolve({ok:false,message:e.message})).SUPPORT_APP_saveRawClaim(token,r.input));
+   r.saved=!!(result.ok&&result.value?.saved);
+   r.valid=false;
+   r.status=result.ok?result.value?.message||'Save not confirmed.':'Could not confirm save: '+result.message;
+   if(field.isConnected)renderRawClaimsPreview();
+   if(!result.ok)break;
+  }
+ }finally{field.disabled=false;}
+ if(!field.isConnected||token!==financeToken||batch!==rawClaimsBatch)return;
+ const remaining=batch.filter(row=>!row.saved);
+ if(remaining.length<batch.length){
+  if(!remaining.length){field.value='';button.hidden=true;}
+  window.refreshSavedClaims(token);
+ }
+ button.textContent='Finished. Preview again for another batch.';
+}
+function saveRawClaim(e){e.preventDefault();const token=financeToken,form=e.target,result=document.getElementById('raw-claim-result'),input=Object.fromEntries(new FormData(form));if(!form.reportValidity())return;if(exampleMode){result.textContent='Example only. No claim was saved.';return;}const button=form.querySelector('button');button.disabled=true;result.textContent='Saving claim.';google.script.run.withSuccessHandler(r=>{button.disabled=false;result.textContent=r.message;if(r.saved){form.reset();window.refreshSavedClaims(token);}}).withFailureHandler(e=>{button.disabled=false;result.textContent=e.message||'Could not confirm the save. Your entry is retained.';}).SUPPORT_APP_saveRawClaim(financeToken,input);}
 function testAutomation(){const el=document.getElementById('automation-test-result');if(exampleMode){el.textContent='Example mode. Live automation checks require your installed Apps Script app.';return;}el.textContent='Checking configuration.';google.script.run.withSuccessHandler(report=>{el.innerHTML=`<p>Checked ${esc(new Date(report.checkedAt).toLocaleString('en-AU',{timeZone:'Australia/Melbourne'}))}</p><ul>${report.checks.map(c=>`<li><strong>${esc(c.status)}. ${esc(c.name)}</strong><p>${esc(c.detail)}</p></li>`).join('')}</ul>`;}).withFailureHandler(e=>el.textContent=e.message||'Could not complete the checks.').SUPPORT_APP_testAutomation();}
 function fundingAllocationsPanel(){const rows=data?.funding?.allocations||[];return `<section class="panel"><h2>Funding allocations</h2><p>Allocations and spending from the workbook funding summary.</p>${rows.length?`<div class="table-wrap"><table><thead><tr><th>Category</th><th>Approved</th><th>Spent</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.category)}</td><td>${esc(r.approved)}</td><td>${esc(r.spent)}</td></tr>`).join('')}</tbody></table></div>`:'<p>No funding allocation summary loaded.</p>'}</section>`;}
 let invoiceHistoryMode=false,invoiceSort={key:'date',direction:'desc'};

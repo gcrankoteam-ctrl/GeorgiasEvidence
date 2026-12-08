@@ -1,6 +1,13 @@
 (function(){
  const auth=import('/auth.js');
- // Only a deliberate Finance page Refresh requests live workbook records.
+ // A confirmed claim needs the same live workbook read as the Refresh button.
+ // Scope the bypass to the dashboard request started synchronously by refresh.
+ let refreshingClaims=false;
+ window.refreshSavedClaims=function(token){
+   if(!token||token!==financeToken||exampleMode||!['finances','invoicehistory'].includes(view))return;
+   refreshingClaims=true;
+   try{window.refresh(true,true);}finally{refreshingClaims=false;}
+ };
  let freshFinanceUntil=0;
  document.addEventListener('click',event=>{
    if(event.target?.closest?.('#refresh')&&['#finances','#invoicehistory'].includes(location.hash))freshFinanceUntil=Date.now()+2000;
@@ -43,7 +50,7 @@
  }
  async function requestWithBusyRetry(action,args) {
    const reads = ['SUPPORT_APP_data','SUPPORT_APP_calendarMonth','SUPPORT_APP_journal','SUPPORT_APP_submitInit'];
-   const fresh=action==='SUPPORT_APP_data'&&!!args[0]&&Date.now()<freshFinanceUntil;
+   const fresh=action==='SUPPORT_APP_data'&&!!args[0]&&(refreshingClaims||Date.now()<freshFinanceUntil);
    if(fresh)freshFinanceUntil=0;
    for(let attempt=0;;attempt++) {
      try { return await request(action,args,fresh); }

@@ -1354,34 +1354,26 @@ if (typeof window.saveRawClaims === 'function') {
   const originalSaveRawClaims = window.saveRawClaims;
   window.saveRawClaims = async function() {
     const field = document.getElementById('raw-claims-paste');
-    const hadValidBatch = Boolean(field?.value.trim()) && rawClaimsBatch.length > 0 && rawClaimsBatch.every(row => row.valid);
     rawClaimsPreviewEditing = false;
     try {
-      const result = await originalSaveRawClaims.apply(this, arguments);
-      // The original saver only clears the pasted text when every row is saved.
-      if (!exampleMode && hadValidBatch && field.value === '') {
+      await originalSaveRawClaims.apply(this, arguments);
+      if (!field?.isConnected || exampleMode) return;
+      const pending = rawClaimsBatch.filter(row => !row.saved);
+      if (!pending.length) {
         window.invalidateRawClaimsPreview();
-        setRawClaimsPreviewVisible(false);
-        refresh(true);
+      } else if (pending.length < rawClaimsBatch.length) {
+        // Do not offer confirmed rows for submission a second time.
+        rawClaimsBatch = pending;
+        field.value = rawClaimsSourceText(pending.map(row => row.source));
+        renderRawClaimsPreview();
       }
-      return result;
     } finally {
-      if (field) field.disabled = false;
-      showRawClaimsSave(false);
-      setRawClaimsPreviewVisible(false);
+      if (field?.isConnected) {
+        field.disabled = false;
+        showRawClaimsSave(false);
+        setRawClaimsPreviewVisible(false);
+      }
     }
-  };
-}
-if (typeof window.saveRawClaim === 'function') {
-  const originalSaveRawClaim = window.saveRawClaim;
-  window.saveRawClaim = function(event) {
-    const form = event.target;
-    // The original manual saver resets this form only after a confirmed save.
-    const afterSave = () => queueMicrotask(() => refresh(true));
-    form.removeEventListener('reset', form.rawClaimRefreshAfterSave);
-    form.rawClaimRefreshAfterSave = afterSave;
-    form.addEventListener('reset', afterSave, { once: true });
-    return originalSaveRawClaim.apply(this, arguments);
   };
 }
 
@@ -2020,7 +2012,11 @@ function prepareInvoiceSearchScope(register) {
         if (column[0] === 'claimId') column[1] = 'Claim ID';
       }
       if (!invoiceHistoryMode) finYear = '';
+      // Keep unsaved rows, manual input and save receipts through a dashboard redraw.
+      const entry=data?.financeUnlocked&&financeToken&&!exampleMode&&view==='finances'
+        ?document.getElementById('raw-ndis-claims'):null;
       const result=originalFinances.apply(this,arguments);
+      if(entry&&data?.financeUnlocked&&financeToken)document.getElementById('raw-ndis-claims')?.replaceWith(entry);
       // Use matching title case for finance navigation and section headings.
       for (const [id, label] of [['plan-expenditure','Funding Summary'], ['funding-history','Spending Overview'], ['support-needs','Estimated Needs']]) {
         const link = document.querySelector('#finance-section-nav a[href="#' + id + '"]');
