@@ -1,3 +1,4 @@
+import { handover } from './lib/handover.mjs';
 import { handle, drainQueue } from './lib/api-core.mjs';
 
 const securityHeaders = {
@@ -78,6 +79,7 @@ export function createHandler({ env = {}, readFile = url => Deno.readFile(url), 
     const { pathname } = new URL(request.url);
     if (pathname.startsWith('/api/')) {
       try {
+        if (pathname === '/api/nightly-handover') return protectedResponse(await handover(request, config));
         return protectedResponse(await apiHandler(request, config));
       } catch {
         return protectedResponse(Response.json({ error: 'The service is temporarily unavailable. Please try again.' }, { status: 503 }));
@@ -121,5 +123,3 @@ if (import.meta.main) {
   }
   Deno.serve(createHandler({ env }));
 }
-
-
