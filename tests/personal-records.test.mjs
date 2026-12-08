@@ -314,8 +314,9 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.ok(day.indexOf('data-day-date')<day.indexOf('data-support-hours="hours"'));
  assert.ok(day.indexOf('data-support-hours="minutes"')<day.indexOf('data-day-panel="0"'));
  assert.equal((day.match(/data-support-hours="hours"/g)||[]).length,1);
- assert.match(day,/data-day-text="appreciation" ><summary><span>A thing I am appreciative of<\/span>.*?<textarea[^>]+data-day-note="appreciation"/);
- assert.match(day,/data-day-text="observation" ><summary><span>An observation about my support person<\/span>.*?<textarea[^>]+data-day-note="observation"/);
+ assert.doesNotMatch(day,/data-day-text="appreciation"|data-day-note="appreciation"/);
+ assert.equal(day.split('data-day-note="observation"').length,2);
+ assert.match(day,/data-day-text="observation" ><summary><span>What I appreciated or noticed about my support person<\/span>.*?<textarea[^>]+data-day-note="observation"/);
  assert.doesNotMatch(day,/data-day-choice="(?:appreciation|observations)"/);
  assert.doesNotMatch(day,/data-day-text="[^"]+" open/);
  assert.equal((day.match(/data-day-text="/g)||[]).length,(day.match(/<textarea[^>]+data-day-note=/g)||[]).length);
@@ -325,11 +326,14 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.ok(tomorrow.includes('What am I putting off?'));
  assert.ok(tomorrow.includes('Select in order of priority.'));
  assert.deepEqual([...tomorrow.matchAll(/data-day-choice="priorities" data-value="([^"]+)"/g)].map(m=>m[1]),
-   ['Emails, replies and messages','NDIS admin','Food preparation','Cleaning and tidying','Professional participation','Organising an appointment']);
+   ['Emails, replies and messages','NDIS admin','Food preparation','Groceries','Cleaning and tidying','Professional participation','Organising an appointment']);
  assert.doesNotMatch(day,/data-choice-group="tomorrow(?:Help)?"/);
  assert.equal((tomorrow.match(/<span>Anything specific\./g)||[]).length,1);
+ scope.dailyDraft.notes.appreciation='They waited.';
  scope.dailyDraft.notes.observation='I felt understood.';
- const withNote=api.dayMarkup();assert.match(withNote,/data-day-text="observation" ><summary>.*?Has note.*?I felt understood\./);
+ assert.ok(api.dayMarkup().includes('They waited.\n\nI felt understood.'));
+ assert.equal(scope.dailyDraft.notes.appreciation,'They waited.');
+ const withNote=api.dayMarkup();assert.match(withNote,/data-day-text="observation" ><summary>.*?Has note[\s\S]*?I felt understood\./);
  assert.equal((day.match(/data-day-rating="regulation"/g)||[]).length,5);
  assert.doesNotMatch(day,/data-day-extra=/);
  assert.equal((day.match(/data-day-panel="\d" open/g)||[]).length,3);
@@ -358,6 +362,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  scope.dailyDraft.notes.tomorrow='Previous details';
  scope.dailyDraft.share[2]={handover:true};
  const restored=api.dayMarkup();
+ assert.equal(restored.split('data-day-choice="priorities" data-value="Groceries"').length,2);
  assert.match(restored,/data-day-choice="tomorrow" data-value="Dog walk" aria-pressed="true"/);
  assert.match(restored,/data-day-choice="tomorrowHelp" data-value="Communication" aria-pressed="true"/);
  assert.match(restored,/Previous details/);

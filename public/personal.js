@@ -582,7 +582,7 @@
   }
   function shownChoices(key,selected=[]){
     const mirrored={helped:[...workerTaskLabels,...workerEnabledLabels.map(supportLabel)],activities:workerActivityLabels,unmanaged:workerActivityLabels,
-      priorities:['Emails, replies and messages','NDIS admin','Food preparation','Cleaning and tidying','Professional participation','Organising an appointment']};
+      priorities:['Emails, replies and messages','NDIS admin','Food preparation','Groceries','Cleaning and tidying','Professional participation','Organising an appointment']};
     if(key==='tomorrow'||key==='tomorrowHelp')return [...new Set(selected)];
     const primary=mirrored[key]||compactChoices[key]||choiceLists[key]||[];
     return [...new Set([...primary,...selected])];
@@ -614,6 +614,10 @@
     const n=supportHoursValue(value)??0;
     return Math.max(0,Math.min(24,n+direction*(unit==='hours'?1:0.25)));
   }
+  const supportReflectionLabel='What I appreciated or noticed about my support person';
+  function supportReflection(notes){
+    return [notes.appreciation,notes.observation].filter(value=>value?.trim()).join('\n\n');
+  }
   function daySections(d){
     const c=d.choices||{},n=d.notes||{},r=d.ratings||{};
     const add=(label,value)=>String(value??'').trim()?label+': '+value:'';
@@ -624,7 +628,7 @@
       [...dayFactors.map(f=>add(f[1],r[f[0]])),add('Wellbeing',n.wellbeing)].filter(Boolean).join('\n'),
       [add('Support person',n.supportPerson),supportHoursValue(d.supportHours)!==null?add('Support hours',supportHoursValue(d.supportHours)+' hrs'):'',add('Support helped with',supportAnswers(c).map(dayTaskLabel).join(', ')),add('Support',n.support),...(d.appointment?[add('Appointment',n.appointment),add('Effectiveness',effects[d.effect]),list('What changed','appointmentChanges'),add('Outcome',n.appointmentOutcome)]:[])].filter(Boolean).join('\n'),
       [list('Things I managed','activities'),list('Things I could not manage','unmanaged'),add('Other things I could not manage',n.unmanaged),...(d.prioritiesUnderTomorrow?[]:priorities)].filter(Boolean).join('\n'),
-      [list('Appreciation','appreciation'),add('Appreciation details',n.appreciation),list('Observation','observations'),add('Observation details',n.observation),list('Pace for tomorrow','pace'),...(d.prioritiesUnderTomorrow?priorities:[]),list('Tomorrow','tomorrow'),list('Support tomorrow','tomorrowHelp'),add('Tomorrow details',n.tomorrow)].filter(Boolean).join('\n')
+      [list('Appreciation','appreciation'),list('Observation','observations'),add(supportReflectionLabel,supportReflection(n)),list('Pace for tomorrow','pace'),...(d.prioritiesUnderTomorrow?priorities:[]),list('Tomorrow','tomorrow'),list('Support tomorrow','tomorrowHelp'),add('Tomorrow details',n.tomorrow)].filter(Boolean).join('\n')
     ];
   }
   function sharedDay(d,target){
@@ -769,7 +773,9 @@
     if(!d)return '<p class="personal-meta">Loading your private form…</p>';
     prefillSupportPerson(d);prefillSupportHours(d);
     const textField=(key,label,single=false)=>{
-      const value=d.notes[key]||'',field=single?'<input type="text" maxlength="160" aria-label="'+safe(label)+'" data-day-note="'+key+'" value="'+safe(value)+'">':'<textarea rows="2" maxlength="500" aria-label="'+safe(label)+'" data-day-note="'+key+'">'+safe(value)+'</textarea>';
+      const value=key==='observation'?supportReflection(d.notes):d.notes[key]||'';
+      const limit=key==='observation'?1002:500;
+      const field=single?'<input type="text" maxlength="160" aria-label="'+safe(label)+'" data-day-note="'+key+'" value="'+safe(value)+'">':'<textarea rows="2" maxlength="'+limit+'" aria-label="'+safe(label)+'" data-day-note="'+key+'">'+safe(value)+'</textarea>';
       return '<details class="records-day-text" data-day-text="'+key+'" '+(dayTextOpen.has(key)?'open':'')+'><summary><span>'+safe(label)+'</span><span class="records-note-filled">'+(String(value).trim()?'Has note':'')+'</span></summary><div>'+field+'</div></details>';
     };
     const chip=(key,value,selected,rank)=>{
@@ -822,7 +828,7 @@
       (d.choices.tomorrowHelp?.length?group('tomorrowHelp','Previously selected support'):'')+
       (d.notes.tomorrow||dayTextOpen.has('tomorrow')?textField('tomorrow','Previous notes for tomorrow.'):'');
     const sharingHint=d.prioritiesUnderTomorrow?'':'<p class="journal-hint">For this older entry, the Capacity sharing settings in section 2 still apply to priorities, anxiety and approach.</p>';
-    const observations=textField('appreciation','A thing I am appreciative of')+textField('observation','An observation about my support person')+
+    const observations=textField('observation',supportReflectionLabel)+
       '<h3>Tomorrow</h3>'+group('pace','What pace would suit me tomorrow?')+sharingHint+priorities+previousPlans+'<div class="records-handover-note">'+textField('handover','For the next person')+'<p class="journal-hint">This note goes into the handover draft.</p></div>';
     const dayDateLabel=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(d.date+'T12:00:00Z'));
     const dayDateMarkup='<div class="records-day-date"><span>Date</span><div class="records-date-display"><button type="button" data-day-date-step="-1" aria-label="Previous day">‹</button><button type="button" data-change-day-date aria-label="Choose date, '+safe(dayDateLabel)+'"><time datetime="'+safe(d.date)+'">'+safe(dayDateLabel)+'</time></button><button type="button" data-day-date-step="1" aria-label="Next day">›</button><input type="date" aria-label="Date" tabindex="-1" data-day-date value="'+safe(d.date)+'"></div></div>';
@@ -1218,7 +1224,12 @@
       dailyDraft.supportHours=n;dailyDraft.supportHoursManual=true;autoDurationDrafts.delete(dailyDraft);
       if(Number.isNaN(n))target.setCustomValidity('Enter 0 to 24 hours, with minutes in 15 minute increments.');
       refreshDurationDisplay();return;
-    }if(dailyDraft&&target.dataset.dayNote){dailyDraft.notes[target.dataset.dayNote]=target.value;if(target.dataset.dayNote==='supportPerson'){autoWorkerDrafts.delete(dailyDraft);target.setCustomValidity('');syncPersonPicker(target);}const badge=target.closest('[data-day-text]')?.querySelector('.records-note-filled');if(badge)badge.textContent=target.value.trim()?'Has note':'';dayInputChanged();return;}if(dailyDraft&&target.matches('[data-day-anxiety]')){dailyDraft.anxiety=Number(target.value);target.setAttribute('aria-valuetext',anxietyLabels[dailyDraft.anxiety]);dayInputChanged();const out=document.getElementById('records-anxiety-label');if(out)out.textContent=anxietyLabels[dailyDraft.anxiety];return;}const f=target.closest('form[data-form]');if(f)capture(f);};
+    }
+    if(dailyDraft&&target.dataset.dayNote){
+      // Only consolidate old notes after an edit. The combined text uses the private observation field.
+      if(target.dataset.dayNote==='observation')delete dailyDraft.notes.appreciation;
+      dailyDraft.notes[target.dataset.dayNote]=target.value;
+      if(target.dataset.dayNote==='supportPerson'){autoWorkerDrafts.delete(dailyDraft);target.setCustomValidity('');syncPersonPicker(target);}const badge=target.closest('[data-day-text]')?.querySelector('.records-note-filled');if(badge)badge.textContent=target.value.trim()?'Has note':'';dayInputChanged();return;}if(dailyDraft&&target.matches('[data-day-anxiety]')){dailyDraft.anxiety=Number(target.value);target.setAttribute('aria-valuetext',anxietyLabels[dailyDraft.anxiety]);dayInputChanged();const out=document.getElementById('records-anxiety-label');if(out)out.textContent=anxietyLabels[dailyDraft.anxiety];return;}const f=target.closest('form[data-form]');if(f)capture(f);};
     el.onchange=event=>{
       const target=event.target;
       if(target.matches('[data-support-hours]')){
