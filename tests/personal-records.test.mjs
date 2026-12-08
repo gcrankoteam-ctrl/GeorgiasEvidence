@@ -168,7 +168,7 @@ test('private day form records optional answers, ranked priorities and explicit 
  const {runInNewContext}=await import('node:vm');
  const src=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
  const start=src.indexOf('  const recordTabs='),end=src.indexOf('  function dayMarkup(){');
- const helper=runInNewContext(src.slice(start,end)+';({asDaily,daySections,sharedDay,dailyRecord,dayFactors})',{crypto,formatDate:d=>d,effects:{helpful:'Helpful'},rows:[]});
+ const helper=runInNewContext(src.slice(start,end)+';({asDaily,daySections,sharedDay,dailyRecord,dayFactors,blankDay})',{crypto,formatDate:d=>d,effects:{helpful:'Helpful'},rows:[]});
  const d={id:recordId,date:'2026-12-07',ratings:{pain:'More'},choices:{priorities:['Groceries','NDIS admin'],activities:['Ate','Showered']},notes:{observation:'This observation is private.',handover:'A note for the next person.'},share:{2:{handover:true}},appointment:false,effect:'',anxiety:4,approach:'Ask if I feel up to it.'};
  const r=helper.dailyRecord(d);
  assert.equal(validateRecord(r).kind,'evidence');
@@ -177,6 +177,12 @@ test('private day form records optional answers, ranked priorities and explicit 
  assert.match(helper.sharedDay(d,'handover'),/A note for the next person/);
  assert.doesNotMatch(helper.sharedDay(d,'handover'),/This observation is private/);
  assert.equal(helper.sharedDay(d,'sunday'),'');
+ const next=helper.blankDay('2026-12-08');
+ next.choices.priorities=['Organising an appointment','Food preparation'];
+ next.share={2:{handover:true},3:{sunday:true}};
+ const saved=helper.asDaily(helper.dailyRecord(next));
+ assert.equal(helper.sharedDay(saved,'handover'),'');
+ assert.match(helper.sharedDay(saved,'sunday'),/1. Organising an appointment; 2. Food preparation/);
  assert.deepEqual(Array.from(helper.dayFactors,f=>f[1]),['Emotional regulation','Sleep','Sensory sensitivity','Communication','Cognitive processing','Pain','Ease of movement','Physical fatigue']);
 });
 test('trends use recorded ratings only and evidence retains the actual source sentence',async()=>{
@@ -280,6 +286,14 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.doesNotMatch(day,/data-day-text="[^"]+" open/);
  assert.equal((day.match(/data-day-text="/g)||[]).length,(day.match(/<textarea[^>]+data-day-note=/g)||[]).length);
  assert.match(day,/data-day-text="priorities"/);
+ assert.equal(day.match(/What am I putting off\?/g).length,1);
+ const tomorrow=day.split('<h3>Tomorrow</h3>')[1];
+ assert.ok(tomorrow.includes('What am I putting off?'));
+ assert.ok(tomorrow.includes('Select in order of priority.'));
+ assert.deepEqual([...tomorrow.matchAll(/data-day-choice="priorities" data-value="([^"]+)"/g)].map(m=>m[1]),
+   ['Emails, replies and messages','NDIS admin','Food preparation','Cleaning and tidying','Professional participation','Organising an appointment']);
+ assert.doesNotMatch(day,/data-choice-group="tomorrow(?:Help)?"/);
+ assert.equal((tomorrow.match(/<span>Anything specific\./g)||[]).length,1);
  scope.dailyDraft.notes.observation='I felt understood.';
  const withNote=api.dayMarkup();assert.match(withNote,/data-day-text="observation" ><summary>.*?Has note.*?I felt understood\./);
  assert.equal((day.match(/data-day-rating="regulation"/g)||[]).length,5);
@@ -305,8 +319,15 @@ test('records tabs render without private entries, and sharing drafts do not cla
  choices.activities=['Laundry','Ate'];
  choices.unmanaged=['Dog walk','Ate'];
  choices.priorities=['Groceries','NDIS admin'];
+ choices.tomorrow=['Dog walk'];
+ choices.tomorrowHelp=['Communication'];
+ scope.dailyDraft.notes.tomorrow='Previous details';
  scope.dailyDraft.share[2]={handover:true};
  const restored=api.dayMarkup();
+ assert.match(restored,/data-day-choice="tomorrow" data-value="Dog walk" aria-pressed="true"/);
+ assert.match(restored,/data-day-choice="tomorrowHelp" data-value="Communication" aria-pressed="true"/);
+ assert.match(restored,/Previous details/);
+ assert.equal(restored.match(/data-day-choice="tomorrow(?:Help)?"/g).length,2);
  assert.match(restored,/data-day-rating="regulation" data-score="-0.5" data-value="A bit harder" aria-pressed="true"/);
  assert.match(restored,/data-day-choice="helped" data-value="Swallowing safely" aria-pressed="true"/);
  const checkTask=(html,task,status,label)=>{

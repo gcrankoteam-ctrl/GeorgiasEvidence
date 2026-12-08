@@ -545,8 +545,8 @@
   const managedStatusLabels=['Not managed','Not recorded','Managed'];
   function shownChoices(key,selected=[]){
     const mirrored={helped:workerTaskLabels,enabled:workerEnabledLabels,activities:workerActivityLabels,unmanaged:workerActivityLabels,
-      priorities:['Emails, replies and messages','NDIS admin','Food preparation','Cleaning and tidying','Myra Care','Groceries','Self-care','Professional participation','Appointment'],
-      tomorrow:['Food preparation','Dog walk','Groceries','Emails and replies','NDIS admin','Professional participation','Appointment','Rest']};
+      priorities:['Emails, replies and messages','NDIS admin','Food preparation','Cleaning and tidying','Professional participation','Organising an appointment']};
+    if(key==='tomorrow'||key==='tomorrowHelp')return [...new Set(selected)];
     const primary=mirrored[key]||compactChoices[key]||choiceLists[key]||[];
     return [...new Set([...primary,...selected])];
   }
@@ -555,7 +555,7 @@
   function parsePayload(value,prefix){try{if(typeof value!=='string'||!value.startsWith(prefix))return null;const parsed=JSON.parse(value.slice(prefix.length));return parsed&&typeof parsed==='object'?parsed:null;}catch{return null;}}
   function asDaily(row){const d=parsePayload(row?.outcome,dailyPrefix);return d&&row.kind==='evidence'&&d.date===row.record_date&&d.ratings&&d.choices&&d.notes&&d.share?{...d,id:row.id}:null;}
   function dayEntries(records=rows){return records.map(asDaily).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date));}
-  function blankDay(date){return {id:crypto.randomUUID(),date,ratings:{},choices:{},notes:{},share:{},supportHours:null,appointment:false,effect:'',anxiety:0,approach:''};}
+  function blankDay(date){return {id:crypto.randomUUID(),date,prioritiesUnderTomorrow:true,ratings:{},choices:{},notes:{},share:{},supportHours:null,appointment:false,effect:'',anxiety:0,approach:''};}
   function dayDraftFor(date,records=rows){return dayEntries(records).filter(d=>d.date===date).at(-1)||blankDay(date);}
   function supportHoursValue(value){
     if(value===null||value===undefined||String(value).trim()==='')return null;
@@ -581,11 +581,13 @@
     const c=d.choices||{},n=d.notes||{},r=d.ratings||{};
     const add=(label,value)=>String(value??'').trim()?label+': '+value:'';
     const list=(label,key)=>add(label,(c[key]||[]).join(', '));
+    // Older records keep the sharing permissions originally chosen for these answers.
+    const priorities=[add('Priorities',(c.priorities||[]).map((v,i)=>(i+1)+'. '+v).join('; ')),add('Details',n.priorities),d.anxiety>0?add('Anxiety',anxietyLabels[d.anxiety]):'',add('How to approach this',d.approach)];
     return [
       [...dayFactors.map(f=>add(f[1],r[f[0]])),add('Wellbeing',n.wellbeing)].filter(Boolean).join('\n'),
       [add('Support person',n.supportPerson),supportHoursValue(d.supportHours)!==null?add('Support hours',supportHoursValue(d.supportHours)+' hrs'):'',list('Support helped with','helped'),list('Support allowed me to','enabled'),add('Support',n.support),...(d.appointment?[add('Appointment',n.appointment),add('Effectiveness',effects[d.effect]),list('What changed','appointmentChanges'),add('Outcome',n.appointmentOutcome)]:[])].filter(Boolean).join('\n'),
-      [list('Things I managed','activities'),list('Things I could not manage','unmanaged'),add('Other things I could not manage',n.unmanaged),add('Priorities',(c.priorities||[]).map((v,i)=>(i+1)+'. '+v).join('; ')),add('Details',n.priorities),d.anxiety>0?add('Anxiety',anxietyLabels[d.anxiety]):'',add('How to approach this',d.approach)].filter(Boolean).join('\n'),
-      [list('Appreciation','appreciation'),add('Appreciation details',n.appreciation),list('Observation','observations'),add('Observation details',n.observation),list('Tomorrow','tomorrow'),list('Support tomorrow','tomorrowHelp'),add('Tomorrow details',n.tomorrow)].filter(Boolean).join('\n')
+      [list('Things I managed','activities'),list('Things I could not manage','unmanaged'),add('Other things I could not manage',n.unmanaged),...(d.prioritiesUnderTomorrow?[]:priorities)].filter(Boolean).join('\n'),
+      [list('Appreciation','appreciation'),add('Appreciation details',n.appreciation),list('Observation','observations'),add('Observation details',n.observation),...(d.prioritiesUnderTomorrow?priorities:[]),list('Tomorrow','tomorrow'),list('Support tomorrow','tomorrowHelp'),add('Tomorrow details',n.tomorrow)].filter(Boolean).join('\n')
     ];
   }
   function sharedDay(d,target){
@@ -746,8 +748,14 @@
     const taskRows=[...new Set([...shownChoices('activities',d.choices.activities||[]),...shownChoices('unmanaged',d.choices.unmanaged||[])])];
     const taskHelp='<span class="journal-hint" id="day-task-help">Tap once for Managed, again for Not managed. The arrow clears your answer.</span>';
     const dailyTasks='<fieldset class="records-choice records-task-matrix"><legend>What did I manage today?</legend>'+taskHelp+'<div class="records-task-rows">'+taskRows.map(taskStatus).join('')+'</div></fieldset>';
-    const capacity=dailyTasks+textField('unmanaged','Anything I could not manage.')+group('priorities','What am I putting off?',true)+textField('priorities','Anything specific.')+'<div class="records-range"><label>Anxiety about these things <output id="records-anxiety-label">'+safe(anxietyLabels[d.anxiety]||anxietyLabels[0])+'</output><input type="range" min="0" max="5" step="1" aria-valuetext="'+safe(anxietyLabels[d.anxiety]||anxietyLabels[0])+'" data-day-anxiety value="'+Number(d.anxiety||0)+'"></label><div class="records-range-labels"><span>Not recorded</span><span>Overwhelming</span></div></div><fieldset class="records-choice day-approach"><legend>How I want this approached</legend><div class="personal-chips">'+[...new Set([...approachChoices,...(d.approach?[d.approach]:[])])].map(v=>'<button type="button" class="personal-chip" data-day-approach="'+safe(v)+'" aria-pressed="'+(d.approach===v)+'">'+safe(v)+'</button>').join('')+'</div></fieldset>';
-    const observations=textField('appreciation','A thing I am appreciative of')+textField('observation','An observation about my support person')+'<h3>Tomorrow</h3>'+group('tomorrow','What do I want or need to do?')+group('tomorrowHelp','What might I need help with?')+textField('tomorrow','Anything specific.')+'<div class="records-handover-note">'+textField('handover','For the next person')+'<p class="journal-hint">This note goes into the handover draft.</p></div>';
+    const capacity=dailyTasks+textField('unmanaged','Anything I could not manage.');
+    const priorities=group('priorities','What am I putting off?',true)+textField('priorities','Anything specific.')+'<div class="records-range"><label>Anxiety about these things <output id="records-anxiety-label">'+safe(anxietyLabels[d.anxiety]||anxietyLabels[0])+'</output><input type="range" min="0" max="5" step="1" aria-valuetext="'+safe(anxietyLabels[d.anxiety]||anxietyLabels[0])+'" data-day-anxiety value="'+Number(d.anxiety||0)+'"></label><div class="records-range-labels"><span>Not recorded</span><span>Overwhelming</span></div></div><fieldset class="records-choice day-approach"><legend>How I want this approached</legend><div class="personal-chips">'+[...new Set([...approachChoices,...(d.approach?[d.approach]:[])])].map(v=>'<button type="button" class="personal-chip" data-day-approach="'+safe(v)+'" aria-pressed="'+(d.approach===v)+'">'+safe(v)+'</button>').join('')+'</div></fieldset>';
+    const previousPlans=(d.choices.tomorrow?.length?group('tomorrow','Previously selected tasks'):'')+
+      (d.choices.tomorrowHelp?.length?group('tomorrowHelp','Previously selected support'):'')+
+      (d.notes.tomorrow||dayTextOpen.has('tomorrow')?textField('tomorrow','Previous notes for tomorrow.'):'');
+    const sharingHint=d.prioritiesUnderTomorrow?'':'<p class="journal-hint">For this older entry, the sharing settings in section 3 still apply to priorities, anxiety and approach.</p>';
+    const observations=textField('appreciation','A thing I am appreciative of')+textField('observation','An observation about my support person')+
+      '<h3>Tomorrow</h3>'+sharingHint+priorities+previousPlans+'<div class="records-handover-note">'+textField('handover','For the next person')+'<p class="journal-hint">This note goes into the handover draft.</p></div>';
     const dayDateLabel=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(d.date+'T12:00:00Z'));
     const dayDateMarkup='<div class="records-day-date"><span>Date</span><div class="records-date-display"><button type="button" data-day-date-step="-1" aria-label="Previous day">‹</button><button type="button" data-change-day-date aria-label="Choose date, '+safe(dayDateLabel)+'"><time datetime="'+safe(d.date)+'">'+safe(dayDateLabel)+'</time></button><button type="button" data-day-date-step="1" aria-label="Next day">›</button><input type="date" aria-label="Date" tabindex="-1" data-day-date value="'+safe(d.date)+'"></div></div>';
     const journalNav='<nav class="journal-nav" aria-label="Daily journal sections">'+['Wellbeing','Support','Capacity','Handover'].map((label,i)=>'<button type="button" data-day-jump="'+i+'" aria-controls="journal-section-'+i+'" aria-label="Go to '+safe(sections[i])+'"><span>0'+(i+1)+'</span><span>'+label+'</span></button>').join('')+'</nav>';
