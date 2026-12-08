@@ -306,7 +306,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.equal((combined.match(/>Shower\/get dressed</g)||[]).length,2);
  assert.match(combined,/aria-label="Clear answer for Shower\/get dressed"/);
  assert.doesNotMatch(combined,/data-day-share=|Include in handover|Include in Sunday email/);
- assert.match(day.split('id="journal-section-2"')[1],/Observations and handover.*data-day-share="3"/);
+ assert.match(day.split('id="journal-section-2"')[1],/Observations and handover/);
  assert.doesNotMatch(day,/journal-section-3/);
  assert.match(day,/id="journal-section-0" data-day-panel="0" open/);
  const calendar={monthKey:'2026-12',events:[{id:'a',day:'2026-12-07',type:'Regular',title:'Ruby',time:'8:00',hours:4},{id:'b',day:'2026-12-07',type:'Regular',title:'Hannah',time:'12:00',hours:2},{id:'c',day:'2026-12-07',type:'Cancelled',title:'Hannah'},{id:'d',day:'2026-12-07',type:'Regular',title:'Ela',time:'15:00',hours:3},{id:'e',day:'2026-12-07',type:'Appointment',title:'Physio',hours:1}],days:[],supportNotes:[{row:8,day:'2026-12-07',worker:'Ruby',hours:3.5}]};
@@ -318,7 +318,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.equal(api.prefillSupportHours({date:'2026-12-07',supportHours:0}),false);
  assert.match(api.dayMarkup(),/data-support-hours="hours" value="6"/);
  assert.match(api.dayMarkup(),/data-support-hours="minutes" value="30"/);
- assert.match(day,/My day/);assert.match(day,/data-daily-form/);assert.match(day,/Include in handover/);assert.match(day,/Include in Sunday email/);assert.doesNotMatch(day,/Trends in wellbeing/);
+ assert.match(day,/My day/);assert.match(day,/data-daily-form/);assert.doesNotMatch(day,/Include in handover|Include in Sunday email/);assert.doesNotMatch(day,/Trends in wellbeing/);
  assert.ok(day.indexOf('data-day-date')<day.indexOf('data-support-hours="hours"'));
  assert.ok(day.indexOf('data-support-hours="minutes"')<day.indexOf('data-day-panel="0"'));
  assert.equal((day.match(/data-support-hours="hours"/g)||[]).length,1);
@@ -354,7 +354,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.equal(day.match(/aria-describedby="day-task-help"/g).length,day.match(/data-task-toggle/g).length);
  assert.equal(day.match(/data-task-clear[^>]* hidden/g).length,day.match(/data-task-toggle/g).length);
  assert.match(day,/data-day-anxiety/);
- assert.equal(day.match(/data-day-share=/g).length,4);
+ assert.doesNotMatch(day,/data-day-share=/);
  assert.doesNotMatch(day,/data-day-share=[^>]*checked/);
  assert.match(day,/id="records-support-hours-label">Not recorded/);
  assert.match(day,/data-clear-hours>Clear hours/);
@@ -410,8 +410,8 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.match(restored,/previous sharing selections/);
  scope.showDayPreview=true;
  const review=api.dayMarkup();
- assert.match(review,/data-day-share="2" data-target="handover" checked/);
- assert.equal(review.match(/data-day-share="[12]"/g).length,1);
+ assert.match(review,/data-remove-sharing="2" data-target="handover"/);
+ assert.equal(review.match(/data-remove-sharing="[12]"/g).length,1);
  scope.showDayPreview=false;
  api.setManagedStatus(choices,'Laundry',1);
  checkTask(api.dayMarkup(),'Laundry',1,'Not recorded');
@@ -532,4 +532,50 @@ test('My day saves multiple goals and a clearable worker assistance level under 
  click({clearAssistance:''});
  assert.equal(clear.hidden,true);
  assert.doesNotMatch(api.sharedDay(saved,'handover'),/Highest level/);
+});
+
+test('Edit saved day updates only the chosen record and protects an unsaved draft',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {runInNewContext}=await import('node:vm');
+ const src=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
+ const helpers=src.slice(src.indexOf('  const recordTabs='),src.indexOf('  function main(){'));
+ const handlers=src.slice(src.indexOf('  function wire(el){'),src.indexOf('  async function keepMatch('));
+ const ctx={crypto,safe:String,formatDate:String,draw(){},confirm:()=>false,dirty:false,saving:false,version:1,
+   dayMessage:'',error:'',recordsTab:'day',view:'personal',financeToken:'test',dayTextOpen:new Set(),
+   rows:[],dayOpen:new Set([0,1,2]),showDayPreview:false,data:null,monthSourceData:null};
+ const api=runInNewContext(helpers+handlers+';({blankDay,dailyRecord,asDaily,dayMarkup,wire,saveDay,dayDraftFor})',ctx);
+ const make=value=>{
+   const d=api.blankDay('2026-12-08');
+   d.notes.observation=value;
+   d.share={0:{handover:true},3:{sunday:true}};
+   return api.dailyRecord(d);
+ };
+ const first=make('First'),second=make('Second');
+ ctx.rows=[first,second];
+ ctx.dailyDraft=api.blankDay('2026-12-09');
+ const el={querySelector:()=>null,querySelectorAll:()=>[]};
+ api.wire(el);
+ const choose=value=>{
+   const target={value,matches:q=>q==='[data-edit-saved-day]'};
+   el.onchange({target});
+   return target.value;
+ };
+ assert.match(api.dayMarkup(),/Edit saved day.*entry 2/);
+ choose(second.id);
+ assert.equal(ctx.dailyDraft.notes.observation,'Second');
+ assert.match(api.dayMarkup(),/Save changes/);
+ ctx.showDayPreview=true;
+ assert.doesNotMatch(api.dayMarkup(),/Include in handover|Include in Sunday email|data-day-share=/);
+ assert.match(api.dayMarkup(),/data-remove-sharing="0"/);
+ ctx.dailyDraft.notes.observation='Edited';
+ ctx.dirty=true;
+ assert.equal(choose(first.id),second.id);
+ assert.equal(ctx.dailyDraft.notes.observation,'Edited');
+ ctx.rpc=async(action,[record])=>{assert.equal(action,'Save');assert.equal(record.id,second.id);return {record};};
+ await api.saveDay();
+ assert.equal(ctx.rows.length,2);
+ assert.equal(ctx.dirty,false);
+ assert.equal(api.dayDraftFor('2026-12-08',ctx.rows,second.id).notes.observation,'Edited');
+ assert.equal(api.dayDraftFor('2026-12-08',ctx.rows,first.id).notes.observation,'First');
+ assert.equal(ctx.dailyDraft.share[3].sunday,true);
 });
