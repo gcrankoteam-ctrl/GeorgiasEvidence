@@ -3160,6 +3160,36 @@ function prepareInvoiceSearchScope(register) {
     return '';
   }
   function reportNotesPeriod(){return {start:'2026-08-12',end:melbourneToday()};}
+  function reportOutcomeExamples(rows,date){
+    // Extract only from final notes in this export. Tasks and goals are not evidence of completion.
+    const direct=/^(?:With (?:this )?(?:support|help|assistance),? )?Georgia (?:was able to|managed to|completed|finished|attended|submitted|participated in|took part in|made their own decisions|returned to|went to|prepared|sent|wrote|published|booked|organised|arranged|collected|ate|drank)\b/i;
+    const supported=/^(?:With (?:this )?(?:support|help|assistance),? Georgia could|My assistance helped Georgia|Having support meant Georgia could|This help made it possible for Georgia to|As a result of the assistance, Georgia could|The support helped Georgia|Georgia could (?:get their (?:point|meaning) across|save energy|stay connected)|Help with personal care (?:kept Georgia safer|lowered the risk)|Chores and meals took less|I helped Georgia communicate at appointments)\b/i;
+    const uncertain=/\b(?:if|unless|would|might|may have|could have|should have|had hoped|in theory|possibly|potentially|not|never|unable|failed to|without (?:this |the )?(?:support|help|assistance)|planned to|hoped to|tomorrow|next week|in future)\b|n['’]t\b|\?/i;
+    const candidates=[];
+    const sentences=typeof Intl.Segmenter==='function'?new Intl.Segmenter('en-AU',{granularity:'sentence'}):null;
+    for(const row of [...rows].reverse()){
+      for(const line of row.text.split(/\n+/)){
+        const parts=sentences?sentences.segment(line):[{segment:line}];
+        for(const {segment} of parts){
+          const text=segment.trim();
+          if(text.length>360||uncertain.test(text))continue;
+          const concrete=direct.test(text);
+          if(concrete||supported.test(text))candidates.push({row,text,concrete});
+        }
+      }
+    }
+    // Prefer specific achievements, then recent examples of what assistance enabled.
+    const seen=new Set(),shifts=new Set(),examples=[];
+    for(const {row,text} of candidates.sort((a,b)=>Number(b.concrete)-Number(a.concrete))){
+      const key=text.toLowerCase().replace(/\s+/g,' ').replace(/[.!]+$/,'');
+      if(seen.has(key)||shifts.has(row))continue;
+      seen.add(key);
+      shifts.add(row);
+      examples.push('<p class="report-introduction">'+html(date(row.day)+'. '+text)+'</p>');
+      if(examples.length===3)break;
+    }
+    return examples.length?'<h3>What was achieved</h3>'+examples.join(''):'';
+  }
   // Summarise only the records in this local export. No participant-specific
   // observations or counts are stored in the website source.
   function reportNotesSummary(records){
@@ -3221,7 +3251,7 @@ function prepareInvoiceSearchScope(register) {
       ['the need for additional assistance the following day',/more support (?:needed|being needed) the next day|needing more support the next day|additional support the next day/i]
     ]);
     const consequences=(riskLabels.length?'Without sufficient support, workers identified recurring risks to '+join(riskLabels)+'.':'')+(after.length?' They also recorded concerns about '+join(after)+'.':'');
-    return '<section class="report-notes-summary"><h2>Summary of recorded support</h2>'+[count,recurringText,trend,consequences].filter(x=>x.trim()).map(x=>'<p class="report-introduction">'+html(x.trim())+'</p>').join('')+'</section>';
+    return '<section class="report-notes-summary"><h2>Summary of recorded support</h2>'+[count,recurringText,trend,consequences].filter(x=>x.trim()).map(x=>'<p class="report-introduction">'+html(x.trim())+'</p>').join('')+reportOutcomeExamples(rows,date)+'</section>';
   }
   function reportNotesHeading(identity,records){
     const {start}=reportNotesPeriod();
