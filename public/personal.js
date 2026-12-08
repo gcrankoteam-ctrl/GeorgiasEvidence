@@ -575,7 +575,9 @@
   const workerTaskLabels=typeof taskChoices!=='undefined'?taskChoices.map(t=>({'Dog walking':'Myra Care','Social activity':'Socialising','Changed sheets':'Sheet change'}[t]||t)):["Cleaning and tidying","Laundry","Sheet change","Food preparation","Admin","Myra Care","Communication","Socialising","Professional participation","Self-care"];
   const workerOutingLabels=typeof outingOptions!=='undefined'?outingOptions.map(o=>o[0]):['Errands','Groceries','Dog walk','Social','Appointment','Work'];
   const workerGoals=typeof contextChoices!=='undefined'&&contextChoices.goals?contextChoices.goals.choices.map(c=>c[0]):['Daily activities', 'Home', 'Physical health', 'Communication', 'Emotional wellbeing', 'Relationships and community', 'Professional and creative pursuits'];
-  const dayGoalLabels=[...new Set([...workerGoals,'Autonomy'])];
+  const homeGoal='Home and daily activities',communicationGoal='Communication and autonomy';
+  const goalGroup=v=>v==='Home'||v==='Daily activities'?homeGoal:v==='Communication'||v==='Autonomy'?communicationGoal:v;
+  const dayGoalLabels=[...new Set(workerGoals.map(goalGroup))];
   const assistanceLabels=typeof contextChoices!=='undefined'&&contextChoices.assistance?contextChoices.assistance.choices.map(c=>c[0]):['Supervised', 'Reassured', 'Assisted when asked', 'Helped initiate tasks', 'Helped finish tasks', 'Completed tasks for Georgia'];
   const dayTaskIcons=[
     'M4 20l5-10 5 3-6 8zM11 11l7-9M4 17l6 3',
@@ -590,22 +592,25 @@
     'M12 21S2 15 2 9a5 5 0 0110-3 5 5 0 0110 3c0 6-10 12-10 12z'
   ];
   function dayIcon(key,index){
-    if(key==='goals'&&dayGoalLabels[index]==='Autonomy')return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M17 7l-3 7-7 3 3-7z"/></svg>';
+    if(key==='goals')index=workerGoals.findIndex(v=>goalGroup(v)===dayGoalLabels[index]);
     if(key==='goals'&&typeof contextGraphic==='function')return contextGraphic('goals',index);
     const paths=key==='goals'?['M4 11l8-7 8 7v9h-6v-6h-4v6H4z', 'M3 10l9-7 9 7M5 9v12h14V9', 'M4 12h4l3-7 3 14 3-7h3', 'M4 4h16v12H9l-5 5z', 'M12 21S2 15 2 9a5 5 0 0110-3 5 5 0 0110 3c0 6-10 12-10 12z', 'M8 12a4 4 0 100-8 4 4 0 000 8M16 12a4 4 0 100-8M2 21v-3a6 6 0 0112 0v3M17 14a5 5 0 015 5v2', 'M8 6V3h8v3M3 6h18v15H3zM3 12h18M10 12v3h4v-3']:dayTaskIcons;
     return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[index]+'"/></svg>';
   }
-  const workerActivityLabels=[...workerTaskLabels,...workerOutingLabels.filter(label=>!['Social','Work'].includes(label))];
+  const workerActivityLabels=[...workerTaskLabels,'Eat','Drink',...workerOutingLabels.filter(label=>!['Social','Work'].includes(label))];
   // Keep the stored task key shared with the worker form.
   const dayTaskLabel=value=>value==='Self-care'?'Shower/get dressed':value;
+  // Match older entries without changing the saved values until this switch is edited.
+  const activityKey=v=>v==='Ate'||v==='Eating'?'Eat':v==='Drank'||v==='Drinking'?'Drink':v;
+  const hasActivity=(values,value)=>(values||[]).some(item=>activityKey(item)===value);
   function managedStatus(choices,value){
-    const managed=(choices.activities||[]).includes(value),unmanaged=(choices.unmanaged||[]).includes(value);
+    const managed=hasActivity(choices.activities,value),unmanaged=hasActivity(choices.unmanaged,value);
     return managed&&!unmanaged?2:unmanaged&&!managed?0:1;
   }
   function setManagedStatus(choices,value,status){
     if(![0,1,2].includes(status))return;
-    choices.activities=(choices.activities||[]).filter(item=>item!==value);
-    choices.unmanaged=(choices.unmanaged||[]).filter(item=>item!==value);
+    choices.activities=(choices.activities||[]).filter(item=>activityKey(item)!==value);
+    choices.unmanaged=(choices.unmanaged||[]).filter(item=>activityKey(item)!==value);
     if(status===2)choices.activities.push(value);
     if(status===0)choices.unmanaged.push(value);
   }
@@ -866,13 +871,13 @@
       '<button type="button" data-clear-assistance '+(level<0?'hidden':'')+'>Clear assistance level</button></fieldset>';
     // Display older Autonomy answers once without rewriting a saved entry.
     const helped=supportAnswers(d.choices);
-    const goals=new Set(d.choices.goals||[]);
-    if(helped.includes('Autonomy'))goals.add('Autonomy');
+    const goals=new Set((d.choices.goals||[]).map(goalGroup));
+    if(helped.includes('Autonomy'))goals.add(communicationGoal);
     const support=cards('helped','What did support help me with?',workerTaskLabels,helped.filter(v=>v!=='Autonomy'))+
       textField('support','Something support made possible.')+assistance+textField('assistance','Add detail about assistance')+
       cards('goals','Goal category',dayGoalLabels,[...goals])+textField('goals','Add detail about goals')+appointment;
     const taskStatus=value=>{
-      const status=managedStatus(d.choices,value),both=(d.choices.activities||[]).includes(value)&&(d.choices.unmanaged||[]).includes(value);
+      const status=managedStatus(d.choices,value),both=hasActivity(d.choices.activities,value)&&hasActivity(d.choices.unmanaged,value);
       const label=both?'Both recorded':managedStatusLabels[status];
       return '<div class="records-task-row" data-status="'+status+'">'+
         '<button type="button" data-task-toggle data-value="'+safe(value)+'" aria-describedby="day-task-help"'+(saving?' disabled':'')+'>'+
@@ -883,7 +888,7 @@
         '<button type="button" data-task-clear aria-label="Clear answer for '+safe(dayTaskLabel(value))+'" title="Clear answer"'+(status===1&&!both?' hidden':'')+(saving?' disabled':'')+'>'+
         '<svg aria-hidden="true" width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3 3 7l4 4M3 7h9a5 5 0 0 1 0 10H8"/></svg></button></div>';
     };
-    const taskRows=[...new Set([...shownChoices('activities',d.choices.activities||[]),...shownChoices('unmanaged',d.choices.unmanaged||[])])];
+    const taskRows=[...new Set([...shownChoices('activities',d.choices.activities||[]),...shownChoices('unmanaged',d.choices.unmanaged||[])].map(activityKey))];
     const taskHelp='<span class="journal-hint" id="day-task-help">Tap once for Managed, again for Not managed. The arrow clears your answer.</span>';
     const dailyTasks='<fieldset class="records-choice records-task-matrix"><legend>What did I manage on my own today?</legend>'+taskHelp+'<div class="records-task-rows">'+taskRows.map(taskStatus).join('')+'</div></fieldset>';
     const capacity=dailyTasks+textField('unmanaged','Anything I could not manage.');
@@ -1257,9 +1262,11 @@
       if(d.dayChoice&&dailyDraft){
         const key=d.dayChoice,v=d.value,old=dailyDraft.choices[key]||[];
         if(key==='helped')toggleSupportAnswer(dailyDraft.choices,v);
-        else if(key==='goals'&&v==='Autonomy'&&supportAnswers(dailyDraft.choices).includes(v)){
-          toggleSupportAnswer(dailyDraft.choices,v);
-          dailyDraft.choices.goals=old.filter(x=>x!==v);
+        else if(key==='goals'){
+          const legacy=v===communicationGoal&&supportAnswers(dailyDraft.choices).includes('Autonomy');
+          if(legacy)toggleSupportAnswer(dailyDraft.choices,'Autonomy');
+          const remaining=old.filter(x=>goalGroup(x)!==v);
+          dailyDraft.choices.goals=legacy||remaining.length!==old.length?remaining:[...old,v];
         }
         else dailyDraft.choices[key]=old.includes(v)?old.filter(x=>x!==v):[...old,v];
         dirty=true;dayMessage='';redrawDayControl(b);return;
