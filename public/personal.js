@@ -288,16 +288,20 @@
     .day-tile[aria-pressed=true]::after{content:'✓';position:absolute;right:5px;top:5px;width:18px;line-height:18px;color:white;background:#23757c;border-radius:50%;font-size:12px}
     .records-day .day-extras{margin-top:8px}
     .day-levels{grid-template-columns:repeat(6,minmax(0,1fr))}
+    .day-pace .day-levels{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .day-pace .day-levels button{min-height:44px}
+    .day-pace .day-levels [data-pace-option="3"]{grid-column:1/-1}
+    .day-pace [data-clear-pace]{min-height:44px;border:0;background:none;color:var(--accent);text-decoration:underline;cursor:pointer;font:inherit}
     #personal-space .day-levels button{min-height:55px;font-weight:500;padding:6px 4px}
-    #personal-space .records-day .day-assistance input[type=range]{width:100%;background:linear-gradient(90deg,#bfdcc5,#f4debf,#ebcbd4) no-repeat center/100% 12px;accent-color:#23675e;appearance:none}
-    .day-assistance input::-webkit-slider-thumb{appearance:none;width:28px;height:28px;background:white;border:3px solid #356f63;border-radius:50%}
-    .day-assistance input::-moz-range-thumb{width:22px;height:22px;background:white;border:3px solid #356f63;border-radius:50%}
-    .day-assistance output{display:block;padding:6px;text-align:center;margin-bottom:9px;color:var(--ink);background:#eef4f5;border-radius:5px;font-weight:600}
+    #personal-space .records-day :is(.day-assistance,.day-pace) input[type=range]{width:100%;background:linear-gradient(90deg,#bfdcc5,#f4debf,#ebcbd4) no-repeat center/100% 12px;accent-color:#23675e;appearance:none}
+    :is(.day-assistance,.day-pace) input::-webkit-slider-thumb{appearance:none;width:28px;height:28px;background:white;border:3px solid #356f63;border-radius:50%}
+    :is(.day-assistance,.day-pace) input::-moz-range-thumb{width:22px;height:22px;background:white;border:3px solid #356f63;border-radius:50%}
+    :is(.day-assistance,.day-pace) output{display:block;padding:6px;text-align:center;margin-bottom:9px;color:var(--ink);background:#eef4f5;border-radius:5px;font-weight:600}
     .day-assistance:has([data-day-level][aria-pressed=true]) output{background:#f6e0bb;color:#644621}
     .day-assistance [data-clear-assistance]{min-height:44px;border:0;background:none;color:var(--accent);text-decoration:underline;cursor:pointer;font:inherit}
     @container (max-width:800px){.day-tiles,.day-levels{grid-template-columns:repeat(3,minmax(0,1fr))}}
     @container (max-width:540px){.day-tiles,.day-levels,.day-cards[data-choice-group="goals"] .day-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
-    @media(forced-colors:active){#personal-space .records-day .day-assistance input[type=range]{appearance:auto}}
+    @media(forced-colors:active){#personal-space .records-day :is(.day-assistance,.day-pace) input[type=range]{appearance:auto}}
     .records-preview{padding:14px 18px;margin-bottom:18px;background:var(--tint);border-radius:6px}
     .records-preview pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
     #personal-space .records-day :focus-visible{outline:3px solid #176976;outline-offset:2px}
@@ -890,8 +894,15 @@
     const savedSharing=[1,2].flatMap(i=>['handover','sunday'].filter(target=>d.share[i]?.[target]).map(target=>
       '<label><input type="checkbox" data-day-share="'+i+'" data-target="'+target+'" checked> '+sharingGroups[i]+' in '+(target==='handover'?'handover':'Sunday email')+'</label>')).join('');
     const previousSharing=savedSharing?(showDayPreview?'<div class="records-sharing" role="group" aria-label="Previously selected sharing">'+savedSharing+'</div>':'<p class="journal-hint">This entry has previous sharing selections. Open Review sharing to check or remove them.</p>'):'';
+    const paceValue=d.choices.pace?.[0]||'';
+    const paceIndex=compactChoices.pace.indexOf(paceValue);
+    const pace='<fieldset class="records-choice day-pace"><legend>Pace potentially needed</legend>'+
+      '<input type="range" data-day-pace min="0" max="2" step="1" value="'+(paceIndex===0||paceIndex===2?paceIndex:1)+'" aria-label="Pace potentially needed" aria-valuetext="'+safe(paceValue||'Not recorded')+'">'+
+      '<output aria-live="polite">'+safe(paceValue||'Not recorded')+'</output><div class="day-levels">'+
+      ['Slower','Usual','Faster',compactChoices.pace[3]].map((label,i)=>'<button type="button" data-pace-option="'+i+'" aria-pressed="'+(i===paceIndex)+'">'+label+'</button>').join('')+'</div>'+
+      '<button type="button" data-clear-pace '+(paceValue?'':'hidden')+'>Clear pace</button></fieldset>';
     const observations=textField('observation',supportReflectionLabel)+
-      '<h3>Tomorrow</h3>'+group('pace','What pace would suit me tomorrow?')+priorities+previousPlans+'<div class="records-handover-note">'+textField('handover','For the next person')+'<p class="journal-hint">This note goes into the handover draft.</p></div>';
+      '<h3>Tomorrow</h3>'+pace+priorities+previousPlans+'<div class="records-handover-note">'+textField('handover','For the next person')+'<p class="journal-hint">This note goes into the handover draft.</p></div>';
     const dayDateLabel=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(d.date+'T12:00:00Z'));
     const dayDateMarkup='<div class="records-day-date"><span>Date</span><div class="records-date-display"><button type="button" data-day-date-step="-1" aria-label="Previous day">‹</button><button type="button" data-change-day-date aria-label="Choose date, '+safe(dayDateLabel)+'"><time datetime="'+safe(d.date)+'">'+safe(dayDateLabel)+'</time></button><button type="button" data-day-date-step="1" aria-label="Next day">›</button><input type="date" aria-label="Date" tabindex="-1" data-day-date value="'+safe(d.date)+'"></div></div>';
     const journalNav='<nav class="journal-nav" aria-label="Daily journal sections">'+['Wellbeing','Support and goals','Handover'].map((label,i)=>'<button type="button" data-day-jump="'+i+'" aria-controls="journal-section-'+i+'" aria-label="Go to '+safe(sections[i])+'"><span>0'+(i+1)+'</span><span>'+label+'</span></button>').join('')+'</nav>';
@@ -1168,6 +1179,18 @@
       };
       picker.onfocusout=event=>{if(event.relatedTarget&&!picker.contains(event.relatedTarget))picker.open=false;};
     }
+    function setDayPace(index){
+      const slider=el.querySelector('[data-day-pace]');
+      const group=slider.closest('.day-pace');
+      const value=compactChoices.pace[index];
+      dailyDraft.choices.pace=value?[value]:[];
+      slider.value=String(index===0||index===2?index:1);
+      slider.setAttribute('aria-valuetext',value||'Not recorded');
+      group.querySelector('output').textContent=value||'Not recorded';
+      group.querySelectorAll('[data-pace-option]').forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+      group.querySelector('[data-clear-pace]').hidden=!value;
+      dayInputChanged();
+    }
     function setDayAssistance(index){
       const group=el.querySelector('.day-assistance');
       const slider=group.querySelector('[data-day-assistance]');
@@ -1227,6 +1250,8 @@
       }
       if(d.dayHours!==undefined&&dailyDraft){const n=supportHoursValue(d.dayHours);if(n!==null){dailyDraft.supportHours=d.hoursSource==='recorded'?n:supportHoursValue(dailyDraft.supportHours)===n?null:n;dailyDraft.supportHoursManual=true;autoDurationDrafts.delete(dailyDraft);dirty=true;dayMessage='';redrawDayControl(b);}return;}
       if(d.clearHours!==undefined&&dailyDraft){dailyDraft.supportHours=null;dailyDraft.supportHoursManual=true;autoDurationDrafts.delete(dailyDraft);dirty=true;dayMessage='';redrawDayControl(b);return;}
+      if(dailyDraft&&d.paceOption!==undefined){setDayPace(Number(d.paceOption));return;}
+      if(dailyDraft&&d.clearPace!==undefined){setDayPace(-1);el.querySelector('[data-day-pace]').focus();return;}
       if(dailyDraft&&d.dayLevel!==undefined){setDayAssistance(Number(d.dayLevel));return;}
       if(dailyDraft&&d.clearAssistance!==undefined){setDayAssistance(-1);el.querySelector('[data-day-assistance]').focus();return;}
       if(d.dayChoice&&dailyDraft){
@@ -1236,7 +1261,6 @@
           toggleSupportAnswer(dailyDraft.choices,v);
           dailyDraft.choices.goals=old.filter(x=>x!==v);
         }
-        else if(key==='pace')dailyDraft.choices.pace=old.includes(v)?[]:[v];
         else dailyDraft.choices[key]=old.includes(v)?old.filter(x=>x!==v):[...old,v];
         dirty=true;dayMessage='';redrawDayControl(b);return;
       }
@@ -1296,11 +1320,16 @@
       el.querySelectorAll('.records-hours [data-day-hours][aria-pressed]').forEach(b=>b.setAttribute('aria-pressed',String(n!==null&&Number(b.dataset.dayHours)===n)));
     }
     // A tap on the first stop may not fire input when the slider is still blank.
+    const paceScale=el.querySelector('[data-day-pace]');
+    if(paceScale)paceScale.onclick=()=>{
+      if(!saving&&dailyDraft&&dailyDraft.choices.pace?.[0]!==compactChoices.pace[paceScale.value])setDayPace(Number(paceScale.value));
+    };
     const scale=el.querySelector('[data-day-assistance]');
     if(scale)scale.onclick=event=>{
       if(!saving&&dailyDraft&&!dailyDraft.assistance&&event.target.matches('[data-day-assistance]'))setDayAssistance(Number(event.target.value)-1);
     }
     el.oninput=event=>{if(saving)return;const target=event.target;
+    if(dailyDraft&&target.matches('[data-day-pace]')){setDayPace(Number(target.value));return;}
     if(dailyDraft&&target.matches('[data-day-assistance]')){setDayAssistance(Number(target.value)-1);return;}
     if(dailyDraft&&target.matches('[data-support-hours]')){
       const h=el.querySelector('[data-support-hours="hours"]'),m=el.querySelector('[data-support-hours="minutes"]');
