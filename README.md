@@ -1,4 +1,4 @@
-# Georgia’s Support Evidence — Deno Deploy
+# Georgia’s Support Evidence for Deno Deploy
 
 This is a clean Deno Deploy package. The app entrypoint is `deno-server.mjs`, configured in `deno.json`.
 
