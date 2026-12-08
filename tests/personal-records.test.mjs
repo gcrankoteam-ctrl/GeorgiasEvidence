@@ -286,7 +286,12 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.equal((day.match(/class="records-choice records-factor journal-factor"/g)||[]).length,8);
  assert.match(day,/aria-controls="journal-section-0"/);
  const combined=day.split('id="journal-section-1"')[1].split('id="journal-section-2"')[0];
- assert.match(combined,/Support and capacity/);
+ assert.match(combined,/Support and goals/);
+ assert.equal(combined.split('class="day-tile"').length-1,17);
+ assert.equal(combined.split('data-day-level="').length-1,6);
+ assert.match(combined,/data-day-assistance min="1" max="6"/);
+ assert.match(combined,/data-day-choice="goals" data-value="Home" aria-pressed="false"/);
+ assert.match(combined,/data-day-choice="goals" data-value="Professional and creative pursuits"/);
  assert.equal(combined.split('What did support help me with?').length,2);
  assert.doesNotMatch(combined,/What did support allow me to do|data-choice-group="enabled"/);
  assert.match(combined,/data-day-choice="helped" data-value="Autonomy"/);
@@ -455,4 +460,41 @@ test('support duration separates hours and minutes without changing stored decim
  assert.equal(stepSupportDuration(4.5,'hours',-1),3.5);
  assert.match(src,/durationUnit\('hours',wholeHours,24,1\)/);
  assert.match(src,/durationUnit\('minutes',minutes,45,15\)/);
+});
+
+test('My day saves multiple goals and a clearable worker assistance level under Support',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {runInNewContext}=await import('node:vm');
+ const src=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
+ const helpers=src.slice(src.indexOf('  const recordTabs='),src.indexOf('  function main(){'));
+ const events=src.slice(src.indexOf('  function wire(el){'),src.indexOf('  async function saveDay(){'));
+ const ctx={crypto,formatDate:String,safe:String,draw:()=>{},saving:false,dayMessage:'',dirty:false,
+   dayOpen:new Set([0,1,2]),rows:[],showDayPreview:false,data:null,monthSourceData:null};
+ const api=runInNewContext(helpers+events+';({blankDay,wire,dayMarkup,dailyRecord,asDaily,sharedDay})',ctx);
+ const day=ctx.dailyDraft=api.blankDay('2026-12-08');
+ const slider={value:'1',setAttribute(){},focus(){},matches:s=>s==='[data-day-assistance]'};
+ const output={},clear={},buttons=Array.from({length:6},()=>({setAttribute(k,v){this[k]=v;}}));
+ const scale={querySelector:s=>s==='output'?output:s==='[data-clear-assistance]'?clear:slider,querySelectorAll:()=>buttons};
+ const el={querySelector:s=>s==='.day-assistance'?scale:s==='[data-day-assistance]'?slider:null,querySelectorAll:()=>[]};
+ api.wire(el);
+ const click=dataset=>el.onclick({target:{closest:()=>({dataset})}});
+ assert.match(api.dayMarkup(),/<output aria-live="polite">Not recorded/);
+ slider.onclick({target:slider});
+ assert.equal(day.assistance,'Supervised');
+ click({dayLevel:'5'});
+ assert.equal(slider.value,'6');
+ slider.value='4';el.oninput({target:slider});
+ assert.equal(output.textContent,'Helped initiate tasks');
+ assert.equal(buttons.filter(b=>b['aria-pressed']==='true').length,1);
+ for(const value of ['Home','Communication'])click({dayChoice:'goals',value});
+ const saved=ctx.dailyDraft=api.asDaily(api.dailyRecord(day));
+ assert.equal(api.sharedDay(saved,'handover'),'');
+ saved.share[1]={handover:true};
+ assert.match(api.sharedDay(saved,'handover'),/Highest level of assistance: Helped initiate tasks/);
+ assert.match(api.sharedDay(saved,'handover'),/Goal category: Home, Communication/);
+ assert.match(api.dayMarkup(),/data-day-level="3" aria-pressed="true"/);
+ assert.match(api.dayMarkup(),/data-day-choice="goals" data-value="Home" aria-pressed="true"/);
+ click({clearAssistance:''});
+ assert.equal(clear.hidden,true);
+ assert.doesNotMatch(api.sharedDay(saved,'handover'),/Highest level/);
 });
