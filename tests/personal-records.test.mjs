@@ -138,7 +138,7 @@ test('My records has an inline daily form and independent tabs, separate from fi
  assert.match(source,/finance-my-records-link/);
  assert.match(source,/return dayMarkup\(\)/);
  assert.match(source,/function switchRecordsTab/);
- assert.match(source,/if\(allowed&&!financeToken\)/);
+ assert.match(source,/rpc\(financeToken\?'List':'DayList'\)/);
  assert.match(source,/lockPersonalRecords=function\(\)/);
 });
 
@@ -282,10 +282,10 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.deepEqual([...support.enabled],['Old choice','Appointments']);
  scope.dailyDraft.choices={};
  const statuses={activities:[],unmanaged:[]};assert.equal(api.managedStatus(statuses,'Laundry'),1);api.setManagedStatus(statuses,'Laundry',2);assert.equal(api.managedStatus(statuses,'Laundry'),2);api.setManagedStatus(statuses,'Laundry',0);assert.equal(api.managedStatus(statuses,'Laundry'),0);assert.equal(statuses.activities.length,0);api.setManagedStatus(statuses,'Laundry',1);assert.equal(statuses.unmanaged.length,0);assert.equal(api.managedStatus(statuses,'Laundry'),1);
- assert.match(day,/<nav class="journal-nav" aria-label="Daily journal sections"/);
- assert.equal((day.match(/data-day-jump="/g)||[]).length,3);
+ assert.doesNotMatch(day,/<nav class="journal-nav" aria-label="Daily journal sections"/);
+ assert.equal((day.match(/data-day-jump="/g)||[]).length,0);
  assert.equal((day.match(/class="records-choice records-factor journal-factor"/g)||[]).length,8);
- assert.match(day,/aria-controls="journal-section-0"/);
+ assert.match(day,/id="journal-section-0"/);
  const combined=day.split('id="journal-section-1"')[1].split('id="journal-section-2"')[0];
  assert.match(combined,/Support and goals/);
  assert.equal(combined.split('class="day-tile"').length-1,16);
@@ -541,7 +541,7 @@ test('Edit saved day updates only the chosen record and protects an unsaved draf
  const helpers=src.slice(src.indexOf('  const recordTabs='),src.indexOf('  function main(){'));
  const handlers=src.slice(src.indexOf('  function wire(el){'),src.indexOf('  async function keepMatch('));
  const ctx={crypto,safe:String,formatDate:String,draw(){},confirm:()=>false,dirty:false,saving:false,version:1,
-   dayMessage:'',error:'',recordsTab:'day',view:'personal',financeToken:'test',dayTextOpen:new Set(),
+   dayMessage:'',error:'',recordsTab:'day',view:'personal',allowed:true,financeToken:'test',dayTextOpen:new Set(),
    rows:[],dayOpen:new Set([0,1,2]),showDayPreview:false,data:null,monthSourceData:null};
  const api=runInNewContext(helpers+handlers+';({blankDay,dailyRecord,asDaily,dayMarkup,wire,saveDay,dayDraftFor})',ctx);
  const make=value=>{
@@ -571,11 +571,26 @@ test('Edit saved day updates only the chosen record and protects an unsaved draf
  ctx.dirty=true;
  assert.equal(choose(first.id),second.id);
  assert.equal(ctx.dailyDraft.notes.observation,'Edited');
- ctx.rpc=async(action,[record])=>{assert.equal(action,'Save');assert.equal(record.id,second.id);return {record};};
+ ctx.rpc=async(action,[record])=>{assert.equal(action,'DaySave');assert.equal(record.id,second.id);return {record};};
  await api.saveDay();
  assert.equal(ctx.rows.length,2);
  assert.equal(ctx.dirty,false);
  assert.equal(api.dayDraftFor('2026-12-08',ctx.rows,second.id).notes.observation,'Edited');
  assert.equal(api.dayDraftFor('2026-12-08',ctx.rows,first.id).notes.observation,'First');
  assert.equal(ctx.dailyDraft.share[3].sunday,true);
+});
+
+test('signed-in owner can list daily records without a finance session, workers cannot',async()=>{
+ const dailyRequest=(action,args=[])=>new Request('https://app.example/api/rpc',{method:'POST',headers:{Origin:'https://app.example',Authorization:'Bearer test','Content-Type':'application/json'},body:JSON.stringify({action:'SUPPORT_APP_personal'+action,args})});
+ const a=mocked(owner);const res=await handle(dailyRequest('DayList'),env,a.fetcher);
+ assert.equal(res.status,200);assert.equal(a.calls.length,2);
+ assert.match(a.calls[1].url,/kind=eq.evidence&outcome=like.MY%5C_DAY%5C_V1:/);
+ const b=mocked(worker);assert.equal((await handle(dailyRequest('DayList'),env,b.fetcher)).status,403);assert.equal(b.calls.length,1);
+ const c=mocked(owner);assert.equal((await handle(dailyRequest('DaySave',[record]),env,c.fetcher)).status,502);assert.equal(c.calls.length,1);
+ const day={...record,kind:'evidence',outcome:'MY_DAY_V1:'+JSON.stringify({id:record.id,date:record.record_date,ratings:{},choices:{},notes:{},share:{}})};
+ const d=mocked(owner,true,(url,options)=>options.method==='PATCH'?Response.json([]):Response.json([JSON.parse(options.body)]));
+ assert.equal((await handle(dailyRequest('DaySave',[day]),env,d.fetcher)).status,200);
+ assert.match(d.calls[1].url,/kind=eq.evidence&outcome=like.MY%5C_DAY%5C_V1:/);
+ assert.equal(d.calls[1].options.method,'PATCH');assert.equal(d.calls[2].options.method,'POST');
+ assert.doesNotMatch(d.calls[2].options.headers.Prefer,/merge-duplicates/);
 });

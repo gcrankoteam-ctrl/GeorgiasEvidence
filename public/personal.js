@@ -29,7 +29,7 @@
   async function rpc(action,args=[]){
     const a=await auth;
     if(!a.session())throw Error('Sign in to see your private area.');
-    const protectedAction=action!=='Access';
+    const protectedAction=!['Access','DayList','DaySave'].includes(action);
     const passwordSession=protectedAction?financeToken:'';
     if(protectedAction&&!passwordSession)throw Error('Unlock My records with your finance password.');
     const token=await a.accessToken();
@@ -456,27 +456,20 @@
   window.addEventListener('beforeunload',event=>{if(isRecordsView(view)&&(dirty||saving)){event.preventDefault();event.returnValue='';}});
   async function refresh(){
     if(view!=='personal'||loading||saving||form)return;
-    if(allowed&&!financeToken){window.renderPersonal();return;}
     const request=++version;loading=true;error='';draw();
     try{
       const account=await rpc('Access');if(request!==version||view!=='personal')return;
       allowed=account.allowed===true;if(!allowed)throw Error('This area is private.');
       menu();
-      if(!financeToken)return;
-      const result=await rpc('List');if(request!==version||view!=='personal')return;
+      const result=await rpc(financeToken?'List':'DayList');if(request!==version||view!=='personal')return;
       rows=Array.isArray(result.records)?result.records:[];limited=result.limited===true;loaded=true;if(!dailyDraft||!dirty)dailyDraft=dayDraftFor(dailyDraft?.date||today(),rows,dailyDraft?.id);loadNdisSummary();
     }catch(e){if(request!==version||view!=='personal')return;error=e.message;if([401,403].includes(e.status)){allowed=false;accountChecked=false;rows=[];loaded=false;document.getElementById('finance-my-records-link')?.remove();}}
-    finally{if(request===version&&view==='personal'){loading=false;if(allowed&&!financeToken)window.renderPersonal();else draw();}}
+    finally{if(request===version&&view==='personal'){loading=false;draw();}}
   }
   const originalRefresh=window.refresh;
   window.refresh=function(){if(view==='personal'){dayWorkerCalendars.clear();dayWorkerPending.clear();loadNdisSummary(true);return refresh();}return originalRefresh.apply(this,arguments);};
   window.renderPersonal=function(){
     if(view!=='personal')return;
-    if(allowed&&!financeToken){
-      if(loaded||dailyDraft||rows.length)wipe();
-      if(!document.getElementById('finance-unlock-form'))financeLockView();
-      return;
-    }
     if(!document.getElementById('personal-space')){content.innerHTML='<div id="personal-space"></div>';draw();}else if(loaded)syncSharedFinance();
     if(!loaded&&!loading&&!error)refresh();
   };
@@ -1032,8 +1025,7 @@
       '<h3>Tomorrow</h3>'+pace+priorities+previousPlans+'<div class="records-handover-note">'+textField('handover','For the next person')+'<p class="journal-hint">This note goes into the handover draft.</p></div>';
     const dayDateLabel=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(d.date+'T12:00:00Z'));
     const dayDateMarkup='<div class="records-day-date"><span>Date</span><div class="records-date-display"><button type="button" data-day-date-step="-1" aria-label="Previous day">‹</button><button type="button" data-change-day-date aria-label="Choose date, '+safe(dayDateLabel)+'"><time datetime="'+safe(d.date)+'">'+safe(dayDateLabel)+'</time></button><button type="button" data-day-date-step="1" aria-label="Next day">›</button><input type="date" aria-label="Date" tabindex="-1" data-day-date value="'+safe(d.date)+'"></div></div>';
-    const journalNav='<nav class="journal-nav" aria-label="Daily journal sections">'+['Wellbeing','Support and goals','Handover'].map((label,i)=>'<button type="button" data-day-jump="'+i+'" aria-controls="journal-section-'+i+'" aria-label="Go to '+safe(sections[i])+'"><span>0'+(i+1)+'</span><span>'+label+'</span></button>').join('')+'</nav>';
-    return '<section class="personal-section records-day"><header><div><h2>My day</h2>'+savedDayPicker(d)+'</div>'+journalNav+'</header><form data-daily-form><div class="records-day-start">'+dayDateMarkup+hoursMarkup+supportPersonMarkup+'</div>'+panel(0,wellbeing)+panel(1,support+capacity)+panel(2,observations)+previousSharing+'<div class="records-save-row"><p role="status">'+safe(dayMessage)+'</p><button type="button" class="personal-action" data-day-preview aria-expanded="'+showDayPreview+'">'+(showDayPreview?'Hide drafts':'Review sharing')+'</button><button type="submit" class="personal-action primary" '+(saving?'disabled':'')+'>'+(saving?'Saving…':editing?'Save changes':'Save my day')+'</button></div></form>'+(showDayPreview?'<div class="records-preview"><h3>Handover draft</h3><pre data-draft-for="handover">'+safe(sharedDay(d,'handover')||'Nothing selected.')+'</pre><h3>Sunday email draft</h3><pre data-draft-for="sunday">'+safe(sharedDay(d,'sunday')||'Nothing selected.')+'</pre><p class="personal-meta">Private records are not transmitted automatically by this form.</p></div>':'')+'</section>';
+    return '<section class="personal-section records-day"><header><div><h2>My day</h2>'+savedDayPicker(d)+'</div>'+'</header><form data-daily-form><div class="records-day-start">'+dayDateMarkup+hoursMarkup+supportPersonMarkup+'</div>'+panel(0,wellbeing)+panel(1,support+capacity)+panel(2,observations)+previousSharing+'<div class="records-save-row"><p role="status">'+safe(dayMessage)+'</p><button type="button" class="personal-action" data-day-preview aria-expanded="'+showDayPreview+'">'+(showDayPreview?'Hide drafts':'Review sharing')+'</button><button type="submit" class="personal-action primary" '+(saving?'disabled':'')+'>'+(saving?'Saving…':editing?'Save changes':'Save my day')+'</button></div></form>'+(showDayPreview?'<div class="records-preview"><h3>Handover draft</h3><pre data-draft-for="handover">'+safe(sharedDay(d,'handover')||'Nothing selected.')+'</pre><h3>Sunday email draft</h3><pre data-draft-for="sunday">'+safe(sharedDay(d,'sunday')||'Nothing selected.')+'</pre><p class="personal-meta">Private records are not transmitted automatically by this form.</p></div>':'')+'</section>';
   }
   function dateKey(raw){
     const str=String(raw||'').trim(),iso=str.match(/^\d{4}-\d{2}-\d{2}/);if(iso)return iso[0];
@@ -1170,9 +1162,9 @@
     const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='My NDIS review evidence.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   function tabsMarkup(active){return '<nav class="records-tabs" aria-label="My records tabs">'+recordTabs.map(([key,label])=>'<button type="button" data-record-tab="'+key+'" '+(active===key?'aria-current="page"':'')+'>'+safe(label)+'</button>').join('')+'</nav>';}
-  function recordsHeader(active){return '<div class="records-shared-header">'+tabsMarkup(active)+'</div>';}
+  function recordsHeader(active){if(!financeToken)return '';return '<div class="records-shared-header">'+tabsMarkup(active)+'</div>';}
   function switchRecordsTab(key){
-    if(!recordTabs.some(t=>t[0]===key)||saving)return;
+    if(!financeToken||!recordTabs.some(t=>t[0]===key)||saving)return;
     
     recordsTab=key;if(view!=='personal'){window.go('personal');return;}draw();
   }
@@ -1253,7 +1245,6 @@
   }
   function draw(){
     const el=document.getElementById('personal-space');if(!el||view!=='personal')return;
-    if(allowed&&!financeToken){window.renderPersonal();return;}
     const notice=error?'<p role="alert" class="personal-alert">'+safe(error)+'</p>':'';
     if(!loaded&&loading){el.innerHTML='';el.setAttribute('aria-busy','true');return;}
     el.removeAttribute('aria-busy');
@@ -1576,11 +1567,11 @@
     el.onsubmit=event=>{if(event.target.matches('form[data-daily-form]')){event.preventDefault();saveDay();return;}if(!event.target.matches('form[data-form]'))return;event.preventDefault();if(form?.kind==='checkin'&&form.step!==4)return;capture(event.target);save();};
   }
   async function saveDay(){
-    if(saving||!dailyDraft||!financeToken)return;
+    if(saving||!dailyDraft||!allowed)return;
     const ticket=version;let record;
     try{record=dailyRecord(dailyDraft);}catch(e){error=e.message;draw();return;}
     saving=true;error='';draw();
-    try{const result=await rpc('Save',[record]);if(ticket!==version||view!=='personal')return;if(result?.record?.id!==record.id)throw Error('Save was not confirmed.');rows=[result.record,...rows.filter(x=>x.id!==result.record.id)];dailyDraft=asDaily(result.record)||dailyDraft;dirty=false;dayMessage='Saved.';}
+    try{const result=await rpc('DaySave',[record]);if(ticket!==version||view!=='personal')return;if(result?.record?.id!==record.id)throw Error('Save was not confirmed.');rows=[result.record,...rows.filter(x=>x.id!==result.record.id)];dailyDraft=asDaily(result.record)||dailyDraft;dirty=false;dayMessage='Saved.';}
     catch(e){if(ticket===version&&view==='personal')error=e.message;}
     finally{if(ticket===version&&view==='personal'){saving=false;draw();}}
   }
