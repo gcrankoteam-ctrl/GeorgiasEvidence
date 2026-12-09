@@ -720,7 +720,9 @@
   }
   const extraDayGroups=['mood','medication','risks'];
   const extraMedicationOptions=['No','Needed but did not take','Needed and took'];
-  const extraRiskOptions=['Falls or physical injury','Not eating or drinking enough','Medication management','Emotional distress','Shutdown or overwhelm','Self harm or suicidal thoughts','Difficulty keeping myself safe','Other'];
+  const extraRiskOptions=['Physical injury','Not eating or drinking enough','Emotional distress or sensitivity','Shutdown or overwhelm','Worsening pain','Communication difficulty'];
+  const legacyRiskOptions=['Falls or physical injury','Not eating or drinking enough','Medication management','Emotional distress','Shutdown or overwhelm','Self harm or suicidal thoughts','Difficulty keeping myself safe','Other'];
+  function recordedRiskOptions(e){return (Array.isArray(e?.risks)?e.risks:[]).filter(v=>extraRiskOptions.includes(v)||legacyRiskOptions.includes(v));}
   const dayAppointmentTypes={
     'Psychology':['Emotional regulation','Anxiety','Mood','Understanding','Coping strategies','Confidence'],
     'Speech pathology':['Communication','Being understood','AAC','Speech','Swallowing','Communication strategies'],
@@ -788,7 +790,7 @@
     return {
       mood:[line('Mood shade',m?moodColor(m):''),line('Mood notes',n.mood)].filter(Boolean).join('\n'),
       medication:[line('Additional or PRN medication',extraMedicationOptions.includes(e.medication)?e.medication:''),line('Medication notes',n.medication)].filter(Boolean).join('\n'),
-      risks:[line('Risks and concerns',(Array.isArray(e.risks)?e.risks.filter(v=>extraRiskOptions.includes(v)):[]).join(', ')),line('Risk notes',n.risks)].filter(Boolean).join('\n')
+      risks:[line('Risks and concerns',recordedRiskOptions(e).join(', ')),line('Risk notes',n.risks)].filter(Boolean).join('\n')
     };
   }
   function extraDayMarkup(d){
@@ -797,7 +799,7 @@
     const range=(key,label,max)=>'<label>'+label+'<input type="range" data-mood-range="'+key+'" min="0" max="'+max+'" step="1" value="'+v[key]+'"></label>';
     return '<section class="day-extra"><h3>What shade of blue am I today?</h3><div class="day-mood-layout"><canvas class="day-mood-wheel" width="220" height="220" aria-label="Blue mood colour wheel. Use the sliders to choose a shade without tapping the wheel." data-mood-wheel></canvas><div class="day-mood-controls">'+range('angle','Blue tone',360)+range('radius','Colour intensity',100)+range('darkness','Darkness',100)+'<div><span class="day-mood-swatch" data-mood-swatch style="background:'+(m?moodColor(m):'transparent')+'"></span> <span data-mood-status>'+(m?'Shade selected':'Not recorded')+'</span></div><button type="button" class="personal-action" data-mood-clear>Clear shade</button></div></div>'+notes('mood','Anything about my mood today')+'</section>'+
       '<section class="day-extra"><h3>Did I need additional or PRN medication today?</h3><div class="personal-chips">'+extraMedicationOptions.map(value=>'<button type="button" class="personal-chip" data-extra-medication="'+safe(value)+'" aria-pressed="'+(e.medication===value)+'">'+safe(value)+'</button>').join('')+'</div>'+notes('medication','Medication, reason, time and effect (optional)')+'</section>'+
-      '<section class="day-extra"><h3>Risks and concerns</h3><div class="day-extra-risk">'+extraRiskOptions.map(value=>'<label><input type="checkbox" data-extra-risk="'+safe(value)+'" '+(Array.isArray(e.risks)&&e.risks.includes(value)?'checked':'')+'>'+safe(value)+'</label>').join('')+'</div>'+notes('risks','What happened, what helped, and any ongoing concerns')+'<p class="personal-meta">This is a private record, not a monitored alert.</p>'+'</section><p class="personal-meta">These fields are optional and private.</p>';
+      '<section class="day-extra"><h3>Risks and concerns</h3><div class="day-extra-risk">'+[...new Set([...extraRiskOptions,...recordedRiskOptions(e)])].map(value=>'<label><input type="checkbox" data-extra-risk="'+safe(value)+'" '+(Array.isArray(e.risks)&&e.risks.includes(value)?'checked':'')+'>'+safe(value)+'</label>').join('')+'</div>'+notes('risks','What happened, what helped, and any ongoing concerns')+'<p class="personal-meta">This is a private record, not a monitored alert.</p>'+'</section><p class="personal-meta">These fields are optional and private.</p>';
   }
   function sharedDay(d,target){
     const included=daySections(d).filter((value,i)=>value&&d.share?.[i]?.[target]===true);
@@ -1529,7 +1531,7 @@
       if(target.dataset.dayNote==='supportPerson'){autoWorkerDrafts.delete(dailyDraft);target.setCustomValidity('');syncPersonPicker(target);}const badge=target.closest('[data-day-text]')?.querySelector('.records-note-filled');if(badge)badge.textContent=target.value.trim()?'Has note':'';dayInputChanged();return;}if(dailyDraft&&target.matches('[data-day-anxiety]')){dailyDraft.anxiety=Number(target.value);target.setAttribute('aria-valuetext',anxietyLabels[dailyDraft.anxiety]);dayInputChanged();const out=document.getElementById('records-anxiety-label');if(out)out.textContent=anxietyLabels[dailyDraft.anxiety];return;}const f=target.closest('form[data-form]');if(f)capture(f);};
     el.onchange=event=>{
       const target=event.target;
-      if(dailyDraft&&!saving&&target.dataset?.extraRisk!==undefined){const e=extraDraft(),value=target.dataset?.extraRisk;if(extraRiskOptions.includes(value)){e.risks=e.risks.filter(v=>v!==value);if(target.checked)e.risks.push(value);dayInputChanged();}return;}
+      if(dailyDraft&&!saving&&target.dataset?.extraRisk!==undefined){const e=extraDraft(),value=target.dataset?.extraRisk;if(extraRiskOptions.includes(value)||recordedRiskOptions(e).includes(value)){e.risks=e.risks.filter(v=>v!==value);if(target.checked)e.risks.push(value);dayInputChanged();}return;}
       if(target.matches('[data-support-hours]')){
         const n=supportHoursValue(dailyDraft?.supportHours);
         if(n!==null&&target.dataset.supportHours==='minutes')target.value=String(Math.round(n*60)%60).padStart(2,'0');

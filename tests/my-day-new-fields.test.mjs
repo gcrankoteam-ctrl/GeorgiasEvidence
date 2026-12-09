@@ -35,7 +35,7 @@ test('new fields save, reopen, update and remain private',()=>{
   input({extraNote:'mood'},'My own meaning');
   click({extraMedication:'Needed and took'});
   input({extraNote:'medication'},'My medication record');
-  change({extraRisk:'Emotional distress'},true);
+  change({extraRisk:'Emotional distress or sensitivity'},true);
   input({extraNote:'risks'},'My risk record');
   assert.equal(scope.dirty,true);
   assert.equal(api.sharedDay(day,'handover'),'');
@@ -47,7 +47,7 @@ test('new fields save, reopen, update and remain private',()=>{
   assert.equal(saved.extraDay.mood.darkness,68);
   assert.equal(saved.extraDay.medication,'Needed and took');
   assert.match(api.extraDayMarkup(saved),/data-extra-medication="Needed and took" aria-pressed="true"/);
-  assert.match(api.extraDayMarkup(saved),/data-extra-risk="Emotional distress" checked/);
+  assert.match(api.extraDayMarkup(saved),/data-extra-risk="Emotional distress or sensitivity" checked/);
   assert.equal(api.sharedDay(saved,'handover'),'');
   assert.equal(api.sharedDay(saved,'sunday'),'');
   assert.doesNotMatch(api.extraDayMarkup(saved),/data-extra-share|Add this to/);
@@ -121,4 +121,12 @@ test('appointment dropdowns are integrated without removing existing appointment
   assert.match(src,/textField\('appointment','Appointment or practitioner',true\)/);
   assert.match(src,/How effective was it\?/);
   assert.match(src,/What changed, or what did not\?/);
+});
+test('risk choices are updated and saved legacy choices remain visible',()=>{
+  const {api,day}=context();
+  const html=api.extraDayMarkup(day);
+  assert.deepEqual([...html.matchAll(/data-extra-risk="([^"]+)"/g)].map(m=>m[1]),['Physical injury','Not eating or drinking enough','Emotional distress or sensitivity','Shutdown or overwhelm','Worsening pain','Communication difficulty']);
+  day.extraDay={risks:['Falls or physical injury','Other']};
+  assert.match(api.extraDayMarkup(day),/data-extra-risk="Falls or physical injury" checked/);
+  assert.match(api.extraDayLines(day).risks,/Falls or physical injury, Other/);
 });
