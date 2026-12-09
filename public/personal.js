@@ -306,6 +306,20 @@
     @media(forced-colors:active){#personal-space .records-day :is(.day-assistance,.day-pace) input[type=range]{appearance:auto}}
     .records-preview{padding:14px 18px;margin-bottom:18px;background:var(--tint);border-radius:6px}
     .records-preview pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+    .day-extra{border-top:1px solid #abc8cb;padding:14px 0;display:grid;gap:8px}
+    .day-extra h3{margin:0;font-size:16px}
+    .day-extra textarea{width:100%;min-height:64px;box-sizing:border-box}
+    .day-mood-layout{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:14px;align-items:center}
+    .day-mood-wheel{width:100%;max-width:220px;aspect-ratio:1;display:block;cursor:crosshair;touch-action:pan-y}
+    .day-mood-controls{display:grid;gap:8px;min-width:0}
+    .day-mood-controls label{display:grid;gap:2px;font-size:13px}
+    .day-mood-controls input{width:100%;accent-color:#386698}
+    .day-mood-swatch{width:32px;height:32px;border-radius:50%;border:1px solid #9eb5c6;display:inline-block;vertical-align:middle}
+    .day-extra-sharing{display:flex;flex-wrap:wrap;gap:6px 14px}
+    .day-extra-sharing label,.day-extra-risk label{display:flex;align-items:center;gap:6px;font-size:14px}
+    .day-extra-risk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+    @container (max-width:500px){.day-mood-layout,.day-extra-risk{grid-template-columns:1fr}}
+
     #personal-space .records-day :focus-visible{outline:3px solid #176976;outline-offset:2px}
     @media(hover:hover){.journal-nav button:hover,.records-day summary:hover,.records-day .records-duration-arrows button:hover,.records-date-display button:hover,#personal-space .records-day .personal-chip[aria-pressed=false]:hover{box-shadow:inset 0 0 0 1px var(--accent);border-radius:6px}}
 
@@ -700,20 +714,104 @@
     const priorities=[add('Priorities',(c.priorities||[]).map((v,i)=>(i+1)+'. '+dayTaskLabel(v)).join('; ')),add('Details',n.priorities),d.anxiety>0?add('Anxiety',anxietyLabels[d.anxiety]):'',add('How to approach this',d.approach)];
     return [
       [...dayFactors.map(f=>add(f[1],r[f[0]])),add('Wellbeing',n.wellbeing)].filter(Boolean).join('\n'),
-      [add('Support person',n.supportPerson),supportHoursValue(d.supportHours)!==null?add('Support hours',supportHoursValue(d.supportHours)+' hrs'):'',add('Support helped with',supportAnswers(c).map(dayTaskLabel).join(', ')),add('Support',n.support),add('Highest level of assistance',d.assistance),add('Assistance details',n.assistance),list('Goal category','goals'),add('Goal details',n.goals),...(d.appointment?[add('Appointment',n.appointment),add('Effectiveness',effects[d.effect]),list('What changed','appointmentChanges'),add('Outcome',n.appointmentOutcome)]:[])].filter(Boolean).join('\n'),
+      [add('Support person',n.supportPerson),supportHoursValue(d.supportHours)!==null?add('Support hours',supportHoursValue(d.supportHours)+' hrs'):'',add('Support helped with',supportAnswers(c).map(dayTaskLabel).join(', ')),add('Support',n.support),add('Highest level of assistance',d.assistance),add('Assistance details',n.assistance),list('Goal category','goals'),add('Goal details',n.goals),...(d.appointment?[add('Appointment',n.appointment||d.appointmentEvent?.title),add('Appointment type',d.appointmentType),add('Effectiveness',effects[d.effect]),list('What changed','appointmentChanges'),add('Outcome',n.appointmentOutcome)]:[])].filter(Boolean).join('\n'),
       [list('Things I managed','activities'),list('Things I could not manage','unmanaged'),add('Other things I could not manage',n.unmanaged),...(d.prioritiesUnderTomorrow?[]:priorities)].filter(Boolean).join('\n'),
       [list('Appreciation','appreciation'),list('Observation','observations'),add(supportReflectionLabel,supportReflection(n)),list('Pace for tomorrow','pace'),...(d.prioritiesUnderTomorrow?priorities:[]),list('Tomorrow','tomorrow'),list('Support tomorrow','tomorrowHelp'),add('Tomorrow details',n.tomorrow)].filter(Boolean).join('\n')
     ];
   }
+  const extraDayGroups=['mood','medication','risks'];
+  const extraMedicationOptions=['No','Needed but did not take','Needed and took'];
+  const extraRiskOptions=['Falls or physical injury','Not eating or drinking enough','Medication management','Emotional distress','Shutdown or overwhelm','Self harm or suicidal thoughts','Difficulty keeping myself safe','Other'];
+  const dayAppointmentTypes={
+    'Psychology':['Emotional regulation','Anxiety','Mood','Understanding','Coping strategies','Confidence'],
+    'Speech pathology':['Communication','Being understood','AAC','Speech','Swallowing','Communication strategies'],
+    'Occupational therapy':['Daily activities','Self care','Sensory demands','Energy management','Assistive technology','Practical strategies'],
+    'Neurophysiotherapy':['Movement','Dystonia or spasms','Positioning','Balance','Pain','Physical fatigue'],
+    'Physiotherapy':['Movement','Mobility','Pain','Balance','Strength','Physical fatigue'],
+    'Exercise physiology':['Movement','Endurance','Strength','Physical fatigue','Exercise tolerance'],
+    'GP or specialist':['Symptoms','Pain','Medication discussed','Investigations','Understanding','Follow up plan'],
+    'Other':['Pain','Movement','Communication','Emotional regulation','Understanding','Energy','Confidence','Practical strategies']
+  };
+  function appointmentTypeFor(title){
+    const t=String(title||'').toLowerCase();
+    if(/neurophysio/.test(t))return 'Neurophysiotherapy';
+    if(/physio/.test(t))return 'Physiotherapy';
+    if(/psycholog|counsell/.test(t))return 'Psychology';
+    if(/speech|patholog/.test(t))return 'Speech pathology';
+    if(/occupational therapy|\bot\b/.test(t))return 'Occupational therapy';
+    if(/exercise physiolog/.test(t))return 'Exercise physiology';
+    if(/\bgp\b|doctor|specialist|neurolog|medical/.test(t))return 'GP or specialist';
+    return '';
+  }
+  function dayCalendarAppointments(date,calendar){
+    const cancelled=v=>/cancelled|canceled|missed|did not happen/i.test(String(v||''));
+    const events=(calendar?.events||[]).filter(e=>e.day&&date>=String(e.day)&&date<=String(e.until||e.day)&&/appointment/i.test(String(e.type||''))&&!cancelled(e.type)&&!cancelled(e.title));
+    const day=(calendar?.days||[]).find(x=>Number(x.number)===Number(date.slice(8)));
+    for(const [line,m] of Object.entries(day?.lineMetadata||{})){
+      if(!/appointment/i.test(String(m.type||''))||cancelled(m.type)||cancelled(line))continue;
+      const title=m.title||line;
+      if(!events.some(e=>m.eventId&&String(e.id)===String(m.eventId)||e.title===title&&e.time===m.time))events.push({id:m.eventId,title,time:m.time,day:date,type:m.type});
+    }
+    const choices=new Map();
+    for(const e of events){
+      const title=String(e.title||'').trim().slice(0,160),time=String(e.time||'').slice(0,80);
+      if(!title)continue;
+      const id=String(e.id||[e.day,title,time].join('|')).slice(0,500);
+      if(!choices.has(id))choices.set(id,{id,title,time});
+    }
+    return [...choices.values()];
+  }
+  function appointmentCalendarOptions(d,calendar){
+    const items=dayCalendarAppointments(d.date,calendar),saved=d.appointmentEvent;
+    if(saved?.id&&!items.some(item=>item.id===saved.id))items.push(saved);
+    return '<option value="">Choose manually</option>'+items.map(item=>'<option value="'+safe(item.id)+'" '+(saved?.id===item.id?'selected':'')+'>'+safe([item.time,item.title].filter(Boolean).join(' · '))+'</option>').join('');
+  }
+  function appointmentTypeOptions(d){
+    return '<option value="">Select type</option>'+Object.keys(dayAppointmentTypes).map(type=>'<option value="'+safe(type)+'" '+(d.appointmentType===type?'selected':'')+'>'+safe(type)+'</option>').join('');
+  }
+  function appointmentChangeOptions(d,selected=[]){
+    const options=Object.hasOwn(dayAppointmentTypes,d.appointmentType)?[...dayAppointmentTypes[d.appointmentType],'No noticeable change']:compactChoices.appointmentChanges;
+    return [...new Set([...options,...selected])];
+  }
+  function moodSelection(v){
+    if(!v||!Number.isFinite(v.angle)||!Number.isFinite(v.radius)||!Number.isFinite(v.darkness))return null;
+    if(v.angle<0||v.angle>360||v.radius<0||v.radius>100||v.darkness<0||v.darkness>100)return null;
+    return {angle:v.angle,radius:v.radius,darkness:v.darkness};
+  }
+  function moodColor(v){
+    const r=v.radius/100,h=195+v.angle*55/360,s=(25+65*r)/100,l=(96-r*49)*(1-v.darkness/120)/100;
+    const f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0');};
+    return '#'+f(0)+f(8)+f(4);
+  }
+  function extraDayLines(d){
+    const e=d.extraDay||{},m=moodSelection(e.mood),n=e.notes||{};
+    const line=(label,value)=>String(value??'').trim()?label+': '+value:'';
+    return {
+      mood:[line('Mood shade',m?moodColor(m):''),line('Mood notes',n.mood)].filter(Boolean).join('\n'),
+      medication:[line('Additional or PRN medication',extraMedicationOptions.includes(e.medication)?e.medication:''),line('Medication notes',n.medication)].filter(Boolean).join('\n'),
+      risks:[line('Risks and concerns',(Array.isArray(e.risks)?e.risks.filter(v=>extraRiskOptions.includes(v)):[]).join(', ')),line('Risk notes',n.risks)].filter(Boolean).join('\n')
+    };
+  }
+  function extraDayMarkup(d){
+    const e=d.extraDay||{},n=e.notes||{},m=moodSelection(e.mood),v=m||{angle:180,radius:50,darkness:15};
+    const sharing=key=>'<div class="day-extra-sharing">'+['handover','sunday'].map(target=>'<label><input type="checkbox" data-extra-share="'+key+'" data-target="'+target+'" '+(e.share?.[key]?.[target]===true?'checked':'')+'> Add this to '+(target==='handover'?'handover draft':'Sunday email draft')+'</label>').join('')+'</div>';
+    const notes=(key,label)=>'<label>'+label+'<textarea data-extra-note="'+key+'" maxlength="500" rows="2">'+safe(n[key]||'')+'</textarea></label>';
+    const range=(key,label,max)=>'<label>'+label+'<input type="range" data-mood-range="'+key+'" min="0" max="'+max+'" step="1" value="'+v[key]+'"></label>';
+    return '<section class="day-extra"><h3>What shade of blue am I today?</h3><div class="day-mood-layout"><canvas class="day-mood-wheel" width="220" height="220" aria-label="Blue mood colour wheel. Use the sliders to choose a shade without tapping the wheel." data-mood-wheel></canvas><div class="day-mood-controls">'+range('angle','Blue tone',360)+range('radius','Colour intensity',100)+range('darkness','Darkness',100)+'<div><span class="day-mood-swatch" data-mood-swatch style="background:'+(m?moodColor(m):'transparent')+'"></span> <span data-mood-status>'+(m?'Shade selected':'Not recorded')+'</span></div><button type="button" class="personal-action" data-mood-clear>Clear shade</button></div></div>'+notes('mood','Anything about my mood today')+sharing('mood')+'</section>'+
+      '<section class="day-extra"><h3>Did I need additional or PRN medication today?</h3><div class="personal-chips">'+extraMedicationOptions.map(value=>'<button type="button" class="personal-chip" data-extra-medication="'+safe(value)+'" aria-pressed="'+(e.medication===value)+'">'+safe(value)+'</button>').join('')+'</div>'+notes('medication','Medication, reason, time and effect (optional)')+sharing('medication')+'</section>'+
+      '<section class="day-extra"><h3>Risks and concerns</h3><div class="day-extra-risk">'+extraRiskOptions.map(value=>'<label><input type="checkbox" data-extra-risk="'+safe(value)+'" '+(Array.isArray(e.risks)&&e.risks.includes(value)?'checked':'')+'>'+safe(value)+'</label>').join('')+'</div>'+notes('risks','What happened, what helped, and any ongoing concerns')+'<p class="personal-meta">This is a private record, not a monitored alert.</p>'+sharing('risks')+'</section><p class="personal-meta">These fields are optional. Sharing is off by default. Selecting sharing includes the field in email drafts for you to review, not an automatic email.</p>';
+  }
   function sharedDay(d,target){
     const included=daySections(d).filter((value,i)=>value&&d.share?.[i]?.[target]===true);
+    const extra=extraDayLines(d);
+    for(const key of extraDayGroups)if(extra[key]&&d.extraDay?.share?.[key]?.[target]===true)included.push(extra[key]);
     if(target==='handover'&&d.notes?.handover?.trim())included.push(d.notes.handover.trim());
     return included.join('\n\n');
   }
   function dailyRecord(d){
     if(d.supportHours!==null&&d.supportHours!==undefined&&String(d.supportHours).trim()!==''&&supportHoursValue(d.supportHours)===null)throw Error('Enter support hours from 0 to 24 in quarter-hour increments.');
     const payload=dailyPrefix+JSON.stringify(d);
-    const summary=daySections(d).filter(Boolean).join('\n\n');
+    const summary=[...daySections(d),...Object.values(extraDayLines(d))].filter(Boolean).join('\n\n');
     if(!summary&&!d.notes?.handover?.trim())throw Error('Add something to your day before saving.');
     if(payload.length>8000||summary.length>8000)throw Error('This record is too long. Shorten the optional comments before saving.');
     return {id:d.id,kind:'evidence',status:'done',title:'My day, '+formatDate(d.date),record_date:d.date,due_date:'',notes:summary,outcome:payload,link:'',amount_cents:null,direction:null,effectiveness:null};
@@ -826,7 +924,10 @@
       if(dayWorkerPending.get(key)!==request)return;dayWorkerPending.delete(key);
       if(view!=='personal'||!allowed||financeToken!==token||!result||result.monthKey!==key||!Array.isArray(result.days))return;
       dayWorkerCalendars.set(key,result);
-      if(saving||dailyDraft?.date.slice(0,7)!==key||recordsTab!=='day'||isSavedDay(dailyDraft))return;
+      if(saving||dailyDraft?.date.slice(0,7)!==key||recordsTab!=='day')return;
+      const appointmentPicker=document.querySelector('#personal-space [data-day-calendar-appointment]');
+      if(appointmentPicker)appointmentPicker.innerHTML=appointmentCalendarOptions(dailyDraft,result);
+      if(isSavedDay(dailyDraft))return;
       if(prefillSupportPerson(dailyDraft)){
         const field=document.querySelector('#personal-space [data-day-note="supportPerson"]');
         if(field){field.value=dailyDraft.notes.supportPerson;syncPersonPicker(field);}
@@ -858,14 +959,14 @@
       return '<button type="button" class="personal-chip records-choice-chip" data-day-choice="'+key+'" data-value="'+safe(value)+'" aria-pressed="'+selected+'"><span class="records-mark" aria-hidden="true">'+mark+'</span><span>'+safe(dayTaskLabel(value))+'</span>'+(rank>0?'<span class="day-sr">Priority '+rank+'</span>':'')+'</button>';
     };
     const group=(key,label,ranked=false)=>{
-      const selected=key==='helped'?supportAnswers(d.choices):d.choices[key]||[],visible=shownChoices(key,selected);
+      const selected=key==='helped'?supportAnswers(d.choices):d.choices[key]||[],visible=key==='appointmentChanges'?appointmentChangeOptions(d,selected):shownChoices(key,selected);
       const hint=ranked?'<span class="journal-hint">Select in order of priority.</span>':'';
       return '<div class="records-choice journal-question" data-choice-group="'+key+'" role="group" aria-labelledby="journal-question-'+key+'"><div class="journal-question-title" id="journal-question-'+key+'">'+safe(label)+hint+'</div><div class="personal-chips">'+visible.map(v=>chip(key,v,selected.includes(v),ranked?selected.indexOf(v)+1:0)).join('')+'</div></div>';
     };
     const rating=f=>'<div class="records-choice records-factor journal-factor" role="group" aria-labelledby="journal-factor-'+f[0]+'"><div class="journal-factor-title" id="journal-factor-'+f[0]+'">'+safe(f[1])+'</div><div class="records-rating">'+f[2].map((v,i)=>'<button type="button" class="personal-chip" data-day-rating="'+f[0]+'" data-score="'+f[3][i]+'" data-value="'+safe(v)+'" aria-pressed="'+(d.ratings[f[0]]===v)+'"><span class="records-score-symbol" aria-hidden="true"></span><span>'+safe(v)+'</span></button>').join('')+'</div></div>';
     const panel=(i,body)=>'<details class="records-day-section" id="journal-section-'+i+'" data-day-panel="'+i+'" '+(dayOpen.has(i)?'open':'')+'><summary><span class="records-section-number" aria-hidden="true">0'+(i+1)+'</span><span>'+safe(sections[i])+'</span><span class="section-rule" aria-hidden="true"></span></summary><div class="records-section-body">'+body+'</div></details>';
-    const wellbeing='<div class="records-rating-grid">'+dayFactors.map(rating).join('')+'</div>'+textField('wellbeing','Anything else about how I feel.');
-    const appointment='<label class="records-inline"><input type="checkbox" data-day-appointment '+(d.appointment?'checked':'')+'> I had an appointment.</label>'+(d.appointment?textField('appointment','Appointment or practitioner',true)+'<fieldset class="records-choice"><legend>How effective was it?</legend><div class="personal-chips">'+Object.entries(effects).map(([key,value])=>'<button type="button" class="personal-chip" data-day-effect="'+key+'" aria-pressed="'+(d.effect===key)+'">'+safe(value)+'</button>').join('')+'</div></fieldset>'+group('appointmentChanges','What did the appointment affect?')+textField('appointmentOutcome','What changed, or what did not?'):'');
+    const wellbeing='<div class="records-rating-grid">'+dayFactors.map(rating).join('')+'</div>'+textField('wellbeing','Anything else about how I feel.')+extraDayMarkup(d);
+    const appointment='<label class="records-inline"><input type="checkbox" data-day-appointment '+(d.appointment?'checked':'')+'> I had an appointment.</label>'+(d.appointment?'<div class="day-extra"><label>Appointment from your calendar<select data-day-calendar-appointment>'+appointmentCalendarOptions(d,calendarForDay(d.date))+'</select></label><label>Appointment type<select data-day-appointment-type>'+appointmentTypeOptions(d)+'</select></label><p class="personal-meta">Choose a calendar appointment or enter one manually. The type changes the outcome choices below.</p></div>'+textField('appointment','Appointment or practitioner',true)+'<fieldset class="records-choice"><legend>How effective was it?</legend><div class="personal-chips">'+Object.entries(effects).map(([key,value])=>'<button type="button" class="personal-chip" data-day-effect="'+key+'" aria-pressed="'+(d.effect===key)+'">'+safe(value)+'</button>').join('')+'</div></fieldset>'+group('appointmentChanges','What did the appointment affect?')+textField('appointmentOutcome','What changed, or what did not?'):'');
     const hours=supportHoursValue(d.supportHours);
     const notesForDay=existingNotes().filter(n=>noteDate(n)===d.date);
     const recorded=noteHoursFor(notesForDay);
@@ -1184,6 +1285,43 @@
 
   }
   function wire(el){
+    function extraDraft(){
+      const e=dailyDraft.extraDay||(dailyDraft.extraDay={});
+      e.notes=e.notes||{};e.share=e.share||{};e.risks=Array.isArray(e.risks)?e.risks:[];
+      return e;
+    }
+    const moodWheel=el.querySelector('[data-mood-wheel]');
+    function renderMood(){
+      if(!moodWheel||!dailyDraft)return;
+      const current=moodSelection(dailyDraft.extraDay?.mood),v=current||{angle:180,radius:50,darkness:15};
+      const ctx=moodWheel.getContext('2d'),size=moodWheel.width,mid=size/2;
+      const pixels=ctx.createImageData(size,size);
+      for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+        const dx=x-mid,dy=y-mid,r=Math.hypot(dx,dy)/mid;
+        if(r>1)continue;
+        const angle=(Math.atan2(dy,dx)+Math.PI)*180/Math.PI;
+        const rgb=parseInt(moodColor({angle,radius:r*100,darkness:v.darkness}).slice(1),16),i=(y*size+x)*4;
+        pixels.data[i]=rgb>>16;pixels.data[i+1]=(rgb>>8)&255;pixels.data[i+2]=rgb&255;pixels.data[i+3]=255;
+      }
+      ctx.putImageData(pixels,0,0);
+      if(current){const a=current.angle*Math.PI/180-Math.PI;ctx.beginPath();ctx.arc(mid+Math.cos(a)*mid*current.radius/100,mid+Math.sin(a)*mid*current.radius/100,6,0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='#234657';ctx.lineWidth=1;ctx.stroke();}
+      el.querySelector('[data-mood-swatch]').style.background=current?moodColor(current):'transparent';
+      el.querySelector('[data-mood-status]').textContent=current?'Shade selected':'Not recorded';
+      el.querySelectorAll('[data-mood-range]').forEach(input=>{input.value=String(v[input.dataset.moodRange]);});
+    }
+    if(moodWheel){
+      renderMood();
+      moodWheel.onclick=event=>{
+        if(saving||!dailyDraft)return;
+        const b=moodWheel.getBoundingClientRect(),dx=(event.clientX-b.left)/b.width*2-1,dy=(event.clientY-b.top)/b.height*2-1;
+        const radius=Math.hypot(dx,dy);
+        if(radius>1)return;
+        const e=extraDraft(),v=moodSelection(e.mood)||{darkness:15};
+        e.mood={angle:(Math.atan2(dy,dx)+Math.PI)*180/Math.PI,radius:radius*100,darkness:v.darkness};
+        renderMood();dayInputChanged();
+      };
+    }
+
     function redrawDayControl(control){
       const attributes=Object.entries(control.dataset);
       const presetsOpen=el.querySelector('.day-presets')?.open;
@@ -1292,6 +1430,8 @@
       if(dailyDraft&&d.clearPace!==undefined){setDayPace(-1);el.querySelector('[data-day-pace]').focus();return;}
       if(dailyDraft&&d.dayLevel!==undefined){setDayAssistance(Number(d.dayLevel));return;}
       if(dailyDraft&&d.clearAssistance!==undefined){setDayAssistance(-1);el.querySelector('[data-day-assistance]').focus();return;}
+      if(dailyDraft&&d.moodClear!==undefined){delete extraDraft().mood;renderMood();dayInputChanged();return;}
+      if(dailyDraft&&d.extraMedication!==undefined){const e=extraDraft();e.medication=e.medication===d.extraMedication?'':d.extraMedication;el.querySelectorAll('[data-extra-medication]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.extraMedication===e.medication)));dayInputChanged();return;}
       if(d.dayChoice&&dailyDraft){
         const key=d.dayChoice,v=d.value,old=dailyDraft.choices[key]||[];
         if(key==='helped')toggleSupportAnswer(dailyDraft.choices,v);
@@ -1349,7 +1489,7 @@
       if(d.cancel!==undefined){if(dirty&&!confirm('Discard changes to this private record?'))return;form=null;dirty=false;error='';draw();return;}
       if(d.delete!==undefined&&confirm('Delete this private record permanently?'))remove();
     };
-    el.querySelectorAll('form[data-form] input,form[data-form] select,form[data-form] textarea,form[data-daily-form] input,form[data-daily-form] textarea').forEach(input=>{input.disabled=saving;});
+    el.querySelectorAll('form[data-form] input,form[data-form] select,form[data-form] textarea,form[data-daily-form] input,form[data-daily-form] textarea,form[data-daily-form] select').forEach(input=>{input.disabled=saving;});
     function dayInputChanged(){
       dirty=true;dayMessage='';
       const message=el.querySelector('.records-save-row [role=status]');
@@ -1374,6 +1514,8 @@
       if(!saving&&dailyDraft&&!dailyDraft.assistance&&event.target.matches('[data-day-assistance]'))setDayAssistance(Number(event.target.value)-1);
     }
     el.oninput=event=>{if(saving)return;const target=event.target;
+    if(dailyDraft&&target.dataset?.moodRange){const e=extraDraft(),v=moodSelection(e.mood)||{angle:180,radius:50,darkness:15};v[target.dataset?.moodRange]=Number(target.value);e.mood=v;renderMood();dayInputChanged();return;}
+    if(dailyDraft&&target.dataset?.extraNote&&extraDayGroups.includes(target.dataset?.extraNote)){extraDraft().notes[target.dataset?.extraNote]=target.value;dayInputChanged();return;}
     if(dailyDraft&&target.matches('[data-day-pace]')){setDayPace(Number(target.value));return;}
     if(dailyDraft&&target.matches('[data-day-assistance]')){setDayAssistance(Number(target.value)-1);return;}
     if(dailyDraft&&target.matches('[data-support-hours]')){
@@ -1391,6 +1533,8 @@
       if(target.dataset.dayNote==='supportPerson'){autoWorkerDrafts.delete(dailyDraft);target.setCustomValidity('');syncPersonPicker(target);}const badge=target.closest('[data-day-text]')?.querySelector('.records-note-filled');if(badge)badge.textContent=target.value.trim()?'Has note':'';dayInputChanged();return;}if(dailyDraft&&target.matches('[data-day-anxiety]')){dailyDraft.anxiety=Number(target.value);target.setAttribute('aria-valuetext',anxietyLabels[dailyDraft.anxiety]);dayInputChanged();const out=document.getElementById('records-anxiety-label');if(out)out.textContent=anxietyLabels[dailyDraft.anxiety];return;}const f=target.closest('form[data-form]');if(f)capture(f);};
     el.onchange=event=>{
       const target=event.target;
+      if(dailyDraft&&!saving&&target.dataset?.extraRisk!==undefined){const e=extraDraft(),value=target.dataset?.extraRisk;if(extraRiskOptions.includes(value)){e.risks=e.risks.filter(v=>v!==value);if(target.checked)e.risks.push(value);dayInputChanged();}return;}
+      if(dailyDraft&&!saving&&target.dataset?.extraShare){const e=extraDraft(),key=target.dataset?.extraShare,targetName=target.dataset.target;if(extraDayGroups.includes(key)&&['handover','sunday'].includes(targetName)){(e.share[key]||(e.share[key]={}))[targetName]=target.checked;dayInputChanged();}return;}
       if(target.matches('[data-support-hours]')){
         const n=supportHoursValue(dailyDraft?.supportHours);
         if(n!==null&&target.dataset.supportHours==='minutes')target.value=String(Math.round(n*60)%60).padStart(2,'0');
@@ -1410,6 +1554,17 @@
       if(target.matches('[data-edit-saved-day]')){
         if(!editSavedDay(target.value))target.value=dailyDraft&&isSavedDay(dailyDraft)?dailyDraft.id:'';
         return;
+      }
+      if(dailyDraft&&!saving&&target.matches('[data-day-calendar-appointment]')){
+        const item=dayCalendarAppointments(dailyDraft.date,calendarForDay(dailyDraft.date)).find(e=>e.id===target.value);
+        if(item){dailyDraft.appointmentEvent=item;dailyDraft.notes.appointment=item.title;const type=appointmentTypeFor(item.title);if(type)dailyDraft.appointmentType=type;}
+        else if(!target.value)delete dailyDraft.appointmentEvent;
+        else return;
+        dirty=true;dayMessage='';draw();document.querySelector('#personal-space [data-day-calendar-appointment]')?.focus({preventScroll:true});return;
+      }
+      if(dailyDraft&&!saving&&target.matches('[data-day-appointment-type]')){
+        dailyDraft.appointmentType=Object.hasOwn(dayAppointmentTypes,target.value)?target.value:'';
+        dirty=true;dayMessage='';draw();document.querySelector('#personal-space [data-day-appointment-type]')?.focus({preventScroll:true});return;
       }
       if(target.matches('[data-day-appointment]')){dailyDraft.appointment=target.checked;dirty=true;dayMessage='';redrawDayControl(target);return;}
       if(target.matches('[data-trend-period]')){trendPeriod=Number(target.value);trendOffset=0;trendWeek='';draw();return;}
