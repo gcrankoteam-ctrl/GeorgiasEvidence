@@ -716,6 +716,7 @@
   }
   const extraDayGroups=['mood','medication','risks'];
   const extraMedicationOptions=['No','Needed but did not take','Needed and took'];
+  const medicationGroups={medicationDaytime:['None','Once','Twice or more'],medicationSleep:['None','Took at a reasonable time','Took late','Not enough']};
   const extraRiskOptions=["Physical injury","Not eating or drinking enough","Feeling distressed and existential dread","Isolating myself or not going out","Pain getting worse","Difficulty communicating","Not showering or looking after myself","Unhelpful hyperfixating"];
   const legacyRiskOptions=["Feeling distressed or experiencing existential dread","Feeling distressed or sensitive","Inadequate food or fluid intake","Emotional distress or sensitivity","Social isolation or reduced outings","Worsening pain","Communication difficulty","Difficulty with showering or self-care","Not eating or drinking enough","Social isolation or not going out","Not showering or looking after myself",'Social isolation','Falls or physical injury','Not eating or drinking enough','Medication management','Emotional distress','Shutdown or overwhelm','Self harm or suicidal thoughts','Difficulty keeping myself safe','Other'];
   function recordedRiskOptions(e){return (Array.isArray(e?.risks)?e.risks:[]).filter(v=>extraRiskOptions.includes(v)||legacyRiskOptions.includes(v));}
@@ -785,7 +786,7 @@
     const line=(label,value)=>String(value??'').trim()?label+': '+value:'';
     return {
       mood:[line('Mood shade',m?moodColor(m):''),line('Mood notes',n.mood)].filter(Boolean).join('\n'),
-      medication:[line('Additional or PRN medication',extraMedicationOptions.includes(e.medication)?e.medication:''),line('Medication notes',n.medication)].filter(Boolean).join('\n'),
+      medication:[line('Additional or PRN medication',extraMedicationOptions.includes(e.medication)?e.medication:''),line('Daytime medication',medicationGroups.medicationDaytime.includes(e.medicationDaytime)?e.medicationDaytime:''),line('Sleep medication',medicationGroups.medicationSleep.includes(e.medicationSleep)?e.medicationSleep:''),line('Medication notes',n.medication)].filter(Boolean).join('\n'),
       risks:[line('Risks and concerns',recordedRiskOptions(e).join(', ')),line('Risk notes',n.risks)].filter(Boolean).join('\n')
     };
   }
@@ -794,7 +795,7 @@
     const notes=(key,label)=>{const value=String(n[key]||''),id='extra-'+key,open=typeof dayTextOpen!=='undefined'&&dayTextOpen.has(id);return '<details class="records-day-text" data-day-text="'+id+'" '+(open?'open':'')+'><summary><span>'+safe(label)+'</span><span class="records-note-filled">'+(value.trim()?'Has note':'')+'</span></summary><div><textarea aria-label="'+safe(label)+'" data-extra-note="'+key+'" maxlength="500" rows="2">'+safe(value)+'</textarea></div></details>';};
     const mood='<section class="day-extra day-mood-section"><h3>Today&#39;s shade of blue</h3><div class="day-mood-layout"><canvas class="day-mood-wheel" width="220" height="220" tabindex="0" aria-label="Blue mood colour wheel. Tap or use arrow keys to choose a shade." data-mood-wheel></canvas><div class="day-mood-controls">'+''+'<div><span class="day-mood-swatch" data-mood-swatch style="background:'+(m?moodColor(m):'transparent')+'"></span> <span data-mood-status>'+(m?'Shade selected':'Not recorded')+'</span></div><button type="button" class="personal-action" data-mood-clear>Clear shade</button></div></div>'+notes('mood','Anything about my mood today')+'</section>';
     const rest=
-      '<section class="day-extra"><h3>Additional medication</h3><div class="personal-chips">'+extraMedicationOptions.map(value=>'<button type="button" class="personal-chip" data-extra-medication="'+safe(value)+'" aria-pressed="'+(e.medication===value)+'">'+safe(value)+'</button>').join('')+'</div>'+notes('medication','Medication, reason, time and effect (optional)')+'</section>'+
+      '<section class="day-extra"><h3>Additional medication</h3>'+Object.entries(medicationGroups).map(([group,options])=>'<fieldset class="records-choice"><legend>'+(group==='medicationDaytime'?'Daytime':'Sleep')+'</legend><div class="personal-chips">'+options.map(value=>'<button type="button" class="personal-chip" data-extra-medication="'+safe(value)+'" data-extra-medication-group="'+group+'" aria-pressed="'+(e[group]===value)+'">'+safe(value)+'</button>').join('')+'</div></fieldset>').join('')+(extraMedicationOptions.includes(e.medication)?'<p class="personal-meta">Previous answer. '+safe(e.medication)+'</p>':'')+notes('medication','Medication, reason, time and effect (optional)')+'</section>'+
       '<section class="day-extra"><h3>Risks and concerns</h3><div class="day-extra-risk">'+[...new Set([...extraRiskOptions,...recordedRiskOptions(e)])].map(value=>'<label><input type="checkbox" data-extra-risk="'+safe(value)+'" '+(Array.isArray(e.risks)&&e.risks.includes(value)?'checked':'')+'>'+safe(value)+'</label>').join('')+'</div>'+notes('risks','What happened, what helped, and any ongoing concerns')+'<p class="personal-meta">This is a private record, not a monitored alert.</p>'+'</section><p class="personal-meta">These fields are optional and private.</p>';
     return part==='mood'?mood:part==='rest'?rest:mood+rest;
   }
@@ -1432,7 +1433,7 @@
       if(dailyDraft&&d.dayLevel!==undefined){setDayAssistance(Number(d.dayLevel));return;}
       if(dailyDraft&&d.clearAssistance!==undefined){setDayAssistance(-1);el.querySelector('[data-day-assistance]').focus();return;}
       if(dailyDraft&&d.moodClear!==undefined){delete extraDraft().mood;renderMood();dayInputChanged();return;}
-      if(dailyDraft&&d.extraMedication!==undefined){const e=extraDraft();e.medication=e.medication===d.extraMedication?'':d.extraMedication;el.querySelectorAll('[data-extra-medication]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.extraMedication===e.medication)));dayInputChanged();return;}
+      if(dailyDraft&&d.extraMedication!==undefined){const e=extraDraft(),group=d.extraMedicationGroup;if(!Object.hasOwn(medicationGroups,group)||!medicationGroups[group].includes(d.extraMedication))return;e[group]=e[group]===d.extraMedication?'':d.extraMedication;el.querySelectorAll('[data-extra-medication]').forEach(button=>{if(button.dataset.extraMedicationGroup===group)button.setAttribute('aria-pressed',String(button.dataset.extraMedication===e[group]));});dayInputChanged();return;}
       if(d.dayChoice&&dailyDraft){
         const key=d.dayChoice,v=d.value,old=dailyDraft.choices[key]||[];
         if(key==='helped')toggleSupportAnswer(dailyDraft.choices,v);

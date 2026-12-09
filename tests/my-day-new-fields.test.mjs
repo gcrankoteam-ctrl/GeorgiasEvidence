@@ -33,7 +33,8 @@ test('new fields save, reopen, update and remain private',()=>{
   const click=dataset=>root.onclick({target:{closest:()=>({dataset})}});
   input({moodRange:'darkness'},68);
   input({extraNote:'mood'},'My own meaning');
-  click({extraMedication:'Needed and took'});
+  click({extraMedication:'Twice or more',extraMedicationGroup:'medicationDaytime'});
+  click({extraMedication:'Took late',extraMedicationGroup:'medicationSleep'});
   input({extraNote:'medication'},'My medication record');
   change({extraRisk:'Feeling distressed and existential dread'},true);
   input({extraNote:'risks'},'My risk record');
@@ -45,8 +46,9 @@ test('new fields save, reopen, update and remain private',()=>{
   day.extraDay.share={mood:{handover:true},risks:{sunday:true}};
   const saved=api.asDaily(validateRecord(api.dailyRecord(day)));
   assert.equal(saved.extraDay.mood.darkness,68);
-  assert.equal(saved.extraDay.medication,'Needed and took');
-  assert.match(api.extraDayMarkup(saved),/data-extra-medication="Needed and took" aria-pressed="true"/);
+  assert.equal(saved.extraDay.medicationDaytime,'Twice or more');
+  assert.equal(saved.extraDay.medicationSleep,'Took late');
+  assert.match(api.extraDayMarkup(saved),/data-extra-medication="Twice or more" data-extra-medication-group="medicationDaytime" aria-pressed="true"/);
   assert.match(api.extraDayMarkup(saved),/data-extra-risk="Feeling distressed and existential dread" checked/);
   assert.equal(api.sharedDay(saved,'handover'),'');
   assert.equal(api.sharedDay(saved,'sunday'),'');
@@ -183,4 +185,15 @@ test('middle of wheel has an even transition between light and dark',()=>{
  const inner=rgb(api.moodColor({angle:180,radius:0,darkness:15}));
  const outer=rgb(api.moodColor({angle:180,radius:100,darkness:15}));
  assert.ok(Math.abs(mean(mid)-(mean(inner)+mean(outer))/2)<15);
+});
+
+test('daytime and sleep medication groups are independent, old answers are retained',()=>{
+ const {api,day}=context();day.extraDay={medication:'Needed and took',medicationDaytime:'None',medicationSleep:'Not enough'};
+ const html=api.extraDayMarkup(day);
+ assert.match(html,/<legend>Daytime<\/legend>/);
+ assert.match(html,/<legend>Sleep<\/legend>/);
+ assert.match(html,/data-extra-medication="None" data-extra-medication-group="medicationDaytime" aria-pressed="true"/);
+ assert.match(html,/data-extra-medication="None" data-extra-medication-group="medicationSleep" aria-pressed="false"/);
+ assert.match(html,/Previous answer. Needed and took/);
+ assert.match(api.extraDayLines(day).medication,/Sleep medication: Not enough/);
 });
