@@ -581,6 +581,7 @@
     tomorrowHelp:['Getting started','Physical assistance','Communication','Emotional regulation','Making decisions','Managing fatigue','Personal care']
   };
   const workerTaskLabels=typeof taskChoices!=='undefined'?taskChoices.map(t=>({'Dog walking':'Myra Care','Social activity':'Socialising','Changed sheets':'Sheet change'}[t]||t)):["Cleaning and tidying","Laundry","Sheet change","Food preparation","Admin","Myra Care","Communication","Socialising","Professional participation","Self-care"];
+  const daySupportTaskLabels=[...new Set([...workerTaskLabels,'Dog walk'])];
   const workerOutingLabels=typeof outingOptions!=='undefined'?outingOptions.map(o=>o[0]):['Errands','Groceries','Dog walk','Social','Appointment','Work'];
   const workerGoals=typeof contextChoices!=='undefined'&&contextChoices.goals?contextChoices.goals.choices.map(c=>c[0]):['Daily activities', 'Home', 'Physical health', 'Communication', 'Emotional wellbeing', 'Relationships and community', 'Professional and creative pursuits'];
   const homeGoal='Home and daily activities',communicationGoal='Communication and autonomy';
@@ -600,6 +601,7 @@
     'M12 21S2 15 2 9a5 5 0 0110-3 5 5 0 0110 3c0 6-10 12-10 12z'
   ];
   function dayIcon(key,index){
+    if(key==='helped'&&daySupportTaskLabels[index]==='Dog walk')index=5;
     if(key==='goals')index=workerGoals.findIndex(v=>goalGroup(v)===dayGoalLabels[index]);
     if(key==='goals'&&typeof contextGraphic==='function')return contextGraphic('goals',index);
     const paths=key==='goals'?['M4 11l8-7 8 7v9h-6v-6h-4v6H4z', 'M3 10l9-7 9 7M5 9v12h14V9', 'M4 12h4l3-7 3 14 3-7h3', 'M4 4h16v12H9l-5 5z', 'M12 21S2 15 2 9a5 5 0 0110-3 5 5 0 0110 3c0 6-10 12-10 12z', 'M8 12a4 4 0 100-8 4 4 0 000 8M16 12a4 4 0 100-8M2 21v-3a6 6 0 0112 0v3M17 14a5 5 0 015 5v2', 'M8 6V3h8v3M3 6h18v15H3zM3 12h18M10 12v3h4v-3']:dayTaskIcons;
@@ -634,12 +636,12 @@
         if(choices[key])choices[key]=choices[key].filter(answer=>supportLabel(answer)!==value);
       }
     }else{
-      const key=workerTaskLabels.includes(value)?'helped':'enabled';
+      const key=daySupportTaskLabels.includes(value)?'helped':'enabled';
       choices[key]=[...(choices[key]||[]),value];
     }
   }
   function shownChoices(key,selected=[]){
-    const mirrored={helped:workerTaskLabels,activities:workerActivityLabels,unmanaged:workerActivityLabels,
+    const mirrored={helped:daySupportTaskLabels,activities:workerActivityLabels,unmanaged:workerActivityLabels,
       priorities:['Emails, replies and messages','NDIS admin','Food preparation','Groceries','Cleaning and tidying','Professional participation','Organising an appointment']};
     if(key==='tomorrow'||key==='tomorrowHelp')return [...new Set(selected)];
     const primary=mirrored[key]||compactChoices[key]||choiceLists[key]||[];
@@ -773,7 +775,7 @@
     return {angle:v.angle,radius:v.radius,darkness:v.darkness};
   }
   function moodColor(v){
-    const r=v.radius/100,h=195+v.angle*55/360,s=(16+39*r)/100,l=(97-r*37)*(1-v.darkness/120)/100;
+    const r=v.radius/100,h=222.5+27.5*Math.cos(v.angle*Math.PI/180),s=(16+39*r)/100,l=(97-r*37)*(1-v.darkness/120)/100;
     const f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0');};
     return '#'+f(0)+f(8)+f(4);
   }
@@ -788,9 +790,8 @@
   }
   function extraDayMarkup(d){
     const e=d.extraDay||{},n=e.notes||{},m=moodSelection(e.mood),v=m||{angle:180,radius:50,darkness:15};
-    const notes=(key,label)=>'<label>'+label+'<textarea data-extra-note="'+key+'" maxlength="500" rows="2">'+safe(n[key]||'')+'</textarea></label>';
-    const range=(key,label,max)=>'<label>'+label+'<input type="range" data-mood-range="'+key+'" min="0" max="'+max+'" step="1" value="'+v[key]+'"></label>';
-    return '<section class="day-extra"><h3>Today&#39;s shade of blue</h3><div class="day-mood-layout"><canvas class="day-mood-wheel" width="220" height="220" aria-label="Blue mood colour wheel. Use the sliders to choose a shade without tapping the wheel." data-mood-wheel></canvas><div class="day-mood-controls">'+range('angle','Blue tone',360)+range('radius','Colour intensity',100)+range('darkness','Darkness',100)+'<div><span class="day-mood-swatch" data-mood-swatch style="background:'+(m?moodColor(m):'transparent')+'"></span> <span data-mood-status>'+(m?'Shade selected':'Not recorded')+'</span></div><button type="button" class="personal-action" data-mood-clear>Clear shade</button></div></div>'+notes('mood','Anything about my mood today')+'</section>'+
+    const notes=(key,label)=>{const value=String(n[key]||''),id='extra-'+key,open=typeof dayTextOpen!=='undefined'&&dayTextOpen.has(id);return '<details class="records-day-text" data-day-text="'+id+'" '+(open?'open':'')+'><summary><span>'+safe(label)+'</span><span class="records-note-filled">'+(value.trim()?'Has note':'')+'</span></summary><div><textarea aria-label="'+safe(label)+'" data-extra-note="'+key+'" maxlength="500" rows="2">'+safe(value)+'</textarea></div></details>';};
+    return '<section class="day-extra"><h3>Today&#39;s shade of blue</h3><div class="day-mood-layout"><canvas class="day-mood-wheel" width="220" height="220" tabindex="0" aria-label="Blue mood colour wheel. Tap or use arrow keys to choose a shade." data-mood-wheel></canvas><div class="day-mood-controls">'+''+'<div><span class="day-mood-swatch" data-mood-swatch style="background:'+(m?moodColor(m):'transparent')+'"></span> <span data-mood-status>'+(m?'Shade selected':'Not recorded')+'</span></div><button type="button" class="personal-action" data-mood-clear>Clear shade</button></div></div>'+notes('mood','Anything about my mood today')+'</section>'+
       '<section class="day-extra"><h3>Additional medication</h3><div class="personal-chips">'+extraMedicationOptions.map(value=>'<button type="button" class="personal-chip" data-extra-medication="'+safe(value)+'" aria-pressed="'+(e.medication===value)+'">'+safe(value)+'</button>').join('')+'</div>'+notes('medication','Medication, reason, time and effect (optional)')+'</section>'+
       '<section class="day-extra"><h3>Risks and concerns</h3><div class="day-extra-risk">'+[...new Set([...extraRiskOptions,...recordedRiskOptions(e)])].map(value=>'<label><input type="checkbox" data-extra-risk="'+safe(value)+'" '+(Array.isArray(e.risks)&&e.risks.includes(value)?'checked':'')+'>'+safe(value)+'</label>').join('')+'</div>'+notes('risks','What happened, what helped, and any ongoing concerns')+'<p class="personal-meta">This is a private record, not a monitored alert.</p>'+'</section><p class="personal-meta">These fields are optional and private.</p>';
   }
@@ -988,7 +989,7 @@
     const helped=supportAnswers(d.choices);
     const goals=new Set((d.choices.goals||[]).map(goalGroup));
     if(helped.includes('Autonomy'))goals.add(communicationGoal);
-    const support=cards('helped','Support received',workerTaskLabels,helped.filter(v=>v!=='Autonomy'))+
+    const support=cards('helped','Support received',daySupportTaskLabels,helped.filter(v=>v!=='Autonomy'))+
       textField('support','Something support made possible.')+assistance+textField('assistance','Add detail about assistance')+
       cards('goals','Goal category',dayGoalLabels,[...goals])+textField('goals','Add detail about goals')+appointment;
     const taskStatus=value=>{
@@ -1300,6 +1301,14 @@
     }
     if(moodWheel){
       renderMood();
+      moodWheel.onkeydown=event=>{
+        if(saving||!dailyDraft||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key))return;
+        event.preventDefault();
+        const e=extraDraft(),v=moodSelection(e.mood)||{angle:180,radius:50,darkness:15};
+        if(event.key==='ArrowLeft'||event.key==='ArrowRight')v.angle=(v.angle+(event.key==='ArrowRight'?5:355))%360;
+        else v.radius=Math.max(0,Math.min(100,v.radius+(event.key==='ArrowUp'?5:-5)));
+        e.mood=v;renderMood();dayInputChanged();
+      };
       moodWheel.onclick=event=>{
         if(saving||!dailyDraft)return;
         const b=moodWheel.getBoundingClientRect(),dx=(event.clientX-b.left)/b.width*2-1,dy=(event.clientY-b.top)/b.height*2-1;
@@ -1504,7 +1513,7 @@
     }
     el.oninput=event=>{if(saving)return;const target=event.target;
     if(dailyDraft&&target.dataset?.moodRange){const e=extraDraft(),v=moodSelection(e.mood)||{angle:180,radius:50,darkness:15};v[target.dataset?.moodRange]=Number(target.value);e.mood=v;renderMood();dayInputChanged();return;}
-    if(dailyDraft&&target.dataset?.extraNote&&extraDayGroups.includes(target.dataset?.extraNote)){extraDraft().notes[target.dataset?.extraNote]=target.value;dayInputChanged();return;}
+    if(dailyDraft&&target.dataset?.extraNote&&extraDayGroups.includes(target.dataset?.extraNote)){extraDraft().notes[target.dataset?.extraNote]=target.value;const badge=target.closest?.('[data-day-text]')?.querySelector('.records-note-filled');if(badge)badge.textContent=target.value.trim()?'Has note':'';dayInputChanged();return;}
     if(dailyDraft&&target.matches('[data-day-pace]')){setDayPace(Number(target.value));return;}
     if(dailyDraft&&target.matches('[data-day-assistance]')){setDayAssistance(Number(target.value)-1);return;}
     if(dailyDraft&&target.matches('[data-support-hours]')){

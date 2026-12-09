@@ -142,3 +142,26 @@ test('ordinary owner launch opens My Day without changing explicit links or work
   assert.equal(open(true,true,'submit',true,false),false);
   assert.equal(open(true,true,'submit',false,true),false);
 });
+
+test('additional text fields are collapsed by default and saved notes stay accessible',()=>{
+ const {api,day}=context();
+ day.extraDay={notes:{mood:'Saved'}};
+ const html=api.extraDayMarkup(day);
+ for(const key of ['mood','medication','risks'])assert.match(html,new RegExp('data-day-text="extra-'+key+'" >'));
+ assert.match(html,/Has note/);
+ assert.match(html,/data-extra-note="mood" maxlength="500" rows="2">Saved/);
+});
+
+test('blue colour wheel is continuous at the join',()=>{
+ const {api}=context();
+ for(const radius of [10,50,100])for(const darkness of [0,30,100]){
+  assert.equal(api.moodColor({angle:0,radius,darkness}),api.moodColor({angle:360,radius,darkness}));
+  assert.equal(api.moodColor({angle:0.01,radius,darkness}),api.moodColor({angle:359.99,radius,darkness}));
+ }
+});
+
+test('mood wheel has no separate sliders',()=>{
+ const {api,day}=context();const html=api.extraDayMarkup(day);
+ assert.doesNotMatch(html,/data-mood-range=|Blue tone|Colour intensity|>Darkness</);
+ assert.match(html,/tabindex="0" aria-label="Blue mood colour wheel/);
+});
