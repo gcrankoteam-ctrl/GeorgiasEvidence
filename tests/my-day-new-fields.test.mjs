@@ -1,0 +1,117 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {validateRecord} from '../lib/personal-records.mjs';
+const src=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
+const helpers=src.slice(src.indexOf('  const recordTabs='),src.indexOf('  function dayMarkup(){'));
+const events=src.slice(src.indexOf('  function wire(el){'),src.indexOf('  async function saveDay(){'));
+const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function context(){
+  const scope={crypto,formatDate:String,safe:escape,rows:[],saving:false,dirty:false,showDayPreview:true,dayMessage:''};
+  const api=runInNewContext(helpers+events+';({blankDay,wire,dailyRecord,asDaily,sharedDay,extraDayMarkup,extraDayLines,moodColor,moodSelection})',scope);
+  const day=scope.dailyDraft=api.blankDay('2026-12-09');
+  return {scope,api,day};
+}
+test('new fields are optional and older entries remain unchanged',()=>{
+  const {api,day}=context();
+  assert.match(api.extraDayMarkup(day),/Not recorded/);
+  assert.doesNotMatch(api.extraDayMarkup(day),/ checked/);
+  day.ratings.pain='Usual';
+  const saved=api.asDaily(api.dailyRecord(day));
+  assert.equal(saved.extraDay,undefined);
+  assert.equal(saved.ratings.pain,'Usual');
+  assert.equal(api.sharedDay(saved,'handover'),'');
+});
+test('new fields save, reopen, update and preserve independent sharing',()=>{
+  const {api,day,scope}=context();
+  const drafts=['handover','sunday'].map(draftFor=>({dataset:{draftFor}}));
+  const root={querySelectorAll:s=>s==='[data-draft-for]'?drafts:[],querySelector:()=>null};
+  api.wire(root);
+  const change=(dataset,checked)=>root.onchange({target:{dataset,checked,matches:()=>false}});
+  const input=(dataset,value)=>root.oninput({target:{dataset,value,matches:()=>false}});
+  const click=dataset=>root.onclick({target:{closest:()=>({dataset})}});
+  input({moodRange:'darkness'},68);
+  input({extraNote:'mood'},'My own meaning');
+  click({extraMedication:'Needed and took'});
+  input({extraNote:'medication'},'My medication record');
+  change({extraRisk:'Emotional distress'},true);
+  input({extraNote:'risks'},'My risk record');
+  assert.equal(scope.dirty,true);
+  assert.equal(api.sharedDay(day,'handover'),'');
+  day.share[0]={handover:true};
+  assert.equal(api.sharedDay(day,'handover'),'');
+  change({extraShare:'mood',target:'handover'},true);
+  change({extraShare:'risks',target:'sunday'},true);
+  const saved=api.asDaily(validateRecord(api.dailyRecord(day)));
+  assert.equal(saved.extraDay.mood.darkness,68);
+  assert.equal(saved.extraDay.medication,'Needed and took');
+  assert.match(api.extraDayMarkup(saved),/data-extra-medication="Needed and took" aria-pressed="true"/);
+  assert.match(api.extraDayMarkup(saved),/data-extra-risk="Emotional distress" checked/);
+  assert.match(api.sharedDay(saved,'handover'),/My own meaning/);
+  assert.doesNotMatch(api.sharedDay(saved,'handover'),/My medication record|My risk record/);
+  assert.match(api.sharedDay(saved,'sunday'),/My risk record/);
+  assert.doesNotMatch(api.sharedDay(saved,'sunday'),/My own meaning|My medication record/);
+  scope.dailyDraft=saved;
+  change({extraShare:'mood',target:'handover'},false);
+  click({moodClear:''});
+  input({extraNote:'mood'},'');
+  assert.equal(api.asDaily(api.dailyRecord(saved)).extraDay.mood,undefined);
+  assert.equal(api.sharedDay(saved,'handover'),'');
+});
+test('blue colour wheel and note escaping',()=>{
+  const {api,day}=context();
+  for(const angle of [0,90,180,270,360])for(const radius of [0,50,100])for(const darkness of [0,50,100]){
+    const color=api.moodColor({angle,radius,darkness});
+    assert.match(color,/^#[0-9a-f]{6}$/);
+    const r=parseInt(color.slice(1,3),16),b=parseInt(color.slice(5,7),16);
+    assert.ok(b>=r);
+  }
+  assert.equal(api.moodSelection({angle:361,radius:0,darkness:10}),null);
+  day.extraDay={notes:{mood:'<example>'}};
+  assert.match(api.extraDayMarkup(day),/&lt;example&gt;/);
+  assert.doesNotMatch(api.extraDayMarkup(day),/<example>/);
+  assert.match(src,/textField\('wellbeing','Anything else about how I feel\.'\)\+extraDayMarkup\(d\)/);
+});
+
+test('calendar choices are date scoped and appointment types have tailored choices',()=>{
+  const scope={formatDate:String,safe:escape,crypto,rows:[],effects:{}};
+  const api=runInNewContext(helpers+';({dayCalendarAppointments,appointmentCalendarOptions,appointmentTypeFor,appointmentTypeOptions,appointmentChangeOptions,blankDay,dailyRecord,asDaily})',scope);
+  const day=api.blankDay('2026-12-09');
+  const calendar={events:[
+    {id:'1',day:day.date,title:'Speech pathology',time:'10:00',type:'Appointment'},
+    {id:'2',day:day.date,title:'Neurophysiotherapy',time:'13:00',type:'Appointment'},
+    {id:'3',day:'2026-12-10',title:'Psychology',type:'Appointment'},
+    {id:'4',day:day.date,title:'Worker',type:'Regular'},
+    {id:'5',day:day.date,title:'Cancelled GP',type:'Cancelled appointment'}
+  ]};
+  assert.deepEqual(Array.from(api.dayCalendarAppointments(day.date,calendar),e=>e.id),['1','2']);
+  assert.match(api.appointmentCalendarOptions(day,calendar),/10:00 · Speech pathology/);
+  assert.doesNotMatch(api.appointmentCalendarOptions(day,calendar),/Psychology|Worker|Cancelled GP/);
+  assert.equal(api.appointmentTypeFor('Neurophysiotherapy'),'Neurophysiotherapy');
+  assert.equal(api.appointmentTypeFor('Speech pathology'),'Speech pathology');
+  day.appointment=true;
+  day.appointmentEvent=api.dayCalendarAppointments(day.date,calendar)[0];
+  day.appointmentType='Speech pathology';
+  day.notes.appointment=day.appointmentEvent.title;
+  day.choices.appointmentChanges=['Swallowing','Legacy choice'];
+  const result=api.asDaily(api.dailyRecord(day));
+  assert.equal(result.appointmentEvent.id,'1');
+  assert.equal(result.appointmentType,'Speech pathology');
+  assert.match(api.appointmentCalendarOptions(result,null),/value="1" selected/);
+  assert.match(api.appointmentTypeOptions(result),/value="Speech pathology" selected/);
+  assert.ok(api.appointmentChangeOptions(result,result.choices.appointmentChanges).includes('AAC'));
+  assert.ok(api.appointmentChangeOptions(result,result.choices.appointmentChanges).includes('Legacy choice'));
+  assert.ok(!api.appointmentChangeOptions(result).includes('Balance'));
+  result.appointmentType='Neurophysiotherapy';
+  assert.ok(api.appointmentChangeOptions(result).includes('Balance'));
+  assert.ok(!api.appointmentChangeOptions(result).includes('AAC'));
+});
+
+test('appointment dropdowns are integrated without removing existing appointment fields',()=>{
+  assert.match(src,/data-day-calendar-appointment/);
+  assert.match(src,/data-day-appointment-type/);
+  assert.match(src,/textField\('appointment','Appointment or practitioner',true\)/);
+  assert.match(src,/How effective was it\?/);
+  assert.match(src,/What changed, or what did not\?/);
+});
