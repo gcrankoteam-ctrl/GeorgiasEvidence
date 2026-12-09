@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
-import {handover,summary} from '../lib/handover.mjs';
+import {handover,summary,panelSummary} from '../lib/handover.mjs';
+const {readFileSync}=await import('node:fs');
+const ownerEmail=readFileSync(new URL('../lib/handover.mjs',import.meta.url),'utf8').match(/const handoverOwner = '([^']+)'/)[1];
 const date='2026-12-08', id=crypto.randomUUID(), env={BRIDGE_SECRET:'s'.repeat(40),SUPABASE_URL:'https://example.test',SUPABASE_CACHE_KEY:'test'};
 const row=(anxiety=4)=>({user_id:id,outcome:'MY_DAY_V1:'+JSON.stringify({date,ratings:{regulation:'A bit harder',pain:'private'},choices:{pace:['A slower pace'],priorities:['Groceries','NDIS admin']},approach:"Don't mention it, write for the next person.",anxiety,notes:{other:'secret'}})});
 test('Only approved answers and first priority appear',()=>{
@@ -19,8 +21,26 @@ test('The signed request checks the owner and Melbourne cutoff',async()=>{
     return Response.json([row()]);
   };
   for(const t of [now-200000,now])assert.equal((await handover(req(t),env,lookup('someone@example.test'),now)).status,403);
-  assert.equal((await handover(req(now-3600000),env,lookup('georgia.cranko@gmail.com'),now-3600000)).status,403);
-  assert.equal((await handover(req(now),env,lookup('georgia.cranko@gmail.com'),now)).status,200);
+  assert.equal((await handover(req(now-3600000),env,lookup(ownerEmail),now-3600000)).status,403);
+  assert.equal((await handover(req(now),env,lookup(ownerEmail),now)).status,200);
   assert.equal((await handover(new Request('https://example.test'),env)).status,403);
   assert.deepEqual(await (await handover(req(now),env,async()=>Response.json([]),now)).json(),{date,lines:[]});
+});
+
+test('panel contains only the approved fixed choices and no free text',()=>{
+ const rec={outcome:'MY_DAY_V1:'+JSON.stringify({date,ratings:{sleep:'Restless',fatigue:'More',pain:'private'},choices:{activities:['Groceries','private note'],priorities:['NDIS admin']},extraDay:{medicationDaytime:'Once',risks:['Pain getting worse','private risk'],notes:{medication:'secret'}},notes:{handover:'do not share'},anxiety:4,approach:'Offer to actively help me.'})};
+ const panel=panelSummary(rec,date);assert.equal(panel.date,date);assert.deepEqual(panel.rows.map(x=>x.label),['Sleep','Energy','Medication, daytime','Risks','Achieved','To do','Anxiety','Approach']);assert.doesNotMatch(JSON.stringify(panel),/secret|private|do not share/);assert.equal(panelSummary(rec,'2026-12-07'),null);
+});
+
+test('panel lookup binds signature to date and verified owner, rejects out-of-range dates',async()=>{
+ const now=Date.parse(date+'T01:00:00Z');
+ const request=(day,mode='panel')=>new Request('https://example.test/api/nightly-handover',{method:'POST',headers:{'x-handover-time':String(now),'x-handover-signature':createHmac('sha256',env.BRIDGE_SECRET).update(mode==='panel'?'handover-panel-v1:'+now+':'+day:'handover-v1:'+now).digest('hex'),'x-handover-panel-date':day}});
+ let calls=0;
+ const lookup=async url=>{calls++;if(url.includes('/admin/users/'))return Response.json({id,email:ownerEmail,email_confirmed_at:'yes'});assert.ok(url.includes('record_date=eq.'+date));return Response.json([row()]);};
+ assert.equal((await handover(request(date,'legacy'),env,lookup,now)).status,403);
+ assert.equal((await handover(request('2026-11-01'),env,lookup,now)).status,403);
+ assert.equal((await handover(request('2026-12-09'),env,lookup,now)).status,403);
+ assert.equal(calls,0);
+ assert.equal((await handover(request(date),env,lookup,now)).status,200);
+ assert.equal(calls,2);
 });
