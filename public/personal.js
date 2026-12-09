@@ -775,7 +775,7 @@
     return {angle:v.angle,radius:v.radius,darkness:v.darkness};
   }
   function moodColor(v){
-    const r=v.radius/100,h=222.5+27.5*Math.cos(v.angle*Math.PI/180),s=(16+39*r)/100,l=(97-r*37)*(1-v.darkness/120)/100;
+    const r=v.radius/100,wave=(1+Math.cos(v.angle*Math.PI/180))/2,h=207+17*wave,s=(34+22*r)/100,l=(94-r*(80+13*wave))*(1-v.darkness/120)/100;
     const f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0');};
     return '#'+f(0)+f(8)+f(4);
   }

@@ -165,3 +165,13 @@ test('mood wheel has no separate sliders',()=>{
  assert.doesNotMatch(html,/data-mood-range=|Blue tone|Colour intensity|>Darkness</);
  assert.match(html,/tabindex="0" aria-label="Blue mood colour wheel/);
 });
+
+test('blue wheel ranges from light blue to navy and almost black',()=>{
+ const {api}=context();const rgb=c=>c.slice(1).match(/../g).map(x=>parseInt(x,16));
+ const light=rgb(api.moodColor({angle:0,radius:0,darkness:15}));
+ const navy=rgb(api.moodColor({angle:180,radius:100,darkness:15}));
+ const black=rgb(api.moodColor({angle:0,radius:100,darkness:15}));
+ assert.ok(Math.min(...light)>170);
+ assert.ok(navy[2]>navy[0]&&Math.max(...navy)<85);
+ assert.ok(Math.max(...black)<10);
+});
