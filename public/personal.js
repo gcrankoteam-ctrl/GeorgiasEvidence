@@ -307,7 +307,7 @@
     .records-preview{padding:14px 18px;margin-bottom:18px;background:var(--tint);border-radius:6px}
     .records-preview pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
     .day-extra{border-top:1px solid #abc8cb;padding:14px 0;display:grid;gap:8px}
-    .day-wellbeing-layout{display:grid;gap:14px;min-width:0}\n    .day-wellbeing-ratings{min-width:0}\n    .day-wellbeing-layout .day-mood-section{border-top:0;padding-top:0;align-content:start}\n    @container (min-width:900px){.day-wellbeing-layout{grid-template-columns:minmax(0,1fr) minmax(220px,26%);align-items:start}.day-wellbeing-ratings{grid-column:1;grid-row:1}.day-wellbeing-layout .day-mood-section{grid-column:2;grid-row:1}.day-wellbeing-layout .day-mood-layout{grid-template-columns:1fr}.day-wellbeing-layout .day-mood-wheel{margin:auto}}\n    .day-extra h3{margin:0;font-size:16px}
+    .day-wellbeing-layout{display:grid;gap:14px;min-width:0}\n    .day-wellbeing-ratings{min-width:0}\n    .day-wellbeing-layout .day-mood-section{border-top:0;padding-top:0;align-content:start}\n    @container (min-width:900px){.day-wellbeing-layout{grid-template-columns:minmax(220px,26%) minmax(0,1fr);align-items:start}.day-wellbeing-ratings{grid-column:2;grid-row:1}.day-wellbeing-layout .day-mood-section{grid-column:1;grid-row:1}.day-wellbeing-layout .day-mood-layout{grid-template-columns:1fr}.day-wellbeing-layout .day-mood-wheel{margin:auto}}\n    .day-extra h3{margin:0;font-size:16px}
     .day-extra textarea{width:100%;min-height:64px;box-sizing:border-box}
     .day-mood-layout{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:14px;align-items:center}
     .day-mood-wheel{width:100%;max-width:220px;aspect-ratio:1;display:block;cursor:crosshair;touch-action:pan-y}
@@ -776,7 +776,7 @@
     return {angle:v.angle,radius:v.radius,darkness:v.darkness};
   }
   function moodColor(v){
-    const r=1-v.radius/100,wave=(1+Math.cos(v.angle*Math.PI/180))/2,h=207+17*wave,s=(34+22*r)/100,l=(97-96*Math.pow(r,2.2))*(1-v.darkness/120)/100;
+    const r=1-v.radius/100,wave=(1+Math.cos(v.angle*Math.PI/180))/2,h=207+17*wave,s=(34+22*r)/100,l=(97-96*r)*(1-v.darkness/120)/100;
     const f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0');};
     return '#'+f(0)+f(8)+f(4);
   }

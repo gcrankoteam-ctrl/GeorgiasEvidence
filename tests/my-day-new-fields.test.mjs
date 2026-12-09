@@ -176,8 +176,11 @@ test('blue wheel ranges from light blue to navy and almost black',()=>{
  assert.ok(Math.max(...black)<10);
 });
 
-test('middle of wheel stays light while dark edge remains available',()=>{
+test('middle of wheel has an even transition between light and dark',()=>{
  const {api}=context();const rgb=c=>c.slice(1).match(/../g).map(x=>parseInt(x,16));
  const mid=rgb(api.moodColor({angle:180,radius:50,darkness:15}));
- assert.ok(mid.reduce((a,b)=>a+b)/3>110);
+ const mean=x=>x.reduce((a,b)=>a+b)/3;
+ const inner=rgb(api.moodColor({angle:180,radius:0,darkness:15}));
+ const outer=rgb(api.moodColor({angle:180,radius:100,darkness:15}));
+ assert.ok(Math.abs(mean(mid)-(mean(inner)+mean(outer))/2)<15);
 });
