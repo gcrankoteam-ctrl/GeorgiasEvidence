@@ -125,7 +125,7 @@ test('appointment dropdowns are integrated without removing existing appointment
 test('risk choices are updated and saved legacy choices remain visible',()=>{
   const {api,day}=context();
   const html=api.extraDayMarkup(day);
-  assert.deepEqual([...html.matchAll(/data-extra-risk="([^"]+)"/g)].map(m=>m[1]),['Physical injury','Not eating or drinking enough','Feeling distressed or sensitive','Isolating myself or not going out','Pain getting worse','Difficulty communicating','Not showering or looking after myself']);
+  assert.deepEqual([...html.matchAll(/data-extra-risk="([^"]+)"/g)].map(m=>m[1]),['Physical injury','Not eating or drinking enough','Feeling distressed or sensitive','Isolating myself or not going out','Pain getting worse','Difficulty communicating','Not showering or looking after myself','Unhelpful hyperfixating']);
   day.extraDay={risks:['Falls or physical injury','Other']};
   assert.match(api.extraDayMarkup(day),/data-extra-risk="Falls or physical injury" checked/);
   assert.match(api.extraDayLines(day).risks,/Falls or physical injury, Other/);
