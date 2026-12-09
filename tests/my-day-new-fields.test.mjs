@@ -23,7 +23,7 @@ test('new fields are optional and older entries remain unchanged',()=>{
   assert.equal(saved.ratings.pain,'Usual');
   assert.equal(api.sharedDay(saved,'handover'),'');
 });
-test('new fields save, reopen, update and preserve independent sharing',()=>{
+test('new fields save, reopen, update and remain private',()=>{
   const {api,day,scope}=context();
   const drafts=['handover','sunday'].map(draftFor=>({dataset:{draftFor}}));
   const root={querySelectorAll:s=>s==='[data-draft-for]'?drafts:[],querySelector:()=>null};
@@ -41,19 +41,19 @@ test('new fields save, reopen, update and preserve independent sharing',()=>{
   assert.equal(api.sharedDay(day,'handover'),'');
   day.share[0]={handover:true};
   assert.equal(api.sharedDay(day,'handover'),'');
-  change({extraShare:'mood',target:'handover'},true);
-  change({extraShare:'risks',target:'sunday'},true);
+  // Old sharing selections must not silently include these fields in drafts.
+  day.extraDay.share={mood:{handover:true},risks:{sunday:true}};
   const saved=api.asDaily(validateRecord(api.dailyRecord(day)));
   assert.equal(saved.extraDay.mood.darkness,68);
   assert.equal(saved.extraDay.medication,'Needed and took');
   assert.match(api.extraDayMarkup(saved),/data-extra-medication="Needed and took" aria-pressed="true"/);
   assert.match(api.extraDayMarkup(saved),/data-extra-risk="Emotional distress" checked/);
-  assert.match(api.sharedDay(saved,'handover'),/My own meaning/);
-  assert.doesNotMatch(api.sharedDay(saved,'handover'),/My medication record|My risk record/);
-  assert.match(api.sharedDay(saved,'sunday'),/My risk record/);
-  assert.doesNotMatch(api.sharedDay(saved,'sunday'),/My own meaning|My medication record/);
+  assert.equal(api.sharedDay(saved,'handover'),'');
+  assert.equal(api.sharedDay(saved,'sunday'),'');
+  assert.doesNotMatch(api.extraDayMarkup(saved),/data-extra-share|Add this to/);
+  assert.equal(saved.extraDay.notes.mood,'My own meaning');
+  assert.equal(saved.extraDay.notes.risks,'My risk record');
   scope.dailyDraft=saved;
-  change({extraShare:'mood',target:'handover'},false);
   click({moodClear:''});
   input({extraNote:'mood'},'');
   assert.equal(api.asDaily(api.dailyRecord(saved)).extraDay.mood,undefined);
@@ -66,6 +66,13 @@ test('blue colour wheel and note escaping',()=>{
     assert.match(color,/^#[0-9a-f]{6}$/);
     const r=parseInt(color.slice(1,3),16),b=parseInt(color.slice(5,7),16);
     assert.ok(b>=r);
+  }
+  const rgb=c=>c.slice(1).match(/../g).map(x=>parseInt(x,16));
+  for(const angle of [0,90,180,270,360]){
+    const light=rgb(api.moodColor({angle,radius:100,darkness:0}));
+    const dark=rgb(api.moodColor({angle,radius:100,darkness:100}));
+    assert.ok(Math.max(...light)-Math.min(...light)<=115,'softened blue saturation');
+    assert.ok(light.reduce((x,y)=>x+y)>dark.reduce((x,y)=>x+y),'darkness still works');
   }
   assert.equal(api.moodSelection({angle:361,radius:0,darkness:10}),null);
   day.extraDay={notes:{mood:'<example>'}};

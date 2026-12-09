@@ -315,8 +315,7 @@
     .day-mood-controls label{display:grid;gap:2px;font-size:13px}
     .day-mood-controls input{width:100%;accent-color:#386698}
     .day-mood-swatch{width:32px;height:32px;border-radius:50%;border:1px solid #9eb5c6;display:inline-block;vertical-align:middle}
-    .day-extra-sharing{display:flex;flex-wrap:wrap;gap:6px 14px}
-    .day-extra-sharing label,.day-extra-risk label{display:flex;align-items:center;gap:6px;font-size:14px}
+    .day-extra-risk label{display:flex;align-items:center;gap:6px;font-size:14px}
     .day-extra-risk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
     @container (max-width:500px){.day-mood-layout,.day-extra-risk{grid-template-columns:1fr}}
 
@@ -779,7 +778,7 @@
     return {angle:v.angle,radius:v.radius,darkness:v.darkness};
   }
   function moodColor(v){
-    const r=v.radius/100,h=195+v.angle*55/360,s=(25+65*r)/100,l=(96-r*49)*(1-v.darkness/120)/100;
+    const r=v.radius/100,h=195+v.angle*55/360,s=(16+39*r)/100,l=(97-r*37)*(1-v.darkness/120)/100;
     const f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0');};
     return '#'+f(0)+f(8)+f(4);
   }
@@ -794,17 +793,14 @@
   }
   function extraDayMarkup(d){
     const e=d.extraDay||{},n=e.notes||{},m=moodSelection(e.mood),v=m||{angle:180,radius:50,darkness:15};
-    const sharing=key=>'<div class="day-extra-sharing">'+['handover','sunday'].map(target=>'<label><input type="checkbox" data-extra-share="'+key+'" data-target="'+target+'" '+(e.share?.[key]?.[target]===true?'checked':'')+'> Add this to '+(target==='handover'?'handover draft':'Sunday email draft')+'</label>').join('')+'</div>';
     const notes=(key,label)=>'<label>'+label+'<textarea data-extra-note="'+key+'" maxlength="500" rows="2">'+safe(n[key]||'')+'</textarea></label>';
     const range=(key,label,max)=>'<label>'+label+'<input type="range" data-mood-range="'+key+'" min="0" max="'+max+'" step="1" value="'+v[key]+'"></label>';
-    return '<section class="day-extra"><h3>What shade of blue am I today?</h3><div class="day-mood-layout"><canvas class="day-mood-wheel" width="220" height="220" aria-label="Blue mood colour wheel. Use the sliders to choose a shade without tapping the wheel." data-mood-wheel></canvas><div class="day-mood-controls">'+range('angle','Blue tone',360)+range('radius','Colour intensity',100)+range('darkness','Darkness',100)+'<div><span class="day-mood-swatch" data-mood-swatch style="background:'+(m?moodColor(m):'transparent')+'"></span> <span data-mood-status>'+(m?'Shade selected':'Not recorded')+'</span></div><button type="button" class="personal-action" data-mood-clear>Clear shade</button></div></div>'+notes('mood','Anything about my mood today')+sharing('mood')+'</section>'+
-      '<section class="day-extra"><h3>Did I need additional or PRN medication today?</h3><div class="personal-chips">'+extraMedicationOptions.map(value=>'<button type="button" class="personal-chip" data-extra-medication="'+safe(value)+'" aria-pressed="'+(e.medication===value)+'">'+safe(value)+'</button>').join('')+'</div>'+notes('medication','Medication, reason, time and effect (optional)')+sharing('medication')+'</section>'+
-      '<section class="day-extra"><h3>Risks and concerns</h3><div class="day-extra-risk">'+extraRiskOptions.map(value=>'<label><input type="checkbox" data-extra-risk="'+safe(value)+'" '+(Array.isArray(e.risks)&&e.risks.includes(value)?'checked':'')+'>'+safe(value)+'</label>').join('')+'</div>'+notes('risks','What happened, what helped, and any ongoing concerns')+'<p class="personal-meta">This is a private record, not a monitored alert.</p>'+sharing('risks')+'</section><p class="personal-meta">These fields are optional. Sharing is off by default. Selecting sharing includes the field in email drafts for you to review, not an automatic email.</p>';
+    return '<section class="day-extra"><h3>What shade of blue am I today?</h3><div class="day-mood-layout"><canvas class="day-mood-wheel" width="220" height="220" aria-label="Blue mood colour wheel. Use the sliders to choose a shade without tapping the wheel." data-mood-wheel></canvas><div class="day-mood-controls">'+range('angle','Blue tone',360)+range('radius','Colour intensity',100)+range('darkness','Darkness',100)+'<div><span class="day-mood-swatch" data-mood-swatch style="background:'+(m?moodColor(m):'transparent')+'"></span> <span data-mood-status>'+(m?'Shade selected':'Not recorded')+'</span></div><button type="button" class="personal-action" data-mood-clear>Clear shade</button></div></div>'+notes('mood','Anything about my mood today')+'</section>'+
+      '<section class="day-extra"><h3>Did I need additional or PRN medication today?</h3><div class="personal-chips">'+extraMedicationOptions.map(value=>'<button type="button" class="personal-chip" data-extra-medication="'+safe(value)+'" aria-pressed="'+(e.medication===value)+'">'+safe(value)+'</button>').join('')+'</div>'+notes('medication','Medication, reason, time and effect (optional)')+'</section>'+
+      '<section class="day-extra"><h3>Risks and concerns</h3><div class="day-extra-risk">'+extraRiskOptions.map(value=>'<label><input type="checkbox" data-extra-risk="'+safe(value)+'" '+(Array.isArray(e.risks)&&e.risks.includes(value)?'checked':'')+'>'+safe(value)+'</label>').join('')+'</div>'+notes('risks','What happened, what helped, and any ongoing concerns')+'<p class="personal-meta">This is a private record, not a monitored alert.</p>'+'</section><p class="personal-meta">These fields are optional and private.</p>';
   }
   function sharedDay(d,target){
     const included=daySections(d).filter((value,i)=>value&&d.share?.[i]?.[target]===true);
-    const extra=extraDayLines(d);
-    for(const key of extraDayGroups)if(extra[key]&&d.extraDay?.share?.[key]?.[target]===true)included.push(extra[key]);
     if(target==='handover'&&d.notes?.handover?.trim())included.push(d.notes.handover.trim());
     return included.join('\n\n');
   }
@@ -1287,7 +1283,7 @@
   function wire(el){
     function extraDraft(){
       const e=dailyDraft.extraDay||(dailyDraft.extraDay={});
-      e.notes=e.notes||{};e.share=e.share||{};e.risks=Array.isArray(e.risks)?e.risks:[];
+      e.notes=e.notes||{};e.risks=Array.isArray(e.risks)?e.risks:[];
       return e;
     }
     const moodWheel=el.querySelector('[data-mood-wheel]');
@@ -1534,7 +1530,6 @@
     el.onchange=event=>{
       const target=event.target;
       if(dailyDraft&&!saving&&target.dataset?.extraRisk!==undefined){const e=extraDraft(),value=target.dataset?.extraRisk;if(extraRiskOptions.includes(value)){e.risks=e.risks.filter(v=>v!==value);if(target.checked)e.risks.push(value);dayInputChanged();}return;}
-      if(dailyDraft&&!saving&&target.dataset?.extraShare){const e=extraDraft(),key=target.dataset?.extraShare,targetName=target.dataset.target;if(extraDayGroups.includes(key)&&['handover','sunday'].includes(targetName)){(e.share[key]||(e.share[key]={}))[targetName]=target.checked;dayInputChanged();}return;}
       if(target.matches('[data-support-hours]')){
         const n=supportHoursValue(dailyDraft?.supportHours);
         if(n!==null&&target.dataset.supportHours==='minutes')target.value=String(Math.round(n*60)%60).padStart(2,'0');
