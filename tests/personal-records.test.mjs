@@ -308,7 +308,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.match(combined,/data-day-choice="helped" data-value="Groceries"/);
  assert.equal(combined.split('data-day-choice="helped" data-value="Communication"').length,2);
  assert.doesNotMatch(combined,/data-day-choice="helped" data-value="Communicating"/);
- assert.ok(combined.indexOf('Independent tasks')>combined.indexOf('Support received'));
+ assert.ok(combined.indexOf('Achieved')>combined.indexOf('Support received'));
  assert.equal((combined.match(/>Shower\/get dressed</g)||[]).length,2);
  assert.match(combined,/aria-label="Clear answer for Shower\/get dressed"/);
  assert.doesNotMatch(combined,/data-day-share=|Include in handover|Include in Sunday email/);
