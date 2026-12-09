@@ -78,7 +78,7 @@ test('blue colour wheel and note escaping',()=>{
   day.extraDay={notes:{mood:'<example>'}};
   assert.match(api.extraDayMarkup(day),/&lt;example&gt;/);
   assert.doesNotMatch(api.extraDayMarkup(day),/<example>/);
-  assert.match(src,/textField\('wellbeing','Anything else about how I feel\.'\)\+extraDayMarkup\(d\)/);
+  assert.match(src,/day-wellbeing-layout.*extraDayMarkup\(d,'mood'\).*extraDayMarkup\(d,'rest'\)/);
 });
 
 test('calendar choices are date scoped and appointment types have tailored choices',()=>{
@@ -168,9 +168,9 @@ test('mood wheel has no separate sliders',()=>{
 
 test('blue wheel ranges from light blue to navy and almost black',()=>{
  const {api}=context();const rgb=c=>c.slice(1).match(/../g).map(x=>parseInt(x,16));
- const light=rgb(api.moodColor({angle:0,radius:0,darkness:15}));
- const navy=rgb(api.moodColor({angle:180,radius:100,darkness:15}));
- const black=rgb(api.moodColor({angle:0,radius:100,darkness:15}));
+ const light=rgb(api.moodColor({angle:0,radius:100,darkness:15}));
+ const navy=rgb(api.moodColor({angle:180,radius:10,darkness:15}));
+ const black=rgb(api.moodColor({angle:0,radius:0,darkness:15}));
  assert.ok(Math.min(...light)>170);
  assert.ok(navy[2]>navy[0]&&Math.max(...navy)<85);
  assert.ok(Math.max(...black)<10);
@@ -178,6 +178,6 @@ test('blue wheel ranges from light blue to navy and almost black',()=>{
 
 test('middle of wheel stays light while dark edge remains available',()=>{
  const {api}=context();const rgb=c=>c.slice(1).match(/../g).map(x=>parseInt(x,16));
- const mid=rgb(api.moodColor({angle:180,radius:70,darkness:15}));
+ const mid=rgb(api.moodColor({angle:180,radius:50,darkness:15}));
  assert.ok(mid.reduce((a,b)=>a+b)/3>110);
 });
