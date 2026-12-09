@@ -78,7 +78,7 @@ test('blue colour wheel and note escaping',()=>{
   }
   assert.equal(api.moodSelection({angle:361,radius:0,darkness:10}),null);
   day.extraDay={notes:{mood:'<example>'}};
-  assert.match(api.extraDayMarkup(day),/&lt;example&gt;/);
+  assert.match(api.extraDayLines(day).mood,/<example>/);
   assert.doesNotMatch(api.extraDayMarkup(day),/<example>/);
   assert.match(src,/day-wellbeing-layout.*extraDayMarkup\(d,'mood'\).*extraDayMarkup\(d,'rest'\)/);
 });
@@ -149,9 +149,10 @@ test('additional text fields are collapsed by default and saved notes stay acces
  const {api,day}=context();
  day.extraDay={notes:{mood:'Saved'}};
  const html=api.extraDayMarkup(day);
- for(const key of ['mood','medication','risks'])assert.match(html,new RegExp('data-day-text="extra-'+key+'" >'));
- assert.match(html,/Has note/);
- assert.match(html,/data-extra-note="mood" maxlength="500" rows="2">Saved/);
+ for(const key of ['medication','risks'])assert.match(html,new RegExp('data-day-text="extra-'+key+'" >'));
+ assert.doesNotMatch(html,/data-extra-note="mood"|Anything about my mood today/);
+ assert.match(api.extraDayLines(day).mood,/Saved/);
+ assert.match(html,/data-mood-status>Not recorded<\/span><button[^>]+data-mood-clear>Clear<\/button>/);
 });
 
 test('blue colour wheel is continuous at the join',()=>{
