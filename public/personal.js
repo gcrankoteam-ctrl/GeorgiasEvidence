@@ -715,7 +715,7 @@
   }
   const extraDayGroups=['mood','medication','risks'];
   const extraMedicationOptions=['No','Needed but did not take','Needed and took'];
-  const extraRiskOptions=['Physical injury','Not eating or drinking enough','Emotional distress or sensitivity','Social isolation','Worsening pain','Communication difficulty'];
+  const extraRiskOptions=['Physical injury','Not eating or drinking enough','Emotional distress or sensitivity','Social isolation','Worsening pain','Communication difficulty','Not showering or looking after myself'];
   const legacyRiskOptions=['Falls or physical injury','Not eating or drinking enough','Medication management','Emotional distress','Shutdown or overwhelm','Self harm or suicidal thoughts','Difficulty keeping myself safe','Other'];
   function recordedRiskOptions(e){return (Array.isArray(e?.risks)?e.risks:[]).filter(v=>extraRiskOptions.includes(v)||legacyRiskOptions.includes(v));}
   const dayAppointmentTypes={
