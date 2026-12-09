@@ -192,9 +192,9 @@ test('daytime and sleep medication groups are independent, old answers are retai
  const {api,day}=context();day.extraDay={medication:'Needed and took',medicationDaytime:'None',medicationSleep:'Not enough'};
  const html=api.extraDayMarkup(day);
  assert.match(html,/<legend>Daytime<\/legend>/);
- assert.match(html,/<legend>Sleep<\/legend>/);
+ assert.match(html,/<legend>Last night<\/legend>/);
  assert.match(html,/data-extra-medication="None" data-extra-medication-group="medicationDaytime" aria-pressed="true"/);
  assert.match(html,/data-extra-medication="None" data-extra-medication-group="medicationSleep" aria-pressed="false"/);
  assert.match(html,/Previous answer. Needed and took/);
- assert.match(api.extraDayLines(day).medication,/Sleep medication: Not enough/);
+ assert.match(api.extraDayLines(day).medication,/Last night medication: Not enough/);
 });
