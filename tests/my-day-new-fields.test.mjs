@@ -119,8 +119,8 @@ test('appointment dropdowns are integrated without removing existing appointment
   assert.match(src,/data-day-calendar-appointment/);
   assert.match(src,/data-day-appointment-type/);
   assert.match(src,/textField\('appointment','Appointment or practitioner',true\)/);
-  assert.match(src,/How effective was it\?/);
-  assert.match(src,/What changed, or what did not\?/);
+  assert.match(src,/Appointment effectiveness/);
+  assert.match(src,/Appointment changes/);
 });
 test('risk choices are updated and saved legacy choices remain visible',()=>{
   const {api,day}=context();

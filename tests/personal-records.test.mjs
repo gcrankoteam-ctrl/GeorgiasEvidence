@@ -293,7 +293,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.match(combined,/data-day-assistance min="1" max="6"/);
  assert.match(combined,/data-day-choice="goals" data-value="Home and daily activities" aria-pressed="false"/);
  assert.match(combined,/data-day-choice="goals" data-value="Professional and creative pursuits"/);
- assert.equal(combined.split('What did support help me with?').length,2);
+ assert.equal(combined.split('Support received').length,2);
  assert.doesNotMatch(combined,/What did support allow me to do|data-choice-group="enabled"/);
  assert.equal(combined.split('data-day-choice="helped"').length-1,10);
  assert.equal(combined.split('data-day-choice="goals"').length-1,6);
@@ -302,7 +302,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.match(combined,/data-day-choice="helped" data-value="Laundry"/);
  assert.equal(combined.split('data-day-choice="helped" data-value="Communication"').length,2);
  assert.doesNotMatch(combined,/data-day-choice="helped" data-value="Communicating"/);
- assert.ok(combined.indexOf('What did I manage on my own today?')>combined.indexOf('What did support help me with?'));
+ assert.ok(combined.indexOf('Independent tasks')>combined.indexOf('Support received'));
  assert.equal((combined.match(/>Shower\/get dressed</g)||[]).length,2);
  assert.match(combined,/aria-label="Clear answer for Shower\/get dressed"/);
  assert.doesNotMatch(combined,/data-day-share=|Include in handover|Include in Sunday email/);
@@ -329,9 +329,9 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.doesNotMatch(day,/data-day-text="[^"]+" open/);
  assert.equal((day.match(/data-day-text="/g)||[]).length,(day.match(/<textarea[^>]+data-day-note=/g)||[]).length);
  assert.match(day,/data-day-text="priorities"/);
- assert.equal(day.match(/What am I putting off\?/g).length,1);
+ assert.equal(day.match(/Tasks I am putting off/g).length,1);
  const tomorrow=day.split('<h3>Tomorrow</h3>')[1];
- assert.ok(tomorrow.includes('What am I putting off?'));
+ assert.ok(tomorrow.includes('Tasks I am putting off'));
  assert.ok(tomorrow.includes('Select in order of priority.'));
  assert.deepEqual([...tomorrow.matchAll(/data-day-choice="priorities" data-value="([^"]+)"/g)].map(m=>m[1]),
    ['Emails, replies and messages','NDIS admin','Food preparation','Groceries','Cleaning and tidying','Professional participation','Organising an appointment']);
