@@ -1610,5 +1610,18 @@
     catch(e){if(ticket===version&&view==='personal')error=e.message;}
     finally{if(ticket===version&&view==='personal'){saving=false;draw();}}
   }
-  rpc('Access').then(result=>{accountChecked=true;allowed=result.allowed===true;if(allowed){menu();if(view==='personal')window.renderPersonal();}window.renderShiftNoteLink();}).catch(()=>{window.renderShiftNoteLink();});
+  // Only the owner's ordinary app launch defaults to My Day. Preserve explicit links.
+  const defaultLaunch=!window.location.hash&&!window.location.search;
+  function openMyDayOnLaunch(isDefault,isOwner,currentView,hasDraft,busy){
+    return isDefault&&isOwner&&currentView==='submit'&&!hasDraft&&!busy;
+  }
+  rpc('Access').then(result=>{
+    accountChecked=true;allowed=result.allowed===true;
+    if(allowed){
+      menu();
+      const open=()=>{if(openMyDayOnLaunch(defaultLaunch,allowed,view,formDirty,isSubmitting))window.go('personal');else if(view==='personal')window.renderPersonal();};
+      if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',open,{once:true});else open();
+    }
+    window.renderShiftNoteLink();
+  }).catch(()=>{window.renderShiftNoteLink();});
 })();

@@ -130,3 +130,15 @@ test('risk choices are updated and saved legacy choices remain visible',()=>{
   assert.match(api.extraDayMarkup(day),/data-extra-risk="Falls or physical injury" checked/);
   assert.match(api.extraDayLines(day).risks,/Falls or physical injury, Other/);
 });
+
+test('ordinary owner launch opens My Day without changing explicit links or worker access',()=>{
+  const start=src.indexOf('  function openMyDayOnLaunch(');
+  const end=src.indexOf("  rpc('Access').then",start);
+  const open=runInNewContext(src.slice(start,end)+';openMyDayOnLaunch');
+  assert.equal(open(true,true,'submit',false,false),true);
+  assert.equal(open(false,true,'submit',false,false),false);
+  assert.equal(open(true,false,'submit',false,false),false);
+  assert.equal(open(true,true,'calendar',false,false),false);
+  assert.equal(open(true,true,'submit',true,false),false);
+  assert.equal(open(true,true,'submit',false,true),false);
+});
