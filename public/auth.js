@@ -27,6 +27,16 @@ export function noteDestination(search=location.search){
  const suffix=Number.isSafeInteger(row)&&row>=2?'?noteRow='+row:'';
  return params.get('view')==='note'&&suffix?'/note.html'+suffix:'/app.html'+suffix;
 }
+export async function signedInDestination(search=location.search,probe=async()=>{
+ const token=await accessToken();
+ const result=await requestJSON('/api/rpc',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'SUPPORT_APP_personalAccess',args:[]})},'Account access');
+ return result?.result?.allowed===true;
+}){
+ const destination=noteDestination(search);
+ if(search||destination!=='/app.html')return destination;
+ try{if(await probe())return '/app.html#personal';}catch{}
+ return destination;
+}
 export function signInDestination(search=location.search){
  const params=new URLSearchParams(search);
  const shift=reminderParams(params);if(shift)return '/signin'+shift;
