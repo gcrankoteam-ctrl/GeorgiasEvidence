@@ -711,3 +711,28 @@ test('Nightly next visitor lookup requires the owner and leaves normal worker ro
  };
  const result=await handle(make('nightly'),env,fetcher);assert.equal(result.status,200);assert.equal((await result.json()).result.name,'Example worker');assert.equal(bridgeCalls,1);
 });
+
+test('late handover preview is owner-only, uses the saved note and binds confirmation to its contents',async()=>{
+ const now=new Date(),date=new Date(Date.parse(new Intl.DateTimeFormat('sv-SE',{timeZone:'Australia/Melbourne'}).format(now))-86400000).toISOString().slice(0,10);
+ const day={id:recordId,date,ratings:{regulation:'Usual'},choices:{},notes:{},share:{},handoverOverride:'My saved late note'};
+ const row={id:recordId,kind:'evidence',status:'done',record_date:date,updated_at:new Date().toISOString(),outcome:'MY_DAY_V1:'+JSON.stringify(day)};
+ let sends=0;
+ const make=mail=>async(url,options)=>{
+   if(url.endsWith('/auth/v1/user'))return Response.json({id:userId,email:mail,email_confirmed_at:'2026-11-01'});
+   if(url.includes('/rest/v1/support_personal_records'))return Response.json([row]);
+   if(url===env.APPS_SCRIPT_URL){
+     const payload=JSON.parse(JSON.parse(options.body).payload);
+     if(payload.action==='SUPPORT_APP_financeKeepAlive')return Response.json({ok:true,result:{}});
+     assert.equal(payload.args[0],date);assert.deepEqual(payload.args[2],['My saved late note']);
+     if(payload.action.endsWith('Preview'))return Response.json({ok:true,result:{recipient:'Example worker',recipientKey:'b'.repeat(64),scheduled:'sent'}});
+     if(payload.action.endsWith('Send')){sends++;assert.equal(payload.args[4],'b'.repeat(64));return Response.json({ok:true,result:{sent:true,recipient:'Example worker'}});}
+   }
+   throw Error('Unexpected request');
+ };
+ assert.equal((await handle(request('LateHandoverPreview',[date]),env,make(worker))).status,403);
+ const preview=await handle(request('LateHandoverPreview',[date]),env,make(owner));
+ assert.equal(preview.status,200);const {result:p}=await preview.json();assert.equal(p.scheduled,'sent');assert.equal(sends,0);
+ assert.equal((await handle(request('LateHandoverSend',[date,'0'.repeat(64),p.recipientKey]),env,make(owner))).status,409);assert.equal(sends,0);
+ const send=await handle(request('LateHandoverSend',[date,p.fingerprint,p.recipientKey]),env,make(owner));
+ assert.equal(send.status,200);assert.equal(sends,1);
+});
