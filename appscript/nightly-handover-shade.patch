@@ -1,0 +1,5 @@
+NightlyHandover.gs, applied to the existing scheduled sender:
+1. Extend NIGHT_format_(name,items,lines,dayLink,shade) with a validated optional #RRGGBB shade. Put the swatch and its label inside the existing Georgia box, and include the hex value in the plain-text version. No swatch if unrecorded.
+2. Pass batch.shade to the main NIGHT_format_ call in NIGHT_plan_. Do not pass it to worker copies.
+3. When the initial batch receives its day link, also set batches[0].shade=personal.panel?.shade||''.
+4. CHECK_HANDOVER_SHADE_NO_SEND uses a synthetic recipient and sample note to verify the main email contains the recorded bgcolor, worker copies omit it, and invalid shades are ignored. It calls formatting only, never MailApp.

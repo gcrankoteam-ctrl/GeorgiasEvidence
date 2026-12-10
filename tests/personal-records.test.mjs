@@ -715,7 +715,7 @@ test('Nightly next visitor lookup requires the owner and leaves normal worker ro
 
 test('late handover preview is owner-only, uses the saved note and binds confirmation to its contents',async()=>{
  const now=new Date(),date=new Date(Date.parse(new Intl.DateTimeFormat('sv-SE',{timeZone:'Australia/Melbourne'}).format(now))-86400000).toISOString().slice(0,10);
- const day={id:recordId,date,ratings:{regulation:'Usual'},choices:{},notes:{},share:{},handoverOverride:'My saved late note'};
+ const day={id:recordId,date,ratings:{regulation:'Usual'},choices:{},notes:{},share:{},handoverOverride:'My saved late note',extraDay:{mood:{angle:180,radius:50,darkness:25}}};
  const row={id:recordId,kind:'evidence',status:'done',record_date:date,updated_at:new Date().toISOString(),outcome:'MY_DAY_V1:'+JSON.stringify(day)};
  let sends=0;
  const make=mail=>async(url,options)=>{
@@ -726,7 +726,7 @@ test('late handover preview is owner-only, uses the saved note and binds confirm
      if(payload.action==='SUPPORT_APP_financeKeepAlive')return Response.json({ok:true,result:{}});
      assert.equal(payload.args[0],date);assert.deepEqual(payload.args[2],['My saved late note']);
      if(payload.action.endsWith('Preview'))return Response.json({ok:true,result:{recipient:'Example worker',recipientKey:'b'.repeat(64),scheduled:'sent'}});
-     if(payload.action.endsWith('Send')){sends++;assert.equal(payload.args[4],'b'.repeat(64));return Response.json({ok:true,result:{sent:true,recipient:'Example worker'}});}
+     if(payload.action.endsWith('Send')){sends++;assert.equal(payload.args[4],'b'.repeat(64));assert.match(payload.args[5],/^#[0-9a-f]{6}$/);return Response.json({ok:true,result:{sent:true,recipient:'Example worker'}});}
    }
    throw Error('Unexpected request');
  };

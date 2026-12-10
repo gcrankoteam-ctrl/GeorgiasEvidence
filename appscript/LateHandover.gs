@@ -19,13 +19,14 @@ function SUPPORT_APP_personalLateHandoverPreview_(date,fingerprint,lines,hasPane
   const c=NIGHT_lateContext_(date,fingerprint,lines,hasPanel);
   return {recipient:c.next.name,recipientKey:c.recipientKey,scheduled:c.scheduled,alreadySent:c.state==='sent',deliveryUncertain:!!c.state&&c.state!=='sent'};
 }
-function SUPPORT_APP_personalLateHandoverSend_(date,fingerprint,lines,hasPanel,recipientKey){
+function SUPPORT_APP_personalLateHandoverSend_(date,fingerprint,lines,hasPanel,recipientKey,shade){
+  if(shade!==undefined&&shade!==''&&!/^#[0-9a-f]{6}$/i.test(shade))throw Error('Invalid mood shade.');
   const c=NIGHT_lateContext_(date,fingerprint,lines,hasPanel);
   if(c.recipientKey!==recipientKey)throw Error('The next support person changed. Preview again.');
   if(c.state==='sent')return {sent:true,alreadySent:true,recipient:c.next.name};
   if(c.state||c.scheduled==='check_delivery')throw Error('Check previous email delivery before retrying.');
   // Worker notes still follow their existing consent and scheduled sender.
-  const batch={items:[],lines:lines,dayLink:hasPanel?SUPPORT_APP_createDayLink_(date,[]):''};
+  const batch={items:[],lines:lines,shade:shade||'',dayLink:hasPanel?SUPPORT_APP_createDayLink_(date,[]):''};
   const plan=NIGHT_plan_(c.next,c.helpers,batch);
   NIGHT_once_(c.key,plan.mail);
   return {sent:true,alreadySent:false,recipient:c.next.name};
