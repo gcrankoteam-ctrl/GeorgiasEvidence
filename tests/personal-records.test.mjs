@@ -313,8 +313,8 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.equal(combined.split('data-day-choice="helped" data-value="Communication"').length,2);
  assert.doesNotMatch(combined,/data-day-choice="helped" data-value="Communicating"/);
  assert.ok(combined.indexOf('Achieved')>combined.indexOf('Support received'));
- assert.equal((combined.match(/>Shower\/get dressed</g)||[]).length,2);
- assert.match(combined,/aria-label="Clear answer for Shower\/get dressed"/);
+ assert.equal((combined.match(/>Shower\/get dressed</g)||[]).length,1);
+ assert.doesNotMatch(combined,/aria-label="Clear answer for Shower\/get dressed"/);
  assert.doesNotMatch(combined,/data-day-share=|Include in handover|Include in Sunday email/);
  assert.match(day.split('id="journal-section-2"')[1],/Observations and handover/);
  assert.doesNotMatch(day,/journal-section-3/);
@@ -396,11 +396,10 @@ test('records tabs render without private entries, and sharing drafts do not cla
  };
  checkTask(restored,'Laundry',2,'Managed');
  checkTask(restored,'Dog walk',0,'Not managed');
- checkTask(restored,'Eat',1,'Both recorded');
- checkTask(day,'Eat',1,'Not recorded');
- checkTask(day,'Drink',1,'Not recorded');
+ assert.doesNotMatch(day,/data-task-toggle data-value="(?:Eat|Drink|Self-care|Tidy room)"/);
+ assert.doesNotMatch(restored,/data-task-toggle data-value="(?:Eat|Drink|Self-care|Tidy room)"/);
  for(const group of ['Nurture','Nourish','Hydrate','Maintain','Other tasks'])assert.ok(day.includes('>'+group+'</h4>'));
- for(const task of ['Get up','Showered','Brushed teeth','Got dressed','Choose outfit for tomorrow','Breakfast','Lunch','Dinner','Glass 1','Glass 2','Glass 3','Glass 4','Hang up towel','Tidy room','Laundry','Put away clothes','Food preparation','Dog walk','Groceries','Admin']){
+ for(const task of ['Get up','Showered','Brushed teeth','Got dressed','Choose outfit for tomorrow','Breakfast','Lunch','Dinner','Glass 1','Glass 2','Glass 3','Glass 4','Hang up towel','Cleaning and tidying','Laundry','Put away clothes','Food preparation','Dog walk','Groceries','Admin']){
    assert.equal(day.split('data-task-toggle data-value="'+task+'"').length,2,task);
  }
  assert.doesNotMatch(day,/data-task-toggle data-value="Brush hair"/);
@@ -419,18 +418,18 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.doesNotMatch(combined,/data-day-choice="helped" data-value="(?:Eat|Drink)"/);
  const legacy={activities:['Ate'],unmanaged:['Drinking']};
  scope.dailyDraft.choices=legacy;
- checkTask(api.dayMarkup(),'Eat',2,'Managed');
- checkTask(api.dayMarkup(),'Drink',0,'Not managed');
+ assert.equal(api.managedStatus(legacy,'Eat'),2);
+ assert.equal(api.managedStatus(legacy,'Drink'),0);
  assert.deepEqual(legacy,{activities:['Ate'],unmanaged:['Drinking']});
  api.setManagedStatus(legacy,'Eat',0);
  api.setManagedStatus(legacy,'Drink',2);
- checkTask(api.dayMarkup(),'Eat',0,'Not managed');
- checkTask(api.dayMarkup(),'Drink',2,'Managed');
+ assert.equal(api.managedStatus(legacy,'Eat'),0);
+ assert.equal(api.managedStatus(legacy,'Drink'),2);
  api.setManagedStatus(legacy,'Drink',1);
- checkTask(api.dayMarkup(),'Drink',1,'Not recorded');
- checkTask(api.dayMarkup(),'Eat',0,'Not managed');
+ assert.equal(api.managedStatus(legacy,'Drink'),1);
+ assert.equal(api.managedStatus(legacy,'Eat'),0);
  scope.dailyDraft.choices=choices;
- assert.equal((restored.match(/data-task-toggle data-value="Eat"/g)||[]).length,1);
+ assert.equal((restored.match(/data-task-toggle data-value="Eat"/g)||[]).length,0);
  assert.match(restored,/data-value="Groceries" aria-pressed="true"><span[^>]*>1<\/span><span>Groceries<\/span><span class="day-sr">Priority 1<\/span>/);
  assert.match(restored,/data-value="NDIS admin" aria-pressed="true"><span[^>]*>2<\/span><span>NDIS admin<\/span><span class="day-sr">Priority 2<\/span>/);
  assert.doesNotMatch(restored,/data-day-share="[12]"/);
