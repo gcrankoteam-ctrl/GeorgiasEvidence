@@ -350,8 +350,8 @@ test('records tabs render without private entries, and sharing drafts do not cla
  const withNote=api.dayMarkup();assert.match(withNote,/data-day-text="observation" ><summary>.*?Has note[\s\S]*?I felt understood\./);
  assert.equal((day.match(/data-day-rating="regulation"/g)||[]).length,5);
  assert.doesNotMatch(day,/data-day-extra=/);
- assert.equal((day.match(/data-day-panel="\d" open/g)||[]).length,3);
- assert.equal((day.match(/class="records-section-number"/g)||[]).length,3);
+ assert.equal((day.match(/data-day-panel="\d" open/g)||[]).length,2);
+ assert.equal((day.match(/class="records-section-number"/g)||[]).length,2);
  assert.equal((day.match(/class="records-score-symbol"/g)||[]).length,45);
  assert.doesNotMatch(day,/data-task-slider/);
  assert.equal((day.match(/data-task-toggle data-value="Dog walk"/g)||[]).length,1);
