@@ -461,7 +461,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  checkTask(api.dayMarkup(),'Laundry',1,'Not selected');
  assert.deepEqual([...choices.activities],['Ate']);
  assert.deepEqual([...choices.unmanaged],['Dog walk','Ate']);
- const trend=api.trendMarkup();assert.match(trend,/Estimated needs/);assert.match(trend,/My observations and worker observations/);assert.match(trend,/Not recorded/);
+ const trend=api.trendMarkup();assert.doesNotMatch(trend,/Estimated needs|Goals and risks|Related evidence|Prepare for my NDIS review/);assert.match(trend,/My observations and worker observations/);assert.match(trend,/Not recorded/);
  assert.match(trend,/class="personal-section trend-header"/);
  assert.match(trend,/class="personal-section trend-main" data-export-title="Trends in wellbeing"/);
  assert.equal((trend.match(/class="personal-section trend-right"/g)||[]).length,2);
