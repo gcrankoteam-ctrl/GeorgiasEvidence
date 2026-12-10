@@ -223,7 +223,7 @@ test('My day switches update one task, clear it and refresh only selected drafts
  const events=src.slice(src.indexOf('  function wire(el){'),src.indexOf('  async function saveDay(){'));
  const choices={activities:['Ate'],unmanaged:['Ate']};
  const dailyDraft={id:recordId,date:'2026-12-07',choices,notes:{},ratings:{},share:{2:{handover:true}}};
- const scope={crypto,dailyDraft,saving:false,dirty:false,showDayPreview:true,dayMessage:'Saved.',formatDate:d=>d};
+ const scope={crypto,dailyDraft,saving:false,dirty:false,showDayPreview:true,dayMessage:'Saved.',formatDate:d=>d,draw:()=>{},effects:{}};
  const {wire,dailyRecord,asDaily}=runInNewContext(helpers+events+';({wire,dailyRecord,asDaily})',scope);
  const drafts=['handover','sunday'].map(draftFor=>({dataset:{draftFor}}));
  const root={querySelectorAll:s=>s==='[data-draft-for]'?drafts:[],querySelector:()=>null};
@@ -255,6 +255,10 @@ test('My day switches update one task, clear it and refresh only selected drafts
  click(toggle);key('ArrowLeft');
  assert.deepEqual([...choices.activities],['Ate']);
  assert.deepEqual([...choices.unmanaged],['Ate']);
+ scope.saving=false;toggle.dataset.value='Appointment';row.dataset.status='1';
+ click(toggle);assert.equal(dailyDraft.appointment,true);assert.ok(choices.activities.includes('Appointment'));
+ dailyDraft.notes.appointment='Example appointment';click(toggle);
+ assert.equal(dailyDraft.appointment,false);assert.ok(!choices.activities.includes('Appointment'));assert.equal(dailyDraft.notes.appointment,'Example appointment');
 });
 
 test('records tabs render without private entries, and sharing drafts do not claim delivery',async()=>{
@@ -265,6 +269,14 @@ test('records tabs render without private entries, and sharing drafts do not cla
  const scope={crypto,today:()=> '2026-12-07',safe:v=>String(v??''),formatDate:v=>String(v??''),effects:{unknown:'Too early to tell',helpful:'Helpful',partly:'Partly helpful',not_helpful:'Not helpful',worse:'Made things harder'},rows:[],dailyDraft:{id:recordId,date:'2026-12-07',ratings:{},choices:{},notes:{},share:{},appointment:false,anxiety:0,approach:''},dayOpen:new Set([0,1,2]),showFactors:false,showTaskDetails:false,dayMessage:'',showDayPreview:false,saving:false,trendPeriod:4,trendOffset:0,trendWeek:'',trendFactor:'pain',evidenceDisplay:[],excludedExport:new Set(),excludedDays:new Set(),exportPrivateObservations:false,exportParts:new Set(),data:null,monthSourceData:null,section:key=>key,planNeedsPanel:()=>'',goalDisplayText:v=>v,financeToken:'token',journalMonthKey:'2026-12',ndisError:''};
  const api=runInNewContext(fragment+';({dayMarkup,trendMarkup,messageMarkup,recordsHeader,daySupportHours,prefillSupportHours,managedStatus,setManagedStatus,toggleSupportAnswer,sharedDay})',scope);
  const day=api.dayMarkup();
+ assert.doesNotMatch(day,/I had an appointment\.|data-day-appointment\s/);
+ assert.doesNotMatch(day,/class="day-appointment-details"/);
+ scope.dailyDraft.appointment=true;scope.dayWorkerCalendars=new Map();
+ const previousAppointment=api.dayMarkup();
+ assert.match(previousAppointment,/data-task-toggle data-value="Appointment"[^>]*aria-pressed="true"/);
+ assert.match(previousAppointment,/class="day-appointment-details"/);
+ assert.ok(previousAppointment.indexOf('Appointment details')<previousAppointment.indexOf('Support received'));
+ scope.dailyDraft.appointment=false;
  const support={helped:['Communication','Laundry'],enabled:['Communicating','Autonomy','Old choice']};
  const prior=JSON.stringify(support);
  scope.dailyDraft.choices=support;
