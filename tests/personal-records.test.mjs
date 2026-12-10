@@ -276,7 +276,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  const src=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
  const fragment=src.slice(src.indexOf('  const recordTabs='),src.indexOf('  function main(){'));
  const scope={crypto,today:()=> '2026-12-07',safe:v=>String(v??''),formatDate:v=>String(v??''),effects:{unknown:'Too early to tell',helpful:'Helpful',partly:'Partly helpful',not_helpful:'Not helpful',worse:'Made things harder'},rows:[],dailyDraft:{id:recordId,date:'2026-12-07',ratings:{},choices:{},notes:{},share:{},appointment:false,anxiety:0,approach:''},dayOpen:new Set([0,1,2]),showFactors:false,showTaskDetails:false,dayMessage:'',showDayPreview:false,saving:false,trendPeriod:4,trendOffset:0,trendWeek:'',trendFactor:'pain',evidenceDisplay:[],excludedExport:new Set(),excludedDays:new Set(),exportPrivateObservations:false,exportParts:new Set(),data:null,monthSourceData:null,section:key=>key,planNeedsPanel:()=>'',goalDisplayText:v=>v,financeToken:'token',journalMonthKey:'2026-12',ndisError:''};
- const api=runInNewContext(fragment+';({dayMarkup,trendMarkup,weeklyTrendChart,weeklyComparisonChart,weeklyComparisonData,existingNotes,dayFactors,dayTrackerMarkup,savedNotesMarkup,formatRecordDay,trackerMonthControl,trendMonthEnd,messageMarkup,recordsHeader,daySupportHours,prefillSupportHours,managedStatus,setManagedStatus,toggleSupportAnswer,sharedDay})',scope);
+ const api=runInNewContext(fragment+';({dayMarkup,trendMarkup,weeklyTrendChart,weeklyComparisonChart,weeklyComparisonData,dailyComparisonData,existingNotes,dayFactors,dayTrackerMarkup,savedNotesMarkup,formatRecordDay,trackerMonthControl,trendMonthEnd,messageMarkup,recordsHeader,daySupportHours,prefillSupportHours,managedStatus,setManagedStatus,toggleSupportAnswer,sharedDay})',scope);
  const day=api.dayMarkup();
  assert.doesNotMatch(day,/I had an appointment\.|data-day-appointment\s/);
  assert.doesNotMatch(day,/class="day-appointment-details"/);
@@ -493,6 +493,9 @@ test('records tabs render without private entries, and sharing drafts do not cla
  const weeklyEvidence=api.weeklyComparisonData([{date:'2026-12-07',ratings:{regulation:'Usual'}},{date:'2026-12-08',ratings:{regulation:'Easier'}}],[{date:'2026-12-07',wellbeing:{mood:'Worse than usual'}},{date:'2026-12-07',wellbeing:{mood:'Usual'}},{date:'2026-12-09',wellbeing:{mood:'Not observed'}}],['2026-12-07'],moodFactor)[0];
  assert.equal(weeklyEvidence.own,.5);assert.equal(weeklyEvidence.worker,-.5);
  assert.equal(weeklyEvidence.ownCount,2);assert.equal(weeklyEvidence.workerCount,2);assert.equal(weeklyEvidence.overlap,1);
+ const days=api.dailyComparisonData([{date:'2026-12-07',ratings:{regulation:'Usual'}}],[{date:'2026-12-07',wellbeing:{mood:'Worse than usual'}},{date:'2026-12-08',wellbeing:{mood:'Better than usual'}}],'2026-12-07',moodFactor);
+ assert.equal(days.length,7);assert.equal(days[0].own,0);assert.equal(days[0].worker,-1);assert.equal(days[1].worker,null);assert.equal(days[6].week,'2026-12-13');
+ assert.match(trend,/Daily ratings behind the graph/);assert.match(trend,/data-trend-week/);
  const line=api.weeklyComparisonChart([{week:'2026-11-23',own:1,worker:0,ownCount:2,workerCount:1,overlap:1},{week:'2026-11-30',own:null,worker:-1,ownCount:0,workerCount:1,overlap:0},{week:'2026-12-07',own:0,worker:0,ownCount:1,workerCount:2,overlap:1}]);
  assert.match(line,/Weekly ratings behind the graph/);
  assert.doesNotMatch(trend,/General mood \/ Emotional regulation|Anxiety \/ Sensory sensitivity/);
