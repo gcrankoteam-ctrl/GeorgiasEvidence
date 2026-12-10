@@ -276,7 +276,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  const src=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
  const fragment=src.slice(src.indexOf('  const recordTabs='),src.indexOf('  function main(){'));
  const scope={crypto,today:()=> '2026-12-07',safe:v=>String(v??''),formatDate:v=>String(v??''),effects:{unknown:'Too early to tell',helpful:'Helpful',partly:'Partly helpful',not_helpful:'Not helpful',worse:'Made things harder'},rows:[],dailyDraft:{id:recordId,date:'2026-12-07',ratings:{},choices:{},notes:{},share:{},appointment:false,anxiety:0,approach:''},dayOpen:new Set([0,1,2]),showFactors:false,showTaskDetails:false,dayMessage:'',showDayPreview:false,saving:false,trendPeriod:4,trendOffset:0,trendWeek:'',trendFactor:'pain',evidenceDisplay:[],excludedExport:new Set(),excludedDays:new Set(),exportPrivateObservations:false,exportParts:new Set(),data:null,monthSourceData:null,section:key=>key,planNeedsPanel:()=>'',goalDisplayText:v=>v,financeToken:'token',journalMonthKey:'2026-12',ndisError:''};
- const api=runInNewContext(fragment+';({dayMarkup,trendMarkup,weeklyTrendChart,messageMarkup,recordsHeader,daySupportHours,prefillSupportHours,managedStatus,setManagedStatus,toggleSupportAnswer,sharedDay})',scope);
+ const api=runInNewContext(fragment+';({dayMarkup,trendMarkup,weeklyTrendChart,weeklyComparisonChart,weeklyComparisonData,dayFactors,messageMarkup,recordsHeader,daySupportHours,prefillSupportHours,managedStatus,setManagedStatus,toggleSupportAnswer,sharedDay})',scope);
  const day=api.dayMarkup();
  assert.doesNotMatch(day,/I had an appointment\.|data-day-appointment\s/);
  assert.doesNotMatch(day,/class="day-appointment-details"/);
@@ -465,6 +465,15 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.match(trend,/class="personal-section trend-header"/);
  assert.match(trend,/class="personal-section trend-main" data-export-title="Trends in wellbeing"/);
  assert.equal((trend.match(/class="personal-section trend-right"/g)||[]).length,2);
+ const moodFactor=api.dayFactors.find(f=>f[0]==='regulation');
+ const weeklyEvidence=api.weeklyComparisonData([{date:'2026-12-07',ratings:{regulation:'Usual'}},{date:'2026-12-08',ratings:{regulation:'Easier'}}],[{date:'2026-12-07',wellbeing:{mood:'Worse than usual'}},{date:'2026-12-07',wellbeing:{mood:'Usual'}},{date:'2026-12-09',wellbeing:{mood:'Not observed'}}],['2026-12-07'],moodFactor)[0];
+ assert.equal(weeklyEvidence.own,.5);assert.equal(weeklyEvidence.worker,-.5);
+ assert.equal(weeklyEvidence.ownCount,2);assert.equal(weeklyEvidence.workerCount,2);assert.equal(weeklyEvidence.overlap,1);
+ const line=api.weeklyComparisonChart([{week:'2026-11-23',own:1,worker:0,ownCount:2,workerCount:1,overlap:1},{week:'2026-11-30',own:null,worker:-1,ownCount:0,workerCount:1,overlap:0},{week:'2026-12-07',own:0,worker:0,ownCount:1,workerCount:2,overlap:1}]);
+ assert.match(line,/Weekly ratings behind the graph/);
+ assert.match(line,/Not recorded/);
+ assert.equal((line.match(/stroke="#16737a" stroke-width="2.5"/g)||[]).length,0);
+ assert.equal((line.match(/stroke="#76648e" stroke-width="2.5"/g)||[]).length,2);
  const chart=api.weeklyTrendChart(['2026-12-07'],['Pain','Sleep','Swallowing'],[{values:[0]},{values:[null]},{values:[-1]}]);
  assert.match(chart,/<rect[^>]+fill="#83a6c4"><title>Pain: 0.00<\/title>/);
  assert.match(chart,/<rect[^>]+stroke-dasharray="2 2"><title>Sleep: Not recorded<\/title>/);
