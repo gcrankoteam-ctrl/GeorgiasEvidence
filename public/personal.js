@@ -616,6 +616,13 @@
     #personal-space .records-day .records-reflect-section .records-task-answer{min-height:12px;line-height:1.1}
     @container(max-width:540px){#personal-space .records-day .records-reflect-section .managed-task-group{padding:5px 6px}}
 
+    /* Identical icon size for participation and support choices. */
+    #personal-space .records-day{--day-illustration-size:40px}
+    #personal-space .records-day .records-reflect-section .managed-task-groups{--managed-icon-size:var(--day-illustration-size)}
+    #personal-space .records-day .day-cards[data-choice-group="helped"] .day-tile .managed-picture{width:var(--day-illustration-size);height:var(--day-illustration-size);flex:none}
+    #personal-space .records-day .records-reflect-section .managed-task-tiles .records-task-row [data-task-toggle]{min-height:76px}
+    #personal-space .records-day .records-reflect-section .managed-task-name,#personal-space .records-day .records-reflect-section .records-task-name{font-size:13px}
+
   `;
   document.head.append(style);
   let accountChecked=false,checkingShortcut=false;
