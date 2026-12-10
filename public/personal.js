@@ -705,7 +705,7 @@
   }
   const workerActivityLabels=[...workerTaskLabels,'Eat','Drink',...workerOutingLabels.filter(label=>!['Social','Work'].includes(label))];
   // Keep the stored task key shared with the worker form.
-  const dayTaskLabel=value=>value==='Self-care'?'Shower/get dressed':value;
+  const dayTaskLabel=value=>value==='Self-care'?'Shower/get dressed':value==='Professional participation'?'Work':value;
   // Match older entries without changing the saved values until this switch is edited.
   const activityKey=v=>v==='Ate'||v==='Eating'?'Eat':v==='Drank'||v==='Drinking'?'Drink':v;
   const hasActivity=(values,value)=>(values||[]).some(item=>activityKey(item)===value);
