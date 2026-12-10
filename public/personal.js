@@ -904,6 +904,8 @@
   }
   const approachChoices=["Wait until I bring it up, or write for the next person.","Offer to actively help me.","Mention it, expect hesitation.","Ask if I feel up to it and set a timer.","Bring enthusiasm and support."];
   const anxietyLabels=['Not recorded','None','Mild','Moderate','High','Overwhelming'];
+  function sliderPosition(d,key,fallback,min,max){const v=d.sliderPositions?.[key];return Number.isFinite(v)&&v>=min&&v<=max?v:fallback;}
+  function rememberSlider(d,key,value,min,max){if(Number.isFinite(value)&&value>=min&&value<=max){(d.sliderPositions||(d.sliderPositions={}))[key]=value;}else if(d.sliderPositions){delete d.sliderPositions[key];if(!Object.keys(d.sliderPositions).length)delete d.sliderPositions;}}
   function parsePayload(value,prefix){try{if(typeof value!=='string'||!value.startsWith(prefix))return null;const parsed=JSON.parse(value.slice(prefix.length));return parsed&&typeof parsed==='object'?parsed:null;}catch{return null;}}
   function asDaily(row){const d=parsePayload(row?.outcome,dailyPrefix);return d&&row.kind==='evidence'&&d.date===row.record_date&&d.ratings&&d.choices&&d.notes&&d.share?{...d,id:row.id}:null;}
   function dayEntries(records=rows){return records.map(asDaily).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date));}
@@ -1239,7 +1241,7 @@
     };
     const level=assistanceLabels.indexOf(d.assistance);
     const assistance='<fieldset class="records-choice day-assistance"><legend>Highest level of assistance</legend>'+
-      '<input type="range" data-day-assistance min="1" max="'+assistanceLabels.length+'" step="1" value="'+Math.max(1,level+1)+'" aria-label="Highest level of assistance" aria-valuetext="'+safe(assistanceLabels[level]||'Not recorded')+'">'+
+      '<input type="range" data-day-assistance min="1" max="'+assistanceLabels.length+'" step="any" value="'+sliderPosition(d,'assistance',Math.max(1,level+1),1,assistanceLabels.length)+'" aria-label="Highest level of assistance" aria-valuetext="'+safe(assistanceLabels[level]||'Not recorded')+'">'+
       '<output aria-live="polite">'+safe(assistanceLabels[level]||'Not recorded')+'</output><div class="day-levels">'+
       assistanceLabels.map((label,i)=>'<button type="button" data-day-level="'+i+'" aria-pressed="'+(level===i)+'">'+safe(label)+'</button>').join('')+'</div>'+
       '<button type="button" data-clear-assistance '+(level<0?'hidden':'')+'>Clear assistance level</button></fieldset>';
@@ -1264,7 +1266,7 @@
     const tileGroup=(name,key,values)=>'<section class="managed-task-group" data-group="'+key+'" aria-label="'+safe(name)+'"><div class="managed-task-tiles">'+values.map(taskStatus).join('')+'</div></section>';
     const dailyTasks='<fieldset class="records-choice records-task-matrix"><legend>Things I did, helped with or participated in.</legend>'+taskHelp+'<div class="managed-task-groups">'+managedTileGroups.map(g=>tileGroup(g[0],g[1],g[2].map(t=>t[0]))).join('')+tileGroup('Participate','other',taskRows.filter(v=>!groupedKeys.has(v)&&!['Eat','Drink','Self-care','Tidy room','Myra Care'].includes(v)))+'</div></fieldset>';
     const capacity=dailyTasks+appointment+textField('unmanaged','Anything I could not manage.');
-    const priorities=group('priorities','Tasks I am putting off',true)+textField('priorities','Anything specific.')+'<div class="records-range"><label>Anxiety about these things <output id="records-anxiety-label">'+safe(anxietyLabels[d.anxiety]||anxietyLabels[0])+'</output><input type="range" min="0" max="5" step="1" aria-valuetext="'+safe(anxietyLabels[d.anxiety]||anxietyLabels[0])+'" data-day-anxiety value="'+Number(d.anxiety||0)+'"></label><div class="records-range-labels"><span>Not recorded</span><span>Overwhelming</span></div></div><fieldset class="records-choice day-approach"><legend>How I want this approached</legend><div class="personal-chips">'+[...new Set([...approachChoices,...(d.approach?[d.approach]:[])])].map(v=>'<button type="button" class="personal-chip" data-day-approach="'+safe(v)+'" aria-pressed="'+(d.approach===v)+'">'+safe(v)+'</button>').join('')+'</div></fieldset>';
+    const priorities=group('priorities','Tasks I am putting off',true)+textField('priorities','Anything specific.')+'<div class="records-range"><label>Anxiety about these things <output id="records-anxiety-label">'+safe(anxietyLabels[d.anxiety]||anxietyLabels[0])+'</output><input type="range" min="0" max="5" step="any" aria-valuetext="'+safe(anxietyLabels[d.anxiety]||anxietyLabels[0])+'" data-day-anxiety value="'+sliderPosition(d,'anxiety',Number(d.anxiety||0),0,5)+'"></label><div class="records-range-labels"><span>Not recorded</span><span>Overwhelming</span></div></div><fieldset class="records-choice day-approach"><legend>How I want this approached</legend><div class="personal-chips">'+[...new Set([...approachChoices,...(d.approach?[d.approach]:[])])].map(v=>'<button type="button" class="personal-chip" data-day-approach="'+safe(v)+'" aria-pressed="'+(d.approach===v)+'">'+safe(v)+'</button>').join('')+'</div></fieldset>';
     const previousPlans=(d.choices.tomorrow?.length?group('tomorrow','Previously selected tasks'):'')+
       (d.choices.tomorrowHelp?.length?group('tomorrowHelp','Previously selected support'):'')+
       (d.notes.tomorrow||dayTextOpen.has('tomorrow')?textField('tomorrow','Previous notes for tomorrow.'):'');
@@ -1274,7 +1276,7 @@
     const paceValue=d.choices.pace?.[0]||'';
     const paceIndex=compactChoices.pace.indexOf(paceValue);
     const pace='<fieldset class="records-choice day-pace"><legend>Pace potentially needed</legend>'+
-      '<input type="range" data-day-pace min="0" max="2" step="1" value="'+(paceIndex===0||paceIndex===2?paceIndex:1)+'" aria-label="Pace potentially needed" aria-valuetext="'+safe(paceValue||'Not recorded')+'">'+
+      '<input type="range" data-day-pace min="0" max="2" step="any" value="'+sliderPosition(d,'pace',paceIndex===0||paceIndex===2?paceIndex:1,0,2)+'" aria-label="Pace potentially needed" aria-valuetext="'+safe(paceValue||'Not recorded')+'">'+
       '<output aria-live="polite">'+safe(paceValue||'Not recorded')+'</output><div class="day-levels">'+
       ['Slower','Usual','Faster',compactChoices.pace[3]].map((label,i)=>'<button type="button" data-pace-option="'+i+'" aria-pressed="'+(i===paceIndex)+'">'+label+'</button>').join('')+'</div>'+
       '<button type="button" data-clear-pace '+(paceValue?'':'hidden')+'>Clear pace</button></fieldset>';
@@ -1609,23 +1611,27 @@
       };
       picker.onfocusout=event=>{if(event.relatedTarget&&!picker.contains(event.relatedTarget))picker.open=false;};
     }
-    function setDayPace(index){
+    function setDayPace(index,position){
       const slider=el.querySelector('[data-day-pace]');
       const group=slider.closest('.day-pace');
       const value=compactChoices.pace[index];
       dailyDraft.choices.pace=value?[value]:[];
-      slider.value=String(index===0||index===2?index:1);
+      const raw=index>=0&&index<=2?(Number.isFinite(position)?position:index):null;
+      rememberSlider(dailyDraft,'pace',raw,0,2);
+      slider.value=String(raw??1);
       slider.setAttribute('aria-valuetext',value||'Not recorded');
       group.querySelector('output').textContent=value||'Not recorded';
       group.querySelectorAll('[data-pace-option]').forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
       group.querySelector('[data-clear-pace]').hidden=!value;
       dayInputChanged();
     }
-    function setDayAssistance(index){
+    function setDayAssistance(index,position){
       const group=el.querySelector('.day-assistance');
       const slider=group.querySelector('[data-day-assistance]');
       dailyDraft.assistance=assistanceLabels[index]||'';
-      slider.value=String(Math.max(1,index+1));
+      const raw=index>=0&&index<assistanceLabels.length?(Number.isFinite(position)?position:index+1):null;
+      rememberSlider(dailyDraft,'assistance',raw,1,assistanceLabels.length);
+      slider.value=String(raw??1);
       slider.setAttribute('aria-valuetext',dailyDraft.assistance||'Not recorded');
       group.querySelector('output').textContent=dailyDraft.assistance||'Not recorded';
       group.querySelectorAll('[data-day-level]').forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
@@ -1763,17 +1769,17 @@
     // A tap on the first stop may not fire input when the slider is still blank.
     const paceScale=el.querySelector('[data-day-pace]');
     if(paceScale)paceScale.onclick=()=>{
-      if(!saving&&dailyDraft&&dailyDraft.choices.pace?.[0]!==compactChoices.pace[paceScale.value])setDayPace(Number(paceScale.value));
+      if(!saving&&dailyDraft){const raw=Number(paceScale.value),index=Math.round(raw);if(dailyDraft.choices.pace?.[0]!==compactChoices.pace[index]||!Number.isFinite(dailyDraft.sliderPositions?.pace))setDayPace(index,raw);}
     };
     const scale=el.querySelector('[data-day-assistance]');
     if(scale)scale.onclick=event=>{
-      if(!saving&&dailyDraft&&!dailyDraft.assistance&&event.target.matches('[data-day-assistance]'))setDayAssistance(Number(event.target.value)-1);
+      if(!saving&&dailyDraft&&!dailyDraft.assistance&&event.target.matches('[data-day-assistance]'))setDayAssistance(Math.round(Number(event.target.value))-1,Number(event.target.value));
     }
     el.oninput=event=>{if(saving)return;const target=event.target;
     if(dailyDraft&&target.dataset?.moodRange){const e=extraDraft(),v=moodSelection(e.mood)||{angle:180,radius:50,darkness:15};v[target.dataset?.moodRange]=Number(target.value);e.mood=v;renderMood();dayInputChanged();return;}
     if(dailyDraft&&target.dataset?.extraNote&&extraDayGroups.includes(target.dataset?.extraNote)){extraDraft().notes[target.dataset?.extraNote]=target.value;const badge=target.closest?.('[data-day-text]')?.querySelector('.records-note-filled');if(badge)badge.textContent=target.value.trim()?'Has note':'';dayInputChanged();return;}
-    if(dailyDraft&&target.matches('[data-day-pace]')){setDayPace(Number(target.value));return;}
-    if(dailyDraft&&target.matches('[data-day-assistance]')){setDayAssistance(Number(target.value)-1);return;}
+    if(dailyDraft&&target.matches('[data-day-pace]')){const raw=Number(target.value);setDayPace(Math.round(raw),raw);return;}
+    if(dailyDraft&&target.matches('[data-day-assistance]')){const raw=Number(target.value);setDayAssistance(Math.round(raw)-1,raw);return;}
     if(dailyDraft&&target.matches('[data-support-hours]')){
       const h=el.querySelector('[data-support-hours="hours"]'),m=el.querySelector('[data-support-hours="minutes"]');
       h.setCustomValidity('');m.setCustomValidity('');
@@ -1786,7 +1792,7 @@
       // Only consolidate old notes after an edit. The combined text uses the private observation field.
       if(target.dataset.dayNote==='observation')delete dailyDraft.notes.appreciation;
       dailyDraft.notes[target.dataset.dayNote]=target.value;
-      if(target.dataset.dayNote==='supportPerson'){autoWorkerDrafts.delete(dailyDraft);target.setCustomValidity('');syncPersonPicker(target);}const badge=target.closest('[data-day-text]')?.querySelector('.records-note-filled');if(badge)badge.textContent=target.value.trim()?'Has note':'';dayInputChanged();return;}if(dailyDraft&&target.matches('[data-day-anxiety]')){dailyDraft.anxiety=Number(target.value);target.setAttribute('aria-valuetext',anxietyLabels[dailyDraft.anxiety]);dayInputChanged();const out=document.getElementById('records-anxiety-label');if(out)out.textContent=anxietyLabels[dailyDraft.anxiety];return;}const f=target.closest('form[data-form]');if(f)capture(f);};
+      if(target.dataset.dayNote==='supportPerson'){autoWorkerDrafts.delete(dailyDraft);target.setCustomValidity('');syncPersonPicker(target);}const badge=target.closest('[data-day-text]')?.querySelector('.records-note-filled');if(badge)badge.textContent=target.value.trim()?'Has note':'';dayInputChanged();return;}if(dailyDraft&&target.matches('[data-day-anxiety]')){const raw=Number(target.value);if(!Number.isFinite(raw)||raw<0||raw>5)return;rememberSlider(dailyDraft,'anxiety',raw||null,0,5);dailyDraft.anxiety=raw===0?0:Math.max(1,Math.round(raw));target.setAttribute('aria-valuetext',anxietyLabels[dailyDraft.anxiety]);dayInputChanged();const out=document.getElementById('records-anxiety-label');if(out)out.textContent=anxietyLabels[dailyDraft.anxiety];return;}const f=target.closest('form[data-form]');if(f)capture(f);};
     el.onchange=event=>{
       const target=event.target;
       if(dailyDraft&&!saving&&target.dataset?.extraRisk!==undefined){const e=extraDraft(),value=target.dataset?.extraRisk;if(extraRiskOptions.includes(value)||recordedRiskOptions(e).includes(value)){e.risks=e.risks.filter(v=>v!==value);if(target.checked)e.risks.push(value);dayInputChanged();}return;}
