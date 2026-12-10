@@ -1438,10 +1438,11 @@ function editedHandoverLines(d){
   function weekKey(raw){const date=dateKey(raw);if(!date)return '';const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10);}
   function weekKeys(count,now=today()){const end=weekKey(now);return Array.from({length:count},(_,i)=>{const d=new Date(end+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-7*(count-1-i));return d.toISOString().slice(0,10);});}
   function personalScore(d,f){const i=f[2].indexOf(d.ratings?.[f[0]]);return i<0?null:f[3][i];}
+  const workerFactorKeys={regulation:'mood',sensory:'anxiety',thinking:'cognition',fatigue:'energy',swallowing:'swallowing',pain:'pain'};
   function workerScore(n,f){
-    const key={pain:'pain',movement:'movement',fatigue:'energy',sleep:'sleep',sensory:'sensory',thinking:'cognition',swallowing:'swallowing',communication:'communication',regulation:'emotionalRegulation'}[f[0]];
+    const key=workerFactorKeys[f[0]];
     if(!key)return null;
-    const raw=String(n.wellbeing?.[key]??n[key]??'').trim().toLowerCase();
+    const raw=String(n.wellbeing?.[key]??n[key]??(key==='mood'?(n.wellbeing?.emotionalRegulation??n.emotionalRegulation):'')??'').trim().toLowerCase();
     // Only compare explicitly recorded relative ratings, never infer from prose or absence.
     if(/^(?:usual|as usual|ordinary|same as usual)$/.test(raw))return 0;
     if(/^(?:better|better than usual)$/.test(raw))return 1;
@@ -1535,7 +1536,9 @@ function editedHandoverLines(d){
     const entries=dayEntries(),notes=existingNotes(),weeks=weekKeys(trendPeriod),display=weeks.slice(Math.max(0,weeks.length-trendOffset-4),weeks.length-trendOffset);
     if(!display.includes(trendWeek))trendWeek=display.at(-1);
     const weekly=dayFactors.map(f=>({values:display.map(w=>mean(entries.filter(d=>weekKey(d.date)===w).map(d=>personalScore(d,f)).filter(v=>v!==null)))}));
-    const comparison=dayFactors.map(f=>({values:[mean(entries.filter(d=>weekKey(d.date)===trendWeek).map(d=>personalScore(d,f)).filter(v=>v!==null)),mean(notes.filter(n=>weekKey(noteDate(n))===trendWeek).map(n=>workerScore(n,f)).filter(v=>v!==null))]}));
+    const comparisonFactors=dayFactors.filter(f=>workerFactorKeys[f[0]]);
+    const comparisonFactor=comparisonFactors.find(f=>f[0]===trendFactor)||comparisonFactors[0];
+    const comparison=[{values:display.map(w=>mean(entries.filter(d=>weekKey(d.date)===w).map(d=>personalScore(d,comparisonFactor)).filter(v=>v!==null)))},{values:display.map(w=>mean(notes.filter(n=>weekKey(noteDate(n))===w).map(n=>workerScore(n,comparisonFactor)).filter(v=>v!==null)))}];
     const matching=evidenceMatches(entries,notes,dayFactors.find(f=>f[0]===trendFactor)||dayFactors[0],trendWeek),kept=reviewEntries();
     evidenceDisplay=matching;
     const option=(value,label,selected)=>'<option value="'+safe(value)+'" '+(String(value)===String(selected)?'selected':'')+'>'+safe(label)+'</option>';
@@ -1547,7 +1550,7 @@ function editedHandoverLines(d){
     const dayExportOptions=exportParts.has('My daily records')?'<div><h3>Choose daily records</h3>'+entries.filter(d=>d.date>=weeks[0]).map(d=>'<label class="records-inline"><input type="checkbox" data-export-day="'+safe(d.id)+'" '+(excludedDays.has(d.id)?'':'checked')+'> '+safe(formatDate(d.date))+'</label>').join('')+'<label class="records-inline"><input type="checkbox" data-export-private-observation '+(exportPrivateObservations?'checked':'')+'> Include private support-person observations</label></div>':'';
     const selected=kept.map(m=>'<label class="records-inline"><input type="checkbox" data-export-match="'+safe(m.id)+'" '+(excludedExport.has(m.id)?'':'checked')+'> '+safe(m.factor)+' · '+safe(formatDate(m.date))+' · '+safe(m.worker)+'</label><p class="records-quote">'+safe(m.sentence)+'</p>').join('');
     return '<section class="personal-section trend-header"><h2>Trends in wellbeing</h2>'+intro+'</section>'+'<section class="personal-section trend-main" data-export-title="Trends in wellbeing"><h2>Weekly wellbeing</h2>'+weeklyTrendChart(display,dayFactors.map(f=>f[1]),weekly)+'<p class="personal-meta">Each weekly average uses only recorded answers. Zero represents usual. Unrecorded values are not treated as zero.</p></section>'+
-      '<section class="personal-section trend-right"><h2>My observations and worker observations</h2><label>Week<select data-trend-week>'+display.map(w=>option(w,formatDate(w),trendWeek)).join('')+'</select></label>'+barChart(['My observations','Worker ratings'],dayFactors.map(f=>f[1]),comparison)+'<p class="personal-meta">Only explicitly comparable ratings are included. Missing observations do not indicate an absence of difficulty.</p></section>'+
+      '<section class="personal-section trend-right"><h2>My observations and worker observations</h2><label>Wellbeing factor<select data-trend-factor>'+comparisonFactors.map(f=>option(f[0],f[1],comparisonFactor[0])).join('')+'</select></label>'+weeklyTrendChart(display,['My day notes','Shift notes'],comparison)+'<p class="personal-meta">Only explicitly comparable ratings are included. Missing observations do not indicate an absence of difficulty.</p></section>'+
       '<section class="personal-section trend-left"><h2>Participation and wellbeing</h2>'+barChart(['Days with activities','Days with a worse factor'],display.map(formatDate),participation,false)+'</section>'+
       '<section class="personal-section trend-right"><h2>Support hours</h2>'+barChart(['My recorded hours','Hours in worker notes'],display.map(formatDate),supportHours,false)+'<p class="personal-meta">Totals include only recorded hours. Missing entries are not counted as zero.</p></section>'+
       '<section class="personal-section"><h2>Appointment effectiveness</h2>'+(names.length?barChart(['Helpful','Partly helpful','Not helpful or harder','Too early to tell'],names.map(x=>x),names.map(name=>({values:['helpful','partly','not_helpful','unknown'].map(k=>appointments.filter(a=>a.name===name&&(k==='not_helpful'?['not_helpful','worse'].includes(a.effect):a.effect===k)).length)})),false)+appointments.map(a=>'<details><summary>'+safe(formatDate(a.date))+' · '+safe(a.name)+' · '+safe(effects[a.effect]||effects.unknown)+'</summary><p>'+safe(a.outcome)+'</p></details>').join(''):'<p class="personal-meta">No recorded appointment outcomes in this period.</p>')+'</section>'+

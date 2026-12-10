@@ -205,6 +205,15 @@ test('trends use recorded ratings only and evidence retains the actual source se
  assert.equal(personalScore({ratings:{swallowing:'A bit harder'}},swallowing),-0.5);
  assert.equal(personalScore({ratings:{}},swallowing),null);
  assert.equal(workerScore({wellbeing:{swallowing:'Worse than usual'}},swallowing),-1);
+ const factor=key=>dayFactors.find(f=>f[0]===key);
+ assert.equal(workerScore({wellbeing:{mood:'Better than usual'}},factor('regulation')),1);
+ assert.equal(workerScore({mood:'Usual'},factor('regulation')),0);
+ assert.equal(workerScore({wellbeing:{emotionalRegulation:'Worse than usual'}},factor('regulation')),-1);
+ assert.equal(workerScore({wellbeing:{cognition:'Worse than usual'}},factor('thinking')),-1);
+ assert.equal(workerScore({wellbeing:{energy:'Usual'}},factor('fatigue')),0);
+ assert.equal(workerScore({wellbeing:{anxiety:'Worse than usual'}},factor('sensory')),-1);
+ assert.equal(workerScore({wellbeing:{sleep:'Usual'}},factor('sleep')),null);
+
  assert.equal(weekKey('7/12/2026'),'2026-12-07');
  const notes=[{worker:'Example worker',date:'7 Dec 2026',row:7,text:'Pain required additional support. Georgia completed the task.'}];
  const matches=evidenceMatches([daily],notes,pain,'2026-12-07');
