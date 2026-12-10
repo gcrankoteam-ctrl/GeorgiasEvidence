@@ -175,7 +175,8 @@
     #personal-space .saved-day-body{display:grid;gap:16px;white-space:normal}
     #personal-space .saved-day-ratings{display:grid;gap:6px;margin-bottom:8px}
     #personal-space .saved-day-rating{display:grid;grid-template-columns:minmax(0,min(52%,12rem)) minmax(0,1fr);align-items:center;justify-items:start;gap:8px;padding:4px 0;max-width:28rem;border-bottom:1px solid #e2ebed}
-    #personal-space .saved-day-rating-answer{background:var(--tone);color:#fff;font-size:13px;font-weight:650;border-radius:8px;padding:5px 10px;text-align:center}
+    #personal-space .saved-day-rating-answer{background:var(--light);color:#17354f;font-size:13px;font-weight:700;border:1px solid var(--tone);border-radius:8px;padding:5px 10px;text-align:center}
+    #personal-space .saved-day-answer-value{font-weight:700;color:#17354f}
     #personal-space .saved-day-section h3{margin:0 0 4px;font-size:16px;color:#174f5b}
     #personal-space .saved-note-layout .note-item p{white-space:normal;overflow-wrap:anywhere}
     #personal-space .trend-evidence-table{width:100%;border-collapse:collapse;font-size:12px;text-align:left}
@@ -1675,11 +1676,16 @@ function editedHandoverLines(d){
     const month=selectedTrackerMonth(),query=savedNoteQuery.trim().toLowerCase(),entries=dayEntries().filter(d=>d.date.startsWith(month)).reverse().filter(d=>!query||[formatRecordDay(d.date),d.date,...daySections(d),...Object.values(extraDayLines(d))].join(' ').toLowerCase().includes(query));
     const selected=entries.find(d=>d.id===selectedSavedNote),note=selected||entries[0];
     const titles=['Wellbeing','Support','Things I did, helped with or participated in','Observations and tomorrow'];
-    const answer=(title,text)=>text?'<section class="saved-day-section"><h3>'+safe(title)+'</h3><p class="saved-day-answer">'+safe(text)+'</p></section>':'';
+    const answerLabels=new Set(['Support person','Support hours','Support helped with','Support','Highest level of assistance','Assistance details','Goal category','Goal details','Appointment','Appointment type','Effectiveness','What changed','Outcome','Things I managed','Things I could not manage','Other things I could not manage','Priorities','Details','Anxiety','How to approach this','Appreciation','Observation',supportReflectionLabel,'Pace for tomorrow','Tomorrow','Support tomorrow','Tomorrow details','Additional or PRN medication','Daytime medication','Last night medication','Medication notes','Risks and concerns','Risk notes']);
+    const answerText=text=>String(text).split('\n').map(line=>{
+      const i=line.indexOf(': '),label=i>=0?line.slice(0,i):'';
+      return answerLabels.has(label)?safe(label)+': <strong class="saved-day-answer-value">'+safe(line.slice(i+2))+'</strong>':'<strong class="saved-day-answer-value">'+safe(line)+'</strong>';
+    }).join('\n');
+    const answer=(title,text)=>text?'<section class="saved-day-section"><h3>'+safe(title)+'</h3><p class="saved-day-answer">'+answerText(text)+'</p></section>':'';
     const wellbeing=d=>{
       const ratings=dayFactors.map(f=>{const score=personalScore(d,f);return score===null?'':'<div class="saved-day-rating"><span>'+safe(f[1])+'</span><span class="saved-day-rating-answer" data-score="'+score+'">'+safe(d.ratings[f[0]])+'</span></div>';}).join('');
       const text=d.notes?.wellbeing||'';
-      return (ratings||text)?'<section class="saved-day-section"><h3>Wellbeing</h3>'+(ratings?'<div class="saved-day-ratings">'+ratings+'</div>':'')+(text?'<p class="saved-day-answer">'+safe(text)+'</p>':'')+'</section>':'';
+      return (ratings||text)?'<section class="saved-day-section"><h3>Wellbeing</h3>'+(ratings?'<div class="saved-day-ratings">'+ratings+'</div>':'')+(text?'<p class="saved-day-answer"><strong class="saved-day-answer-value">'+safe(text)+'</strong></p>':'')+'</section>':'';
     };
     const meta=d=>[d.notes?.supportPerson,supportHoursValue(d.supportHours)!==null?supportHoursValue(d.supportHours)+' hours':''].filter(Boolean).join(' · ');
     const mood=d=>{const shade=moodSelection(d.extraDay?.mood);return shade?'<span class="tracker-swatch" aria-label="Saved shade of blue" style="background:'+moodColor(shade)+'"></span>':'';};
@@ -1691,7 +1697,7 @@ function editedHandoverLines(d){
       return {className:' saved-note-band'+(light?' band-light':''),style:' style="background:'+color+'"'};
     };
     const header=note?band(note):{className:'',style:''};
-    const reader=note?'<div class="panel-head'+header.className+'"'+header.style+'><div class="saved-note-band-copy"><h2>'+safe(formatRecordDay(note.date))+'</h2>'+(meta(note)?'<p class="muted">'+safe(meta(note))+'</p>':'')+'</div><button type="button" class="personal-action" data-edit-draft="'+safe(note.id)+'">Edit note</button></div><div class="note-body saved-day-body">'+wellbeing(note)+daySections(note).map((text,i)=>i===0?'':answer(titles[i],text)).join('')+answer('Additional medication',extraDayLines(note).medication)+answer('Worries',extraDayLines(note).risks)+(note.extraDay?.notes?.mood?answer('Mood notes',note.extraDay.notes.mood):'')+'</div>':'<p class="personal-meta">Select a saved My day note.</p>';
+    const reader=note?'<div class="panel-head'+header.className+'"'+header.style+'><div class="saved-note-band-copy"><h2'+(header.className?' style="color:#fff!important"':'')+'>'+safe(formatRecordDay(note.date))+'</h2>'+(meta(note)?'<p class="muted">'+safe(meta(note))+'</p>':'')+'</div><button type="button" class="personal-action" data-edit-draft="'+safe(note.id)+'">Edit note</button></div><div class="note-body saved-day-body">'+wellbeing(note)+daySections(note).map((text,i)=>i===0?'':answer(titles[i],text)).join('')+answer('Additional medication',extraDayLines(note).medication)+answer('Worries',extraDayLines(note).risks)+(note.extraDay?.notes?.mood?answer('Mood notes',note.extraDay.notes.mood):'')+'</div>':'<p class="personal-meta">Select a saved My day note.</p>';
     return '<div class="toolbar saved-notes-toolbar"><input aria-label="Search saved notes" type="search" data-saved-note-search placeholder="Search notes or date" value="'+safe(savedNoteQuery)+'"></div><div class="note-layout saved-note-layout'+(selected?' note-reading':'')+'"><button type="button" class="note-mobile-back" data-saved-note-back>‹ Back to notes</button><div class="note-list">'+(list||'<p class="personal-meta">No matching saved notes.</p>')+'</div><div class="panel reader">'+reader+'</div></div>';
   }
   function trendMarkup(){
