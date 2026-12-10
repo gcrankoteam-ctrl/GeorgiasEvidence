@@ -510,9 +510,9 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.equal((line.match(/stroke="#16737a" stroke-width="2.5"/g)||[]).length,0);
  assert.equal((line.match(/stroke="#76648e" stroke-width="2.5"/g)||[]).length,2);
  const chart=api.weeklyTrendChart(['2026-12-07'],['Pain','Sleep','Swallowing'],[{values:[0]},{values:[null]},{values:[-1]}]);
- assert.match(chart,/<rect[^>]+fill="#83a6c4"><title>Pain: 0.00<\/title>/);
+ assert.match(chart,/<rect[^>]+fill="#83a6c4"><title>Pain: 50 \/ 100<\/title>/);
  assert.match(chart,/<rect[^>]+stroke-dasharray="2 2"><title>Sleep: Not recorded<\/title>/);
- assert.match(chart,/<rect[^>]+height="99"[^>]*><title>Swallowing: -1.00<\/title>/);
+ assert.match(chart,/<rect[^>]+height="2"[^>]*><title>Swallowing: 0 \/ 100<\/title>/);
  assert.match(api.messageMarkup(),/not sent/);assert.match(api.messageMarkup(),/not delivery receipts/);
  const header=api.recordsHeader('day');assert.match(header,/My day/);assert.doesNotMatch(header,/Financial claims/);assert.match(header,/Trends in wellbeing/);assert.match(header,/Handovers and emails/);
 });
