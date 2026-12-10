@@ -399,6 +399,23 @@ test('records tabs render without private entries, and sharing drafts do not cla
  checkTask(restored,'Eat',1,'Both recorded');
  checkTask(day,'Eat',1,'Not recorded');
  checkTask(day,'Drink',1,'Not recorded');
+ for(const group of ['Nurture','Nourish','Hydrate','Maintain','Other tasks'])assert.ok(day.includes('>'+group+'</h4>'));
+ for(const task of ['Get up','Showered','Brushed teeth','Got dressed','Choose outfit for tomorrow','Breakfast','Lunch','Dinner','Glass 1','Glass 2','Glass 3','Glass 4','Hang up towel','Tidy room','Laundry','Put away clothes','Food preparation','Dog walk','Groceries','Admin']){
+   assert.equal(day.split('data-task-toggle data-value="'+task+'"').length,2,task);
+ }
+ assert.doesNotMatch(day,/data-task-toggle data-value="Brush hair"/);
+ assert.ok(day.includes('class="managed-picture"'));
+ const tileChoices={activities:[],unmanaged:[]};
+ api.setManagedStatus(tileChoices,'Breakfast',2);
+ api.setManagedStatus(tileChoices,'Glass 2',2);
+ api.setManagedStatus(tileChoices,'Glass 3',0);
+ assert.deepEqual(Array.from(tileChoices.activities),['Breakfast','Glass 2']);
+ assert.deepEqual(Array.from(tileChoices.unmanaged),['Glass 3']);
+ scope.dailyDraft.choices=tileChoices;
+ checkTask(api.dayMarkup(),'Breakfast',2,'Managed');
+ checkTask(api.dayMarkup(),'Glass 2',2,'Managed');
+ checkTask(api.dayMarkup(),'Glass 3',0,'Not managed');
+ scope.dailyDraft.choices=choices;
  assert.doesNotMatch(combined,/data-day-choice="helped" data-value="(?:Eat|Drink)"/);
  const legacy={activities:['Ate'],unmanaged:['Drinking']};
  scope.dailyDraft.choices=legacy;
