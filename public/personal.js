@@ -168,7 +168,7 @@
     #personal-space .saved-note-layout .reader{min-width:0}
     #personal-space .saved-day-body{display:grid;gap:16px;white-space:normal}
     #personal-space .saved-day-ratings{display:grid;gap:6px;margin-bottom:8px}
-    #personal-space .saved-day-rating{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid #e2ebed}
+    #personal-space .saved-day-rating{display:grid;grid-template-columns:minmax(0,min(52%,12rem)) minmax(0,1fr);align-items:center;justify-items:start;gap:8px;padding:4px 0;max-width:28rem;border-bottom:1px solid #e2ebed}
     #personal-space .saved-day-rating-answer{background:var(--tone);color:#fff;font-size:13px;font-weight:650;border-radius:8px;padding:5px 10px;text-align:center}
     #personal-space .saved-day-section h3{margin:0 0 4px;font-size:16px;color:#174f5b}
     #personal-space .saved-note-layout .note-item p{white-space:normal;overflow-wrap:anywhere}
