@@ -165,6 +165,9 @@
     #personal-space .saved-note-layout{min-width:0}
     #personal-space .saved-note-layout .reader{min-width:0}
     #personal-space .saved-day-body{display:grid;gap:16px;white-space:normal}
+    #personal-space .saved-day-ratings{display:grid;gap:6px;margin-bottom:8px}
+    #personal-space .saved-day-rating{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid #e2ebed}
+    #personal-space .saved-day-rating-answer{background:var(--tone);color:#fff;font-size:13px;font-weight:650;border-radius:8px;padding:5px 10px;text-align:center}
     #personal-space .saved-day-section h3{margin:0 0 4px;font-size:16px;color:#174f5b}
     #personal-space .saved-note-layout .note-item p{white-space:normal;overflow-wrap:anywhere}
     #personal-space .trend-evidence-table{width:100%;border-collapse:collapse;font-size:12px;text-align:left}
@@ -261,11 +264,11 @@
     #personal-space .records-day .journal-factor{padding:5px 0;border-bottom:1px solid #e2ebed}
     .journal-factor-title{font-weight:600;overflow-wrap:break-word}
     .records-rating{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-    .records-rating [data-score="-1"]{--tone:#874137;--light:#faeae6}
-    .records-rating [data-score="-0.5"]{--tone:#78511e;--light:#fcf1dd}
-    .records-rating [data-score="0"]{--tone:#45587e;--light:#edf0fb}
-    .records-rating [data-score="0.5"]{--tone:#396649;--light:#eaf4e7}
-    .records-rating [data-score="1"]{--tone:#145d51;--light:#daefe8}
+    :is(.records-rating,.saved-day-ratings) [data-score="-1"]{--tone:#874137;--light:#faeae6}
+    :is(.records-rating,.saved-day-ratings) [data-score="-0.5"]{--tone:#78511e;--light:#fcf1dd}
+    :is(.records-rating,.saved-day-ratings) [data-score="0"]{--tone:#45587e;--light:#edf0fb}
+    :is(.records-rating,.saved-day-ratings) [data-score="0.5"]{--tone:#396649;--light:#eaf4e7}
+    :is(.records-rating,.saved-day-ratings) [data-score="1"]{--tone:#145d51;--light:#daefe8}
     #personal-space .records-day .personal-chip{display:flex;align-items:center;min-width:0;min-height:44px;font-size:14px;line-height:1.3;white-space:normal;overflow-wrap:break-word;border-radius:6px}
     #personal-space .records-rating .personal-chip{justify-content:center;padding:6px 4px;color:var(--tone);background:var(--light);border:1px solid transparent;font-weight:550}
     #personal-space .records-rating .personal-chip[aria-pressed=true]{background:var(--tone);color:white;font-weight:650}
@@ -1623,10 +1626,15 @@ function editedHandoverLines(d){
     const selected=entries.find(d=>d.id===selectedSavedNote),note=selected||entries[0];
     const titles=['Wellbeing','Support','Things I did, helped with or participated in','Observations and tomorrow'];
     const answer=(title,text)=>text?'<section class="saved-day-section"><h3>'+safe(title)+'</h3><p class="saved-day-answer">'+safe(text)+'</p></section>':'';
+    const wellbeing=d=>{
+      const ratings=dayFactors.map(f=>{const score=personalScore(d,f);return score===null?'':'<div class="saved-day-rating"><span>'+safe(f[1])+'</span><span class="saved-day-rating-answer" data-score="'+score+'">'+safe(d.ratings[f[0]])+'</span></div>';}).join('');
+      const text=d.notes?.wellbeing||'';
+      return (ratings||text)?'<section class="saved-day-section"><h3>Wellbeing</h3>'+(ratings?'<div class="saved-day-ratings">'+ratings+'</div>':'')+(text?'<p class="saved-day-answer">'+safe(text)+'</p>':'')+'</section>':'';
+    };
     const meta=d=>[d.notes?.supportPerson,supportHoursValue(d.supportHours)!==null?supportHoursValue(d.supportHours)+' hours':''].filter(Boolean).join(' · ');
     const mood=d=>{const shade=moodSelection(d.extraDay?.mood);return shade?'<span class="tracker-swatch" aria-label="Saved shade of blue" style="background:'+moodColor(shade)+'"></span>':'';};
     const list=entries.map(d=>{const preview=[d.notes?.wellbeing,d.extraDay?.notes?.mood,d.notes?.observation,...daySections(d)].find(v=>String(v||'').trim())||'No written answers';return '<button type="button" class="note-item '+(d.id===note?.id?'selected':'')+'" data-select-saved-note="'+safe(d.id)+'" aria-pressed="'+(d.id===note?.id)+'"><span class="note-preview-heading"><strong>'+safe(formatDate(d.date))+'</strong>'+mood(d)+'</span>'+(meta(d)?'<small>'+safe(meta(d))+'</small>':'')+'<p>'+safe(preview.slice(0,90))+(preview.length>90?'…':'')+'</p></button>';}).join('');
-    const reader=note?'<div class="panel-head"><div><h2>'+safe(formatDate(note.date))+'</h2>'+(meta(note)?'<p class="muted">'+safe(meta(note))+'</p>':'')+'</div>'+mood(note)+'<button type="button" class="personal-action" data-edit-draft="'+safe(note.id)+'">Edit note</button></div><div class="note-body saved-day-body">'+daySections(note).map((text,i)=>answer(titles[i],text)).join('')+answer('Additional medication',extraDayLines(note).medication)+answer('Worries',extraDayLines(note).risks)+(note.extraDay?.notes?.mood?answer('Mood notes',note.extraDay.notes.mood):'')+'</div>':'<p class="personal-meta">Select a saved My day note.</p>';
+    const reader=note?'<div class="panel-head"><div><h2>'+safe(formatDate(note.date))+'</h2>'+(meta(note)?'<p class="muted">'+safe(meta(note))+'</p>':'')+'</div>'+mood(note)+'<button type="button" class="personal-action" data-edit-draft="'+safe(note.id)+'">Edit note</button></div><div class="note-body saved-day-body">'+wellbeing(note)+daySections(note).map((text,i)=>i===0?'':answer(titles[i],text)).join('')+answer('Additional medication',extraDayLines(note).medication)+answer('Worries',extraDayLines(note).risks)+(note.extraDay?.notes?.mood?answer('Mood notes',note.extraDay.notes.mood):'')+'</div>':'<p class="personal-meta">Select a saved My day note.</p>';
     return '<div class="toolbar saved-notes-toolbar">'+trackerMonthControl()+'<input aria-label="Search saved notes" type="search" data-saved-note-search placeholder="Search notes or date" value="'+safe(savedNoteQuery)+'"></div><div class="note-layout saved-note-layout'+(selected?' note-reading':'')+'"><button type="button" class="note-mobile-back" data-saved-note-back>‹ Back to notes</button><div class="note-list">'+(list||'<p class="personal-meta">No matching saved notes.</p>')+'</div><div class="panel reader">'+reader+'</div></div>';
   }
   function trendMarkup(){
