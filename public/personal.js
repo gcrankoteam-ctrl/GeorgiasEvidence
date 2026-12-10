@@ -159,6 +159,14 @@
     #personal-space .tracker-legend{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12px;color:#45616d}
     #personal-space .saved-day-answer{white-space:pre-wrap;line-height:1.5;margin:0;font:inherit}
     #personal-space .saved-day-header{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+    #personal-space .saved-notes-toolbar{display:flex;align-items:end;gap:12px;flex-wrap:wrap}
+    #personal-space .saved-notes-toolbar label{display:grid;gap:4px}
+    #personal-space .saved-notes-toolbar input[type=search]{flex:1;min-width:160px}
+    #personal-space .saved-note-layout{min-width:0}
+    #personal-space .saved-note-layout .reader{min-width:0}
+    #personal-space .saved-day-body{display:grid;gap:16px;white-space:normal}
+    #personal-space .saved-day-section h3{margin:0 0 4px;font-size:16px;color:#174f5b}
+    #personal-space .saved-note-layout .note-item p{white-space:normal;overflow-wrap:anywhere}
     #personal-space .trend-evidence-table{width:100%;border-collapse:collapse;font-size:12px;text-align:left}
     #personal-space .trend-evidence-table caption{text-align:left;font-weight:650;padding:4px 0;color:#174f5b}
     #personal-space .trend-evidence-table th,#personal-space .trend-evidence-table td{padding:5px 6px;border-bottom:1px solid #dbe5e8;vertical-align:top}
@@ -727,7 +735,7 @@
     link.onclick=event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();navigateFromShell('submit');};
     if(refresh.nextElementSibling!==link)refresh.after(link);
   };
-  function wipe(){trackerMonth='';loadedWithFinance=false;dailyDraft=null;recordsTab='day';dayOpen=new Set([0,1,2]);dayTextOpen.clear();dayWorkerCalendars.clear();dayWorkerPending.clear();dayHandoverRecipients.clear();dayHandoverPending.clear();showFactors=false;showDayPreview=false;dayMessage='';trendPeriod=4;trendOffset=0;trendWeek='';evidenceDisplay=[];excludedExport=new Set();excludedDays=new Set();exportPrivateObservations=false;version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
+  function wipe(){trackerMonth='';selectedSavedNote='';savedNoteQuery='';loadedWithFinance=false;dailyDraft=null;recordsTab='day';dayOpen=new Set([0,1,2]);dayTextOpen.clear();dayWorkerCalendars.clear();dayWorkerPending.clear();dayHandoverRecipients.clear();dayHandoverPending.clear();showFactors=false;showDayPreview=false;dayMessage='';trendPeriod=4;trendOffset=0;trendWeek='';evidenceDisplay=[];excludedExport=new Set();excludedDays=new Set();exportPrivateObservations=false;version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
   const previousGo=window.go;
   const isRecordsView=v=>v==='personal';
   window.go=function(dest,requestedTab){
@@ -832,7 +840,7 @@
       (form?.kind===kind?editMarkup():'')+list(items)+'</section>';
   }
   const recordTabs=[['day','My day'],['trends','Trends in wellbeing'],['saved','Saved notes'],['messages','Handovers and emails']];
-  let trackerMonth='';
+  let trackerMonth='',selectedSavedNote='',savedNoteQuery='';
   let dayTextOpen=new Set();
   const autoWorkerDrafts=new WeakMap(),autoDurationDrafts=new WeakMap(),dayWorkerCalendars=new Map(),dayWorkerPending=new Map(),dayHandoverRecipients=new Map(),dayHandoverPending=new Map();
   const sections=['Wellbeing','Support','Observations and handover'];
@@ -1611,14 +1619,15 @@ function editedHandoverLines(d){
     return '<section class="personal-section"><header><h2>My day monthly tracker</h2>'+trackerMonthControl()+'</header><div class="tracker-legend"><span>▲ Better</span><span>△ A bit better</span><span>● Usual</span><span>▽ A bit worse</span><span>▼ Worse</span><span>Blank = not recorded</span></div><div class="trend-plot-scroll"><table class="my-day-tracker"><thead><tr><th scope="col">Day</th><th scope="col">Shade of blue</th>'+factors.map((f,i)=>'<th scope="col" title="'+safe(f[1])+'">'+safe(short[i])+'</th>').join('')+'<th scope="col">Activities</th></tr></thead><tbody>'+grid+'</tbody></table></div><p class="personal-meta">Select a recorded date to open the saved note. Ratings are your recorded answers, not generated assessments.</p></section>';
   }
   function savedNotesMarkup(){
-    const month=selectedTrackerMonth(),entries=dayEntries().filter(d=>d.date.startsWith(month)).reverse();
+    const month=selectedTrackerMonth(),query=savedNoteQuery.trim().toLowerCase(),entries=dayEntries().filter(d=>d.date.startsWith(month)).reverse().filter(d=>!query||[formatDate(d.date),d.date,...daySections(d),...Object.values(extraDayLines(d))].join(' ').toLowerCase().includes(query));
+    const selected=entries.find(d=>d.id===selectedSavedNote),note=selected||entries[0];
     const titles=['Wellbeing','Support','Things I did, helped with or participated in','Observations and tomorrow'];
-    const answer=(title,text)=>text?'<section><h3>'+safe(title)+'</h3><p class="saved-day-answer">'+safe(text)+'</p></section>':'';
-    const notes=entries.map(d=>{
-      const sections=daySections(d),extra=extraDayLines(d),shade=moodSelection(d.extraDay?.mood);
-      return '<article class="personal-section"><header class="saved-day-header"><h2>'+safe(formatDate(d.date))+'</h2><button type="button" class="personal-action" data-edit-draft="'+safe(d.id)+'">Edit note</button></header>'+(shade?'<p><span class="tracker-swatch" style="background:'+moodColor(shade)+'"></span> Today&#39;s shade of blue</p>':'')+sections.map((text,i)=>answer(titles[i],text)).join('')+answer('Additional medication',extra.medication)+answer('Worries',extra.risks)+(d.extraDay?.notes?.mood?answer('Mood notes',d.extraDay.notes.mood):'')+'</article>';
-    }).join('');
-    return '<section class="personal-section"><header><h2>Saved My day notes</h2>'+trackerMonthControl()+'</header><p class="personal-meta">'+entries.length+' saved '+(entries.length===1?'note':'notes')+'</p></section>'+(notes||'<section class="personal-section"><p class="personal-meta">No saved notes for this month.</p></section>');
+    const answer=(title,text)=>text?'<section class="saved-day-section"><h3>'+safe(title)+'</h3><p class="saved-day-answer">'+safe(text)+'</p></section>':'';
+    const meta=d=>[d.notes?.supportPerson,supportHoursValue(d.supportHours)!==null?supportHoursValue(d.supportHours)+' hours':''].filter(Boolean).join(' · ');
+    const mood=d=>{const shade=moodSelection(d.extraDay?.mood);return shade?'<span class="tracker-swatch" aria-label="Saved shade of blue" style="background:'+moodColor(shade)+'"></span>':'';};
+    const list=entries.map(d=>{const preview=[d.notes?.wellbeing,d.extraDay?.notes?.mood,d.notes?.observation,...daySections(d)].find(v=>String(v||'').trim())||'No written answers';return '<button type="button" class="note-item '+(d.id===note?.id?'selected':'')+'" data-select-saved-note="'+safe(d.id)+'" aria-pressed="'+(d.id===note?.id)+'"><span class="note-preview-heading"><strong>'+safe(formatDate(d.date))+'</strong>'+mood(d)+'</span>'+(meta(d)?'<small>'+safe(meta(d))+'</small>':'')+'<p>'+safe(preview.slice(0,90))+(preview.length>90?'…':'')+'</p></button>';}).join('');
+    const reader=note?'<div class="panel-head"><div><h2>'+safe(formatDate(note.date))+'</h2>'+(meta(note)?'<p class="muted">'+safe(meta(note))+'</p>':'')+'</div>'+mood(note)+'<button type="button" class="personal-action" data-edit-draft="'+safe(note.id)+'">Edit note</button></div><div class="note-body saved-day-body">'+daySections(note).map((text,i)=>answer(titles[i],text)).join('')+answer('Additional medication',extraDayLines(note).medication)+answer('Worries',extraDayLines(note).risks)+(note.extraDay?.notes?.mood?answer('Mood notes',note.extraDay.notes.mood):'')+'</div>':'<p class="personal-meta">Select a saved My day note.</p>';
+    return '<div class="toolbar saved-notes-toolbar">'+trackerMonthControl()+'<input aria-label="Search saved notes" type="search" data-saved-note-search placeholder="Search notes or date" value="'+safe(savedNoteQuery)+'"></div><div class="note-layout saved-note-layout'+(selected?' note-reading':'')+'"><button type="button" class="note-mobile-back" data-saved-note-back>‹ Back to notes</button><div class="note-list">'+(list||'<p class="personal-meta">No matching saved notes.</p>')+'</div><div class="panel reader">'+reader+'</div></div>';
   }
   function trendMarkup(){
     const entries=dayEntries(),notes=existingNotes(),weeks=weekKeys(trendPeriod),display=weeks.slice(Math.max(0,weeks.length-trendOffset-4),weeks.length-trendOffset);
@@ -1959,6 +1968,8 @@ function editedHandoverLines(d){
       if(d.trendNewer!==undefined){trendOffset=Math.max(0,trendOffset-4);draw();return;}
       if(d.keepMatch!==undefined){keepMatch(Number(d.keepMatch));return;}
       if(d.exportReview!==undefined){exportReview();return;}
+      if(d.selectSavedNote){selectedSavedNote=d.selectSavedNote;draw();el.querySelector('[data-saved-note-back]')?.focus({preventScroll:true});return;}
+      if(d.savedNoteBack!==undefined){selectedSavedNote='';draw();return;}
       if(d.editDraft){editSavedDay(d.editDraft);return;}
       if(d.removeSharing!==undefined&&dailyDraft){
         const group=dailyDraft.share[d.removeSharing];
@@ -2023,6 +2034,7 @@ function editedHandoverLines(d){
       if(!saving&&dailyDraft&&!dailyDraft.assistance&&event.target.matches('[data-day-assistance]'))setDayAssistance(Math.round(Number(event.target.value))-1,Number(event.target.value));
     }
     el.oninput=event=>{if(saving)return;const target=event.target;
+    if(target.matches('[data-saved-note-search]')){const pos=target.selectionStart;savedNoteQuery=target.value;selectedSavedNote='';draw();const input=el.querySelector('[data-saved-note-search]');input?.focus();try{input?.setSelectionRange(pos,pos);}catch{}return;}
     if(dailyDraft&&target.matches('[data-handover-draft-text]')){dailyDraft.handoverOverride=String(target.value).slice(0,500);dayInputChanged();return;}
     if(dailyDraft&&target.dataset?.moodRange){const e=extraDraft(),v=moodSelection(e.mood)||{angle:180,radius:50,darkness:15};v[target.dataset?.moodRange]=Number(target.value);e.mood=v;renderMood();dayInputChanged();return;}
     if(dailyDraft&&target.dataset?.extraNote&&extraDayGroups.includes(target.dataset?.extraNote)){extraDraft().notes[target.dataset?.extraNote]=target.value;const badge=target.closest?.('[data-day-text]')?.querySelector('.records-note-filled');if(badge)badge.textContent=target.value.trim()?'Has note':'';dayInputChanged();return;}
@@ -2069,7 +2081,7 @@ function editedHandoverLines(d){
         dailyDraft.appointmentType=Object.hasOwn(dayAppointmentTypes,target.value)?target.value:'';
         dirty=true;dayMessage='';draw();document.querySelector('#personal-space [data-day-appointment-type]')?.focus({preventScroll:true});return;
       }
-      if(target.matches('[data-tracker-month]')){if(/^\d{4}-(0[1-9]|1[0-2])$/.test(target.value)&&target.value<=today().slice(0,7)){trackerMonth=target.value;draw();}return;}
+      if(target.matches('[data-tracker-month]')){if(/^\d{4}-(0[1-9]|1[0-2])$/.test(target.value)&&target.value<=today().slice(0,7)){trackerMonth=target.value;selectedSavedNote='';draw();}return;}
       if(target.matches('[data-trend-period]')){trendPeriod=Number(target.value);trendOffset=0;trendWeek='';draw();return;}
       if(target.matches('[data-trend-week]')){trendWeek=target.value;draw();return;}
       if(target.matches('[data-trend-factor]')){trendFactor=target.value;draw();return;}
