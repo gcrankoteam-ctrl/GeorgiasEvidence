@@ -948,7 +948,7 @@
   }
   function shownChoices(key,selected=[]){
     const mirrored={helped:daySupportTaskLabels,activities:workerActivityLabels,unmanaged:workerActivityLabels,
-      priorities:['Emails, replies and messages','NDIS admin','Food preparation','Groceries','Cleaning and tidying','Professional participation','Organising an appointment']};
+      priorities:['Emails, replies and messages','NDIS admin','Food preparation','Groceries','Cleaning and tidying','Laundry','Professional participation','Organising an appointment']};
     if(key==='tomorrow'||key==='tomorrowHelp')return [...new Set(selected)];
     const primary=mirrored[key]||compactChoices[key]||choiceLists[key]||[];
     return [...new Set([...primary,...selected])];
