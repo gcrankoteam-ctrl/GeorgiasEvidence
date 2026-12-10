@@ -1,0 +1,9 @@
+Apply to the existing Apps Script WebBridge.gs action map:
++ SUPPORT_APP_personalLateHandoverPreview:SUPPORT_APP_personalLateHandoverPreview_,
++ SUPPORT_APP_personalLateHandoverSend:SUPPORT_APP_personalLateHandoverSend_
+
+Add personalLateHandover to its existing owner-only action regex:
+- /finance|Invoice|RawClaim|testAutomation|calendarNoteSave/
++ /finance|Invoice|RawClaim|testAutomation|calendarNoteSave|personalLateHandover/
+
+Add LateHandover.gs beside NightlyHandover.gs. Do not run either sender during installation.
