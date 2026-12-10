@@ -708,8 +708,8 @@
     if(!allowed){existing?.remove();return;}
     const nav=document.getElementById('nav');if(!nav||existing)return;
     const link=document.createElement('a');
-    link.id='georgia-notes-nav';link.className='shell-nav-link';link.href='#personal';link.dataset.view='personal';link.setAttribute('aria-label',"Georgia's Notes");link.title="Georgia's Notes";
-    link.innerHTML="<span class='shell-nav-icon' aria-hidden='true'><svg viewBox='0 0 24 24'><rect x='3' y='2' width='18' height='20' rx='2'/><path d='M7 2v20M10 16l3-4 3 2 3-6'/></svg></span><span class='nav-label'>Georgia's Notes</span>";
+    link.id='georgia-notes-nav';link.className='shell-nav-link';link.href='#personal';link.dataset.view='personal';link.setAttribute('aria-label',"Georgia's Records");link.title="Georgia's Records";
+    link.innerHTML="<span class='shell-nav-icon' aria-hidden='true'><svg viewBox='0 0 24 24'><rect x='3' y='2' width='18' height='20' rx='2'/><path d='M7 2v20M10 16l3-4 3 2 3-6'/></svg></span><span class='nav-label'>Georgia's Records</span>";
     link.addEventListener('click',event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();event.stopImmediatePropagation();if(saving)return;if(view==='personal'&&dirty&&!confirm('Leave this unsaved private record?'))return;window.go('personal','trends');if(view==='personal')navigateFromShell('personal');});
     nav.querySelector('[data-view=finances]')?.after(link);if(!link.isConnected)nav.append(link);
     window.nav?.();
@@ -1768,9 +1768,9 @@ function editedHandoverLines(d){
     el.removeAttribute('aria-busy');
     if(!allowed){el.innerHTML=card('My records','<p>This area is only available to Georgia’s verified account.</p>'+notice+button('Try again','data-retry'));wire(el);return;}
     if(!loaded){el.innerHTML=card('My records',notice+button('Try again','data-retry'));wire(el);return;}
-    if(recordsTab==='trends'&&!financeToken){document.getElementById('title').textContent="Georgia's Notes";financeLockView();return;}
+    if(recordsTab==='trends'&&!financeToken){document.getElementById('title').textContent="Georgia's Records";financeLockView();return;}
     if(!dailyDraft)dailyDraft=dayDraftFor(today());
-    const pageHeading=document.getElementById('title');if(pageHeading)pageHeading.textContent=recordsTab==='day'?'My day notes':"Georgia's Notes";
+    const pageHeading=document.getElementById('title');if(pageHeading)pageHeading.textContent=recordsTab==='day'?'My day notes':"Georgia's Records";
     let body=document.getElementById('records-tab-content');
     if(!body){
       el.innerHTML='<div id="records-personal-header">'+recordsHeader(recordsTab)+'</div><div id="records-tab-content"></div>';
