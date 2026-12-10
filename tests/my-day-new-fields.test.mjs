@@ -80,7 +80,8 @@ test('blue colour wheel and note escaping',()=>{
   day.extraDay={notes:{mood:'<example>'}};
   assert.match(api.extraDayLines(day).mood,/<example>/);
   assert.doesNotMatch(api.extraDayMarkup(day),/<example>/);
-  assert.match(src,/day-wellbeing-layout.*extraDayMarkup\(d,'mood'\).*extraDayMarkup\(d,'rest'\)/);
+  assert.match(src,/day-worries-only.*extraDayMarkup\(d,'worries'\)/);
+  assert.match(src,/day-wellbeing-layout.*extraDayMarkup\(d,'mood'\).*extraDayMarkup\(d,'medication'\)/);
 });
 
 test('calendar choices are date scoped and appointment types have tailored choices',()=>{
