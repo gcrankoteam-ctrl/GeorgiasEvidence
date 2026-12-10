@@ -1594,19 +1594,19 @@ function editedHandoverLines(d){
   }
   function weeklyTrendChart(weeks,factors,weekly){
     const colors=['#83a6c4','#679687','#9b88b1','#289a9b','#63578a','#557d98','#a18470','#7896a0','#526b85'];
-    const width=620,height=268,left=118,right=12,top=16,bottom=228,mid=(top+bottom)/2,half=(bottom-top)/2;
-    const group=(width-left-right)/Math.max(1,weeks.length),bar=Math.min(12,(group-12)/factors.length);
+    const width=680,height=242,left=112,right=12,top=14,bottom=212,mid=(top+bottom)/2,half=(bottom-top)/2;
+    const group=(width-left-right)/Math.max(1,weeks.length),bar=Math.min(15,(group-12)/factors.length);
     const grid=[1,.5,0,-.5,-1].map(v=>{const y=mid-v*half;return '<line x1="'+left+'" x2="'+(width-right)+'" y1="'+y+'" y2="'+y+'" stroke="'+(v===0?'#718e96':'#dce4e9')+'" stroke-width="'+(v===0?1.5:1)+'"/>';}).join('');
     const labels=[[1,'Better than usual'],[0,'Usual'],[-1,'Worse than usual']].map(([v,label])=>'<text x="'+(left-7)+'" y="'+(mid-v*half+4)+'" text-anchor="end" font-size="11" fill="#45616d">'+label+'</text>').join('');
     const groups=weeks.map((w,j)=>{const cx=left+group*(j+.5);return factors.map((factor,i)=>{
       const v=weekly[i].values[j],x=cx+(i-factors.length/2)*bar+1,c=colors[i%colors.length],recorded=Number.isFinite(v);
       const tooltip=safe(factor+': '+(recorded?v.toFixed(2):'Not recorded'));
-      if(!recorded)return '<rect x="'+x+'" y="'+(mid-3)+'" width="'+(bar-2)+'" height="6" fill="none" stroke="'+c+'" stroke-dasharray="2 2"><title>'+tooltip+'</title></rect>';
+      if(!recorded)return '<rect x="'+x+'" y="'+(mid-half*.25)+'" width="'+(bar-2)+'" height="'+(half*.5)+'" fill="none" stroke="'+c+'" stroke-opacity=".65" stroke-dasharray="2 2"><title>'+tooltip+'</title></rect>';
       const h=Math.max(2,Math.abs(v)*half),y=v<0?mid:v===0?mid-1:mid-h;
       return '<rect x="'+x+'" y="'+y+'" width="'+(bar-2)+'" height="'+h+'" rx="1" fill="'+c+'"><title>'+tooltip+'</title></rect>';
-    }).join('')+'<text x="'+cx+'" y="'+(bottom+18)+'" text-anchor="middle" font-size="11" fill="#45616d">'+safe(formatDate(w))+'</text>';}).join('');
+    }).join('')+'<text x="'+cx+'" y="'+(bottom+18)+'" text-anchor="middle" font-size="11" fill="#45616d">'+'Week '+(j+1)+'<title>'+safe(formatDate(w))+'</title></text>';}).join('');
     const legend='<div class="trend-legend">'+factors.map((f,i)=>'<span><i style="background:'+colors[i%colors.length]+'"></i>'+safe(f)+'</span>').join('')+'</div>';
-    return legend+'<div class="trend-plot-scroll"><svg class="trend-plot" viewBox="0 0 '+width+' '+height+'" width="100%" role="img" aria-label="Weekly wellbeing averages, relative to usual. Dashed outlines mean Not recorded.">'+grid+labels+groups+'</svg></div><p class="personal-meta">Dashed outlines mean Not recorded. Solid marks on the centre line mean usual.</p>';
+    return legend+'<div class="trend-plot-scroll"><svg class="trend-plot trend-month-plot" viewBox="0 0 '+width+' '+height+'" width="100%" role="img" aria-label="Weekly wellbeing averages, relative to usual. Dashed outlines mean Not recorded.">'+grid+labels+groups+'</svg></div><p class="personal-meta">Dashed outlines mean Not recorded. Solid marks on the centre line mean usual.</p>';
   }
   function weeklyComparisonData(entries,notes,weeks,factor){
     return weeks.map(week=>{
@@ -1711,8 +1711,8 @@ function editedHandoverLines(d){
     return '<div class="toolbar saved-notes-toolbar"><input aria-label="Search saved notes" type="search" data-saved-note-search placeholder="Search notes or date" value="'+safe(savedNoteQuery)+'"></div><div class="note-layout saved-note-layout'+(selected?' note-reading':'')+'"><button type="button" class="note-mobile-back" data-saved-note-back>‹ Back to notes</button><div class="note-list">'+(list||'<p class="personal-meta">No matching saved notes.</p>')+'</div><div class="panel reader">'+reader+'</div></div>';
   }
   function trendMarkup(){
-    const month=selectedTrackerMonth(),end=trendMonthEnd(),entries=dayEntries().filter(d=>d.date.startsWith(month)&&d.date<=end),notes=existingNotes().filter(n=>noteDate(n).startsWith(month)&&noteDate(n)<=end),first=weekKey(month+'-01'),last=weekKey(end),span=Math.round((Date.parse(last)-Date.parse(first))/604800000)+1,display=weekKeys(span,end),weeks=display;
-    if(!display.includes(trendWeek))trendWeek=display.at(-1);
+    const month=selectedTrackerMonth(),end=trendMonthEnd(),entries=dayEntries().filter(d=>d.date.startsWith(month)&&d.date<=end),notes=existingNotes().filter(n=>noteDate(n).startsWith(month)&&noteDate(n)<=end),first=weekKey(month+'-01'),monthParts=month.split('-').map(Number),monthEnd=new Date(Date.UTC(monthParts[0],monthParts[1],0)).toISOString().slice(0,10),last=weekKey(monthEnd),span=Math.round((Date.parse(last)-Date.parse(first))/604800000)+1,display=weekKeys(span,monthEnd),weeks=display;
+    if(!display.includes(trendWeek)||trendWeek>weekKey(end))trendWeek=weekKey(end);
     const weekly=dayFactors.map(f=>({values:display.map(w=>mean(entries.filter(d=>weekKey(d.date)===w).map(d=>personalScore(d,f)).filter(v=>v!==null)))}));
     const comparisonFactors=dayFactors.filter(f=>workerFactorKeys[f[0]]);
     const comparisonFactor=comparisonFactors.find(f=>f[0]===trendFactor)||comparisonFactors[0];
@@ -1722,8 +1722,8 @@ function editedHandoverLines(d){
     const appointments=entries.filter(d=>d.appointment&&d.date>=weeks[0]).map(d=>({date:d.date,name:d.notes.appointment||'Not specified',effect:d.effect||'unknown',outcome:d.notes.appointmentOutcome||''})).concat(rows.filter(r=>r.kind==='appointment'&&r.record_date.startsWith(month)&&r.record_date<=end).map(r=>({date:r.record_date,name:r.title,effect:r.effectiveness||'unknown',outcome:r.outcome||''})));
     const names=[...new Set(appointments.map(a=>a.name))];
     const participation=display.map(w=>{const ds=entries.filter(d=>weekKey(d.date)===w);return {values:[ds.length?ds.filter(d=>(d.choices.activities||[]).length>0).length:null,ds.length?ds.filter(d=>dayFactors.some(f=>{const score=personalScore(d,f);return score!==null&&score<0;})).length:null]};});
-    return '<section class="personal-section trend-header"><h2>Trends in wellbeing</h2></section>'+'<section class="personal-section trend-main" data-export-title="Trends in wellbeing"><h2>Weekly wellbeing</h2>'+weeklyTrendChart(display,dayFactors.map(f=>f[1]),weekly)+'<p class="personal-meta">Each weekly average uses only recorded answers. Zero represents usual. Unrecorded values are not treated as zero.</p></section>'+
-      '<section class="personal-section trend-right"><h2>My observations and worker observations</h2><label>Week starting<select data-trend-week>'+display.map(w=>option(w,formatRecordDay(w),trendWeek)).join('')+'</select></label><label>Wellbeing factor<select data-trend-factor>'+comparisonFactors.map(f=>option(f[0],f[1],comparisonFactor[0])).join('')+'</select></label>'+weeklyComparisonChart(comparison,comparisonFactor,true)+'<p class="personal-meta">Only explicitly comparable ratings are included. Missing observations do not indicate an absence of difficulty.</p></section>'+
+    return '<section class="personal-section trend-header"><h2>Trends in wellbeing</h2></section>'+'<section class="personal-section trend-main" data-export-title="Trends in wellbeing"><h2>Weekly wellbeing</h2>'+weeklyTrendChart(display,dayFactors.map(f=>f[1]),weekly)+'<p class="personal-meta">Averages use recorded answers only. Dashed outlines include future and unrecorded weeks.</p></section>'+
+      '<section class="personal-section trend-right"><h2>My observations and worker observations</h2><label>Week starting<select data-trend-week>'+display.filter(w=>w<=weekKey(end)).map(w=>option(w,formatRecordDay(w),trendWeek)).join('')+'</select></label><label>Wellbeing factor<select data-trend-factor>'+comparisonFactors.map(f=>option(f[0],f[1],comparisonFactor[0])).join('')+'</select></label>'+weeklyComparisonChart(comparison,comparisonFactor,true)+'<p class="personal-meta">Only explicitly comparable ratings are included. Missing observations do not indicate an absence of difficulty.</p></section>'+
       dayTrackerMarkup(entries)+
       '<section class="personal-section trend-left"><h2>Participation and wellbeing</h2>'+barChart(['Days with activities','Days with a worse factor'],display.map(formatDate),participation,false)+'</section>'+
       '<section class="personal-section trend-right"><h2>Support hours</h2>'+barChart(['My recorded hours','Hours in worker notes'],display.map(formatDate),supportHours,false)+'<p class="personal-meta">Totals include only recorded hours. Missing entries are not counted as zero.</p></section>'+

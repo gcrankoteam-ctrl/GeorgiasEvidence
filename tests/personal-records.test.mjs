@@ -495,7 +495,8 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.equal(weeklyEvidence.ownCount,2);assert.equal(weeklyEvidence.workerCount,2);assert.equal(weeklyEvidence.overlap,1);
  const days=api.dailyComparisonData([{date:'2026-12-07',ratings:{regulation:'Usual'}}],[{date:'2026-12-07',wellbeing:{mood:'Worse than usual'}},{date:'2026-12-08',wellbeing:{mood:'Better than usual'}}],'2026-12-07',moodFactor);
  assert.equal(days.length,7);assert.equal(days[0].own,0);assert.equal(days[0].worker,-1);assert.equal(days[1].worker,null);assert.equal(days[6].week,'2026-12-13');
- assert.match(trend,/Daily ratings behind the graph/);assert.match(trend,/data-trend-week/);
+ assert.match(trend,/Daily ratings behind the graph/);
+ assert.match(trend,/Week 5/);assert.match(trend,/data-trend-week/);
  const line=api.weeklyComparisonChart([{week:'2026-11-23',own:1,worker:0,ownCount:2,workerCount:1,overlap:1},{week:'2026-11-30',own:null,worker:-1,ownCount:0,workerCount:1,overlap:0},{week:'2026-12-07',own:0,worker:0,ownCount:1,workerCount:2,overlap:1}]);
  assert.match(line,/Weekly ratings behind the graph/);
  assert.doesNotMatch(trend,/General mood \/ Emotional regulation|Anxiety \/ Sensory sensitivity/);
@@ -511,7 +512,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  const chart=api.weeklyTrendChart(['2026-12-07'],['Pain','Sleep','Swallowing'],[{values:[0]},{values:[null]},{values:[-1]}]);
  assert.match(chart,/<rect[^>]+fill="#83a6c4"><title>Pain: 0.00<\/title>/);
  assert.match(chart,/<rect[^>]+stroke-dasharray="2 2"><title>Sleep: Not recorded<\/title>/);
- assert.match(chart,/<rect[^>]+height="106"[^>]*><title>Swallowing: -1.00<\/title>/);
+ assert.match(chart,/<rect[^>]+height="99"[^>]*><title>Swallowing: -1.00<\/title>/);
  assert.match(api.messageMarkup(),/not sent/);assert.match(api.messageMarkup(),/not delivery receipts/);
  const header=api.recordsHeader('day');assert.match(header,/My day/);assert.doesNotMatch(header,/Financial claims/);assert.match(header,/Trends in wellbeing/);assert.match(header,/Handovers and emails/);
 });
