@@ -586,6 +586,24 @@
     #personal-space .records-day .records-day-text>div{padding-top:8px}
     @container (max-width:540px){#personal-space .records-day h2{font-size:22px}#personal-space .records-day-section>summary,#personal-space .records-day .records-task-matrix>legend,#personal-space .records-day-section[data-day-panel="2"]>.records-section-body>h3{font-size:17px}#personal-space .records-day .records-task-name{font-size:12px}}
 
+    /* Four main headings, one hierarchy. Field headings remain smaller. */
+    #personal-space .records-day .records-day-section>summary,
+    #personal-space .records-day .records-task-matrix>legend,
+    #personal-space .records-day .records-day-section[data-day-panel="2"]>.records-section-body>h3{
+      box-sizing:border-box;width:100%;font-family:inherit;font-size:18px;font-weight:700;line-height:1.35;letter-spacing:-.015em;
+      min-height:50px;padding:12px 14px;margin:0;border:0;border-radius:12px;color:#294851;background:#e8f0f1
+    }
+    #personal-space .records-day .records-day-section[data-day-panel="0"]>summary{background:#f0edf5;color:#584d78}
+    #personal-space .records-day .records-reflect-section .records-task-matrix>legend{background:#e8f1ee;color:#245f60;margin-bottom:10px;display:block}
+    #personal-space .records-day .records-day-section[data-day-panel="1"]>summary{background:#e8f2ef;color:#245f60}
+    #personal-space .records-day .records-day-section[data-day-panel="2"]>.records-section-body>h3{background:#f6eee4;color:#765b48}
+    #personal-space .records-day .records-section-number{display:none}
+    #personal-space .records-day .records-task-matrix{min-width:0}
+    #personal-space .records-day .records-choice:not(.records-task-matrix):not(.records-hours)>legend,
+    #personal-space .records-day .day-extra h3,#personal-space .records-day .day-appointment-details>h3,
+    #personal-space .records-day .journal-question-title{font-size:15px;font-weight:650;line-height:1.4;letter-spacing:0}
+    @container(max-width:540px){#personal-space .records-day .records-day-section>summary,#personal-space .records-day .records-task-matrix>legend,#personal-space .records-day .records-day-section[data-day-panel="2"]>.records-section-body>h3{font-size:17px;min-height:46px;padding:11px 12px}}
+
   `;
   document.head.append(style);
   let accountChecked=false,checkingShortcut=false;
