@@ -1213,7 +1213,7 @@
     if(helped.includes('Autonomy'))goals.add(communicationGoal);
     const support=cards('helped','Support received',daySupportTaskLabels,helped.filter(v=>v!=='Autonomy'))+
       textField('support','Something support made possible.')+assistance+textField('assistance','Add detail about assistance')+
-      cards('goals','Goal category',dayGoalLabels,[...goals])+textField('goals','Add detail about goals')+appointment;
+      appointment;
     const taskStatus=value=>{
       const status=managedStatus(d.choices,value)===2?2:1;
       const label=status===2?'Managed':'Not selected';
@@ -1227,7 +1227,7 @@
     const groupedKeys=new Set(managedTileGroups.flatMap(g=>g[2].map(t=>t[0])));
     const tileGroup=(name,key,values)=>'<section class="managed-task-group" data-group="'+key+'" aria-label="'+safe(name)+'"><div class="managed-task-tiles">'+values.map(taskStatus).join('')+'</div></section>';
     const dailyTasks='<fieldset class="records-choice records-task-matrix"><legend>Things I did, helped with or participated in.</legend>'+taskHelp+'<div class="managed-task-groups">'+managedTileGroups.map(g=>tileGroup(g[0],g[1],g[2].map(t=>t[0]))).join('')+tileGroup('Participate','other',taskRows.filter(v=>!groupedKeys.has(v)&&!['Eat','Drink','Self-care','Tidy room','Myra Care'].includes(v)))+'</div></fieldset>';
-    const capacity=dailyTasks+textField('unmanaged','Anything I could not manage.');
+    const capacity=dailyTasks+cards('goals','Goal category',dayGoalLabels,[...goals])+textField('goals','Add detail about goals')+textField('unmanaged','Anything I could not manage.');
     const priorities=group('priorities','Tasks I am putting off',true)+textField('priorities','Anything specific.')+'<div class="records-range"><label>Anxiety about these things <output id="records-anxiety-label">'+safe(anxietyLabels[d.anxiety]||anxietyLabels[0])+'</output><input type="range" min="0" max="5" step="1" aria-valuetext="'+safe(anxietyLabels[d.anxiety]||anxietyLabels[0])+'" data-day-anxiety value="'+Number(d.anxiety||0)+'"></label><div class="records-range-labels"><span>Not recorded</span><span>Overwhelming</span></div></div><fieldset class="records-choice day-approach"><legend>How I want this approached</legend><div class="personal-chips">'+[...new Set([...approachChoices,...(d.approach?[d.approach]:[])])].map(v=>'<button type="button" class="personal-chip" data-day-approach="'+safe(v)+'" aria-pressed="'+(d.approach===v)+'">'+safe(v)+'</button>').join('')+'</div></fieldset>';
     const previousPlans=(d.choices.tomorrow?.length?group('tomorrow','Previously selected tasks'):'')+
       (d.choices.tomorrowHelp?.length?group('tomorrowHelp','Previously selected support'):'')+
