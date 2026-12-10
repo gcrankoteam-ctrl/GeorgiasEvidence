@@ -168,9 +168,9 @@
     #personal-space .saved-note-layout .reader{min-width:0}
     #personal-space .saved-note-layout .saved-note-band{box-sizing:border-box;width:100%;border-radius:8px;padding:12px 14px;align-items:center;color:#fff;gap:8px}
     #personal-space .saved-note-layout .saved-note-band :is(h2,p,.muted){color:#fff!important}
-    #personal-space .saved-note-layout .saved-note-band .saved-note-band-copy{border-radius:5px;padding:3px 6px}
-    #personal-space .saved-note-layout .saved-note-band.band-light .saved-note-band-copy{background:rgba(0,0,0,.58)}
-    #personal-space .saved-note-layout .saved-note-band .personal-action{color:#fff;background:rgba(0,0,0,.58);border-color:rgba(255,255,255,.8)}
+    #personal-space .saved-note-layout .saved-note-band .saved-note-band-copy{background:transparent;padding:0}
+    #personal-space .saved-note-layout .saved-note-band.band-light .saved-note-band-copy{background:transparent;text-shadow:0 1px 2px #26364b,0 0 1px #26364b}
+    #personal-space .saved-note-layout .saved-note-band .personal-action{color:#fff;background:transparent;border-color:rgba(255,255,255,.8);text-shadow:0 1px 2px #26364b}
 
     #personal-space .saved-day-body{display:grid;gap:16px;white-space:normal}
     #personal-space .saved-day-ratings{display:grid;gap:6px;margin-bottom:8px}
