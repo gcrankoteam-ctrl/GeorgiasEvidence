@@ -132,8 +132,10 @@
     /* Match the Support and Funding dashboard without changing record calculations. */
     #personal-space #records-tab-content:has(>.trend-main){grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:18px;align-items:start}
     #personal-space #records-tab-content:has(>.trend-main)>section{grid-column:1/-1;min-width:0}
-    #personal-space #records-tab-content:has(>.trend-main)>.trend-main,#personal-space #records-tab-content:has(>.trend-main)>.trend-left{grid-column:1}
+    #personal-space #records-tab-content:has(>.trend-main)>.trend-main{grid-column:1/-1}
+    #personal-space #records-tab-content:has(>.trend-main)>.trend-left{grid-column:1}
     #personal-space #records-tab-content:has(>.trend-main)>.trend-right{grid-column:2}
+    #personal-space #records-tab-content:has(>.trend-main)>.trend-main+.trend-right{grid-column:1/-1}
     #personal-space #records-tab-content:has(>.trend-main)>.personal-section{background:#f6f8fb;border:0;border-radius:12px;box-shadow:inset 0 3px #167c83;padding:16px;gap:12px}
     #personal-space #records-tab-content:has(>.trend-main)>.personal-section h2{font-size:21px;color:#16747a;font-weight:650;line-height:1.25}
     #personal-space #records-tab-content>.trend-main>h2{background:#16737a;color:white!important;border-radius:6px;padding:8px 12px;font-size:24px!important}
