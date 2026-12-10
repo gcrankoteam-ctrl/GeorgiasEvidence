@@ -223,7 +223,7 @@ test('My day switches update one task, clear it and refresh only selected drafts
  const events=src.slice(src.indexOf('  function wire(el){'),src.indexOf('  async function saveDay(){'));
  const choices={activities:['Ate'],unmanaged:['Ate']};
  const dailyDraft={id:recordId,date:'2026-12-07',choices,notes:{},ratings:{},share:{2:{handover:true}}};
- const scope={crypto,dailyDraft,saving:false,dirty:false,showDayPreview:true,dayMessage:'Saved.',formatDate:d=>d};
+ const scope={crypto,dailyDraft,saving:false,dirty:false,showDayPreview:true,dayMessage:'Saved.',formatDate:d=>d,draw:()=>{},effects:{}};
  const {wire,dailyRecord,asDaily}=runInNewContext(helpers+events+';({wire,dailyRecord,asDaily})',scope);
  const drafts=['handover','sunday'].map(draftFor=>({dataset:{draftFor}}));
  const root={querySelectorAll:s=>s==='[data-draft-for]'?drafts:[],querySelector:()=>null};
@@ -255,6 +255,10 @@ test('My day switches update one task, clear it and refresh only selected drafts
  click(toggle);key('ArrowLeft');
  assert.deepEqual([...choices.activities],['Ate']);
  assert.deepEqual([...choices.unmanaged],['Ate']);
+ scope.saving=false;toggle.dataset.value='Appointment';row.dataset.status='1';
+ click(toggle);assert.equal(dailyDraft.appointment,true);assert.ok(choices.activities.includes('Appointment'));
+ dailyDraft.notes.appointment='Example appointment';click(toggle);
+ assert.equal(dailyDraft.appointment,false);assert.ok(!choices.activities.includes('Appointment'));assert.equal(dailyDraft.notes.appointment,'Example appointment');
 });
 
 test('records tabs render without private entries, and sharing drafts do not claim delivery',async()=>{
@@ -265,6 +269,14 @@ test('records tabs render without private entries, and sharing drafts do not cla
  const scope={crypto,today:()=> '2026-12-07',safe:v=>String(v??''),formatDate:v=>String(v??''),effects:{unknown:'Too early to tell',helpful:'Helpful',partly:'Partly helpful',not_helpful:'Not helpful',worse:'Made things harder'},rows:[],dailyDraft:{id:recordId,date:'2026-12-07',ratings:{},choices:{},notes:{},share:{},appointment:false,anxiety:0,approach:''},dayOpen:new Set([0,1,2]),showFactors:false,showTaskDetails:false,dayMessage:'',showDayPreview:false,saving:false,trendPeriod:4,trendOffset:0,trendWeek:'',trendFactor:'pain',evidenceDisplay:[],excludedExport:new Set(),excludedDays:new Set(),exportPrivateObservations:false,exportParts:new Set(),data:null,monthSourceData:null,section:key=>key,planNeedsPanel:()=>'',goalDisplayText:v=>v,financeToken:'token',journalMonthKey:'2026-12',ndisError:''};
  const api=runInNewContext(fragment+';({dayMarkup,trendMarkup,messageMarkup,recordsHeader,daySupportHours,prefillSupportHours,managedStatus,setManagedStatus,toggleSupportAnswer,sharedDay})',scope);
  const day=api.dayMarkup();
+ assert.doesNotMatch(day,/I had an appointment\.|data-day-appointment\s/);
+ assert.doesNotMatch(day,/class="day-appointment-details"/);
+ scope.dailyDraft.appointment=true;scope.dayWorkerCalendars=new Map();
+ const previousAppointment=api.dayMarkup();
+ assert.match(previousAppointment,/data-task-toggle data-value="Appointment"[^>]*aria-pressed="true"/);
+ assert.match(previousAppointment,/class="day-appointment-details"/);
+ assert.ok(previousAppointment.indexOf('Appointment details')<previousAppointment.indexOf('Support received'));
+ scope.dailyDraft.appointment=false;
  const support={helped:['Communication','Laundry'],enabled:['Communicating','Autonomy','Old choice']};
  const prior=JSON.stringify(support);
  scope.dailyDraft.choices=support;
@@ -290,8 +302,9 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.equal((day.match(/data-day-jump="/g)||[]).length,0);
  assert.equal((day.match(/class="records-choice records-factor journal-factor"/g)||[]).length,9);
  assert.match(day,/id="journal-section-0"/);
- const combined=day.split('id="journal-section-1"')[1].split('id="journal-section-2"')[0];
- assert.match(combined,/Support and goals/);
+ const combined=day.split('id="journal-reflect"')[1].split('<h3>Tomorrow</h3>')[0];
+ assert.ok(day.indexOf('Goal category')>day.indexOf('Support received')&&day.indexOf('Goal category')<day.indexOf('<h3>Tomorrow</h3>'));
+ assert.match(combined,/>Support<\/span>/);
  assert.equal(combined.split('class="day-tile"').length-1,18);
  assert.equal(combined.split('data-day-level="').length-1,6);
  assert.match(combined,/data-day-assistance min="1" max="6"/);
@@ -308,7 +321,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.match(combined,/data-day-choice="helped" data-value="Groceries"/);
  assert.equal(combined.split('data-day-choice="helped" data-value="Communication"').length,2);
  assert.doesNotMatch(combined,/data-day-choice="helped" data-value="Communicating"/);
- assert.ok(combined.indexOf('Achieved')>combined.indexOf('Support received'));
+ assert.ok(combined.indexOf('Things I did, helped with or participated in.')<combined.indexOf('Support received'));
  assert.equal((combined.match(/>Shower\/get dressed</g)||[]).length,1);
  assert.doesNotMatch(combined,/aria-label="Clear answer for Shower\/get dressed"/);
  assert.doesNotMatch(combined,/data-day-share=|Include in handover|Include in Sunday email/);
@@ -350,8 +363,8 @@ test('records tabs render without private entries, and sharing drafts do not cla
  const withNote=api.dayMarkup();assert.match(withNote,/data-day-text="observation" ><summary>.*?Has note[\s\S]*?I felt understood\./);
  assert.equal((day.match(/data-day-rating="regulation"/g)||[]).length,5);
  assert.doesNotMatch(day,/data-day-extra=/);
- assert.equal((day.match(/data-day-panel="\d" open/g)||[]).length,3);
- assert.equal((day.match(/class="records-section-number"/g)||[]).length,3);
+ assert.equal((day.match(/data-day-panel="\d" open/g)||[]).length,2);
+ assert.equal((day.match(/class="records-section-number"/g)||[]).length,2);
  assert.equal((day.match(/class="records-score-symbol"/g)||[]).length,45);
  assert.doesNotMatch(day,/data-task-slider/);
  assert.equal((day.match(/data-task-toggle data-value="Dog walk"/g)||[]).length,1);
@@ -394,7 +407,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  checkTask(restored,'Dog walk',1,'Not selected');
  assert.doesNotMatch(day,/data-task-toggle data-value="(?:Eat|Drink|Self-care|Tidy room)"/);
  assert.doesNotMatch(restored,/data-task-toggle data-value="(?:Eat|Drink|Self-care|Tidy room)"/);
- for(const group of ['Nurture','Nourish','Hydrate','Maintain','Participate'])assert.ok(day.includes('>'+group+'</h4>'));
+ for(const group of ['Nurture','Nourish','Hydrate','Maintain','Care','Participate'])assert.ok(day.includes('aria-label="'+group+'"'));
  for(const task of ['Get up','Showered','Brushed teeth','Got dressed','Choose outfit for tomorrow','Breakfast','Lunch','Dinner','Glass 1','Glass 2','Glass 3','Glass 4','Hang up towel','Cleaning and tidying','Laundry','Put away clothes','Food preparation','Dog walk','Groceries','Admin']){
    assert.equal(day.split('data-task-toggle data-value="'+task+'"').length,2,task);
  }
