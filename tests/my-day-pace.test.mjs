@@ -19,10 +19,15 @@ test('Tomorrow pace is optional, replaces the previous answer and follows sharin
   const click=dataset=>el.onclick({target:{closest:()=>({dataset})}});
   const tomorrow=api.dayMarkup().split('<h3>Tomorrow</h3>')[1];
   assert.match(tomorrow,/<legend>Pace potentially needed<.legend>/);
-  assert.match(tomorrow,/type="range" data-day-pace min="0" max="2" step="1" value="1"/);
+  assert.match(tomorrow,/type="range" data-day-pace min="0" max="2" step="any" value="1"/);
   assert.equal(day.choices.pace,undefined);
   slider.onclick();
   assert.equal(output.textContent,'My usual pace');
+  slider.value='1.63';el.oninput({target:slider});
+  assert.equal(slider.value,'1.63');
+  assert.equal(day.sliderPositions.pace,1.63);
+  assert.equal(api.asDaily(api.dailyRecord(day)).sliderPositions.pace,1.63);
+  assert.match(api.dayMarkup(),/data-day-pace[^>]*value="1.63"/);
   slider.value='2';el.oninput({target:slider});
   assert.equal(slider['aria-valuetext'],'A faster pace');
   click({paceOption:'3'});
@@ -71,4 +76,25 @@ test('Support person uses worker colours, accepts several names and preserves ma
   field.value='Other name';field.dispatchEvent();
   assert.equal(api.prefillSupportPerson(d),false);
   assert.equal(d.notes.supportPerson,'Other name');
+});
+
+test('Assistance and anxiety retain continuous positions with compatible recorded categories',()=>{
+  const src=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
+  const helpers=src.slice(src.indexOf('  const recordTabs='),src.indexOf('  function main(){'));
+  const events=src.slice(src.indexOf('  function wire(el){'),src.indexOf('  async function saveDay(){'));
+  const output={},clear={},anxietyOutput={};
+  const ctx={crypto,saving:false,dayMessage:'',dirty:false,draw:()=>{},formatDate:v=>v,safe:String,dayOpen:new Set([0,1,2]),rows:[],showDayPreview:false,data:null,monthSourceData:null,document:{getElementById:()=>anxietyOutput}};
+  const api=runInNewContext(helpers+events+';({blankDay,wire,dailyRecord,asDaily,dayMarkup})',ctx);
+  const day=ctx.dailyDraft=api.blankDay('2026-12-08');
+  const assistance={value:'2.74',matches:q=>q==='[data-day-assistance]',setAttribute(){},focus(){}};
+  const anxiety={value:'3.46',dataset:{},matches:q=>q==='[data-day-anxiety]',setAttribute(){}};
+  const group={querySelector:q=>q==='[data-day-assistance]'?assistance:q==='output'?output:clear,querySelectorAll:()=>[]};
+  const el={querySelector:q=>q==='.day-assistance'?group:q==='[data-day-assistance]'?assistance:null,querySelectorAll:()=>[]};
+  api.wire(el);el.oninput({target:assistance});el.oninput({target:anxiety});
+  assert.equal(assistance.value,'2.74');assert.equal(day.anxiety,3);
+  assert.equal(day.sliderPositions.assistance,2.74);assert.equal(day.sliderPositions.anxiety,3.46);
+  const saved=api.asDaily(api.dailyRecord(day));assert.equal(saved.sliderPositions.assistance,2.74);assert.equal(saved.sliderPositions.anxiety,3.46);
+  ctx.dailyDraft=saved;const html=api.dayMarkup();
+  assert.match(html,/data-day-assistance[^>]*step="any" value="2.74"/);
+  assert.match(html,/step="any"[^>]*data-day-anxiety value="3.46"/);
 });
