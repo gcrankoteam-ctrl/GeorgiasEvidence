@@ -434,6 +434,76 @@
       }
     }
 
+    /* A single visual language for My day. Keep all controls and stored values intact. */
+    #personal-space .records-day{--ink:#253e47;--teal:#17636b;--rule:#d3e0e1;--tint:#edf5f6;--gutter:clamp(12px,2.5vw,28px);padding:0 var(--gutter);border-radius:16px}
+    #personal-space .records-day>header{padding:20px 0 14px;border-bottom:1px solid var(--rule)}
+    #personal-space .records-day>header>div{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;flex-wrap:wrap}
+    #personal-space .records-day h2{font:750 25px/1.25 system-ui,sans-serif;letter-spacing:-.03em}
+    #personal-space .records-day .saved-day-picker{margin:0;font-size:12px;min-width:170px}
+    #personal-space .records-day .saved-day-picker select{min-height:42px;border-radius:10px}
+    .records-day-start{padding:14px;background:#edf5f6;border:1px solid #d9e7e8;border-radius:14px;margin:14px 0 4px;gap:12px}
+    .records-date-display,.records-duration-control,.records-person-picker summary{background:#fff;border-color:#cbdcde;border-radius:9px}
+    .records-day-section{margin-top:16px;padding-bottom:0}
+    .records-day-section[data-day-panel="0"]{--accent:#584d78;--wash:#f0edf5}
+    .records-day-section[data-day-panel="1"]{--accent:#245f60;--wash:#e8f2ef}
+    .records-day-section[data-day-panel="2"]{--accent:#765b48;--wash:#f6eee4}
+    #personal-space .records-day-section>summary{font:700 19px/1.3 system-ui,sans-serif;padding:12px 14px;background:var(--wash);border-radius:12px;min-height:52px;letter-spacing:-.015em}
+    .records-section-number{display:grid;place-items:center;min-width:29px;height:29px;border-radius:8px;background:#ffffffba;margin-right:10px;font-size:12px;letter-spacing:0}
+    .section-rule{opacity:0}
+    .records-section-body{gap:12px;padding:13px 0 2px}
+    #personal-space .records-day h3{font-size:16px;font-weight:700;color:var(--ink);letter-spacing:-.01em}
+    .records-day .records-choice:not(.records-hours) legend,.journal-question-title,.records-range label{font-size:15px;letter-spacing:-.01em}
+    .day-wellbeing-layout{border:1px solid #e0e7eb;background:#fafbfc;border-radius:14px;padding:14px;gap:12px}
+    .day-wellbeing-layout .day-mood-section{background:#eef2f7;padding:12px;border-radius:12px}
+    .day-mood-wheel{max-width:190px}
+    .day-mood-actions{justify-content:center;font-size:12px}
+    .day-mood-actions .personal-action{border-radius:8px}
+    .records-day .records-rating .personal-chip{border-radius:8px!important}
+    .day-wellbeing-extras{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+    .day-wellbeing-extras .day-extra{border:1px solid #dce7e8;background:#f7faf9;padding:14px;border-radius:14px;min-width:0}
+    .day-extra-risk{gap:6px}
+    #personal-space .day-extra-risk label{min-height:40px;align-items:flex-start;padding:8px;border:1px solid #e1e8e8;background:#fff;border-radius:8px;line-height:1.35;font-weight:500}
+    #personal-space .day-extra-risk label:has(input:checked){background:#eef2f7;border-color:#7f97ac}
+    #personal-space .day-extra-risk label input{flex:none;margin-top:2px;accent-color:var(--accent)}
+    #personal-space .day-extra .personal-chip{border-radius:8px;min-height:42px}
+    #personal-space .records-day-text{border-bottom:1px solid #e0e8e9}
+    #personal-space .records-day-text>summary{min-height:42px;font-size:13px;letter-spacing:0}
+    .records-day .records-choice.day-cards{padding:14px;background:#f0f5f4;border:1px solid #dee9e7;border-radius:14px}
+    .records-day .records-choice.day-cards legend{float:left;width:100%;margin-bottom:10px}
+    .records-day .day-cards .day-tiles{clear:both;gap:5px}
+    #personal-space .records-day .day-cards .day-tile{min-height:92px;background:transparent;border:1px solid transparent;border-radius:10px;padding:7px 4px;gap:7px;color:var(--ink);font-size:13px}
+    #personal-space .records-day .day-cards .day-tile[aria-pressed=true]{background:#e0eeea;border-color:#75a59b;box-shadow:none}
+    #personal-space .records-day .day-cards[data-choice-group="goals"]{background:#f2f0f5;border-color:#e5e0eb}
+    #personal-space .records-day .day-cards[data-choice-group="goals"] .day-tile{min-height:74px;color:#4e536d}
+    #personal-space .records-day .day-cards[data-choice-group="goals"] .day-tile svg{height:31px;width:31px;stroke-width:1.35}
+    #personal-space .records-day .day-cards[data-choice-group="goals"] .day-tile[aria-pressed=true]{background:#e7e0ef;border-color:#9c8fb1}
+    #personal-space .day-cards[data-choice-group="helped"] .day-tile .managed-picture{position:relative;display:block;width:44px;height:44px;flex:none;color:#1d272c}
+    #personal-space .day-cards[data-choice-group="helped"] .day-tile svg.managed-picture{stroke:#1d272c;stroke-width:.82;padding:2px}
+    #personal-space .day-cards[data-choice-group="helped"] .day-tile[aria-pressed=true] .managed-art-fill{opacity:1}
+    #personal-space .day-cards[data-choice-group="helped"] .day-tile[aria-pressed=true] .managed-fill{fill:var(--managed-colour,#a7c8c2)}
+    #personal-space .records-day .day-assistance,#personal-space .records-day .day-pace{background:#f5f8f8;border:1px solid #dfebea;border-radius:14px;padding:13px}
+    .records-day .day-assistance legend,.records-day .day-pace legend{float:left;width:100%;margin-bottom:4px}
+    .records-day .day-assistance input,.records-day .day-pace input{clear:both}
+    #personal-space .day-levels button{border-radius:8px;background:#fff;min-height:48px;font-size:13px}
+    .records-day .day-pace .day-levels [data-pace-option="3"]{grid-column:auto}
+    .records-day .day-pace .day-levels{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .records-day .day-pace output,.records-day .day-assistance output{background:#e8f0f0}
+    .records-day .managed-task-groups{gap:10px;--managed-icon-size:64px}
+    .records-day .managed-task-group{padding:12px 14px;border-radius:14px}
+    .records-day .managed-task-group h4{font-size:18px;letter-spacing:.025em}
+    #personal-space .records-day .managed-task-tiles .records-task-row [data-task-toggle]{min-height:114px;gap:5px;padding:5px 3px}
+    #personal-space .records-day .managed-task-tiles .records-task-row button:hover{background:#ffffff5c;box-shadow:none}
+    .records-day .managed-task-tiles .records-task-name{min-height:2.6em;font-size:13px}
+    .records-day .managed-task-tiles .records-task-answer{margin-top:auto}
+    #personal-space .records-day .journal-question>.personal-chips{gap:6px}
+    #personal-space .records-day .records-choice-chip,#personal-space .records-day .day-approach>.personal-chips>button{border:1px solid #e0e8e8;background:#f9fbfb;border-radius:8px;padding:8px;min-height:44px;line-height:1.3}
+    #personal-space .records-day .records-choice-chip[aria-pressed=true],#personal-space .records-day .day-approach>.personal-chips>button[aria-pressed=true]{background:var(--wash);border-color:var(--accent)}
+    .records-day .records-range{border-radius:12px;background:var(--wash)}
+    .records-day .records-save-row{margin-top:16px;padding-top:14px}
+    @container (min-width:920px){.day-wellbeing-extras{grid-template-columns:minmax(245px,.85fr) minmax(0,1.15fr)}.day-wellbeing-extras .day-extra-risk{grid-template-columns:1fr}}
+    @container (max-width:690px){.records-day .managed-task-groups{--managed-icon-size:56px}.day-wellbeing-layout{padding:10px}.day-wellbeing-layout .day-mood-section{padding:10px}.day-mood-wheel{max-width:176px}.records-day .day-pace .day-levels{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @container (max-width:420px){.records-day .managed-task-groups{--managed-icon-size:50px}.records-day-start{padding:10px}.records-day .managed-task-group{padding:10px}.records-day .managed-task-group h4{font-size:16px}.records-day .managed-task-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.records-day .managed-task-group[data-group="hydrate"] .managed-task-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.records-day .managed-task-group[data-group="hydrate"] .records-task-name{font-size:11px}}
+
   `;
   document.head.append(style);
   let accountChecked=false,checkingShortcut=false;
@@ -1062,7 +1132,7 @@
     };
     const rating=f=>'<div class="records-choice records-factor journal-factor" role="group" aria-labelledby="journal-factor-'+f[0]+'"><div class="journal-factor-title" id="journal-factor-'+f[0]+'">'+safe(f[1])+'</div><div class="records-rating">'+f[2].map((v,i)=>'<button type="button" class="personal-chip" data-day-rating="'+f[0]+'" data-score="'+f[3][i]+'" data-value="'+safe(v)+'" aria-pressed="'+(d.ratings[f[0]]===v)+'"><span class="records-score-symbol" aria-hidden="true"></span><span>'+safe(v)+'</span></button>').join('')+'</div></div>';
     const panel=(i,body)=>'<details class="records-day-section" id="journal-section-'+i+'" data-day-panel="'+i+'" '+(dayOpen.has(i)?'open':'')+'><summary><span class="records-section-number" aria-hidden="true">0'+(i+1)+'</span><span>'+safe(sections[i])+'</span><span class="section-rule" aria-hidden="true"></span></summary><div class="records-section-body">'+body+'</div></details>';
-    const wellbeing='<div class="day-wellbeing-layout">'+extraDayMarkup(d,'mood')+'<div class="day-wellbeing-ratings"><div class="records-rating-grid">'+dayFactors.map(rating).join('')+'</div>'+textField('wellbeing','Anything else about how I feel.')+'</div></div>'+extraDayMarkup(d,'rest');
+    const wellbeing='<div class="day-wellbeing-layout">'+extraDayMarkup(d,'mood')+'<div class="day-wellbeing-ratings"><div class="records-rating-grid">'+dayFactors.map(rating).join('')+'</div>'+textField('wellbeing','Anything else about how I feel.')+'</div></div><div class="day-wellbeing-extras">'+extraDayMarkup(d,'rest')+'</div>';
     const appointment='<label class="records-inline"><input type="checkbox" data-day-appointment '+(d.appointment?'checked':'')+'> I had an appointment.</label>'+(d.appointment?'<div class="day-extra"><label>Appointment from your calendar<select data-day-calendar-appointment>'+appointmentCalendarOptions(d,calendarForDay(d.date))+'</select></label><label>Appointment type<select data-day-appointment-type>'+appointmentTypeOptions(d)+'</select></label><p class="personal-meta">Choose a calendar appointment or enter one manually. The type changes the outcome choices below.</p></div>'+textField('appointment','Appointment or practitioner',true)+'<fieldset class="records-choice"><legend>Appointment effectiveness</legend><div class="personal-chips">'+Object.entries(effects).map(([key,value])=>'<button type="button" class="personal-chip" data-day-effect="'+key+'" aria-pressed="'+(d.effect===key)+'">'+safe(value)+'</button>').join('')+'</div></fieldset>'+group('appointmentChanges','What did the appointment affect?')+textField('appointmentOutcome','Appointment changes'):'');
     const hours=supportHoursValue(d.supportHours);
     const notesForDay=existingNotes().filter(n=>noteDate(n)===d.date);
@@ -1080,7 +1150,7 @@
     const cards=(key,title,labels,selected)=>{
       const extras=key==='helped'?shownChoices(key,selected):selected;
       const other=extras.filter(v=>!labels.includes(v));
-      const tiles=labels.map((v,i)=>'<button type="button" class="day-tile" data-day-choice="'+key+'" data-value="'+safe(v)+'" aria-pressed="'+selected.includes(v)+'">'+dayIcon(key,i)+'<span>'+safe(dayTaskLabel(v))+'</span></button>').join('');
+      const tiles=labels.map((v,i)=>'<button type="button" class="day-tile" data-day-choice="'+key+'" data-value="'+safe(v)+'" aria-pressed="'+selected.includes(v)+'">'+(key==='helped'?managedTileGraphic(v):dayIcon(key,i))+'<span>'+safe(dayTaskLabel(v))+'</span></button>').join('');
       return '<fieldset class="records-choice day-cards" data-choice-group="'+key+'"><legend>'+title+'</legend><div class="day-tiles">'+tiles+'</div>'+
         (other.length?'<div class="personal-chips day-extras">'+other.map(v=>chip(key,v,selected.includes(v),0)).join('')+'</div>':'')+'</fieldset>';
     };
@@ -1106,10 +1176,10 @@
         '<span class="records-task-answer" aria-live="polite">'+safe(label)+'</span></button></div>';
     };
     const taskRows=[...new Set([...shownChoices('activities',d.choices.activities||[]),...shownChoices('unmanaged',d.choices.unmanaged||[])].map(activityKey))];
-    const taskHelp='<span class="day-sr" id="day-task-help">Tap an illustration to mark it managed. Tap again to clear it.</span>';
+    const taskHelp='<span class="journal-hint day-achieved-hint" id="day-task-help">Things I did, helped with or participated in.</span>';
     const groupedKeys=new Set(managedTileGroups.flatMap(g=>g[2].map(t=>t[0])));
     const tileGroup=(name,key,values)=>'<section class="managed-task-group" data-group="'+key+'"><h4>'+safe(name)+'</h4><div class="managed-task-tiles">'+values.map(taskStatus).join('')+'</div></section>';
-    const dailyTasks='<fieldset class="records-choice records-task-matrix"><legend>Achieved</legend>'+taskHelp+'<div class="managed-task-groups">'+managedTileGroups.map(g=>tileGroup(g[0],g[1],g[2].map(t=>t[0]))).join('')+tileGroup('Participate','other',taskRows.filter(v=>!groupedKeys.has(v)&&!['Eat','Drink','Self-care','Tidy room','Myra Care'].includes(v)))+'</div></fieldset>';
+    const dailyTasks='<fieldset class="records-choice records-task-matrix"><legend>Reflect</legend>'+taskHelp+'<div class="managed-task-groups">'+managedTileGroups.map(g=>tileGroup(g[0],g[1],g[2].map(t=>t[0]))).join('')+tileGroup('Participate','other',taskRows.filter(v=>!groupedKeys.has(v)&&!['Eat','Drink','Self-care','Tidy room','Myra Care'].includes(v)))+'</div></fieldset>';
     const capacity=dailyTasks+textField('unmanaged','Anything I could not manage.');
     const priorities=group('priorities','Tasks I am putting off',true)+textField('priorities','Anything specific.')+'<div class="records-range"><label>Anxiety about these things <output id="records-anxiety-label">'+safe(anxietyLabels[d.anxiety]||anxietyLabels[0])+'</output><input type="range" min="0" max="5" step="1" aria-valuetext="'+safe(anxietyLabels[d.anxiety]||anxietyLabels[0])+'" data-day-anxiety value="'+Number(d.anxiety||0)+'"></label><div class="records-range-labels"><span>Not recorded</span><span>Overwhelming</span></div></div><fieldset class="records-choice day-approach"><legend>How I want this approached</legend><div class="personal-chips">'+[...new Set([...approachChoices,...(d.approach?[d.approach]:[])])].map(v=>'<button type="button" class="personal-chip" data-day-approach="'+safe(v)+'" aria-pressed="'+(d.approach===v)+'">'+safe(v)+'</button>').join('')+'</div></fieldset>';
     const previousPlans=(d.choices.tomorrow?.length?group('tomorrow','Previously selected tasks'):'')+
