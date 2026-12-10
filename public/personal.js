@@ -1616,7 +1616,17 @@ function editedHandoverLines(d){
       return {week,own:mean(own.map(d=>d.value)),worker:mean(worker.map(n=>n.value)),ownCount:own.length,workerCount:worker.length,overlap:new Set(own.filter(d=>workerDays.has(d.date)).map(d=>d.date)).size};
     });
   }
-  function weeklyComparisonChart(data,factor){
+  function comparisonWeekDays(week){
+    const start=new Date(week+'T12:00:00Z');return Array.from({length:7},(_,i)=>{const day=new Date(start);day.setUTCDate(day.getUTCDate()+i);return day.toISOString().slice(0,10);});
+  }
+  function dailyComparisonData(entries,notes,week,factor){
+    return comparisonWeekDays(week).map(date=>{
+      const own=date<=today()?entries.filter(d=>d.date===date).map(d=>personalScore(d,factor)).filter(Number.isFinite):[];
+      const worker=date<=today()?notes.filter(n=>noteDate(n)===date).map(n=>workerScore(n,factor)).filter(Number.isFinite):[];
+      return {week:date,own:mean(own),worker:mean(worker),ownCount:own.length,workerCount:worker.length,overlap:own.length&&worker.length?1:0};
+    });
+  }
+  function weeklyComparisonChart(data,factor,daily=false){
     const ownLabel='My day notes',workerLabel='Shift notes';
     const width=560,height=268,left=116,right=24,top=20,bottom=228,mid=(top+bottom)/2,half=(bottom-top)/2;
     const x=i=>left+(width-left-right)*(i/Math.max(1,data.length-1)),y=v=>mid-v*half;
@@ -1629,10 +1639,10 @@ function editedHandoverLines(d){
       const points=data.map((d,i)=>Number.isFinite(d[key])?'<circle cx="'+x(i)+'" cy="'+y(d[key])+'" r="'+(j?4:5)+'" fill="'+(j?'#f6f8fb':color)+'" stroke="'+color+'" stroke-width="2"><title>'+safe(label+': '+d[key].toFixed(2)+' ('+d[count]+' ratings)')+'</title></circle>':'').join('');
       return segments+points;
     }).join('');
-    const dates=data.map((d,i)=>'<text x="'+x(i)+'" y="'+(bottom+18)+'" text-anchor="middle" font-size="10" fill="#45616d">'+safe(String(formatDate(d.week)).replace(/ \d{4}$/,''))+'</text>').join('');
+    const dates=data.map((d,i)=>'<text x="'+x(i)+'" y="'+(bottom+18)+'" text-anchor="middle" font-size="10" fill="#45616d">'+safe(daily?new Intl.DateTimeFormat('en-AU',{weekday:'short',day:'numeric',timeZone:'UTC'}).format(new Date(d.week+'T12:00:00Z')):String(formatDate(d.week)).replace(/ \d{4}$/,''))+'</text>').join('');
     const score=v=>Number.isFinite(v)?v.toFixed(2):'Not recorded';
-    const table='<div class="trend-plot-scroll"><table class="trend-evidence-table"><caption>Weekly ratings behind the graph</caption><thead><tr><th scope="col">Week</th><th scope="col">My day mean (n)</th><th scope="col">Shift mean (n)</th><th scope="col">Same dates</th></tr></thead><tbody>'+data.map(d=>'<tr><th scope="row">'+safe(formatDate(d.week))+'</th><td>'+safe(score(d.own))+' ('+d.ownCount+')</td><td>'+safe(score(d.worker))+' ('+d.workerCount+')</td><td>'+d.overlap+'</td></tr>').join('')+'</tbody></table></div>';
-    return '<div class="trend-legend"><span><i style="background:'+colors[0]+'"></i>'+safe(ownLabel)+'</span><span><i style="background:'+colors[1]+'"></i>'+safe(workerLabel)+' (dashed)</span></div><div class="trend-plot-scroll"><svg class="trend-plot" viewBox="0 0 '+width+' '+height+'" width="100%" role="img" aria-label="'+safe(factor?factor[1]+' weekly scores.':'Weekly wellbeing scores.')+' Missing weeks are gaps.">'+grid+labels+lines+dates+'</svg></div>'+table+'<p class="personal-meta">Scores range from -1 (worse) to 1 (better), with 0 meaning usual. Counts show recorded ratings, and same dates shows the number of dates with both sources. Only loaded shift notes and recorded ratings are included.</p>';
+    const table='<div class="trend-plot-scroll"><table class="trend-evidence-table"><caption>'+ (daily?'Daily ratings behind the graph':'Weekly ratings behind the graph')+'</caption><thead><tr><th scope="col">'+(daily?'Day':'Week')+'</th><th scope="col">My day mean (n)</th><th scope="col">Shift mean (n)</th><th scope="col">'+(daily?'Both recorded':'Same dates')+'</th></tr></thead><tbody>'+data.map(d=>'<tr><th scope="row">'+safe(daily?formatRecordDay(d.week):formatDate(d.week))+'</th><td>'+safe(score(d.own))+' ('+d.ownCount+')</td><td>'+safe(score(d.worker))+' ('+d.workerCount+')</td><td>'+d.overlap+'</td></tr>').join('')+'</tbody></table></div>';
+    return '<div class="trend-legend"><span><i style="background:'+colors[0]+'"></i>'+safe(ownLabel)+'</span><span><i style="background:'+colors[1]+'"></i>'+safe(workerLabel)+' (dashed)</span></div><div class="trend-plot-scroll"><svg class="trend-plot" viewBox="0 0 '+width+' '+height+'" width="100%" role="img" aria-label="'+safe(factor?factor[1]+(daily?' daily scores.':' weekly scores.'):(daily?'Daily wellbeing scores.':'Weekly wellbeing scores.'))+' Missing ratings are gaps.">'+grid+labels+lines+dates+'</svg></div>'+table+'<p class="personal-meta">Scores range from -1 (worse) to 1 (better), with 0 meaning usual. Counts show recorded ratings. '+(daily?'Both recorded means there is a rating from each source that day.':'Same dates shows the number of dates with both sources.')+' Only loaded shift notes and recorded ratings are included.</p>';
   }
   function formatRecordDay(date){return new Intl.DateTimeFormat('en-AU',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));}
   function selectedTrackerMonth(){return /^\d{4}-(0[1-9]|1[0-2])$/.test(trackerMonth)?trackerMonth:today().slice(0,7);}
@@ -1706,14 +1716,14 @@ function editedHandoverLines(d){
     const weekly=dayFactors.map(f=>({values:display.map(w=>mean(entries.filter(d=>weekKey(d.date)===w).map(d=>personalScore(d,f)).filter(v=>v!==null)))}));
     const comparisonFactors=dayFactors.filter(f=>workerFactorKeys[f[0]]);
     const comparisonFactor=comparisonFactors.find(f=>f[0]===trendFactor)||comparisonFactors[0];
-    const comparison=weeklyComparisonData(entries,notes,display,comparisonFactor);
+    const comparison=dailyComparisonData(dayEntries(),existingNotes(),trendWeek,comparisonFactor);
     const option=(value,label,selected)=>'<option value="'+safe(value)+'" '+(String(value)===String(selected)?'selected':'')+'>'+safe(label)+'</option>';
     const supportHours=weeklyHours(entries,notes,display);
     const appointments=entries.filter(d=>d.appointment&&d.date>=weeks[0]).map(d=>({date:d.date,name:d.notes.appointment||'Not specified',effect:d.effect||'unknown',outcome:d.notes.appointmentOutcome||''})).concat(rows.filter(r=>r.kind==='appointment'&&r.record_date.startsWith(month)&&r.record_date<=end).map(r=>({date:r.record_date,name:r.title,effect:r.effectiveness||'unknown',outcome:r.outcome||''})));
     const names=[...new Set(appointments.map(a=>a.name))];
     const participation=display.map(w=>{const ds=entries.filter(d=>weekKey(d.date)===w);return {values:[ds.length?ds.filter(d=>(d.choices.activities||[]).length>0).length:null,ds.length?ds.filter(d=>dayFactors.some(f=>{const score=personalScore(d,f);return score!==null&&score<0;})).length:null]};});
     return '<section class="personal-section trend-header"><h2>Trends in wellbeing</h2></section>'+'<section class="personal-section trend-main" data-export-title="Trends in wellbeing"><h2>Weekly wellbeing</h2>'+weeklyTrendChart(display,dayFactors.map(f=>f[1]),weekly)+'<p class="personal-meta">Each weekly average uses only recorded answers. Zero represents usual. Unrecorded values are not treated as zero.</p></section>'+
-      '<section class="personal-section trend-right"><h2>My observations and worker observations</h2><label>Wellbeing factor<select data-trend-factor>'+comparisonFactors.map(f=>option(f[0],f[1],comparisonFactor[0])).join('')+'</select></label>'+weeklyComparisonChart(comparison,comparisonFactor)+'<p class="personal-meta">Only explicitly comparable ratings are included. Missing observations do not indicate an absence of difficulty.</p></section>'+
+      '<section class="personal-section trend-right"><h2>My observations and worker observations</h2><label>Week starting<select data-trend-week>'+display.map(w=>option(w,formatRecordDay(w),trendWeek)).join('')+'</select></label><label>Wellbeing factor<select data-trend-factor>'+comparisonFactors.map(f=>option(f[0],f[1],comparisonFactor[0])).join('')+'</select></label>'+weeklyComparisonChart(comparison,comparisonFactor,true)+'<p class="personal-meta">Only explicitly comparable ratings are included. Missing observations do not indicate an absence of difficulty.</p></section>'+
       dayTrackerMarkup(entries)+
       '<section class="personal-section trend-left"><h2>Participation and wellbeing</h2>'+barChart(['Days with activities','Days with a worse factor'],display.map(formatDate),participation,false)+'</section>'+
       '<section class="personal-section trend-right"><h2>Support hours</h2>'+barChart(['My recorded hours','Hours in worker notes'],display.map(formatDate),supportHours,false)+'<p class="personal-meta">Totals include only recorded hours. Missing entries are not counted as zero.</p></section>'+
