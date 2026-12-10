@@ -33,7 +33,7 @@
     const passwordSession=protectedAction?financeToken:'';
     if(protectedAction&&!passwordSession)throw Error('Unlock My records with your finance password.');
     const token=await a.accessToken();
-    const res=await fetch('/api/rpc',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'SUPPORT_APP_personal'+action,args:protectedAction?[passwordSession,...args]:args}),signal:AbortSignal.timeout(20000)});
+    const res=await fetch('/api/rpc',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'SUPPORT_APP_personal'+action,args:protectedAction?[passwordSession,...args]:args}),signal:AbortSignal.timeout(action==='LateHandoverSend'||action==='LateHandoverPreview'?60000:20000)});
     const body=await res.json();
     if(!res.ok){
       if(protectedAction&&[401,403].includes(res.status)&&financeToken===passwordSession)lockFinanceSession();
@@ -759,7 +759,7 @@
     link.onclick=event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();navigateFromShell('submit');};
     if(refresh.nextElementSibling!==link)refresh.after(link);
   };
-  function wipe(){document.getElementById('records-month-control')?.remove();trackerMonth='';selectedSavedNote='';savedNoteQuery='';loadedWithFinance=false;dailyDraft=null;recordsTab='day';dayOpen=new Set([0,1,2]);dayTextOpen.clear();dayWorkerCalendars.clear();dayWorkerPending.clear();dayHandoverRecipients.clear();dayHandoverPending.clear();showFactors=false;showDayPreview=false;dayMessage='';trendPeriod=4;trendOffset=0;trendWeek='';evidenceDisplay=[];excludedExport=new Set();excludedDays=new Set();exportPrivateObservations=false;version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
+  function wipe(){lateHandoverDate='';lateHandoverPreview=null;lateHandoverBusy=false;lateHandoverMessage='';document.getElementById('records-month-control')?.remove();trackerMonth='';selectedSavedNote='';savedNoteQuery='';loadedWithFinance=false;dailyDraft=null;recordsTab='day';dayOpen=new Set([0,1,2]);dayTextOpen.clear();dayWorkerCalendars.clear();dayWorkerPending.clear();dayHandoverRecipients.clear();dayHandoverPending.clear();showFactors=false;showDayPreview=false;dayMessage='';trendPeriod=4;trendOffset=0;trendWeek='';evidenceDisplay=[];excludedExport=new Set();excludedDays=new Set();exportPrivateObservations=false;version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
   const previousGo=window.go;
   const isRecordsView=v=>v==='personal';
   window.go=function(dest,requestedTab){
@@ -864,7 +864,7 @@
       (form?.kind===kind?editMarkup():'')+list(items)+'</section>';
   }
   const recordTabs=[['day','My day'],['trends','Trends in wellbeing'],['saved','Saved notes'],['experience','My experience'],['messages','Handovers and emails']];
-  let trackerMonth='',selectedSavedNote='',savedNoteQuery='';
+  let trackerMonth='',selectedSavedNote='',savedNoteQuery='',lateHandoverDate='',lateHandoverPreview=null,lateHandoverBusy=false,lateHandoverMessage='';
   let dayTextOpen=new Set();
   const autoWorkerDrafts=new WeakMap(),autoDurationDrafts=new WeakMap(),dayWorkerCalendars=new Map(),dayWorkerPending=new Map(),dayHandoverRecipients=new Map(),dayHandoverPending=new Map();
   const sections=['Wellbeing','Support','Observations and handover'];
@@ -1776,13 +1776,33 @@ function editedHandoverLines(d){
       '<section class="personal-section trend-right"><h2>Support hours</h2>'+barChart(['My recorded hours','Hours in worker notes'],display.map(formatDate),supportHours,false)+'</section>'+
       '<section class="personal-section"><h2>Appointment effectiveness</h2>'+(names.length?barChart(['Helpful','Partly helpful','Not helpful or harder','Too early to tell'],names.map(x=>x),names.map(name=>({values:['helpful','partly','not_helpful','unknown'].map(k=>appointments.filter(a=>a.name===name&&(k==='not_helpful'?['not_helpful','worse'].includes(a.effect):a.effect===k)).length)})),false)+appointments.map(a=>'<details><summary>'+safe(formatDate(a.date))+' · '+safe(a.name)+' · '+safe(effects[a.effect]||effects.unknown)+'</summary><p>'+safe(a.outcome)+'</p></details>').join(''):'<p class="personal-meta">No recorded appointment outcomes in this period.</p>')+'</section>';
   }
+  function lateHandoverMarkup(){
+    const date=lateHandoverDate||today(),p=lateHandoverPreview;
+    const previous=new Date(today()+'T12:00:00Z');previous.setUTCDate(previous.getUTCDate()-1);
+    const yesterday=previous.toISOString().slice(0,10);
+    const preview=p?'<div class="personal-card"><h3>To '+safe(p.recipient)+'</h3><p role="alert">'+safe(p.scheduled==='sent'?'Warning. A scheduled handover has already been sent. This will be an additional email.':p.scheduled==='check_delivery'?'Warning. The earlier email delivery is uncertain. Check it before sending.':'Warning. This sends an additional handover if the scheduled email has already gone out.')+'</p>'+p.lines.map(l=>'<p>'+safe(l)+'</p>').join('')+(p.panel?'<h3>Included in View notes</h3>'+(p.panel.shade?'<p><span class="tracker-swatch" style="background:'+safe(p.panel.shade)+'"></span> Recorded shade of blue</p>':'')+p.panel.rows.map(r=>'<p>'+safe(r.label)+': '+safe(r.value)+'</p>').join(''):'')+'<button type="button" class="personal-action primary" data-late-confirm '+(lateHandoverBusy||p.alreadySent||p.deliveryUncertain||p.scheduled==='check_delivery'?'disabled':'')+'>Send late email</button></div>':'';
+    return '<section class="personal-section"><h2>Late handover email</h2><label>Date<select data-late-date><option value="'+safe(today())+'" '+(date===today()?'selected':'')+'>'+safe(formatRecordDay(today()))+'</option><option value="'+safe(yesterday)+'" '+(date===yesterday?'selected':'')+'>'+safe(formatRecordDay(yesterday))+'</option></select></label><button type="button" class="personal-action" data-late-preview '+(lateHandoverBusy?'disabled':'')+'>Preview late email</button><p role="status">'+safe(lateHandoverMessage)+'</p>'+preview+'</section>';
+  }
+  async function lateHandoverAction(send){
+    if(lateHandoverBusy||!financeToken)return;
+    const date=lateHandoverDate||today(),p=lateHandoverPreview;
+    if(send&&(!p||p.alreadySent||p.deliveryUncertain||p.scheduled==='check_delivery'||!confirm('Send this late My day handover to '+p.recipient+'? This may be an additional email.')))return;
+    const requestVersion=version;lateHandoverBusy=true;lateHandoverMessage=send?'Sending…':'Checking recipient…';draw();
+    try{
+      const result=await rpc(send?'LateHandoverSend':'LateHandoverPreview',send?[date,p.fingerprint,p.recipientKey]:[date]);
+      if(requestVersion!==version||view!=='personal')return;
+      if(send){lateHandoverPreview=null;lateHandoverMessage=result?.sent?(result.alreadySent?'This email was already sent.':'Late email sent to '+result.recipient+'.'):'Delivery not confirmed. Check before retrying.';}
+      else{lateHandoverPreview=result;lateHandoverMessage=result.alreadySent?'This email was already sent.':result.deliveryUncertain?'Check previous delivery before retrying.':'';}
+    }catch(e){if(requestVersion===version&&view==='personal'){lateHandoverPreview=null;lateHandoverMessage=e.message||'Delivery not confirmed. Check before retrying.';}}
+    finally{if(requestVersion===version&&view==='personal'){lateHandoverBusy=false;draw();}}
+  }
   function messageMarkup(){
     const entries=dayEntries(),current=weekKey(today()),recent=entries.filter(d=>d.date>=current&&d.date<=today());
     const drafts=target=>recent.map(d=>({id:d.id,date:d.date,text:sharedDay(d,target)})).filter(x=>x.text);
     const next=drafts('handover'),sunday=drafts('sunday');
     const renderDraft=(name,items,target)=>'<section class="personal-section"><h2>'+safe(name)+'</h2><p class="personal-meta">Pending content from approved selections, not sent.</p>'+(items.length?items.map(x=>'<article class="personal-card"><caption>'+safe(formatDate(x.date))+'</caption><p>'+safe(x.text)+'</p><button type="button" class="personal-action" data-edit-draft="'+safe(x.id)+'">Edit saved day</button></article>').join(''):'<p class="personal-meta">Nothing selected.</p>')+'<button type="button" class="personal-action" data-copy-draft="'+target+'" '+(!items.length?'disabled':'')+'>Copy draft</button></section>';
     const handovers=monthSourceData?.handovers||data?.handovers||[];
-    return renderDraft('Next handover',next,'handover')+renderDraft('Sunday email',sunday,'sunday')+'<section class="personal-section"><h2>Recorded handovers</h2>'+(handovers.length?handovers.slice(0,30).map(h=>'<details><summary>'+safe(h.date||'')+' · '+safe(h.worker||'')+'</summary><p>'+safe(h.comment||'')+'</p></details>').join(''):'<p class="personal-meta">No handover records loaded.</p>')+'<p class="personal-meta">Existing handover records are not delivery receipts. Sent email history and automatic inclusion of private sections have not yet been connected.</p></section>';
+    return lateHandoverMarkup()+renderDraft('Next handover',next,'handover')+renderDraft('Sunday email',sunday,'sunday')+'<section class="personal-section"><h2>Recorded handovers</h2>'+(handovers.length?handovers.slice(0,30).map(h=>'<details><summary>'+safe(h.date||'')+' · '+safe(h.worker||'')+'</summary><p>'+safe(h.comment||'')+'</p></details>').join(''):'<p class="personal-meta">No handover records loaded.</p>')+'<p class="personal-meta">Existing handover records are not delivery receipts. Sent email history and automatic inclusion of private sections have not yet been connected.</p></section>';
   }
   function exportReview(){
     const entries=dayEntries().filter(d=>d.date>=weekKeys(trendPeriod)[0]&&!excludedDays.has(d.id));
@@ -2099,6 +2119,8 @@ function editedHandoverLines(d){
       if(d.exportReview!==undefined){exportReview();return;}
       if(d.selectSavedNote){selectedSavedNote=d.selectSavedNote;draw();el.querySelector('[data-saved-note-back]')?.focus({preventScroll:true});return;}
       if(d.savedNoteBack!==undefined){selectedSavedNote='';draw();return;}
+      if(d.latePreview!==undefined){lateHandoverAction(false);return;}
+      if(d.lateConfirm!==undefined){lateHandoverAction(true);return;}
       if(d.editDraft){editSavedDay(d.editDraft);return;}
       if(d.removeSharing!==undefined&&dailyDraft){
         const group=dailyDraft.share[d.removeSharing];
@@ -2210,6 +2232,7 @@ function editedHandoverLines(d){
         dailyDraft.appointmentType=Object.hasOwn(dayAppointmentTypes,target.value)?target.value:'';
         dirty=true;dayMessage='';draw();document.querySelector('#personal-space [data-day-appointment-type]')?.focus({preventScroll:true});return;
       }
+      if(target.matches('[data-late-date]')){lateHandoverDate=target.value;lateHandoverPreview=null;lateHandoverMessage='';draw();return;}
       if(target.matches('[data-trend-period]')){trendPeriod=Number(target.value);trendOffset=0;trendWeek='';draw();return;}
       if(target.matches('[data-trend-week]')){trendWeek=target.value;draw();return;}
       if(target.matches('[data-trend-factor]')){trendFactor=target.value;draw();return;}
