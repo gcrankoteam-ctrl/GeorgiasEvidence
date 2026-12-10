@@ -398,7 +398,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  checkTask(restored,'Dog walk',0,'Not managed');
  assert.doesNotMatch(day,/data-task-toggle data-value="(?:Eat|Drink|Self-care|Tidy room)"/);
  assert.doesNotMatch(restored,/data-task-toggle data-value="(?:Eat|Drink|Self-care|Tidy room)"/);
- for(const group of ['Nurture','Nourish','Hydrate','Maintain','Other tasks'])assert.ok(day.includes('>'+group+'</h4>'));
+ for(const group of ['Nurture','Nourish','Hydrate','Maintain','Participate'])assert.ok(day.includes('>'+group+'</h4>'));
  for(const task of ['Get up','Showered','Brushed teeth','Got dressed','Choose outfit for tomorrow','Breakfast','Lunch','Dinner','Glass 1','Glass 2','Glass 3','Glass 4','Hang up towel','Cleaning and tidying','Laundry','Put away clothes','Food preparation','Dog walk','Groceries','Admin']){
    assert.equal(day.split('data-task-toggle data-value="'+task+'"').length,2,task);
  }
