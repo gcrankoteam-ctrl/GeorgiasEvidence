@@ -504,6 +504,53 @@
     @container (max-width:690px){.records-day .managed-task-groups{--managed-icon-size:56px}.day-wellbeing-layout{padding:10px}.day-wellbeing-layout .day-mood-section{padding:10px}.day-mood-wheel{max-width:176px}.records-day .day-pace .day-levels{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @container (max-width:420px){.records-day .managed-task-groups{--managed-icon-size:50px}.records-day-start{padding:10px}.records-day .managed-task-group{padding:10px}.records-day .managed-task-group h4{font-size:16px}.records-day .managed-task-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.records-day .managed-task-group[data-group="hydrate"] .managed-task-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.records-day .managed-task-group[data-group="hydrate"] .records-task-name{font-size:11px}}
 
+    /* Size each group for its number and length of choices, not for uniform boxes. */
+    #personal-space .records-day .saved-day-picker{width:min(220px,100%);min-width:0}
+    .records-day-start{grid-template-columns:minmax(165px,.85fr) minmax(260px,1.3fr) minmax(165px,1fr)}
+    .records-day-start .records-date-display,.records-day-start .records-duration-control,.records-day-start .records-person-picker summary{min-height:50px}
+    .records-day .day-wellbeing-layout{grid-template-columns:minmax(0,1fr)}
+    @container (min-width:900px){
+      .records-day .day-wellbeing-layout{grid-template-columns:minmax(176px,21%) minmax(0,1fr)}
+      .records-day .day-wellbeing-layout .day-mood-wheel{max-width:172px}
+    }
+    @container (min-width:920px){
+      .day-wellbeing-extras{grid-template-columns:minmax(250px,.72fr) minmax(0,1.28fr)}
+      .day-wellbeing-extras .day-extra-risk{grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    .records-day .day-cards[data-choice-group="helped"] .day-tiles{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
+    .records-day .day-cards[data-choice-group="goals"] .day-tiles{grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}
+    #personal-space .records-day .day-cards .day-tile{min-height:76px;gap:5px}
+    #personal-space .records-day .day-cards[data-choice-group="goals"] .day-tile{min-height:70px}
+    #personal-space .records-day .day-cards[data-choice-group="helped"] .day-tile .managed-picture{width:40px;height:40px}
+    .records-day .managed-task-groups{grid-template-columns:repeat(7,minmax(0,1fr));--managed-icon-size:68px}
+    .records-day .managed-task-group[data-group="nourish"]{grid-column:span 3}
+    .records-day .managed-task-group[data-group="hydrate"]{grid-column:span 4}
+    .records-day .managed-task-group[data-group="nurture"] .managed-task-tiles{grid-template-columns:repeat(5,minmax(0,1fr))}
+    .records-day .managed-task-group[data-group="nourish"] .managed-task-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .records-day .managed-task-group[data-group="hydrate"] .managed-task-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .records-day .managed-task-group[data-group="maintain"] .managed-task-tiles{grid-template-columns:repeat(7,minmax(0,1fr))}
+    .records-day .managed-task-group[data-group="care"] .managed-task-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .records-day .managed-task-group[data-group="other"] .managed-task-tiles{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
+    #personal-space .records-day .managed-task-tiles .records-task-row [data-task-toggle]{min-height:114px;padding:4px 2px;gap:4px}
+    .records-day .managed-task-tiles .records-task-name{min-height:2.6em}
+    .records-day .managed-task-tiles .records-task-answer{font-size:11px;line-height:1.2;min-height:13px}
+    @container (max-width:800px){
+      .records-day-start{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+      .records-day-start .records-day-person{grid-column:1/-1}
+      .records-day .managed-task-groups{grid-template-columns:minmax(0,1fr);--managed-icon-size:62px}
+      .records-day .managed-task-group[data-group="nourish"],.records-day .managed-task-group[data-group="hydrate"]{grid-column:1/-1}
+      .records-day .managed-task-group[data-group="maintain"] .managed-task-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+    }
+    @container (max-width:540px){
+      .records-day-start{grid-template-columns:minmax(0,1fr)}
+      .records-day .managed-task-groups{--managed-icon-size:56px}
+      .records-day .managed-task-group[data-group="nurture"] .managed-task-tiles,.records-day .managed-task-group[data-group="maintain"] .managed-task-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+      .records-day .managed-task-group[data-group="care"] .managed-task-tiles,.records-day .managed-task-group[data-group="other"] .managed-task-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .records-day .day-cards[data-choice-group="helped"] .day-tiles,.records-day .day-cards[data-choice-group="goals"] .day-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+      #personal-space .records-day .managed-task-tiles .records-task-row [data-task-toggle]{min-height:103px}
+    }
+    @container (max-width:360px){.records-day .managed-task-groups{--managed-icon-size:48px}.records-day .managed-task-group[data-group="nurture"] .managed-task-tiles,.records-day .managed-task-group[data-group="maintain"] .managed-task-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.records-day .managed-task-group[data-group="hydrate"] .records-task-name{font-size:10px}}
+
   `;
   document.head.append(style);
   let accountChecked=false,checkingShortcut=false;
