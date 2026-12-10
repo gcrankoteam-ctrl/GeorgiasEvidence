@@ -623,6 +623,20 @@
     #personal-space .records-day .records-reflect-section .managed-task-tiles .records-task-row [data-task-toggle]{min-height:76px}
     #personal-space .records-day .records-reflect-section .managed-task-name,#personal-space .records-day .records-reflect-section .records-task-name{font-size:13px}
 
+    /* The host app applies global typography, including important h3 rules. */
+    #personal-space .records-day .records-day-section>summary,
+    #personal-space .records-day .records-task-matrix>legend,
+    #personal-space .records-day .records-day-section[data-day-panel="2"]>.records-section-body>h3{
+      font-size:18px!important;font-weight:700!important;line-height:1.35!important
+    }
+    #personal-space .records-day .day-extra h3,
+    #personal-space .records-day .day-appointment-details>h3,
+    #personal-space .records-day .records-choice:not(.records-task-matrix):not(.records-hours)>legend,
+    #personal-space .records-day .journal-question-title{
+      font-size:15px!important;font-weight:650!important;line-height:1.4!important
+    }
+    @container(max-width:540px){#personal-space .records-day .records-day-section>summary,#personal-space .records-day .records-task-matrix>legend,#personal-space .records-day .records-day-section[data-day-panel="2"]>.records-section-body>h3{font-size:17px!important}}
+
   `;
   document.head.append(style);
   let accountChecked=false,checkingShortcut=false;
