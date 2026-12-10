@@ -211,6 +211,7 @@ test('trends use recorded ratings only and evidence retains the actual source se
  assert.equal(workerScore({wellbeing:{emotionalRegulation:'Worse than usual'}},factor('regulation')),-1);
  assert.equal(workerScore({wellbeing:{cognition:'Worse than usual'}},factor('thinking')),-1);
  assert.equal(workerScore({wellbeing:{energy:'Usual'}},factor('fatigue')),0);
+ assert.equal(workerScore({wellbeing:{anxiety:'Worse than usual'}},factor('sensory')),-1);
  assert.equal(workerScore({wellbeing:{sleep:'Usual'}},factor('sleep')),null);
 
  assert.equal(weekKey('7/12/2026'),'2026-12-07');
