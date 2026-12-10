@@ -187,7 +187,7 @@ test('private day form records optional answers, ranked priorities and explicit 
  const saved=helper.asDaily(helper.dailyRecord(next));
  assert.equal(helper.sharedDay(saved,'handover'),'');
  assert.match(helper.sharedDay(saved,'sunday'),/1. Organising an appointment; 2. Food preparation/);
- assert.deepEqual(Array.from(helper.dayFactors,f=>f[1]),['Emotional regulation','Sleep','Sensory sensitivity','Communication','Cognitive processing','Pain','Ease of movement','Physical fatigue']);
+ assert.deepEqual(Array.from(helper.dayFactors,f=>f[1]),['Emotional regulation','Sleep','Sensory sensitivity','Swallowing','Communication','Cognitive processing','Pain','Ease of movement','Physical fatigue']);
 });
 test('trends use recorded ratings only and evidence retains the actual source sentence',async()=>{
  const {readFileSync}=await import('node:fs');
@@ -201,6 +201,10 @@ test('trends use recorded ratings only and evidence retains the actual source se
  assert.equal(personalScore({...daily,ratings:{}},pain),null);
  assert.equal(workerScore({text:'Pain was worse.'},pain),null);
  assert.equal(workerScore({wellbeing:{pain:'Worse than usual'}},pain),-1);
+ const swallowing=dayFactors.find(f=>f[0]==='swallowing');
+ assert.equal(personalScore({ratings:{swallowing:'A bit harder'}},swallowing),-0.5);
+ assert.equal(personalScore({ratings:{}},swallowing),null);
+ assert.equal(workerScore({wellbeing:{swallowing:'Worse than usual'}},swallowing),-1);
  assert.equal(weekKey('7/12/2026'),'2026-12-07');
  const notes=[{worker:'Example worker',date:'7 Dec 2026',row:7,text:'Pain required additional support. Georgia completed the task.'}];
  const matches=evidenceMatches([daily],notes,pain,'2026-12-07');
@@ -288,7 +292,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  const statuses={activities:[],unmanaged:[]};assert.equal(api.managedStatus(statuses,'Laundry'),1);api.setManagedStatus(statuses,'Laundry',2);assert.equal(api.managedStatus(statuses,'Laundry'),2);api.setManagedStatus(statuses,'Laundry',0);assert.equal(api.managedStatus(statuses,'Laundry'),0);assert.equal(statuses.activities.length,0);api.setManagedStatus(statuses,'Laundry',1);assert.equal(statuses.unmanaged.length,0);assert.equal(api.managedStatus(statuses,'Laundry'),1);
  assert.doesNotMatch(day,/<nav class="journal-nav" aria-label="Daily journal sections"/);
  assert.equal((day.match(/data-day-jump="/g)||[]).length,0);
- assert.equal((day.match(/class="records-choice records-factor journal-factor"/g)||[]).length,8);
+ assert.equal((day.match(/class="records-choice records-factor journal-factor"/g)||[]).length,9);
  assert.match(day,/id="journal-section-0"/);
  const combined=day.split('id="journal-section-1"')[1].split('id="journal-section-2"')[0];
  assert.match(combined,/Support and goals/);
@@ -352,7 +356,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.doesNotMatch(day,/data-day-extra=/);
  assert.equal((day.match(/data-day-panel="\d" open/g)||[]).length,3);
  assert.equal((day.match(/class="records-section-number"/g)||[]).length,3);
- assert.equal((day.match(/class="records-score-symbol"/g)||[]).length,40);
+ assert.equal((day.match(/class="records-score-symbol"/g)||[]).length,45);
  assert.doesNotMatch(day,/data-task-slider/);
  assert.equal((day.match(/data-task-toggle data-value="Dog walk"/g)||[]).length,1);
  assert.match(day,/class="records-choice records-task-matrix"/);
