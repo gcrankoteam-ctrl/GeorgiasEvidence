@@ -557,6 +557,35 @@
     }
     @container (max-width:360px){.records-day .managed-task-groups{--managed-icon-size:48px}.records-day .managed-task-group[data-group="nurture"] .managed-task-tiles,.records-day .managed-task-group[data-group="maintain"] .managed-task-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.records-day .managed-task-group[data-group="hydrate"] .records-task-name{font-size:10px}}
 
+    /* Typography and rhythm for the complete My Day form. */
+    #personal-space .records-day{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:14px;line-height:1.5;letter-spacing:0;color:#253e47}
+    #personal-space .records-day :is(button,input,select,textarea,summary,output,legend,label){font-family:inherit}
+    #personal-space .records-day h2{font-size:24px;line-height:1.25;font-weight:700;letter-spacing:-.025em}
+    #personal-space .records-day-section>summary{font-size:18px;font-weight:700;line-height:1.35;letter-spacing:-.015em}
+    #personal-space .records-day .records-task-matrix>legend{font-size:18px;font-weight:700;line-height:1.4;color:#245f60;letter-spacing:-.015em;margin:0 0 12px}
+    #personal-space .records-day-section[data-day-panel="2"]>.records-section-body>h3{font-size:18px;font-weight:700;line-height:1.35;letter-spacing:-.015em;padding:12px 14px;background:#f1ede7;border-radius:12px;color:#6e5747}
+    #personal-space .records-day :is(h3,.journal-question-title,.records-choice:not(.records-hours)>legend,.records-range label){font-size:15px;line-height:1.4;font-weight:650;letter-spacing:0}
+    #personal-space .records-day .records-task-matrix>legend{font-size:18px;letter-spacing:-.015em}
+    #personal-space .records-day .day-mood-section h3{font-size:15px;font-weight:650}
+    #personal-space .records-day .journal-factor-title{font-size:13.5px;font-weight:600;line-height:1.35}
+    #personal-space .records-day .records-rating .personal-chip{font-size:13px;font-weight:600;line-height:1.25}
+    #personal-space .records-day .records-choice-chip,#personal-space .records-day .day-approach>.personal-chips>button{font-size:14px;font-weight:450;line-height:1.4;text-align:left}
+    #personal-space .records-day .day-extra-risk label{font-size:14px;font-weight:450;line-height:1.4}
+    #personal-space .records-day .day-cards .day-tile{font-size:13px;font-weight:550;line-height:1.35}
+    #personal-space .records-day .managed-task-name,#personal-space .records-day .records-task-name{font-size:13px;font-weight:550;line-height:1.35;letter-spacing:0}
+    #personal-space .records-day .records-task-answer{font-size:11px;font-weight:500}
+    #personal-space .records-day .records-day-text>summary{font-size:14px;font-weight:550;line-height:1.4}
+    #personal-space .records-day .personal-meta,#personal-space .records-day .journal-hint{font-size:12px;line-height:1.5;font-weight:400}
+    #personal-space .records-day .saved-day-picker,#personal-space .records-day .records-day-date,#personal-space .records-day .records-day-person,#personal-space .records-day .records-hours legend{font-size:13px;font-weight:600}
+    #personal-space .records-day .records-person-values,#personal-space .records-day .records-date-display time{font-size:14px;font-weight:550}
+    #personal-space .records-day .records-duration-control input{font-size:18px;font-weight:600}
+    #personal-space .records-day .day-levels button,#personal-space .records-day .day-extra .personal-chip{font-size:13px;font-weight:500;line-height:1.35}
+    #personal-space .records-day .records-save-row button{font-size:14px;font-weight:600}
+    #personal-space .records-day .records-section-body,#personal-space .records-day .records-reflect-section{gap:14px}
+    #personal-space .records-day .records-day-text>summary:hover{background:#f5f8f8;box-shadow:none}
+    #personal-space .records-day .records-day-text>div{padding-top:8px}
+    @container (max-width:540px){#personal-space .records-day h2{font-size:22px}#personal-space .records-day-section>summary,#personal-space .records-day .records-task-matrix>legend,#personal-space .records-day-section[data-day-panel="2"]>.records-section-body>h3{font-size:17px}#personal-space .records-day .records-task-name{font-size:12px}}
+
   `;
   document.head.append(style);
   let accountChecked=false,checkingShortcut=false;
