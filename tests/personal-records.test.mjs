@@ -482,6 +482,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.match(savedNotes,/My own wording/);assert.match(savedNotes,/data-edit-draft/);
  assert.match(savedNotes,/class="note-layout saved-note-layout/);assert.match(savedNotes,/class="note-list"/);assert.match(savedNotes,/class="panel reader"/);assert.match(savedNotes,/data-select-saved-note/);
  assert.match(savedNotes,/class="saved-day-rating-answer" data-score="0">Usual/);
+ assert.match(savedNotes,/panel-head saved-note-band(?: band-light)?" style="background:#[0-9a-f]{6}"/);
  assert.doesNotMatch(savedNotes,/Do not include this handover/);
  scope.rows=[];
  scope.monthSourceData={notes:[{row:21,date:'Wed, 9 Dec 2026',worker:'Example',text:'Original text',wellbeing:{mood:''}}],calendar:{supportNotes:[{row:21,day:'2026-12-09',worker:'Example',wellbeing:{mood:'Worse than usual',energy:'Usual'}}]}};
