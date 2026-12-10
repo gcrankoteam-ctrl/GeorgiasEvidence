@@ -263,7 +263,7 @@
     #personal-space .managed-task-tiles .records-task-row [data-task-toggle]{display:flex;flex-direction:column;gap:7px;align-items:center;justify-content:flex-start;text-align:center;width:100%;padding:8px 4px 5px;min-height:122px}
     .managed-task-tiles .managed-picture{width:clamp(48px,6vw,72px);height:clamp(48px,6vw,72px);color:#24383d;stroke-width:1.35}
     .managed-task-tiles .managed-fill{fill:none;transition:fill .12s ease}
-    .managed-task-tiles .records-task-row[data-status="2"] .managed-fill{fill:#7dbb88}
+    .managed-task-tiles .records-task-row[data-status="2"] .managed-fill{fill:var(--managed-colour,#93bec2)}
     .managed-task-tiles .records-task-row[data-status="0"] .managed-fill{fill:#e8a7ac}
     .managed-task-tiles .records-task-name{font-size:13px;font-weight:650;color:#24383d;line-height:1.3}
     .managed-task-tiles .records-task-answer{font-size:11px}
@@ -660,9 +660,10 @@
     social:['M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2 21v-3a6 6 0 0 1 12 0v3Z M17 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z M17 14a5 5 0 0 1 5 5v2Z',''],
     general:['M5 4h14v17H5Z','M8 9h8m-8 5h8m-8 4h5']
   };
+  const managedTileColours={rise:'#d7ad88',shower:'#90c8df',teeth:'#a4c7de',shirt:'#9eb2da',hanger:'#c5a1ce',breakfast:'#e3b774',meal:'#a6c98e',glass:'#86cce6',towel:'#b8a9d6',bed:'#9bbacb',laundry:'#97c5c5',dog:'#d3af8b',groceries:'#a5c58b',admin:'#e5cb90',clean:'#e1bf87',talk:'#a5bfdf',work:'#b7a3ce',social:'#e0b89b',general:'#a6c9c4'};
   function managedTileGraphic(value){
-    const p=managedTileIllustrations[managedTileMeta(value)[2]]||managedTileIllustrations.general;
-    return '<svg class="managed-picture" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="managed-fill" fill-rule="evenodd" d="'+p[0]+'"/><path d="'+p[1]+'"/></svg>';
+    const key=managedTileMeta(value)[2],p=managedTileIllustrations[key]||managedTileIllustrations.general,colour=managedTileColours[key]||managedTileColours.general;
+    return '<svg class="managed-picture" style="--managed-colour:'+colour+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="managed-fill" fill-rule="evenodd" d="'+p[0]+'"/><path d="'+p[1]+'"/></svg>';
   }
   const workerActivityLabels=[...workerTaskLabels,'Eat','Drink',...workerOutingLabels.filter(label=>!['Social','Work'].includes(label))];
   // Keep the stored task key shared with the worker form.
