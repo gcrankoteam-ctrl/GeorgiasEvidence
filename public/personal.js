@@ -549,6 +549,7 @@
     ['regulation','Emotional regulation',['Harder','A bit harder','Usual','A bit easier','Easier'],[-1,-0.5,0,0.5,1],/regulat|distress|overwhelm/i,'◐'],
     ['sleep','Sleep',['Poor','Restless','Usual','Good','Restorative'],[-1,-0.5,0,0.5,1],/sleep|rested|restorative/i,'☾'],
     ['sensory','Sensory sensitivity',['More','A bit more','Usual','A bit less','Less'],[-1,-0.5,0,0.5,1],/sensory|sensitivity|noise|light|overstimulat/i,'◉'],
+    ['swallowing','Swallowing',['Harder','A bit harder','Usual','A bit easier','Easier'],[-1,-0.5,0,0.5,1],/swallow|chok|dysphagia/i,'◌'],
     ['communication','Communication',['Harder','A bit harder','Usual','A bit easier','Easier'],[-1,-0.5,0,0.5,1],/communicat|understood|AAC|fingerspell/i,'☏'],
     ['thinking','Cognitive processing',['Harder','A bit harder','Usual','A bit easier','Easier'],[-1,-0.5,0,0.5,1],/cogniti|processing|planning|thinking|decision|initiat/i,'◎'],
     ['pain','Pain',['More','A bit more','Usual','A bit less','Less'],[-1,-0.5,0,0.5,1],/pain|aching|discomfort/i,'✳'],
@@ -1044,7 +1045,7 @@
   function weekKeys(count,now=today()){const end=weekKey(now);return Array.from({length:count},(_,i)=>{const d=new Date(end+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-7*(count-1-i));return d.toISOString().slice(0,10);});}
   function personalScore(d,f){const i=f[2].indexOf(d.ratings?.[f[0]]);return i<0?null:f[3][i];}
   function workerScore(n,f){
-    const key={pain:'pain',movement:'movement',fatigue:'energy',sleep:'sleep',sensory:'sensory',thinking:'cognition',communication:'communication',regulation:'emotionalRegulation'}[f[0]];
+    const key={pain:'pain',movement:'movement',fatigue:'energy',sleep:'sleep',sensory:'sensory',thinking:'cognition',swallowing:'swallowing',communication:'communication',regulation:'emotionalRegulation'}[f[0]];
     if(!key)return null;
     const raw=String(n.wellbeing?.[key]??n[key]??'').trim().toLowerCase();
     // Only compare explicitly recorded relative ratings, never infer from prose or absence.
