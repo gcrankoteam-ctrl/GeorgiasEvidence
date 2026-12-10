@@ -25,7 +25,7 @@
   const money=n=>(n/100).toLocaleString('en-AU',{style:'currency',currency:'AUD'});
   const formatDate=s=>s?new Date(s+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric',timeZone:'Australia/Melbourne'}):'';
   let rows=[],month='',filters={},ndisSummary=null,ndisLoading=false,ndisError='',ndisRequest=0,allowed=false,loaded=false,loading=false,error='',limited=false,form=null,dirty=false,saving=false,version=0;
-  let recordsTab='day',dailyDraft=null,dayOpen=new Set([0,1,2]),showFactors=false,showDayPreview=false,dayMessage='',trendPeriod=4,trendOffset=0,trendWeek='',trendFactor='pain',evidenceDisplay=[],excludedExport=new Set(),excludedDays=new Set(),exportPrivateObservations=false,exportParts=new Set(['Weekly trends','Goals and risks']);
+  let recordsTab='day',dailyDraft=null,dayOpen=new Set([0,1,2]),showFactors=false,showDayPreview=false,dayMessage='',trendPeriod=4,trendOffset=0,trendWeek='',trendFactor='regulation',evidenceDisplay=[],excludedExport=new Set(),excludedDays=new Set(),exportPrivateObservations=false,exportParts=new Set(['Weekly trends','Goals and risks']);
   async function rpc(action,args=[]){
     const a=await auth;
     if(!a.session())throw Error('Sign in to see your private area.');
@@ -143,6 +143,9 @@
     #personal-space .trend-header .records-trend-controls{align-items:center}
     #personal-space .trend-header .records-trend-controls label{display:block}
     #personal-space .trend-header .records-trend-controls select{margin-left:6px}
+    #personal-space .trend-evidence-table{width:100%;border-collapse:collapse;font-size:12px;text-align:left}
+    #personal-space .trend-evidence-table caption{text-align:left;font-weight:650;padding:4px 0;color:#174f5b}
+    #personal-space .trend-evidence-table th,#personal-space .trend-evidence-table td{padding:5px 6px;border-bottom:1px solid #dbe5e8;vertical-align:top}
     #personal-space .trend-plot-scroll{overflow-x:auto;min-width:0}
     #personal-space .trend-plot{display:block;width:100%;height:auto;min-width:480px}
     #personal-space .trend-legend{display:flex;flex-wrap:wrap;gap:6px 12px;color:#45616d;font-size:12px}
@@ -1464,7 +1467,7 @@ function editedHandoverLines(d){
     return null;
   }
   const mean=values=>values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
-  function noteDate(n){return dateKey(n.dateKey)||dateKey(n.date);}
+  function noteDate(n){return dateKey(n.dateKey)||dateKey(n.date)||dateKey(n.day);}
   function existingNotes(){return monthSourceData?.notes||data?.notes||[];}
   function noteHoursFor(notes){
     const seen=new Set(),hours=[];
@@ -1546,13 +1549,38 @@ function editedHandoverLines(d){
     const legend='<div class="trend-legend">'+factors.map((f,i)=>'<span><i style="background:'+colors[i%colors.length]+'"></i>'+safe(f)+'</span>').join('')+'</div>';
     return legend+'<div class="trend-plot-scroll"><svg class="trend-plot" viewBox="0 0 '+width+' '+height+'" width="100%" role="img" aria-label="Weekly wellbeing averages, relative to usual. Dashed outlines mean Not recorded.">'+grid+labels+groups+'</svg></div><p class="personal-meta">Dashed outlines mean Not recorded. Solid marks on the centre line mean usual.</p>';
   }
+  function weeklyComparisonData(entries,notes,weeks,factor){
+    return weeks.map(week=>{
+      const own=entries.filter(d=>weekKey(d.date)===week).map(d=>({date:d.date,value:personalScore(d,factor)})).filter(d=>Number.isFinite(d.value));
+      const worker=notes.filter(n=>weekKey(noteDate(n))===week).map(n=>({date:noteDate(n),value:workerScore(n,factor)})).filter(n=>Number.isFinite(n.value));
+      const workerDays=new Set(worker.map(n=>n.date));
+      return {week,own:mean(own.map(d=>d.value)),worker:mean(worker.map(n=>n.value)),ownCount:own.length,workerCount:worker.length,overlap:new Set(own.filter(d=>workerDays.has(d.date)).map(d=>d.date)).size};
+    });
+  }
+  function weeklyComparisonChart(data){
+    const width=560,height=268,left=116,right=24,top=20,bottom=228,mid=(top+bottom)/2,half=(bottom-top)/2;
+    const x=i=>left+(width-left-right)*(i/Math.max(1,data.length-1)),y=v=>mid-v*half;
+    const colors=['#16737a','#76648e'],series=[['own','My day notes','ownCount'],['worker','Shift notes','workerCount']];
+    const grid=[1,.5,0,-.5,-1].map(v=>'<line x1="'+left+'" x2="'+(width-right)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="'+(v===0?'#8399a2':'#dce4e9')+'" stroke-width="'+(v===0?1.5:1)+'"/>').join('');
+    const labels=[[1,'Better than usual'],[0,'Usual'],[-1,'Worse than usual']].map(([v,label])=>'<text x="'+(left-7)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="11" fill="#45616d">'+label+'</text>').join('');
+    const lines=series.map(([key,label,count],j)=>{
+      const color=colors[j];
+      const segments=data.map((d,i)=>i>0&&Number.isFinite(d[key])&&Number.isFinite(data[i-1][key])?'<line x1="'+x(i-1)+'" y1="'+y(data[i-1][key])+'" x2="'+x(i)+'" y2="'+y(d[key])+'" stroke="'+color+'" stroke-width="2.5" '+(j?'stroke-dasharray="6 4"':'')+'/>':'').join('');
+      const points=data.map((d,i)=>Number.isFinite(d[key])?'<circle cx="'+x(i)+'" cy="'+y(d[key])+'" r="'+(j?4:5)+'" fill="'+(j?'#f6f8fb':color)+'" stroke="'+color+'" stroke-width="2"><title>'+safe(label+': '+d[key].toFixed(2)+' ('+d[count]+' ratings)')+'</title></circle>':'').join('');
+      return segments+points;
+    }).join('');
+    const dates=data.map((d,i)=>'<text x="'+x(i)+'" y="'+(bottom+18)+'" text-anchor="middle" font-size="10" fill="#45616d">'+safe(String(formatDate(d.week)).replace(/ \d{4}$/,''))+'</text>').join('');
+    const score=v=>Number.isFinite(v)?v.toFixed(2):'Not recorded';
+    const table='<div class="trend-plot-scroll"><table class="trend-evidence-table"><caption>Weekly ratings behind the graph</caption><thead><tr><th scope="col">Week</th><th scope="col">My day mean (n)</th><th scope="col">Shift mean (n)</th><th scope="col">Same dates</th></tr></thead><tbody>'+data.map(d=>'<tr><th scope="row">'+safe(formatDate(d.week))+'</th><td>'+safe(score(d.own))+' ('+d.ownCount+')</td><td>'+safe(score(d.worker))+' ('+d.workerCount+')</td><td>'+d.overlap+'</td></tr>').join('')+'</tbody></table></div>';
+    return '<div class="trend-legend"><span><i style="background:'+colors[0]+'"></i>My day notes</span><span><i style="background:'+colors[1]+'"></i>Shift notes (dashed)</span></div><div class="trend-plot-scroll"><svg class="trend-plot" viewBox="0 0 '+width+' '+height+'" width="100%" role="img" aria-label="Comparison of weekly recorded wellbeing ratings. Missing weeks are gaps.">'+grid+labels+lines+dates+'</svg></div>'+table+'<p class="personal-meta">Scores range from -1 (worse) to 1 (better), with 0 meaning usual. Counts show recorded ratings, and same dates shows the number of dates with both sources. Only loaded shift notes and recorded ratings are included.</p>';
+  }
   function trendMarkup(){
     const entries=dayEntries(),notes=existingNotes(),weeks=weekKeys(trendPeriod),display=weeks.slice(Math.max(0,weeks.length-trendOffset-4),weeks.length-trendOffset);
     if(!display.includes(trendWeek))trendWeek=display.at(-1);
     const weekly=dayFactors.map(f=>({values:display.map(w=>mean(entries.filter(d=>weekKey(d.date)===w).map(d=>personalScore(d,f)).filter(v=>v!==null)))}));
     const comparisonFactors=dayFactors.filter(f=>workerFactorKeys[f[0]]);
     const comparisonFactor=comparisonFactors.find(f=>f[0]===trendFactor)||comparisonFactors[0];
-    const comparison=[{values:display.map(w=>mean(entries.filter(d=>weekKey(d.date)===w).map(d=>personalScore(d,comparisonFactor)).filter(v=>v!==null)))},{values:display.map(w=>mean(notes.filter(n=>weekKey(noteDate(n))===w).map(n=>workerScore(n,comparisonFactor)).filter(v=>v!==null)))}];
+    const comparison=weeklyComparisonData(entries,notes,display,comparisonFactor);
     const option=(value,label,selected)=>'<option value="'+safe(value)+'" '+(String(value)===String(selected)?'selected':'')+'>'+safe(label)+'</option>';
     const supportHours=weeklyHours(entries,notes,display);
     const appointments=entries.filter(d=>d.appointment&&d.date>=weeks[0]).map(d=>({date:d.date,name:d.notes.appointment||'Not specified',effect:d.effect||'unknown',outcome:d.notes.appointmentOutcome||''})).concat(rows.filter(r=>r.kind==='appointment'&&r.record_date>=weeks[0]).map(r=>({date:r.record_date,name:r.title,effect:r.effectiveness||'unknown',outcome:r.outcome||''})));
@@ -1560,7 +1588,7 @@ function editedHandoverLines(d){
     const participation=display.map(w=>{const ds=entries.filter(d=>weekKey(d.date)===w);return {values:[ds.length?ds.filter(d=>(d.choices.activities||[]).length>0).length:null,ds.length?ds.filter(d=>dayFactors.some(f=>{const score=personalScore(d,f);return score!==null&&score<0;})).length:null]};});
     const intro='<div class="records-trend-controls"><label>Period<select data-trend-period>'+[[4,'Month'],[13,'3 months'],[26,'6 months'],[52,'Year']].map(v=>option(v[0],v[1],trendPeriod)).join('')+'</select></label><button type="button" class="personal-action" data-trend-older '+(trendOffset+4>=weeks.length?'disabled':'')+'>‹ Earlier</button><span>'+safe(formatDate(display[0]))+' to '+safe(formatDate(display.at(-1)))+'</span><button type="button" class="personal-action" data-trend-newer '+(!trendOffset?'disabled':'')+'>Later ›</button></div>';
     return '<section class="personal-section trend-header"><h2>Trends in wellbeing</h2>'+intro+'</section>'+'<section class="personal-section trend-main" data-export-title="Trends in wellbeing"><h2>Weekly wellbeing</h2>'+weeklyTrendChart(display,dayFactors.map(f=>f[1]),weekly)+'<p class="personal-meta">Each weekly average uses only recorded answers. Zero represents usual. Unrecorded values are not treated as zero.</p></section>'+
-      '<section class="personal-section trend-right"><h2>My observations and worker observations</h2><label>Wellbeing factor<select data-trend-factor>'+comparisonFactors.map(f=>option(f[0],f[1],comparisonFactor[0])).join('')+'</select></label>'+weeklyTrendChart(display,['My day notes','Shift notes'],comparison)+'<p class="personal-meta">Only explicitly comparable ratings are included. Missing observations do not indicate an absence of difficulty.</p></section>'+
+      '<section class="personal-section trend-right"><h2>My observations and worker observations</h2><label>Wellbeing factor<select data-trend-factor>'+comparisonFactors.map(f=>option(f[0],f[1],comparisonFactor[0])).join('')+'</select></label>'+weeklyComparisonChart(comparison)+'<p class="personal-meta">Only explicitly comparable ratings are included. Missing observations do not indicate an absence of difficulty.</p></section>'+
       '<section class="personal-section trend-left"><h2>Participation and wellbeing</h2>'+barChart(['Days with activities','Days with a worse factor'],display.map(formatDate),participation,false)+'</section>'+
       '<section class="personal-section trend-right"><h2>Support hours</h2>'+barChart(['My recorded hours','Hours in worker notes'],display.map(formatDate),supportHours,false)+'<p class="personal-meta">Totals include only recorded hours. Missing entries are not counted as zero.</p></section>'+
       '<section class="personal-section"><h2>Appointment effectiveness</h2>'+(names.length?barChart(['Helpful','Partly helpful','Not helpful or harder','Too early to tell'],names.map(x=>x),names.map(name=>({values:['helpful','partly','not_helpful','unknown'].map(k=>appointments.filter(a=>a.name===name&&(k==='not_helpful'?['not_helpful','worse'].includes(a.effect):a.effect===k)).length)})),false)+appointments.map(a=>'<details><summary>'+safe(formatDate(a.date))+' · '+safe(a.name)+' · '+safe(effects[a.effect]||effects.unknown)+'</summary><p>'+safe(a.outcome)+'</p></details>').join(''):'<p class="personal-meta">No recorded appointment outcomes in this period.</p>')+'</section>';
