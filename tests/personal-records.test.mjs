@@ -362,7 +362,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.ok(tomorrow.includes('Tasks I am putting off'));
  assert.ok(tomorrow.includes('Select in order of priority.'));
  assert.deepEqual([...tomorrow.matchAll(/data-day-choice="priorities" data-value="([^"]+)"/g)].map(m=>m[1]),
-   ['Emails, replies and messages','NDIS admin','Food preparation','Groceries','Cleaning and tidying','Laundry','Professional participation','Organising an appointment']);
+   ['Emails, replies and messages','NDIS admin','Food preparation','Groceries','Cleaning and tidying','Laundry','Professional participation','Organising an appointment','Self care']);
  assert.doesNotMatch(day,/data-choice-group="tomorrow(?:Help)?"/);
  assert.equal((tomorrow.match(/<span>Anything specific\./g)||[]).length,1);
  scope.dailyDraft.notes.appreciation='They waited.';
