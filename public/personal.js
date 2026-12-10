@@ -1042,7 +1042,7 @@
   }
   function shownChoices(key,selected=[]){
     const mirrored={helped:daySupportTaskLabels,activities:workerActivityLabels,unmanaged:workerActivityLabels,
-      priorities:['Emails, replies and messages','NDIS admin','Food preparation','Groceries','Cleaning and tidying','Laundry','Professional participation','Organising an appointment']};
+      priorities:['Emails, replies and messages','NDIS admin','Food preparation','Groceries','Cleaning and tidying','Laundry','Professional participation','Organising an appointment','Self care']};
     if(key==='tomorrow'||key==='tomorrowHelp')return [...new Set(selected)];
     const primary=mirrored[key]||compactChoices[key]||choiceLists[key]||[];
     return [...new Set([...primary,...selected])];
@@ -1213,7 +1213,7 @@
 function handoverSentences(mood,pace,priority,approach,anxiety){
  const feeling=['','harder to manage than usual','a bit harder to manage than usual','about the same as usual','a bit easier to manage than usual','easier to manage than usual'][mood];
  const tomorrow=['','a slower pace','their usual pace','a faster pace'][pace];
- const task=['','replying to emails and messages','NDIS admin','preparing food','groceries','cleaning and tidying','professional participation','organising an appointment','laundry'][priority];
+ const task=['','replying to emails and messages','NDIS admin','preparing food','groceries','cleaning and tidying','professional participation','organising an appointment','laundry','self care'][priority];
  const clauses=[];
  if(feeling)clauses.push('recorded that their mood was '+feeling);
  if(tomorrow)clauses.push('flagged '+tomorrow+' as potentially needed');
@@ -1233,7 +1233,7 @@ function automaticHandoverLines(d){
   return handoverSentences(
     index(['Harder','A bit harder','Usual','A bit easier','Easier'], d.ratings.regulation),
     index(['A slower pace','My usual pace','A faster pace','Decide on the day'], d.choices.pace?.[0]),
-    index(['Emails, replies and messages','NDIS admin','Food preparation','Groceries','Cleaning and tidying','Professional participation','Organising an appointment','Laundry'], d.choices.priorities?.[0]),
+    index(['Emails, replies and messages','NDIS admin','Food preparation','Groceries','Cleaning and tidying','Professional participation','Organising an appointment','Laundry','Self care'], d.choices.priorities?.[0]),
     index(["Don't mention it, write for the next person.","Mention it, expect hesitation.","Ask if I feel up to it and set a timer.","Bring enthusiasm and support.","Offer to actively help me."], d.approach==='Wait until I bring it up, or write for the next person.'||d.approach==='Wait until I bring it up.'?"Don't mention it, write for the next person.":d.approach),
     Number.isInteger(d.anxiety) && d.anxiety <= 5 ? d.anxiety : 0
   );
