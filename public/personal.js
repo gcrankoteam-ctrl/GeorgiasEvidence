@@ -1600,13 +1600,13 @@ function editedHandoverLines(d){
     const labels=[[1,'Better than usual'],[0,'Usual'],[-1,'Worse than usual']].map(([v,label])=>'<text x="'+(left-7)+'" y="'+(mid-v*half+4)+'" text-anchor="end" font-size="11" fill="#45616d">'+label+'</text>').join('');
     const groups=weeks.map((w,j)=>{const cx=left+group*(j+.5);return factors.map((factor,i)=>{
       const v=weekly[i].values[j],x=cx+(i-factors.length/2)*bar+1,c=colors[i%colors.length],recorded=Number.isFinite(v);
-      const tooltip=safe(factor+': '+(recorded?v.toFixed(2):'Not recorded'));
-      if(!recorded)return '<rect x="'+x+'" y="'+(mid-half*.25)+'" width="'+(bar-2)+'" height="'+(half*.5)+'" fill="none" stroke="'+c+'" stroke-opacity=".65" stroke-dasharray="2 2"><title>'+tooltip+'</title></rect>';
-      const h=Math.max(2,Math.abs(v)*half),y=v<0?mid:v===0?mid-1:mid-h;
+      const tooltip=safe(factor+': '+(recorded?Math.round((v+1)*50)+' / 100':'Not recorded'));
+      if(!recorded)return '<rect x="'+x+'" y="'+mid+'" width="'+(bar-2)+'" height="'+half+'" fill="none" stroke="'+c+'" stroke-opacity=".65" stroke-dasharray="2 2"><title>'+tooltip+'</title></rect>';
+      const h=Math.max(2,(v+1)*half),y=bottom-h;
       return '<rect x="'+x+'" y="'+y+'" width="'+(bar-2)+'" height="'+h+'" rx="1" fill="'+c+'"><title>'+tooltip+'</title></rect>';
     }).join('')+'<text x="'+cx+'" y="'+(bottom+18)+'" text-anchor="middle" font-size="11" fill="#45616d">'+'Week '+(j+1)+'<title>'+safe(formatDate(w))+'</title></text>';}).join('');
     const legend='<div class="trend-legend">'+factors.map((f,i)=>'<span><i style="background:'+colors[i%colors.length]+'"></i>'+safe(f)+'</span>').join('')+'</div>';
-    return legend+'<div class="trend-plot-scroll"><svg class="trend-plot trend-month-plot" viewBox="0 0 '+width+' '+height+'" width="100%" role="img" aria-label="Weekly wellbeing averages, relative to usual. Dashed outlines mean Not recorded.">'+grid+labels+groups+'</svg></div><p class="personal-meta">Dashed outlines mean Not recorded. Solid marks on the centre line mean usual.</p>';
+    return legend+'<div class="trend-plot-scroll"><svg class="trend-plot trend-month-plot" viewBox="0 0 '+width+' '+height+'" width="100%" role="img" aria-label="Weekly wellbeing ratings on a positive scale, 0 worse, 50 usual, 100 better. Dashed outlines mean Not recorded.">'+grid+labels+groups+'</svg></div><p class="personal-meta">Worse = 0, usual = 50, better = 100. Dashed outlines mean Not recorded.</p>';
   }
   function weeklyComparisonData(entries,notes,weeks,factor){
     return weeks.map(week=>{
@@ -1636,13 +1636,13 @@ function editedHandoverLines(d){
     const lines=series.map(([key,label,count],j)=>{
       const color=colors[j];
       const segments=data.map((d,i)=>i>0&&Number.isFinite(d[key])&&Number.isFinite(data[i-1][key])?'<line x1="'+x(i-1)+'" y1="'+y(data[i-1][key])+'" x2="'+x(i)+'" y2="'+y(d[key])+'" stroke="'+color+'" stroke-width="2.5" '+(j?'stroke-dasharray="6 4"':'')+'/>':'').join('');
-      const points=data.map((d,i)=>Number.isFinite(d[key])?'<circle cx="'+x(i)+'" cy="'+y(d[key])+'" r="'+(j?4:5)+'" fill="'+(j?'#f6f8fb':color)+'" stroke="'+color+'" stroke-width="2"><title>'+safe(label+': '+d[key].toFixed(2)+' ('+d[count]+' ratings)')+'</title></circle>':'').join('');
+      const points=data.map((d,i)=>Number.isFinite(d[key])?'<circle cx="'+x(i)+'" cy="'+y(d[key])+'" r="'+(j?4:5)+'" fill="'+(j?'#f6f8fb':color)+'" stroke="'+color+'" stroke-width="2"><title>'+safe(label+': '+Math.round((d[key]+1)*50)+' / 100 ('+d[count]+' ratings)')+'</title></circle>':'').join('');
       return segments+points;
     }).join('');
     const dates=data.map((d,i)=>'<text x="'+x(i)+'" y="'+(bottom+18)+'" text-anchor="middle" font-size="10" fill="#45616d">'+safe(daily?new Intl.DateTimeFormat('en-AU',{weekday:'short',day:'numeric',timeZone:'UTC'}).format(new Date(d.week+'T12:00:00Z')):String(formatDate(d.week)).replace(/ \d{4}$/,''))+'</text>').join('');
-    const score=v=>Number.isFinite(v)?v.toFixed(2):'Not recorded';
+    const score=v=>Number.isFinite(v)?String(Math.round((v+1)*50)):'Not recorded';
     const table='<div class="trend-plot-scroll"><table class="trend-evidence-table"><caption>'+ (daily?'Daily ratings behind the graph':'Weekly ratings behind the graph')+'</caption><thead><tr><th scope="col">'+(daily?'Day':'Week')+'</th><th scope="col">My day mean (n)</th><th scope="col">Shift mean (n)</th><th scope="col">'+(daily?'Both recorded':'Same dates')+'</th></tr></thead><tbody>'+data.map(d=>'<tr><th scope="row">'+safe(daily?formatRecordDay(d.week):formatDate(d.week))+'</th><td>'+safe(score(d.own))+' ('+d.ownCount+')</td><td>'+safe(score(d.worker))+' ('+d.workerCount+')</td><td>'+d.overlap+'</td></tr>').join('')+'</tbody></table></div>';
-    return '<div class="trend-legend"><span><i style="background:'+colors[0]+'"></i>'+safe(ownLabel)+'</span><span><i style="background:'+colors[1]+'"></i>'+safe(workerLabel)+' (dashed)</span></div><div class="trend-plot-scroll"><svg class="trend-plot" viewBox="0 0 '+width+' '+height+'" width="100%" role="img" aria-label="'+safe(factor?factor[1]+(daily?' daily scores.':' weekly scores.'):(daily?'Daily wellbeing scores.':'Weekly wellbeing scores.'))+' Missing ratings are gaps.">'+grid+labels+lines+dates+'</svg></div>'+table+'<p class="personal-meta">Scores range from -1 (worse) to 1 (better), with 0 meaning usual. Counts show recorded ratings. '+(daily?'Both recorded means there is a rating from each source that day.':'Same dates shows the number of dates with both sources.')+' Only loaded shift notes and recorded ratings are included.</p>';
+    return '<div class="trend-legend"><span><i style="background:'+colors[0]+'"></i>'+safe(ownLabel)+'</span><span><i style="background:'+colors[1]+'"></i>'+safe(workerLabel)+' (dashed)</span></div><div class="trend-plot-scroll"><svg class="trend-plot" viewBox="0 0 '+width+' '+height+'" width="100%" role="img" aria-label="'+safe(factor?factor[1]+(daily?' daily scores.':' weekly scores.'):(daily?'Daily wellbeing scores.':'Weekly wellbeing scores.'))+' Missing ratings are gaps.">'+grid+labels+lines+dates+'</svg></div>'+table+'<p class="personal-meta">Scores range from 0 (worse) to 100 (better), with 50 meaning usual. Counts show recorded ratings. '+(daily?'Both recorded means there is a rating from each source that day.':'Same dates shows the number of dates with both sources.')+' Only loaded shift notes and recorded ratings are included.</p>';
   }
   function formatRecordDay(date){return new Intl.DateTimeFormat('en-AU',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));}
   function selectedTrackerMonth(){return /^\d{4}-(0[1-9]|1[0-2])$/.test(trackerMonth)?trackerMonth:today().slice(0,7);}
