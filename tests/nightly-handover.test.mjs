@@ -47,3 +47,28 @@ test('panel lookup binds signature to date and verified owner, rejects out-of-ra
  assert.equal((await handover(request(date),env,lookup,now)).status,200);
  assert.equal(calls,2);
 });
+
+test('Editable email preview matches saved scheduled wording and excludes previous private notes',async()=>{
+ const src=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
+ const {runInNewContext}=await import('node:vm');
+ const helpers=src.slice(src.indexOf('  const recordTabs='),src.indexOf('  function dayMarkup(){'));
+ const events=src.slice(src.indexOf('  function wire(el){'),src.indexOf('  async function saveDay(){'));
+ const scope={crypto,formatDate:String,safe:String,rows:[],saving:false,dirty:false,showDayPreview:false,dayMessage:''};
+ const api=runInNewContext(helpers+events+';({blankDay,wire,dailyRecord,asDaily,handoverDraftText})',scope);
+ const d=scope.dailyDraft=api.blankDay(date);d.ratings.regulation='Harder';d.choices.pace=['A slower pace'];d.choices.priorities=['Laundry','Food preparation'];d.approach='Offer to actively help me.';
+ d.notes.handover='Previously saved private note';
+ const automatic=api.handoverDraftText(d);
+ assert.equal(automatic,summary(api.dailyRecord(d),date).join('\n\n'));
+ assert.doesNotMatch(automatic,/private note/);assert.match(automatic,/laundry/);assert.match(automatic,/actively help/);
+ const field={value:automatic,dataset:{},matches:q=>q==='[data-handover-draft-text]'};
+ const reset={hidden:true};const root={querySelector:q=>q==='[data-handover-draft-text]'?field:q==='[data-handover-reset]'?reset:null,querySelectorAll:()=>[]};
+ api.wire(root);
+ field.value='My edited text.\n\nA second paragraph.';root.oninput({target:field});
+ let saved=api.asDaily(api.dailyRecord(d));assert.equal(saved.handoverOverride,field.value);
+ assert.equal(api.handoverDraftText(saved),field.value);
+ assert.deepEqual(summary(api.dailyRecord(saved),date),['My edited text.','A second paragraph.']);
+ assert.equal(reset.hidden,false);
+ field.value='';root.oninput({target:field});assert.deepEqual(summary(api.dailyRecord(d),date),[]);
+ root.onclick({target:{closest:()=>({dataset:{handoverReset:''}})}});
+ assert.equal(d.handoverOverride,undefined);assert.equal(field.value,automatic);assert.equal(reset.hidden,true);
+});
