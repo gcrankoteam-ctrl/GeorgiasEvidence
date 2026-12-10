@@ -249,24 +249,26 @@
     .records-day .records-handover-note .journal-hint{margin-top:5px}
 
     /* The whole task is a tap target. A blank task is neither answer. */
-    .managed-task-groups{display:grid;gap:12px;margin-top:8px}
-    .managed-task-group{padding:12px;border-radius:12px;background:#edf4f5}
-    .managed-task-group[data-group="nurture"]{background:#eeeaf3}
-    .managed-task-group[data-group="nourish"]{background:#e1f0ec}
-    .managed-task-group[data-group="hydrate"]{background:#e6f1fa}
-    .managed-task-group[data-group="maintain"]{background:#edf5ee}
-    .managed-task-group h4{font-size:14px;margin:0 0 8px;color:#304e57}
-    .managed-task-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px}
-    .managed-task-tiles .records-task-row{display:block;position:relative;border:1px solid #cad8da;border-radius:10px;background:#ffffffad;min-width:0}
-    .managed-task-tiles .records-task-row[data-status="2"]{background:#dcf0df;border:2px solid #307545}
-    .managed-task-tiles .records-task-row[data-status="0"]{background:#f9e2e4;border:2px solid #b34450}
-    #personal-space .managed-task-tiles .records-task-row [data-task-toggle]{display:flex;flex-direction:column;gap:5px;align-items:center;text-align:center;width:100%;padding:10px 5px 8px;min-height:116px}
-    .managed-task-tiles .managed-picture{width:42px;height:42px;color:#34515b}
-    .managed-task-tiles .records-task-name{font-size:13px}
+    .managed-task-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+    .managed-task-group{grid-column:1/-1;padding:16px 12px;border-radius:18px;background:#e7f1f2;color:#26383e}
+    .managed-task-group[data-group="nurture"]{background:#e3dfe9}
+    .managed-task-group[data-group="nourish"]{grid-column:auto;background:#b6d7dc}
+    .managed-task-group[data-group="hydrate"]{grid-column:auto;background:#e3f5f5}
+    .managed-task-group[data-group="maintain"]{background:#e6f5f4}
+    .managed-task-group h4{font-size:clamp(17px,2.3vw,23px);text-transform:uppercase;letter-spacing:.04em;margin:0 0 12px;color:#23383f;font-weight:800}
+    .managed-task-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:5px}
+    .managed-task-tiles .records-task-row{display:block;position:relative;border:2px solid transparent;border-radius:12px;background:transparent;min-width:0}
+    .managed-task-tiles .records-task-row[data-status="2"]{background:#d3e9d5;border-color:#307545}
+    .managed-task-tiles .records-task-row[data-status="0"]{background:#f3d9dc;border-color:#b34450}
+    #personal-space .managed-task-tiles .records-task-row [data-task-toggle]{display:flex;flex-direction:column;gap:7px;align-items:center;justify-content:flex-start;text-align:center;width:100%;padding:8px 4px 5px;min-height:122px}
+    .managed-task-tiles .managed-picture{width:clamp(48px,6vw,72px);height:clamp(48px,6vw,72px);color:#24383d;stroke-width:1.35}
+    .managed-task-tiles .records-task-name{font-size:13px;font-weight:650;color:#24383d;line-height:1.3}
     .managed-task-tiles .records-task-answer{font-size:11px}
+    .managed-task-tiles .records-task-row[data-status="1"] .records-task-answer{visibility:hidden}
     .managed-task-tiles .records-task-track{display:none}
     #personal-space .managed-task-tiles .records-task-row [data-task-clear]{position:absolute;right:0;top:0;width:28px;min-height:28px;padding:0}
-    @media(max-width:420px){.managed-task-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:690px){.managed-task-groups{grid-template-columns:minmax(0,1fr)}.managed-task-group[data-group="nourish"],.managed-task-group[data-group="hydrate"]{grid-column:1/-1}}
+    @media(max-width:420px){.managed-task-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.managed-task-group[data-group="hydrate"] .managed-task-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.managed-task-group[data-group="hydrate"] .managed-picture{width:42px;height:54px}}
     .records-task-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 36px;margin-top:8px}
     .records-task-row{--state:#526c77;--track:#81969c;display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:4px;border-top:1px solid var(--rule)}
     .records-task-row[data-status="2"]{--state:#226341;--track:#307545}
