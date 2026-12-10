@@ -641,7 +641,7 @@
     ['Nurture','nurture',[['Get up','Get up','rise'],['Showered','Shower','shower'],['Brushed teeth','Brush teeth','teeth'],['Got dressed','Get dressed','shirt'],['Choose outfit for tomorrow','Choose outfit for tomorrow','hanger']]],
     ['Nourish','nourish',[['Breakfast','Breakfast','breakfast'],['Lunch','Lunch','meal'],['Dinner','Dinner','meal']]],
     ['Hydrate','hydrate',Array.from({length:4},(_,i)=>['Glass '+(i+1),'Glass '+(i+1),'glass'])],
-    ['Maintain','maintain',[['Hang up towel','Hang up towel','towel'],['Cleaning and tidying','Cleaning and tidying','bed'],['Laundry','Do laundry','laundry'],['Put away clothes','Put away clothes','hanger'],['Food preparation','Meal prep','meal']]]
+    ['Maintain','maintain',[['Hang up towel','Hang up towel','towel'],['Cleaning and tidying','Cleaning and tidying','bed'],['Laundry','Do laundry','laundry'],['Put away clothes','Put away clothes','hanger'],['Food preparation','Meal prep','meal'],['Sheet change','Sheet change','bed'],['Admin','Admin','admin']]]
   ];
   const managedTileMeta=value=>managedTileGroups.flatMap(g=>g[2]).find(t=>t[0]===value)||[value,dayTaskLabel(value),/dog|myra/i.test(value)?'dog':/grocer|errand/i.test(value)?'groceries':/admin|appointment/i.test(value)?'admin':/clean|chore/i.test(value)?'clean':/communication|message/i.test(value)?'talk':/social/i.test(value)?'social':/work|professional/i.test(value)?'work':/eat|food|cook/i.test(value)?'meal':/drink/i.test(value)?'glass':/sheet|bed/i.test(value)?'bed':/self.care/i.test(value)?'shirt':'general'];
   const managedTileIllustrations={
