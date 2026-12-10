@@ -276,7 +276,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  const src=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
  const fragment=src.slice(src.indexOf('  const recordTabs='),src.indexOf('  function main(){'));
  const scope={crypto,today:()=> '2026-12-07',safe:v=>String(v??''),formatDate:v=>String(v??''),effects:{unknown:'Too early to tell',helpful:'Helpful',partly:'Partly helpful',not_helpful:'Not helpful',worse:'Made things harder'},rows:[],dailyDraft:{id:recordId,date:'2026-12-07',ratings:{},choices:{},notes:{},share:{},appointment:false,anxiety:0,approach:''},dayOpen:new Set([0,1,2]),showFactors:false,showTaskDetails:false,dayMessage:'',showDayPreview:false,saving:false,trendPeriod:4,trendOffset:0,trendWeek:'',trendFactor:'pain',evidenceDisplay:[],excludedExport:new Set(),excludedDays:new Set(),exportPrivateObservations:false,exportParts:new Set(),data:null,monthSourceData:null,section:key=>key,planNeedsPanel:()=>'',goalDisplayText:v=>v,financeToken:'token',journalMonthKey:'2026-12',ndisError:''};
- const api=runInNewContext(fragment+';({dayMarkup,trendMarkup,weeklyTrendChart,weeklyComparisonChart,weeklyComparisonData,dayFactors,dayTrackerMarkup,savedNotesMarkup,messageMarkup,recordsHeader,daySupportHours,prefillSupportHours,managedStatus,setManagedStatus,toggleSupportAnswer,sharedDay})',scope);
+ const api=runInNewContext(fragment+';({dayMarkup,trendMarkup,weeklyTrendChart,weeklyComparisonChart,weeklyComparisonData,existingNotes,dayFactors,dayTrackerMarkup,savedNotesMarkup,formatRecordDay,trackerMonthControl,trendMonthEnd,messageMarkup,recordsHeader,daySupportHours,prefillSupportHours,managedStatus,setManagedStatus,toggleSupportAnswer,sharedDay})',scope);
  const day=api.dayMarkup();
  assert.doesNotMatch(day,/I had an appointment\.|data-day-appointment\s/);
  assert.doesNotMatch(day,/class="day-appointment-details"/);
@@ -463,6 +463,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.deepEqual([...choices.unmanaged],['Dog walk','Ate']);
  const trend=api.trendMarkup();assert.doesNotMatch(trend,/Estimated needs|Goals and risks|Related evidence|Prepare for my NDIS review/);assert.match(trend,/My observations and worker observations/);assert.match(trend,/Not recorded/);
  assert.match(trend,/class="personal-section trend-header"/);
+ assert.doesNotMatch(trend,/data-trend-older|data-trend-newer|data-trend-period/);
  assert.match(trend,/class="personal-section trend-main" data-export-title="Trends in wellbeing"/);
  assert.equal((trend.match(/class="personal-section trend-right"/g)||[]).length,2);
  assert.match(trend,/My day monthly tracker/);
@@ -473,10 +474,20 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.equal((tracker.match(/<tr>/g)||[]).length,32);
  scope.rows=[{kind:'evidence',id:recordId,record_date:trackerDay.date,outcome:'MY_DAY_V1:'+JSON.stringify(trackerDay)}];
  const savedNotes=api.savedNotesMarkup();
+ assert.equal(api.formatRecordDay('2026-12-10'),'Thu, 10 Dec');
+ assert.match(api.trackerMonthControl(),/id="records-month-control"/);
+ assert.match(api.trackerMonthControl(),/December 2026/);
+ assert.equal(api.trendMonthEnd(),'2026-12-07');
+ assert.match(savedNotes,/Mon, 7 Dec/);
  assert.match(savedNotes,/My own wording/);assert.match(savedNotes,/data-edit-draft/);
  assert.match(savedNotes,/class="note-layout saved-note-layout/);assert.match(savedNotes,/class="note-list"/);assert.match(savedNotes,/class="panel reader"/);assert.match(savedNotes,/data-select-saved-note/);
+ assert.match(savedNotes,/class="saved-day-rating-answer" data-score="0">Usual/);
  assert.doesNotMatch(savedNotes,/Do not include this handover/);
  scope.rows=[];
+ scope.monthSourceData={notes:[{row:21,date:'Wed, 9 Dec 2026',worker:'Example',text:'Original text',wellbeing:{mood:''}}],calendar:{supportNotes:[{row:21,day:'2026-12-09',worker:'Example',wellbeing:{mood:'Worse than usual',energy:'Usual'}}]}};
+ scope.data={calendar:{supportNotes:[{row:21,day:'2026-12-09',wellbeing:{mood:'Worse than usual'}}]}};
+ const joined=api.existingNotes();assert.equal(joined.length,1);assert.equal(joined[0].wellbeing.mood,'Worse than usual');assert.equal(joined[0].wellbeing.energy,'Usual');assert.equal(joined[0].text,'Original text');
+ scope.monthSourceData=null;scope.data=null;
  const moodFactor=api.dayFactors.find(f=>f[0]==='regulation');
  const weeklyEvidence=api.weeklyComparisonData([{date:'2026-12-07',ratings:{regulation:'Usual'}},{date:'2026-12-08',ratings:{regulation:'Easier'}}],[{date:'2026-12-07',wellbeing:{mood:'Worse than usual'}},{date:'2026-12-07',wellbeing:{mood:'Usual'}},{date:'2026-12-09',wellbeing:{mood:'Not observed'}}],['2026-12-07'],moodFactor)[0];
  assert.equal(weeklyEvidence.own,.5);assert.equal(weeklyEvidence.worker,-.5);

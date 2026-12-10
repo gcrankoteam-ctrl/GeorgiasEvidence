@@ -143,6 +143,8 @@
     #personal-space .trend-header .records-trend-controls{align-items:center}
     #personal-space .trend-header .records-trend-controls label{display:block}
     #personal-space .trend-header .records-trend-controls select{margin-left:6px}
+    #app-main #records-month-control{display:block;width:min(100%,260px);margin:8px 0 0;padding:8px 32px 8px 12px;min-height:44px;border:3px solid #f6f8fb;border-radius:8px;outline:1px solid #a8c1ca;background:#16737a;color:#fff;font:700 19px/1.3 Montserrat,"Segoe UI",sans-serif;cursor:pointer}
+    #app-main #records-month-control option{color:#23484c;background:#fff}
     #personal-space .my-day-tracker{width:100%;border-collapse:collapse;font-size:12px;min-width:650px}
     #personal-space .my-day-tracker th,#personal-space .my-day-tracker td{border:1px solid #d4dfe3;padding:5px;text-align:center;min-width:32px;color:#254650}
     #personal-space .my-day-tracker thead th{background:#e0ece9;font-weight:650}
@@ -165,6 +167,9 @@
     #personal-space .saved-note-layout{min-width:0}
     #personal-space .saved-note-layout .reader{min-width:0}
     #personal-space .saved-day-body{display:grid;gap:16px;white-space:normal}
+    #personal-space .saved-day-ratings{display:grid;gap:6px;margin-bottom:8px}
+    #personal-space .saved-day-rating{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid #e2ebed}
+    #personal-space .saved-day-rating-answer{background:var(--tone);color:#fff;font-size:13px;font-weight:650;border-radius:8px;padding:5px 10px;text-align:center}
     #personal-space .saved-day-section h3{margin:0 0 4px;font-size:16px;color:#174f5b}
     #personal-space .saved-note-layout .note-item p{white-space:normal;overflow-wrap:anywhere}
     #personal-space .trend-evidence-table{width:100%;border-collapse:collapse;font-size:12px;text-align:left}
@@ -261,11 +266,11 @@
     #personal-space .records-day .journal-factor{padding:5px 0;border-bottom:1px solid #e2ebed}
     .journal-factor-title{font-weight:600;overflow-wrap:break-word}
     .records-rating{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-    .records-rating [data-score="-1"]{--tone:#874137;--light:#faeae6}
-    .records-rating [data-score="-0.5"]{--tone:#78511e;--light:#fcf1dd}
-    .records-rating [data-score="0"]{--tone:#45587e;--light:#edf0fb}
-    .records-rating [data-score="0.5"]{--tone:#396649;--light:#eaf4e7}
-    .records-rating [data-score="1"]{--tone:#145d51;--light:#daefe8}
+    :is(.records-rating,.saved-day-ratings) [data-score="-1"]{--tone:#874137;--light:#faeae6}
+    :is(.records-rating,.saved-day-ratings) [data-score="-0.5"]{--tone:#78511e;--light:#fcf1dd}
+    :is(.records-rating,.saved-day-ratings) [data-score="0"]{--tone:#45587e;--light:#edf0fb}
+    :is(.records-rating,.saved-day-ratings) [data-score="0.5"]{--tone:#396649;--light:#eaf4e7}
+    :is(.records-rating,.saved-day-ratings) [data-score="1"]{--tone:#145d51;--light:#daefe8}
     #personal-space .records-day .personal-chip{display:flex;align-items:center;min-width:0;min-height:44px;font-size:14px;line-height:1.3;white-space:normal;overflow-wrap:break-word;border-radius:6px}
     #personal-space .records-rating .personal-chip{justify-content:center;padding:6px 4px;color:var(--tone);background:var(--light);border:1px solid transparent;font-weight:550}
     #personal-space .records-rating .personal-chip[aria-pressed=true]{background:var(--tone);color:white;font-weight:650}
@@ -705,8 +710,8 @@
     if(!allowed){existing?.remove();return;}
     const nav=document.getElementById('nav');if(!nav||existing)return;
     const link=document.createElement('a');
-    link.id='georgia-notes-nav';link.className='shell-nav-link';link.href='#personal';link.dataset.view='personal';link.setAttribute('aria-label',"Georgia's Notes");link.title="Georgia's Notes";
-    link.innerHTML="<span class='shell-nav-icon' aria-hidden='true'><svg viewBox='0 0 24 24'><rect x='3' y='2' width='18' height='20' rx='2'/><path d='M7 2v20M10 16l3-4 3 2 3-6'/></svg></span><span class='nav-label'>Georgia's Notes</span>";
+    link.id='georgia-notes-nav';link.className='shell-nav-link';link.href='#personal';link.dataset.view='personal';link.setAttribute('aria-label',"Georgia's Records");link.title="Georgia's Records";
+    link.innerHTML="<span class='shell-nav-icon' aria-hidden='true'><svg viewBox='0 0 24 24'><rect x='3' y='2' width='18' height='20' rx='2'/><path d='M7 2v20M10 16l3-4 3 2 3-6'/></svg></span><span class='nav-label'>Georgia's Records</span>";
     link.addEventListener('click',event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();event.stopImmediatePropagation();if(saving)return;if(view==='personal'&&dirty&&!confirm('Leave this unsaved private record?'))return;window.go('personal','trends');if(view==='personal')navigateFromShell('personal');});
     nav.querySelector('[data-view=finances]')?.after(link);if(!link.isConnected)nav.append(link);
     window.nav?.();
@@ -735,7 +740,7 @@
     link.onclick=event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();navigateFromShell('submit');};
     if(refresh.nextElementSibling!==link)refresh.after(link);
   };
-  function wipe(){trackerMonth='';selectedSavedNote='';savedNoteQuery='';loadedWithFinance=false;dailyDraft=null;recordsTab='day';dayOpen=new Set([0,1,2]);dayTextOpen.clear();dayWorkerCalendars.clear();dayWorkerPending.clear();dayHandoverRecipients.clear();dayHandoverPending.clear();showFactors=false;showDayPreview=false;dayMessage='';trendPeriod=4;trendOffset=0;trendWeek='';evidenceDisplay=[];excludedExport=new Set();excludedDays=new Set();exportPrivateObservations=false;version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
+  function wipe(){document.getElementById('records-month-control')?.remove();trackerMonth='';selectedSavedNote='';savedNoteQuery='';loadedWithFinance=false;dailyDraft=null;recordsTab='day';dayOpen=new Set([0,1,2]);dayTextOpen.clear();dayWorkerCalendars.clear();dayWorkerPending.clear();dayHandoverRecipients.clear();dayHandoverPending.clear();showFactors=false;showDayPreview=false;dayMessage='';trendPeriod=4;trendOffset=0;trendWeek='';evidenceDisplay=[];excludedExport=new Set();excludedDays=new Set();exportPrivateObservations=false;version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
   const previousGo=window.go;
   const isRecordsView=v=>v==='personal';
   window.go=function(dest,requestedTab){
@@ -1471,9 +1476,9 @@ function editedHandoverLines(d){
   }
   function dateKey(raw){
     const str=String(raw||'').trim(),iso=str.match(/^\d{4}-\d{2}-\d{2}/);if(iso)return iso[0];
-    const local=str.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/);
+    const local=str.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})\b/);
     if(local){const value=local[3]+'-'+local[2].padStart(2,'0')+'-'+local[1].padStart(2,'0');return Number.isNaN(Date.parse(value))?'':value;}
-    const named=str.match(/^(\d{1,2})\s+([A-Za-z]+)[,\s]+(\d{4})$/);
+    const named=str.match(/\b(\d{1,2})\s+([A-Za-z]+)[,\s]+(\d{4})\b/);
     if(named){const months=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],index=months.indexOf(named[2].slice(0,3).toLowerCase());if(index>=0)return named[3]+'-'+String(index+1).padStart(2,'0')+'-'+named[1].padStart(2,'0');}
     const t=Date.parse(str);if(!Number.isFinite(t))return '';const d=new Date(t);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
   }
@@ -1481,19 +1486,41 @@ function editedHandoverLines(d){
   function weekKeys(count,now=today()){const end=weekKey(now);return Array.from({length:count},(_,i)=>{const d=new Date(end+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-7*(count-1-i));return d.toISOString().slice(0,10);});}
   function personalScore(d,f){const i=f[2].indexOf(d.ratings?.[f[0]]);return i<0?null:f[3][i];}
   const workerFactorKeys={regulation:'mood',sensory:'anxiety',thinking:'cognition',fatigue:'energy',swallowing:'swallowing',pain:'pain'};
+  function workerRatingRaw(n,key){
+    const names={mood:'General mood',anxiety:'Anxiety',cognition:'Cognition',energy:'Energy',swallowing:'Swallowing',pain:'Pain'};
+    const states=n.wellbeing?.states;
+    const state=Array.isArray(states)?states.find(v=>String(v?.label||'').trim().toLowerCase()===String(names[key]||'').toLowerCase())?.value:undefined;
+    const candidates=[n.wellbeing?.[key],n[key],n.wellbeing?.[names[key]],n[names[key]],state,...(key==='mood'?[n.wellbeing?.emotionalRegulation,n.emotionalRegulation]:[])];
+    return candidates.map(v=>Array.isArray(v)&&v.length===1?v[0]:v).find(v=>typeof v==='string'&&v.trim())||'';
+  }
   function workerScore(n,f){
-    const key=workerFactorKeys[f[0]];
-    if(!key)return null;
-    const raw=String(n.wellbeing?.[key]??n[key]??(key==='mood'?(n.wellbeing?.emotionalRegulation??n.emotionalRegulation):'')??'').trim().toLowerCase();
-    // Only compare explicitly recorded relative ratings, never infer from prose or absence.
+    const key=workerFactorKeys[f[0]];if(!key)return null;
+    const raw=String(workerRatingRaw(n,key)).trim().toLowerCase().replace(/\s+/g,' ');
     if(/^(?:usual|as usual|ordinary|same as usual)$/.test(raw))return 0;
-    if(/^(?:better|better than usual)$/.test(raw))return 1;
-    if(/^(?:worse|worse than usual)$/.test(raw))return -1;
+    if(/^(?:(?:much )?better|(?:much )?better than usual)$/.test(raw))return 1;
+    if(/^(?:(?:much )?worse|(?:much )?worse than usual)$/.test(raw))return -1;
     return null;
   }
   const mean=values=>values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
-  function noteDate(n){return dateKey(n.dateKey)||dateKey(n.date)||dateKey(n.day);}
-  function existingNotes(){return monthSourceData?.notes||data?.notes||[];}
+  function noteDate(n){return dateKey(n.dateKey)||dateKey(n.day)||dateKey(n.date);}
+  function existingNotes(){
+    const sources=[...(monthSourceData?.notes||[]),...(data?.notes||[]),...(monthSourceData?.calendar?.supportNotes||[]),...(data?.calendar?.supportNotes||[])];
+    const byId=new Map(),unidentified=new Map();
+    const signature=n=>JSON.stringify([noteDate(n),n.worker||'',n.hours??'',n.text||n.detail||'']);
+    const fields=Object.values(workerFactorKeys);
+    for(const n of sources){
+      if(!n)continue;
+      const row=n.row!=null&&String(n.row).trim()!==''?String(n.row):'';
+      if(!row&&!noteDate(n))continue;
+      const key=row||signature(n),map=row?byId:unidentified,previous=map.get(key);
+      if(!previous){map.set(key,{...n,wellbeing:Object.fromEntries(fields.map(k=>[k,workerRatingRaw(n,k)]))});continue;}
+      const answers={...previous.wellbeing};
+      for(const k of fields){const value=workerRatingRaw(n,k);if(!answers[k]&&value)answers[k]=value;}
+      map.set(key,{...n,...previous,text:previous.text||n.text||n.detail,detail:previous.detail||n.detail,wellbeing:answers});
+    }
+    const identified=[...byId.values()].filter(n=>noteDate(n)),signatures=new Set(identified.map(signature));
+    return [...identified,...[...unidentified.values()].filter(n=>!signatures.has(signature(n)))];
+  }
   function noteHoursFor(notes){
     const seen=new Set(),hours=[];
     for(const note of notes){const id=note.row!=null?'row:'+note.row:JSON.stringify([note.worker,note.date,note.hours,note.text]);if(seen.has(id))continue;seen.add(id);
@@ -1600,8 +1627,28 @@ function editedHandoverLines(d){
     const table='<div class="trend-plot-scroll"><table class="trend-evidence-table"><caption>Weekly ratings behind the graph</caption><thead><tr><th scope="col">Week</th><th scope="col">My day mean (n)</th><th scope="col">Shift mean (n)</th><th scope="col">Same dates</th></tr></thead><tbody>'+data.map(d=>'<tr><th scope="row">'+safe(formatDate(d.week))+'</th><td>'+safe(score(d.own))+' ('+d.ownCount+')</td><td>'+safe(score(d.worker))+' ('+d.workerCount+')</td><td>'+d.overlap+'</td></tr>').join('')+'</tbody></table></div>';
     return '<div class="trend-legend"><span><i style="background:'+colors[0]+'"></i>'+safe(ownLabel)+'</span><span><i style="background:'+colors[1]+'"></i>'+safe(workerLabel)+' (dashed)</span></div><div class="trend-plot-scroll"><svg class="trend-plot" viewBox="0 0 '+width+' '+height+'" width="100%" role="img" aria-label="'+safe(factor?factor[1]+' weekly scores.':'Weekly wellbeing scores.')+' Missing weeks are gaps.">'+grid+labels+lines+dates+'</svg></div>'+table+'<p class="personal-meta">Scores range from -1 (worse) to 1 (better), with 0 meaning usual. Counts show recorded ratings, and same dates shows the number of dates with both sources. Only loaded shift notes and recorded ratings are included.</p>';
   }
+  function formatRecordDay(date){return new Intl.DateTimeFormat('en-AU',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));}
   function selectedTrackerMonth(){return /^\d{4}-(0[1-9]|1[0-2])$/.test(trackerMonth)?trackerMonth:today().slice(0,7);}
-  function trackerMonthControl(){return '<label>Month <input type="month" data-tracker-month value="'+safe(selectedTrackerMonth())+'" max="'+safe(today().slice(0,7))+'"></label>';}
+  function trackerMonthControl(){
+    const current=today().slice(0,7),selected=selectedTrackerMonth(),keys=new Set([selected,...dayEntries().map(d=>d.date.slice(0,7))]);
+    const end=new Date(current+'-01T12:00:00Z');for(let i=0;i<24;i++){const date=new Date(end);date.setUTCMonth(date.getUTCMonth()-i);keys.add(date.toISOString().slice(0,7));}
+    const label=key=>new Intl.DateTimeFormat('en-AU',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(key+'-01T12:00:00Z'));
+    return '<select id="records-month-control" class="support-month-control" aria-label="Month for Georgia records">'+[...keys].filter(key=>/^\d{4}-(0[1-9]|1[0-2])$/.test(key)&&key<=current).sort().reverse().map(key=>'<option value="'+safe(key)+'" '+(key===selected?'selected':'')+'>'+safe(label(key))+'</option>').join('')+'</select>';
+  }
+  function trendMonthEnd(){
+    const month=selectedTrackerMonth();if(month===today().slice(0,7))return today();
+    const [y,m]=month.split('-').map(Number);return new Date(Date.UTC(y,m,0)).toISOString().slice(0,10);
+  }
+  function syncRecordsMonthHeader(){
+    const existing=document.getElementById('records-month-control');
+    if(!financeToken||!['trends','saved'].includes(recordsTab)){existing?.remove();return;}
+    if(existing){existing.value=selectedTrackerMonth();return;}
+    const title=document.getElementById('title');if(!title)return;title.insertAdjacentHTML('afterend',trackerMonthControl());
+    const select=document.getElementById('records-month-control');if(select)select.onchange=()=>{
+      if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(select.value)||select.value>today().slice(0,7))return;
+      trackerMonth=select.value;selectedSavedNote='';trendOffset=0;trendWeek='';journalMonthKey=trackerMonth;draw();loadNdisSummary(true);
+    };
+  }
   function dayTrackerMarkup(entries){
     const month=selectedTrackerMonth(),[year,m]=month.split('-').map(Number),days=new Date(Date.UTC(year,m,0)).getUTCDate();
     const factors=dayFactors,short=['Regulation','Sleep','Sensory','Swallowing','Communication','Cognition','Pain','Movement','Fatigue'];
@@ -1609,28 +1656,33 @@ function editedHandoverLines(d){
     const cell=(label,cls,content)=>'<td class="'+cls+'" title="'+safe(label)+'" aria-label="'+safe(label)+'">'+content+'</td>';
     const grid=Array.from({length:days},(_,i)=>{
       const date=month+'-'+String(i+1).padStart(2,'0'),records=entries.filter(d=>d.date===date),d=records[0],future=date>today();
-      const dayLabel=new Date(date+'T12:00:00Z').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',timeZone:'UTC'});
+      const dayLabel=formatRecordDay(date);
       const dateCell=d?'<button type="button" data-edit-draft="'+safe(d.id)+'" title="Open saved My day note">'+safe(dayLabel)+'</button>':safe(dayLabel);
       const shade=d&&moodSelection(d.extraDay?.mood),mood=shade?cell('Shade of blue '+moodColor(shade),'','<span class="tracker-swatch" style="background:'+moodColor(shade)+'"></span>'):cell('Not recorded',future?'tracker-future':'tracker-blank','');
       const values=factors.map(f=>{const v=d?personalScore(d,f):null,mark=marks[String(v)];return mark?cell(f[1]+': '+d.ratings[f[0]],'tracker-'+mark[0],mark[1]):cell(f[1]+': Not recorded',future?'tracker-future':'tracker-blank','');}).join('');
       const count=d?new Set(d.choices?.activities||[]).size:null;
       return '<tr><th scope="row">'+dateCell+'</th>'+mood+values+cell(count===null?'Not recorded':count+' selected activities',count===null?(future?'tracker-future':'tracker-blank'):'',count===null?'':count)+'</tr>';
     }).join('');
-    return '<section class="personal-section"><header><h2>My day monthly tracker</h2>'+trackerMonthControl()+'</header><div class="tracker-legend"><span>▲ Better</span><span>△ A bit better</span><span>● Usual</span><span>▽ A bit worse</span><span>▼ Worse</span><span>Blank = not recorded</span></div><div class="trend-plot-scroll"><table class="my-day-tracker"><thead><tr><th scope="col">Day</th><th scope="col">Shade of blue</th>'+factors.map((f,i)=>'<th scope="col" title="'+safe(f[1])+'">'+safe(short[i])+'</th>').join('')+'<th scope="col">Activities</th></tr></thead><tbody>'+grid+'</tbody></table></div><p class="personal-meta">Select a recorded date to open the saved note. Ratings are your recorded answers, not generated assessments.</p></section>';
+    return '<section class="personal-section"><header><h2>My day monthly tracker</h2></header><div class="tracker-legend"><span>▲ Better</span><span>△ A bit better</span><span>● Usual</span><span>▽ A bit worse</span><span>▼ Worse</span><span>Blank = not recorded</span></div><div class="trend-plot-scroll"><table class="my-day-tracker"><thead><tr><th scope="col">Day</th><th scope="col">Shade of blue</th>'+factors.map((f,i)=>'<th scope="col" title="'+safe(f[1])+'">'+safe(short[i])+'</th>').join('')+'<th scope="col">Activities</th></tr></thead><tbody>'+grid+'</tbody></table></div><p class="personal-meta">Select a recorded date to open the saved note. Ratings are your recorded answers, not generated assessments.</p></section>';
   }
   function savedNotesMarkup(){
-    const month=selectedTrackerMonth(),query=savedNoteQuery.trim().toLowerCase(),entries=dayEntries().filter(d=>d.date.startsWith(month)).reverse().filter(d=>!query||[formatDate(d.date),d.date,...daySections(d),...Object.values(extraDayLines(d))].join(' ').toLowerCase().includes(query));
+    const month=selectedTrackerMonth(),query=savedNoteQuery.trim().toLowerCase(),entries=dayEntries().filter(d=>d.date.startsWith(month)).reverse().filter(d=>!query||[formatRecordDay(d.date),d.date,...daySections(d),...Object.values(extraDayLines(d))].join(' ').toLowerCase().includes(query));
     const selected=entries.find(d=>d.id===selectedSavedNote),note=selected||entries[0];
     const titles=['Wellbeing','Support','Things I did, helped with or participated in','Observations and tomorrow'];
     const answer=(title,text)=>text?'<section class="saved-day-section"><h3>'+safe(title)+'</h3><p class="saved-day-answer">'+safe(text)+'</p></section>':'';
+    const wellbeing=d=>{
+      const ratings=dayFactors.map(f=>{const score=personalScore(d,f);return score===null?'':'<div class="saved-day-rating"><span>'+safe(f[1])+'</span><span class="saved-day-rating-answer" data-score="'+score+'">'+safe(d.ratings[f[0]])+'</span></div>';}).join('');
+      const text=d.notes?.wellbeing||'';
+      return (ratings||text)?'<section class="saved-day-section"><h3>Wellbeing</h3>'+(ratings?'<div class="saved-day-ratings">'+ratings+'</div>':'')+(text?'<p class="saved-day-answer">'+safe(text)+'</p>':'')+'</section>':'';
+    };
     const meta=d=>[d.notes?.supportPerson,supportHoursValue(d.supportHours)!==null?supportHoursValue(d.supportHours)+' hours':''].filter(Boolean).join(' · ');
     const mood=d=>{const shade=moodSelection(d.extraDay?.mood);return shade?'<span class="tracker-swatch" aria-label="Saved shade of blue" style="background:'+moodColor(shade)+'"></span>':'';};
-    const list=entries.map(d=>{const preview=[d.notes?.wellbeing,d.extraDay?.notes?.mood,d.notes?.observation,...daySections(d)].find(v=>String(v||'').trim())||'No written answers';return '<button type="button" class="note-item '+(d.id===note?.id?'selected':'')+'" data-select-saved-note="'+safe(d.id)+'" aria-pressed="'+(d.id===note?.id)+'"><span class="note-preview-heading"><strong>'+safe(formatDate(d.date))+'</strong>'+mood(d)+'</span>'+(meta(d)?'<small>'+safe(meta(d))+'</small>':'')+'<p>'+safe(preview.slice(0,90))+(preview.length>90?'…':'')+'</p></button>';}).join('');
-    const reader=note?'<div class="panel-head"><div><h2>'+safe(formatDate(note.date))+'</h2>'+(meta(note)?'<p class="muted">'+safe(meta(note))+'</p>':'')+'</div>'+mood(note)+'<button type="button" class="personal-action" data-edit-draft="'+safe(note.id)+'">Edit note</button></div><div class="note-body saved-day-body">'+daySections(note).map((text,i)=>answer(titles[i],text)).join('')+answer('Additional medication',extraDayLines(note).medication)+answer('Worries',extraDayLines(note).risks)+(note.extraDay?.notes?.mood?answer('Mood notes',note.extraDay.notes.mood):'')+'</div>':'<p class="personal-meta">Select a saved My day note.</p>';
-    return '<div class="toolbar saved-notes-toolbar">'+trackerMonthControl()+'<input aria-label="Search saved notes" type="search" data-saved-note-search placeholder="Search notes or date" value="'+safe(savedNoteQuery)+'"></div><div class="note-layout saved-note-layout'+(selected?' note-reading':'')+'"><button type="button" class="note-mobile-back" data-saved-note-back>‹ Back to notes</button><div class="note-list">'+(list||'<p class="personal-meta">No matching saved notes.</p>')+'</div><div class="panel reader">'+reader+'</div></div>';
+    const list=entries.map(d=>{const preview=[d.notes?.wellbeing,d.extraDay?.notes?.mood,d.notes?.observation,...daySections(d)].find(v=>String(v||'').trim())||'No written answers';return '<button type="button" class="note-item '+(d.id===note?.id?'selected':'')+'" data-select-saved-note="'+safe(d.id)+'" aria-pressed="'+(d.id===note?.id)+'"><span class="note-preview-heading"><strong>'+safe(formatRecordDay(d.date))+'</strong>'+mood(d)+'</span>'+(meta(d)?'<small>'+safe(meta(d))+'</small>':'')+'<p>'+safe(preview.slice(0,90))+(preview.length>90?'…':'')+'</p></button>';}).join('');
+    const reader=note?'<div class="panel-head"><div><h2>'+safe(formatRecordDay(note.date))+'</h2>'+(meta(note)?'<p class="muted">'+safe(meta(note))+'</p>':'')+'</div>'+mood(note)+'<button type="button" class="personal-action" data-edit-draft="'+safe(note.id)+'">Edit note</button></div><div class="note-body saved-day-body">'+wellbeing(note)+daySections(note).map((text,i)=>i===0?'':answer(titles[i],text)).join('')+answer('Additional medication',extraDayLines(note).medication)+answer('Worries',extraDayLines(note).risks)+(note.extraDay?.notes?.mood?answer('Mood notes',note.extraDay.notes.mood):'')+'</div>':'<p class="personal-meta">Select a saved My day note.</p>';
+    return '<div class="toolbar saved-notes-toolbar"><input aria-label="Search saved notes" type="search" data-saved-note-search placeholder="Search notes or date" value="'+safe(savedNoteQuery)+'"></div><div class="note-layout saved-note-layout'+(selected?' note-reading':'')+'"><button type="button" class="note-mobile-back" data-saved-note-back>‹ Back to notes</button><div class="note-list">'+(list||'<p class="personal-meta">No matching saved notes.</p>')+'</div><div class="panel reader">'+reader+'</div></div>';
   }
   function trendMarkup(){
-    const entries=dayEntries(),notes=existingNotes(),weeks=weekKeys(trendPeriod),display=weeks.slice(Math.max(0,weeks.length-trendOffset-4),weeks.length-trendOffset);
+    const month=selectedTrackerMonth(),end=trendMonthEnd(),entries=dayEntries().filter(d=>d.date.startsWith(month)&&d.date<=end),notes=existingNotes().filter(n=>noteDate(n).startsWith(month)&&noteDate(n)<=end),first=weekKey(month+'-01'),last=weekKey(end),span=Math.round((Date.parse(last)-Date.parse(first))/604800000)+1,display=weekKeys(span,end),weeks=display;
     if(!display.includes(trendWeek))trendWeek=display.at(-1);
     const weekly=dayFactors.map(f=>({values:display.map(w=>mean(entries.filter(d=>weekKey(d.date)===w).map(d=>personalScore(d,f)).filter(v=>v!==null)))}));
     const comparisonFactors=dayFactors.filter(f=>workerFactorKeys[f[0]]);
@@ -1638,11 +1690,10 @@ function editedHandoverLines(d){
     const comparison=weeklyComparisonData(entries,notes,display,comparisonFactor);
     const option=(value,label,selected)=>'<option value="'+safe(value)+'" '+(String(value)===String(selected)?'selected':'')+'>'+safe(label)+'</option>';
     const supportHours=weeklyHours(entries,notes,display);
-    const appointments=entries.filter(d=>d.appointment&&d.date>=weeks[0]).map(d=>({date:d.date,name:d.notes.appointment||'Not specified',effect:d.effect||'unknown',outcome:d.notes.appointmentOutcome||''})).concat(rows.filter(r=>r.kind==='appointment'&&r.record_date>=weeks[0]).map(r=>({date:r.record_date,name:r.title,effect:r.effectiveness||'unknown',outcome:r.outcome||''})));
+    const appointments=entries.filter(d=>d.appointment&&d.date>=weeks[0]).map(d=>({date:d.date,name:d.notes.appointment||'Not specified',effect:d.effect||'unknown',outcome:d.notes.appointmentOutcome||''})).concat(rows.filter(r=>r.kind==='appointment'&&r.record_date.startsWith(month)&&r.record_date<=end).map(r=>({date:r.record_date,name:r.title,effect:r.effectiveness||'unknown',outcome:r.outcome||''})));
     const names=[...new Set(appointments.map(a=>a.name))];
     const participation=display.map(w=>{const ds=entries.filter(d=>weekKey(d.date)===w);return {values:[ds.length?ds.filter(d=>(d.choices.activities||[]).length>0).length:null,ds.length?ds.filter(d=>dayFactors.some(f=>{const score=personalScore(d,f);return score!==null&&score<0;})).length:null]};});
-    const intro='<div class="records-trend-controls"><label>Period<select data-trend-period>'+[[4,'Month'],[13,'3 months'],[26,'6 months'],[52,'Year']].map(v=>option(v[0],v[1],trendPeriod)).join('')+'</select></label><button type="button" class="personal-action" data-trend-older '+(trendOffset+4>=weeks.length?'disabled':'')+'>‹ Earlier</button><span>'+safe(formatDate(display[0]))+' to '+safe(formatDate(display.at(-1)))+'</span><button type="button" class="personal-action" data-trend-newer '+(!trendOffset?'disabled':'')+'>Later ›</button></div>';
-    return '<section class="personal-section trend-header"><h2>Trends in wellbeing</h2>'+intro+'</section>'+'<section class="personal-section trend-main" data-export-title="Trends in wellbeing"><h2>Weekly wellbeing</h2>'+weeklyTrendChart(display,dayFactors.map(f=>f[1]),weekly)+'<p class="personal-meta">Each weekly average uses only recorded answers. Zero represents usual. Unrecorded values are not treated as zero.</p></section>'+
+    return '<section class="personal-section trend-header"><h2>Trends in wellbeing</h2></section>'+'<section class="personal-section trend-main" data-export-title="Trends in wellbeing"><h2>Weekly wellbeing</h2>'+weeklyTrendChart(display,dayFactors.map(f=>f[1]),weekly)+'<p class="personal-meta">Each weekly average uses only recorded answers. Zero represents usual. Unrecorded values are not treated as zero.</p></section>'+
       '<section class="personal-section trend-right"><h2>My observations and worker observations</h2><label>Wellbeing factor<select data-trend-factor>'+comparisonFactors.map(f=>option(f[0],f[1],comparisonFactor[0])).join('')+'</select></label>'+weeklyComparisonChart(comparison,comparisonFactor)+'<p class="personal-meta">Only explicitly comparable ratings are included. Missing observations do not indicate an absence of difficulty.</p></section>'+
       dayTrackerMarkup(entries)+
       '<section class="personal-section trend-left"><h2>Participation and wellbeing</h2>'+barChart(['Days with activities','Days with a worse factor'],display.map(formatDate),participation,false)+'</section>'+
@@ -1760,9 +1811,10 @@ function editedHandoverLines(d){
     el.removeAttribute('aria-busy');
     if(!allowed){el.innerHTML=card('My records','<p>This area is only available to Georgia’s verified account.</p>'+notice+button('Try again','data-retry'));wire(el);return;}
     if(!loaded){el.innerHTML=card('My records',notice+button('Try again','data-retry'));wire(el);return;}
-    if(recordsTab==='trends'&&!financeToken){document.getElementById('title').textContent="Georgia's Notes";financeLockView();return;}
+    syncRecordsMonthHeader();
+    if(recordsTab==='trends'&&!financeToken){document.getElementById('title').textContent="Georgia's Records";financeLockView();return;}
     if(!dailyDraft)dailyDraft=dayDraftFor(today());
-    const pageHeading=document.getElementById('title');if(pageHeading)pageHeading.textContent=recordsTab==='day'?'My day notes':"Georgia's Notes";
+    const pageHeading=document.getElementById('title');if(pageHeading)pageHeading.textContent=recordsTab==='day'?'My day notes':"Georgia's Records";
     let body=document.getElementById('records-tab-content');
     if(!body){
       el.innerHTML='<div id="records-personal-header">'+recordsHeader(recordsTab)+'</div><div id="records-tab-content"></div>';
@@ -2081,7 +2133,6 @@ function editedHandoverLines(d){
         dailyDraft.appointmentType=Object.hasOwn(dayAppointmentTypes,target.value)?target.value:'';
         dirty=true;dayMessage='';draw();document.querySelector('#personal-space [data-day-appointment-type]')?.focus({preventScroll:true});return;
       }
-      if(target.matches('[data-tracker-month]')){if(/^\d{4}-(0[1-9]|1[0-2])$/.test(target.value)&&target.value<=today().slice(0,7)){trackerMonth=target.value;selectedSavedNote='';draw();}return;}
       if(target.matches('[data-trend-period]')){trendPeriod=Number(target.value);trendOffset=0;trendWeek='';draw();return;}
       if(target.matches('[data-trend-week]')){trendWeek=target.value;draw();return;}
       if(target.matches('[data-trend-factor]')){trendFactor=target.value;draw();return;}
