@@ -258,10 +258,13 @@
     .managed-task-group h4{font-size:clamp(17px,2.3vw,23px);text-transform:uppercase;letter-spacing:.04em;margin:0 0 12px;color:#23383f;font-weight:800}
     .managed-task-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:5px}
     .managed-task-tiles .records-task-row{display:block;position:relative;border:2px solid transparent;border-radius:12px;background:transparent;min-width:0}
-    .managed-task-tiles .records-task-row[data-status="2"]{background:#d3e9d5;border-color:#307545}
-    .managed-task-tiles .records-task-row[data-status="0"]{background:#f3d9dc;border-color:#b34450}
+    .managed-task-tiles .records-task-row[data-status="2"]{background:transparent;border-color:transparent}
+    .managed-task-tiles .records-task-row[data-status="0"]{background:transparent;border-color:transparent}
     #personal-space .managed-task-tiles .records-task-row [data-task-toggle]{display:flex;flex-direction:column;gap:7px;align-items:center;justify-content:flex-start;text-align:center;width:100%;padding:8px 4px 5px;min-height:122px}
     .managed-task-tiles .managed-picture{width:clamp(48px,6vw,72px);height:clamp(48px,6vw,72px);color:#24383d;stroke-width:1.35}
+    .managed-task-tiles .managed-fill{fill:none;transition:fill .12s ease}
+    .managed-task-tiles .records-task-row[data-status="2"] .managed-fill{fill:#7dbb88}
+    .managed-task-tiles .records-task-row[data-status="0"] .managed-fill{fill:#e8a7ac}
     .managed-task-tiles .records-task-name{font-size:13px;font-weight:650;color:#24383d;line-height:1.3}
     .managed-task-tiles .records-task-answer{font-size:11px}
     .managed-task-tiles .records-task-row[data-status="1"] .records-task-answer{visibility:hidden}
@@ -635,29 +638,32 @@
     ['Hydrate','hydrate',Array.from({length:4},(_,i)=>['Glass '+(i+1),'Glass '+(i+1),'glass'])],
     ['Maintain','maintain',[['Hang up towel','Hang up towel','towel'],['Tidy room','Tidy room','bed'],['Laundry','Do laundry','laundry'],['Put away clothes','Put away clothes','hanger'],['Food preparation','Meal prep','meal']]]
   ];
-  const managedTilePaths={
-    rise:'M12 7a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM8 23v-7l-3-3 2-5h10l2 5-3 3v7M12 16v7',
-    shower:'M3 6V3h6l5 5M8 11l8-8M12 13l-1 2m5-3-1 2m4 1-1 2m-5 1-1 2m5-1-1 2m4-1-1 2',
-    teeth:'M3 5h7l1 16H2L3 5ZM4 2h5v3M6 10v7M17 3h4v6h-4zM18 9v13M17 5h4M17 7h4',
-    shirt:'M8 3l4 2 4-2 5 4-3 5-3-2v11H9V10l-3 2-3-5 5-4Z',
-    hanger:'M12 7a2 2 0 1 0-2-2M12 7v3l9 6a2 2 0 0 1-1 3H4a2 2 0 0 1-1-3l9-6',
-    breakfast:'M3 9h12v5a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V9Zm12 1h3a3 3 0 0 1 0 6h-3M2 21h19M7 2c-2 2 2 3 0 5m5-5c-2 2 2 3 0 5',
-    meal:'M3 12h18a9 9 0 0 1-18 0ZM7 21h10M8 8l3-5m4 5 3-5M3 9h18',
-    glass:'M4 3h16l-2 18H6L4 3Zm2 8c4-3 8 3 12 0',
-    towel:'M5 3h14M7 4v16l4-2 4 2V4M15 4h2v11M8 15h6',
-    bed:'M3 4v17m18-9v9M3 17h18M3 12h18v5M6 8h5v4H6zM13 8h5v4h-5z',
-    laundry:'M3 3h18v18H3zM3 8h18M6 5h1M10 5h1M17 14a5 5 0 1 1-10 0 5 5 0 0 1 10 0',
-    dog:'M8 12c-3 0-5 3-4 6s4 3 8 1c4 2 7 2 8-1s-1-6-4-6M6 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4M11 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4M16 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4M20 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4',
-    groceries:'M3 8h18l-2 13H5L3 8Zm4 0 3-5m7 5-3-5M9 11v6m6-6v6',
-    admin:'M5 4h14v17H5zM9 2h6v4H9zM8 10h2m2 0h4m-8 5h2m2 0h4',
-    clean:'M4 20l5-10 5 3-6 8zM11 11l7-9M4 17l6 3',
-    talk:'M3 4h18v12H9l-6 5zM7 8h10m-10 4h7',
-    work:'M8 6V3h8v3M3 6h18v15H3zM3 12h18M10 12v3h4v-3',
-    social:'M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M16 12a4 4 0 1 0 0-8M2 21v-3a6 6 0 0 1 12 0v3M17 14a5 5 0 0 1 5 5v2',
-    general:'M5 4h14v17H5zM8 9h8m-8 5h8m-8 4h5'
-  };
   const managedTileMeta=value=>managedTileGroups.flatMap(g=>g[2]).find(t=>t[0]===value)||[value,dayTaskLabel(value),/dog|myra/i.test(value)?'dog':/grocer|errand/i.test(value)?'groceries':/admin|appointment/i.test(value)?'admin':/clean|chore/i.test(value)?'clean':/communication|message/i.test(value)?'talk':/social/i.test(value)?'social':/work|professional/i.test(value)?'work':/eat|food|cook/i.test(value)?'meal':/drink/i.test(value)?'glass':/sheet|bed/i.test(value)?'bed':/self.care/i.test(value)?'shirt':'general'];
-  function managedTileGraphic(value){const p=managedTilePaths[managedTileMeta(value)[2]]||managedTilePaths.general;return '<svg class="managed-picture" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+p+'"/></svg>';}
+  const managedTileIllustrations={
+    rise:['M12 1.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4Z M9 9h6l2 2 2.5 6-2.3 1-2.1-4V23h-3v-6h-.4v6h-3v-9l-2.2 4.1-2.2-1 2.4-6 2.3-2Z',''],
+    shower:['M3 3h3l3 3-1.2 1.2L5 4.7H3Z M8 9l6-6 3 1.6 2 2-8 8-2-2Z','M11 15l-1 2m4-1-1 2m4-5-1 2m4-1-1 2m-3 2-1 2m5-1-1 2M7 18l-1 2'],
+    teeth:['M3 7h7l1 15H2L3 7Z M4 1h5v6H4Z M17 2h4v7h-4Z M18 9h2v13h-2Z','M4 11h5v7H4ZM17 4h4m-4 2h4'],
+    shirt:['M8 3l4 2 4-2 5 4-3 5-3-1v11H9V11l-3 1-3-5 5-4Z','M8 3c1 4 7 4 8 0M9 19h6'],
+    hanger:['M4 17h16l2 4H2z','M12 8a2 2 0 1 0-2-2m2 2v3L3 17m9-6 9 6'],
+    breakfast:['M2 8h11v6a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5Z M14 16c2-4 6-4 8 0l-1 4h-8Z','M13 9h2a3 3 0 0 1 0 6h-2M1 21h13M5 2c-2 2 2 3 0 4m5-4c-2 2 2 3 0 4m6 11 2 3m2-4-1 4'],
+    meal:['M3 12h18a9 9 0 0 1-18 0Z M8 20h8l1 2H7Z M5 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z M10 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z M17 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z','M5 12v-2m5 2V9m7 3V8M3 15h18'],
+    glass:['M4 3h16l-2 18H6Z','M4 4c4 2 12 2 16 0M5 11c4-3 8 3 14 0'],
+    towel:['M8 4h8v18l-4-2-4 2Z M16 4h3v14h-3Z','M3 2h18M8 15h8'],
+    bed:['M3 12h18v6H3Z M5 8h6v4H5Z M13 8h6v4h-6Z','M3 3v19m18-12v12M3 18h18M5 8V6h14v2'],
+    laundry:['M3 2h18v20H3Z M12 20a6 6 0 1 0 0-12 6 6 0 0 0 0 12Z','M3 7h18M6 4h1m3 0h1m-4 10c3-4 7 4 10 0'],
+    dog:['M8 12c-3 0-5 3-4 6s4 3 8 1c4 2 7 2 8-1s-1-6-4-6Z M6 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM11 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM16 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM20 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z',''],
+    groceries:['M3 8h18l-2 13H5Z','M7 8l3-5m7 5-3-5M9 11v6m6-6v6'],
+    admin:['M5 4h14v17H5Z M9 2h6v4H9Z','M8 10h2m2 0h4m-8 5h2m2 0h4'],
+    clean:['M4 20l5-10 5 3-6 8Z','M11 11l7-9M4 17l6 3'],
+    talk:['M3 4h18v12H9l-6 5Z','M7 8h10m-10 4h7'],
+    work:['M3 6h18v15H3Z','M8 6V3h8v3M3 12h18M10 12v3h4v-3'],
+    social:['M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2 21v-3a6 6 0 0 1 12 0v3Z M17 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z M17 14a5 5 0 0 1 5 5v2Z',''],
+    general:['M5 4h14v17H5Z','M8 9h8m-8 5h8m-8 4h5']
+  };
+  function managedTileGraphic(value){
+    const p=managedTileIllustrations[managedTileMeta(value)[2]]||managedTileIllustrations.general;
+    return '<svg class="managed-picture" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="managed-fill" fill-rule="evenodd" d="'+p[0]+'"/><path d="'+p[1]+'"/></svg>';
+  }
   const workerActivityLabels=[...workerTaskLabels,'Eat','Drink',...workerOutingLabels.filter(label=>!['Social','Work'].includes(label))];
   // Keep the stored task key shared with the worker form.
   const dayTaskLabel=value=>value==='Self-care'?'Shower/get dressed':value;
