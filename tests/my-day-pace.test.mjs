@@ -30,9 +30,9 @@ test('Tomorrow pace is optional, replaces the previous answer and follows sharin
   assert.match(api.dayMarkup(),/data-day-pace[^>]*value="1.63"/);
   slider.value='2';el.oninput({target:slider});
   assert.equal(slider['aria-valuetext'],'A faster pace');
-  click({paceOption:'3'});
-  assert.equal(day.choices.pace[0],'Decide on the day');
-  assert.match(api.dayMarkup(),/data-pace-option="3" aria-pressed="true"/);
+  assert.doesNotMatch(tomorrow,/data-pace-option/);
+  day.choices.pace=['Decide on the day'];delete day.sliderPositions.pace;
+  assert.match(api.dayMarkup(),/<output aria-live="polite">Decide on the day<\/output>/);
   slider.value='0';el.oninput({target:slider});
   assert.match(api.dayMarkup(),/data-day-pace [^>]*value="0"/);
   assert.deepEqual([...day.choices.pace],['A slower pace']);
@@ -101,4 +101,17 @@ test('Assistance and anxiety retain continuous positions with compatible recorde
   anxiety.value="0";el.oninput({target:anxiety});
   assert.equal(saved.sliderPositions.anxiety,0);assert.equal(saved.anxiety,1);
   assert.match(api.dayMarkup(),/id="records-anxiety-label">Not anxious<\/output>/);
+});
+
+test('Handover text label updates from the exact nightly recipient lookup',()=>{
+ const src=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
+ const helpers=src.slice(src.indexOf('  const recordTabs='),src.indexOf('  function main(){'));
+ let success,requestArgs;const label={textContent:''};
+ const run={withSuccessHandler(fn){success=fn;return this},withFailureHandler(){return this},SUPPORT_APP_nextVisitor(...args){requestArgs=args}};
+ const ctx={crypto,window:{google:{script:{run}}},google:{script:{run}},view:'personal',allowed:true,recordsTab:'day',document:{getElementById:()=>label},dailyDraft:{date:'2026-12-10'}};
+ const api=runInNewContext(helpers+';({handoverRecipientLabel,loadDayHandoverRecipient})',ctx);
+ assert.equal(api.handoverRecipientLabel('2026-12-10'),'Anything specific for the next person');
+ api.loadDayHandoverRecipient('2026-12-10');assert.deepEqual(requestArgs,['2026-12-10','','nightly']);
+ success({name:'Example worker'});assert.equal(label.textContent,'Anything specific for Example worker');
+ assert.equal(api.handoverRecipientLabel('2026-12-11'),'Anything specific for the next person');
 });

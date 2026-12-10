@@ -118,10 +118,10 @@ test('calendar choices are date scoped and appointment types have tailored choic
   assert.ok(!api.appointmentChangeOptions(result).includes('AAC'));
 });
 
-test('appointment dropdowns are integrated without removing existing appointment fields',()=>{
-  assert.match(src,/data-day-calendar-appointment/);
+test('Appointment name is an editable autofilled text field, with the type dropdown retained',()=>{
+  assert.doesNotMatch(src,/data-day-calendar-appointment/);
   assert.match(src,/data-day-appointment-type/);
-  assert.match(src,/textField\('appointment','Appointment or practitioner',true\)/);
+  assert.match(src,/aria-label="Appointment or practitioner" data-day-note="appointment"/);
   assert.match(src,/Appointment effectiveness/);
   assert.match(src,/Appointment changes/);
 });
@@ -198,4 +198,14 @@ test('daytime and sleep medication groups are independent, old answers are retai
  assert.match(html,/data-extra-medication="None" data-extra-medication-group="medicationSleep" aria-pressed="false"/);
  assert.match(html,/Previous answer. Needed and took/);
  assert.match(api.extraDayLines(day).medication,/Last night medication: Not enough/);
+});
+
+test('Appointment text autofills from the calendar only when selected and preserves manual changes',()=>{
+ const scope={crypto,formatDate:String,safe:escape,rows:[]};
+ const api=runInNewContext(helpers+';({blankDay,prefillDayAppointment})',scope);
+ const d=api.blankDay('2026-12-09');
+ const calendar={events:[{id:'1',day:d.date,title:'Speech pathology',time:'10:00',type:'Appointment'},{id:'2',day:d.date,title:'Cancelled GP',type:'Cancelled appointment'}]};
+ assert.equal(api.prefillDayAppointment(d,calendar),false);d.appointment=true;
+ assert.equal(api.prefillDayAppointment(d,calendar),true);assert.equal(d.notes.appointment,'Speech pathology');assert.equal(d.appointmentType,'Speech pathology');
+ d.notes.appointment='';assert.equal(api.prefillDayAppointment(d,calendar),false);assert.equal(d.notes.appointment,'');
 });

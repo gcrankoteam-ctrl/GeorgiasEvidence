@@ -629,3 +629,16 @@ test('signed-in owner can list daily records without a finance session, workers 
  assert.equal(d.calls[1].options.method,'PATCH');assert.equal(d.calls[2].options.method,'POST');
  assert.doesNotMatch(d.calls[2].options.headers.Prefer,/merge-duplicates/);
 });
+
+test('Nightly next visitor lookup requires the owner and leaves normal worker routing unchanged',async()=>{
+ const make=mode=>new Request('https://app.example/api/rpc',{method:'POST',headers:{Origin:'https://app.example',Authorization:'Bearer test','Content-Type':'application/json'},body:JSON.stringify({action:'SUPPORT_APP_nextVisitor',args:['2026-12-10','',mode]})});
+ const no=mocked(worker);
+ assert.equal((await handle(make('nightly'),env,no.fetcher)).status,403);assert.equal(no.calls.length,1);
+ let bridgeCalls=0;
+ const fetcher=async(url,options)=>{
+   if(url.endsWith('/auth/v1/user'))return Response.json({id:userId,email:owner,email_confirmed_at:'2026-11-01'});
+   if(url===env.APPS_SCRIPT_URL){bridgeCalls++;const payload=JSON.parse(JSON.parse(options.body).payload);assert.equal(payload.action,'SUPPORT_APP_nextVisitor');assert.equal(payload.args[2],'nightly');return Response.json({ok:true,result:{name:'Example worker'}});}
+   throw Error('Unexpected request');
+ };
+ const result=await handle(make('nightly'),env,fetcher);assert.equal(result.status,200);assert.equal((await result.json()).result.name,'Example worker');assert.equal(bridgeCalls,1);
+});
