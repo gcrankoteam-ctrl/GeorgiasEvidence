@@ -209,3 +209,18 @@ test('Appointment text autofills from the calendar only when selected and preser
  assert.equal(api.prefillDayAppointment(d,calendar),true);assert.equal(d.notes.appointment,'Speech pathology');assert.equal(d.appointmentType,'Speech pathology');
  d.notes.appointment='';assert.equal(api.prefillDayAppointment(d,calendar),false);assert.equal(d.notes.appointment,'');
 });
+
+
+test('Georgia notes navigation is owner-only and opens trends while My Day retains its default',()=>{
+ const start=src.indexOf('  function renderGeorgiaNotesNavigation(){');
+ const end=src.indexOf('  const originalNoteShortcut=',start);
+ let added=null,removed=false,clicked=null,goArgs=null;
+ const nav={querySelector:()=>({after:link=>{added=link;link.isConnected=true;}}),append:link=>{added=link;}};
+ const scope={allowed:false,view:'support',saving:false,dirty:false,confirm:()=>true,document:{getElementById:id=>id==='nav'?nav:id==='georgia-notes-nav'?added:null,createElement:()=>({dataset:{},setAttribute(){},addEventListener:(name,cb)=>{clicked=cb;},remove(){removed=true;added=null;}})},window:{go:(...args)=>{goArgs=args;scope.view='personal';},nav(){}},navigateFromShell(){}};
+ const render=runInNewContext(src.slice(start,end)+';renderGeorgiaNotesNavigation',scope);
+ render();assert.equal(added,null);
+ scope.allowed=true;render();assert.equal(added.title,"Georgia's Notes");
+ clicked({preventDefault(){},stopImmediatePropagation(){}});assert.deepEqual(goArgs,['personal','trends']);
+ scope.allowed=false;render();assert.equal(removed,true);assert.equal(added,null);
+ assert.match(src,/if\(recordsTab==='trends'&&!financeToken\)/);
+});

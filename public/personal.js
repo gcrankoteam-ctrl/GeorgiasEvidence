@@ -667,10 +667,22 @@
 
   `;
   document.head.append(style);
-  let accountChecked=false,checkingShortcut=false;
+  let accountChecked=false,checkingShortcut=false,loadedWithFinance=false;
   function menu(){
     accountChecked=true;
     window.renderPersonalFinanceNavigation?.();
+    renderGeorgiaNotesNavigation();
+  }
+  function renderGeorgiaNotesNavigation(){
+    const existing=document.getElementById('georgia-notes-nav');
+    if(!allowed){existing?.remove();return;}
+    const nav=document.getElementById('nav');if(!nav||existing)return;
+    const link=document.createElement('a');
+    link.id='georgia-notes-nav';link.className='shell-nav-link';link.href='#personal';link.dataset.view='personal';link.setAttribute('aria-label',"Georgia's Notes");link.title="Georgia's Notes";
+    link.innerHTML="<span class='shell-nav-icon' aria-hidden='true'><svg viewBox='0 0 24 24'><rect x='3' y='2' width='18' height='20' rx='2'/><path d='M7 2v20M10 16l3-4 3 2 3-6'/></svg></span><span class='nav-label'>Georgia's Notes</span>";
+    link.addEventListener('click',event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();event.stopImmediatePropagation();if(saving)return;if(view==='personal'&&dirty&&!confirm('Leave this unsaved private record?'))return;window.go('personal','trends');if(view==='personal')navigateFromShell('personal');});
+    nav.querySelector('[data-view=notes]')?.after(link);if(!link.isConnected)nav.append(link);
+    window.nav?.();
   }
   const originalNoteShortcut=window.openShiftNoteFromShell;
   window.openShiftNoteFromShell=async function(){
@@ -684,8 +696,8 @@
     }
     if(!allowed)return originalNoteShortcut.apply(this,arguments);
     document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
-    recordsTab='day';if(view==='personal')draw();
-    navigateFromShell('personal');
+    if(view==='personal')window.go('personal','day');
+    else navigateFromShell('personal');
   };
   window.renderShiftNoteLink=function(){
     const existing=document.getElementById('notes-submit-shift-link');
@@ -696,17 +708,18 @@
     link.onclick=event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();navigateFromShell('submit');};
     if(refresh.nextElementSibling!==link)refresh.after(link);
   };
-  function wipe(){dailyDraft=null;recordsTab='day';dayOpen=new Set([0,1,2]);dayTextOpen.clear();dayWorkerCalendars.clear();dayWorkerPending.clear();dayHandoverRecipients.clear();dayHandoverPending.clear();showFactors=false;showDayPreview=false;dayMessage='';trendPeriod=4;trendOffset=0;trendWeek='';evidenceDisplay=[];excludedExport=new Set();excludedDays=new Set();exportPrivateObservations=false;version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
+  function wipe(){loadedWithFinance=false;dailyDraft=null;recordsTab='day';dayOpen=new Set([0,1,2]);dayTextOpen.clear();dayWorkerCalendars.clear();dayWorkerPending.clear();dayHandoverRecipients.clear();dayHandoverPending.clear();showFactors=false;showDayPreview=false;dayMessage='';trendPeriod=4;trendOffset=0;trendWeek='';evidenceDisplay=[];excludedExport=new Set();excludedDays=new Set();exportPrivateObservations=false;version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
   const previousGo=window.go;
   const isRecordsView=v=>v==='personal';
-  window.go=function(dest){
+  window.go=function(dest,requestedTab){
     const inside=isRecordsView(view),next=isRecordsView(dest);
     if(inside&&saving)return;
     if(inside&&!next&&dirty&&!confirm('Leave this unsaved private record?'))return;
-    if(dest==='personal'&&!inside)recordsTab='day';
+    if(dest==='personal'&&(!inside||requestedTab))recordsTab=requestedTab==='trends'?'trends':'day';
     if(dest==='finances'||dest==='invoicehistory'){ndisRequest++;ndisLoading=false;if(loading){version++;loading=false;}}
     const result=previousGo.apply(this,arguments);
     if(inside&&!isRecordsView(view))wipe();
+    if(requestedTab&&view==='personal')draw();
     return result;
   };
   document.addEventListener('pointerdown',event=>{
@@ -714,25 +727,26 @@
     if(picker&&!picker.contains(event.target))picker.open=false;
   },true);
   window.addEventListener('pagehide',()=>{if(isRecordsView(view)){content.replaceChildren();wipe();}});
-  window.addEventListener('pageshow',event=>{if(event.persisted&&isRecordsView(view)){allowed=false;accountChecked=false;lockFinanceSession();}});
-  window.addEventListener('storage',event=>{if(event.key==='georgia-support-session'||event.key===null){allowed=false;accountChecked=false;document.getElementById('finance-my-records-link')?.remove();wipe();if(isRecordsView(view)){content.replaceChildren();lockFinanceSession();}}});
+  window.addEventListener('pageshow',event=>{if(event.persisted&&isRecordsView(view)){allowed=false;accountChecked=false;renderGeorgiaNotesNavigation();lockFinanceSession();}});
+  window.addEventListener('storage',event=>{if(event.key==='georgia-support-session'||event.key===null){allowed=false;accountChecked=false;document.getElementById('finance-my-records-link')?.remove();renderGeorgiaNotesNavigation();wipe();if(isRecordsView(view)){content.replaceChildren();lockFinanceSession();}}});
   window.addEventListener('beforeunload',event=>{if(isRecordsView(view)&&(dirty||saving)){event.preventDefault();event.returnValue='';}});
   async function refresh(){
     if(view!=='personal'||loading||saving||form)return;
     const request=++version;loading=true;error='';draw();
     try{
       const account=await rpc('Access');if(request!==version||view!=='personal')return;
-      allowed=account.allowed===true;if(!allowed)throw Error('This area is private.');
+      allowed=account.allowed===true;if(!allowed){renderGeorgiaNotesNavigation();throw Error('This area is private.');}
       menu();
       const result=await rpc(financeToken?'List':'DayList');if(request!==version||view!=='personal')return;
-      rows=Array.isArray(result.records)?result.records:[];limited=result.limited===true;loaded=true;if(!dailyDraft||!dirty)dailyDraft=dayDraftFor(dailyDraft?.date||today(),rows,dailyDraft?.id);loadNdisSummary();
-    }catch(e){if(request!==version||view!=='personal')return;error=e.message;if([401,403].includes(e.status)){allowed=false;accountChecked=false;rows=[];loaded=false;document.getElementById('finance-my-records-link')?.remove();}}
+      rows=Array.isArray(result.records)?result.records:[];loadedWithFinance=!!financeToken;limited=result.limited===true;loaded=true;if(!dailyDraft||!dirty)dailyDraft=dayDraftFor(dailyDraft?.date||today(),rows,dailyDraft?.id);loadNdisSummary();
+    }catch(e){if(request!==version||view!=='personal')return;error=e.message;if([401,403].includes(e.status)){allowed=false;accountChecked=false;rows=[];loaded=false;renderGeorgiaNotesNavigation();document.getElementById('finance-my-records-link')?.remove();}}
     finally{if(request===version&&view==='personal'){loading=false;draw();}}
   }
   const originalRefresh=window.refresh;
   window.refresh=function(){if(view==='personal'){dayWorkerCalendars.clear();dayWorkerPending.clear();dayHandoverRecipients.clear();dayHandoverPending.clear();loadNdisSummary(true);return refresh();}return originalRefresh.apply(this,arguments);};
   window.renderPersonal=function(){
     if(view!=='personal')return;
+    if(financeToken&&loaded&&!loadedWithFinance){loaded=false;error='';}
     if(!document.getElementById('personal-space')){content.innerHTML='<div id="personal-space"></div>';draw();}else if(loaded)syncSharedFinance();
     if(!loaded&&!loading&&!error)refresh();
   };
@@ -1670,8 +1684,9 @@ function editedHandoverLines(d){
     el.removeAttribute('aria-busy');
     if(!allowed){el.innerHTML=card('My records','<p>This area is only available to Georgia’s verified account.</p>'+notice+button('Try again','data-retry'));wire(el);return;}
     if(!loaded){el.innerHTML=card('My records',notice+button('Try again','data-retry'));wire(el);return;}
+    if(recordsTab==='trends'&&!financeToken){document.getElementById('title').textContent="Georgia's Notes";financeLockView();return;}
     if(!dailyDraft)dailyDraft=dayDraftFor(today());
-    const pageHeading=document.getElementById('title');if(pageHeading)pageHeading.textContent=recordsTab==='day'?'My day notes':'My records';
+    const pageHeading=document.getElementById('title');if(pageHeading)pageHeading.textContent=recordsTab==='day'?'My day notes':"Georgia's Notes";
     let body=document.getElementById('records-tab-content');
     if(!body){
       el.innerHTML='<div id="records-personal-header">'+recordsHeader(recordsTab)+'</div><div id="records-tab-content"></div>';
