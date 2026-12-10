@@ -137,7 +137,7 @@ test('My records has an inline daily form and independent tabs, separate from fi
  const {readFileSync}=await import('node:fs');
  const source=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
  assert.doesNotMatch(source,/data-tab=/);
- assert.match(source,/recordTabs=\[\['day','My day'\],\['trends','Trends in wellbeing'\],\['messages','Handovers and emails'\]\]/);
+ assert.match(source,/recordTabs=\[\['day','My day'\],\['trends','Trends in wellbeing'\],\['saved','Saved notes'\],\['messages','Handovers and emails'\]\]/);
  assert.doesNotMatch(source,/function sharedFinanceMarkup/);
  assert.match(source,/finance-my-records-link/);
  assert.match(source,/return dayMarkup\(\)/);
@@ -276,7 +276,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  const src=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
  const fragment=src.slice(src.indexOf('  const recordTabs='),src.indexOf('  function main(){'));
  const scope={crypto,today:()=> '2026-12-07',safe:v=>String(v??''),formatDate:v=>String(v??''),effects:{unknown:'Too early to tell',helpful:'Helpful',partly:'Partly helpful',not_helpful:'Not helpful',worse:'Made things harder'},rows:[],dailyDraft:{id:recordId,date:'2026-12-07',ratings:{},choices:{},notes:{},share:{},appointment:false,anxiety:0,approach:''},dayOpen:new Set([0,1,2]),showFactors:false,showTaskDetails:false,dayMessage:'',showDayPreview:false,saving:false,trendPeriod:4,trendOffset:0,trendWeek:'',trendFactor:'pain',evidenceDisplay:[],excludedExport:new Set(),excludedDays:new Set(),exportPrivateObservations:false,exportParts:new Set(),data:null,monthSourceData:null,section:key=>key,planNeedsPanel:()=>'',goalDisplayText:v=>v,financeToken:'token',journalMonthKey:'2026-12',ndisError:''};
- const api=runInNewContext(fragment+';({dayMarkup,trendMarkup,weeklyTrendChart,weeklyComparisonChart,weeklyComparisonData,dayFactors,messageMarkup,recordsHeader,daySupportHours,prefillSupportHours,managedStatus,setManagedStatus,toggleSupportAnswer,sharedDay})',scope);
+ const api=runInNewContext(fragment+';({dayMarkup,trendMarkup,weeklyTrendChart,weeklyComparisonChart,weeklyComparisonData,dayFactors,dayTrackerMarkup,savedNotesMarkup,messageMarkup,recordsHeader,daySupportHours,prefillSupportHours,managedStatus,setManagedStatus,toggleSupportAnswer,sharedDay})',scope);
  const day=api.dayMarkup();
  assert.doesNotMatch(day,/I had an appointment\.|data-day-appointment\s/);
  assert.doesNotMatch(day,/class="day-appointment-details"/);
@@ -465,6 +465,17 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.match(trend,/class="personal-section trend-header"/);
  assert.match(trend,/class="personal-section trend-main" data-export-title="Trends in wellbeing"/);
  assert.equal((trend.match(/class="personal-section trend-right"/g)||[]).length,2);
+ assert.match(trend,/My day monthly tracker/);
+ const trackerDay={id:recordId,date:'2026-12-07',ratings:{regulation:'Usual'},choices:{activities:['Laundry']},notes:{wellbeing:'My own wording'},share:{},extraDay:{mood:{angle:180,radius:40,darkness:10}},handoverOverride:'Do not include this handover'};
+ const tracker=api.dayTrackerMarkup([trackerDay]);
+ assert.match(tracker,/tracker-usual/);assert.match(tracker,/tracker-swatch/);
+ assert.match(tracker,/Emotional regulation: Usual/);assert.match(tracker,/1 selected activities/);
+ assert.equal((tracker.match(/<tr>/g)||[]).length,32);
+ scope.rows=[{kind:'evidence',id:recordId,record_date:trackerDay.date,outcome:'MY_DAY_V1:'+JSON.stringify(trackerDay)}];
+ const savedNotes=api.savedNotesMarkup();
+ assert.match(savedNotes,/My own wording/);assert.match(savedNotes,/data-edit-draft/);
+ assert.doesNotMatch(savedNotes,/Do not include this handover/);
+ scope.rows=[];
  const moodFactor=api.dayFactors.find(f=>f[0]==='regulation');
  const weeklyEvidence=api.weeklyComparisonData([{date:'2026-12-07',ratings:{regulation:'Usual'}},{date:'2026-12-08',ratings:{regulation:'Easier'}}],[{date:'2026-12-07',wellbeing:{mood:'Worse than usual'}},{date:'2026-12-07',wellbeing:{mood:'Usual'}},{date:'2026-12-09',wellbeing:{mood:'Not observed'}}],['2026-12-07'],moodFactor)[0];
  assert.equal(weeklyEvidence.own,.5);assert.equal(weeklyEvidence.worker,-.5);
