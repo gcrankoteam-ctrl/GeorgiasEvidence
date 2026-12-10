@@ -290,7 +290,8 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.equal((day.match(/data-day-jump="/g)||[]).length,0);
  assert.equal((day.match(/class="records-choice records-factor journal-factor"/g)||[]).length,9);
  assert.match(day,/id="journal-section-0"/);
- const combined=day.split('id="journal-reflect"')[1].split('id="journal-section-2"')[0];
+ const combined=day.split('id="journal-reflect"')[1].split('<h3>Tomorrow</h3>')[0];
+ assert.ok(day.indexOf('Goal category')>day.indexOf('Support received')&&day.indexOf('Goal category')<day.indexOf('<h3>Tomorrow</h3>'));
  assert.match(combined,/Support and goals/);
  assert.equal(combined.split('class="day-tile"').length-1,18);
  assert.equal(combined.split('data-day-level="').length-1,6);
