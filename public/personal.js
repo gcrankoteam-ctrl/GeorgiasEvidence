@@ -939,7 +939,7 @@
     const primary=mirrored[key]||compactChoices[key]||choiceLists[key]||[];
     return [...new Set([...primary,...selected])];
   }
-  const approachChoices=["Wait until I bring it up, or write for the next person.","Offer to actively help me.","Mention it, expect hesitation.","Ask if I feel up to it and set a timer.","Bring enthusiasm and support."];
+  const approachChoices=["Wait until I bring it up, or write for the next person.","Mention it, expect hesitation.","Ask if I feel up to it and set a timer.","Bring enthusiasm and support.","Offer to actively help me."];
   const anxietyLabels=['Not anxious','None','Mild','Moderate','High','Overwhelming'];
   function sliderPosition(d,key,fallback,min,max){const v=d.sliderPositions?.[key];return Number.isFinite(v)&&v>=min&&v<=max?v:fallback;}
   function rememberSlider(d,key,value,min,max){if(Number.isFinite(value)&&value>=min&&value<=max){(d.sliderPositions||(d.sliderPositions={}))[key]=value;}else if(d.sliderPositions){delete d.sliderPositions[key];if(!Object.keys(d.sliderPositions).length)delete d.sliderPositions;}}
