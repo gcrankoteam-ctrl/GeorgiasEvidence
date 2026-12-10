@@ -940,7 +940,7 @@
     return [...new Set([...primary,...selected])];
   }
   const approachChoices=["Wait until I bring it up, or write for the next person.","Mention it, expect hesitation.","Ask if I feel up to it and set a timer.","Bring enthusiasm and support.","Offer to actively help me."];
-  const anxietyLabels=['Not anxious','None','Mild','Moderate','High','Overwhelming'];
+  const anxietyLabels=['Not recorded','Not anxious','Mild','Moderate','High','Overwhelming'];
   function sliderPosition(d,key,fallback,min,max){const v=d.sliderPositions?.[key];return Number.isFinite(v)&&v>=min&&v<=max?v:fallback;}
   function rememberSlider(d,key,value,min,max){if(Number.isFinite(value)&&value>=min&&value<=max){(d.sliderPositions||(d.sliderPositions={}))[key]=value;}else if(d.sliderPositions){delete d.sliderPositions[key];if(!Object.keys(d.sliderPositions).length)delete d.sliderPositions;}}
   function parsePayload(value,prefix){try{if(typeof value!=='string'||!value.startsWith(prefix))return null;const parsed=JSON.parse(value.slice(prefix.length));return parsed&&typeof parsed==='object'?parsed:null;}catch{return null;}}
@@ -1829,7 +1829,7 @@
       // Only consolidate old notes after an edit. The combined text uses the private observation field.
       if(target.dataset.dayNote==='observation')delete dailyDraft.notes.appreciation;
       dailyDraft.notes[target.dataset.dayNote]=target.value;
-      if(target.dataset.dayNote==='supportPerson'){autoWorkerDrafts.delete(dailyDraft);target.setCustomValidity('');syncPersonPicker(target);}const badge=target.closest('[data-day-text]')?.querySelector('.records-note-filled');if(badge)badge.textContent=target.value.trim()?'Has note':'';dayInputChanged();return;}if(dailyDraft&&target.matches('[data-day-anxiety]')){const raw=Number(target.value);if(!Number.isFinite(raw)||raw<0||raw>5)return;rememberSlider(dailyDraft,'anxiety',raw||null,0,5);dailyDraft.anxiety=raw===0?0:Math.max(1,Math.round(raw));target.setAttribute('aria-valuetext',anxietyLabels[dailyDraft.anxiety]);dayInputChanged();const out=document.getElementById('records-anxiety-label');if(out)out.textContent=anxietyLabels[dailyDraft.anxiety];return;}const f=target.closest('form[data-form]');if(f)capture(f);};
+      if(target.dataset.dayNote==='supportPerson'){autoWorkerDrafts.delete(dailyDraft);target.setCustomValidity('');syncPersonPicker(target);}const badge=target.closest('[data-day-text]')?.querySelector('.records-note-filled');if(badge)badge.textContent=target.value.trim()?'Has note':'';dayInputChanged();return;}if(dailyDraft&&target.matches('[data-day-anxiety]')){const raw=Number(target.value);if(!Number.isFinite(raw)||raw<0||raw>5)return;rememberSlider(dailyDraft,'anxiety',raw,0,5);dailyDraft.anxiety=Math.max(1,Math.round(raw));target.setAttribute('aria-valuetext',anxietyLabels[dailyDraft.anxiety]);dayInputChanged();const out=document.getElementById('records-anxiety-label');if(out)out.textContent=anxietyLabels[dailyDraft.anxiety];return;}const f=target.closest('form[data-form]');if(f)capture(f);};
     el.onchange=event=>{
       const target=event.target;
       if(dailyDraft&&!saving&&target.dataset?.extraRisk!==undefined){const e=extraDraft(),value=target.dataset?.extraRisk;if(extraRiskOptions.includes(value)||recordedRiskOptions(e).includes(value)){e.risks=e.risks.filter(v=>v!==value);if(target.checked)e.risks.push(value);dayInputChanged();}return;}
