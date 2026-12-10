@@ -691,7 +691,7 @@
   const recordTabs=[['day','My day'],['trends','Trends in wellbeing'],['messages','Handovers and emails']];
   let dayTextOpen=new Set();
   const autoWorkerDrafts=new WeakMap(),autoDurationDrafts=new WeakMap(),dayWorkerCalendars=new Map(),dayWorkerPending=new Map();
-  const sections=['Wellbeing','Support and goals','Observations and handover'];
+  const sections=['Wellbeing','Support','Observations and handover'];
   // Keep the four saved sharing permissions independent of the three visible panels.
   const sharingGroups=['Wellbeing','Support','Capacity','Observations and handover'];
   const dailyPrefix='MY_DAY_V1:';
