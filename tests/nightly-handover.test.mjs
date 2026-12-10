@@ -11,6 +11,9 @@ test('Only approved answers and first priority appear',()=>{
   assert.match(summary(row(2),date)[1],/tentatively/);
   assert.match(summary(row(0),date)[1],/^They also listed/);
   assert.deepEqual(summary(row(),'2026-12-07'),[]);
+  const laundry=row();const payload=JSON.parse(laundry.outcome.slice(10));payload.choices.priorities=['Laundry','NDIS admin'];laundry.outcome='MY_DAY_V1:'+JSON.stringify(payload);
+  assert.match(summary(laundry,date)[1],/listed laundry/);
+  assert.ok(panelSummary(laundry,date).rows.some(r=>r.label==='To do'&&r.value==='Laundry, NDIS admin'));
 });
 test('The signed request checks the owner and Melbourne cutoff',async()=>{
   const now=Date.parse(date+'T10:02:00Z');
