@@ -137,7 +137,7 @@ test('My records has an inline daily form and independent tabs, separate from fi
  const {readFileSync}=await import('node:fs');
  const source=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
  assert.doesNotMatch(source,/data-tab=/);
- assert.match(source,/recordTabs=\[\['day','My day'\],\['trends','Trends in wellbeing'\],\['saved','Saved notes'\],\['messages','Handovers and emails'\]\]/);
+ assert.match(source,/recordTabs=\[\['day','My day'\],\['trends','Trends in wellbeing'\],\['saved','Saved notes'\],\['experience','My experience'\],\['messages','Handovers and emails'\]\]/);
  assert.doesNotMatch(source,/function sharedFinanceMarkup/);
  assert.match(source,/finance-my-records-link/);
  assert.match(source,/return dayMarkup\(\)/);
@@ -276,7 +276,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  const src=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
  const fragment=src.slice(src.indexOf('  const recordTabs='),src.indexOf('  function main(){'));
  const scope={crypto,today:()=> '2026-12-07',safe:v=>String(v??''),formatDate:v=>String(v??''),effects:{unknown:'Too early to tell',helpful:'Helpful',partly:'Partly helpful',not_helpful:'Not helpful',worse:'Made things harder'},rows:[],dailyDraft:{id:recordId,date:'2026-12-07',ratings:{},choices:{},notes:{},share:{},appointment:false,anxiety:0,approach:''},dayOpen:new Set([0,1,2]),showFactors:false,showTaskDetails:false,dayMessage:'',showDayPreview:false,saving:false,trendPeriod:4,trendOffset:0,trendWeek:'',trendFactor:'pain',evidenceDisplay:[],excludedExport:new Set(),excludedDays:new Set(),exportPrivateObservations:false,exportParts:new Set(),data:null,monthSourceData:null,section:key=>key,planNeedsPanel:()=>'',goalDisplayText:v=>v,financeToken:'token',journalMonthKey:'2026-12',ndisError:''};
- const api=runInNewContext(fragment+';({dayMarkup,trendMarkup,weeklyTrendChart,weeklyComparisonChart,weeklyComparisonData,dailyComparisonData,existingNotes,dayFactors,dayTrackerMarkup,savedNotesMarkup,formatRecordDay,trackerMonthControl,trendMonthEnd,messageMarkup,recordsHeader,daySupportHours,prefillSupportHours,managedStatus,setManagedStatus,toggleSupportAnswer,sharedDay})',scope);
+ const api=runInNewContext(fragment+';({dayMarkup,trendMarkup,weeklyTrendChart,weeklyComparisonChart,weeklyComparisonData,dailyComparisonData,existingNotes,dayFactors,dayTrackerMarkup,savedNotesMarkup,experienceSummary,experienceMarkup,formatRecordDay,trackerMonthControl,trendMonthEnd,messageMarkup,recordsHeader,daySupportHours,prefillSupportHours,managedStatus,setManagedStatus,toggleSupportAnswer,sharedDay})',scope);
  const day=api.dayMarkup();
  assert.doesNotMatch(day,/I had an appointment\.|data-day-appointment\s/);
  assert.doesNotMatch(day,/class="day-appointment-details"/);
@@ -489,6 +489,9 @@ test('records tabs render without private entries, and sharing drafts do not cla
  scope.data={calendar:{supportNotes:[{row:21,day:'2026-12-09',wellbeing:{mood:'Worse than usual'}}]}};
  const joined=api.existingNotes();assert.equal(joined.length,1);assert.equal(joined[0].wellbeing.mood,'Worse than usual');assert.equal(joined[0].wellbeing.energy,'Usual');assert.equal(joined[0].text,'Original text');
  scope.monthSourceData=null;scope.data=null;
+ const experience=api.experienceSummary([{date:'2026-12-07',supportHours:2,choices:{helped:['Laundry','Groceries'],goals:['Home']},notes:{observation:'My recorded experience'},extraDay:{risks:['Pain getting worse']}},{date:'2026-12-08',supportHours:null,choices:{helped:['Laundry']},notes:{}}]);
+ assert.equal(experience.cards[0].days,2);assert.equal(experience.cards[1].days,1);assert.equal(experience.hours,2);assert.equal(experience.supportDays,2);assert.equal(experience.worries[0].count,1);assert.equal(experience.observations[0].text,'My recorded experience');
+ assert.match(api.experienceMarkup(),/Support breakdown/);assert.match(api.experienceMarkup(),/My experience/);
  const moodFactor=api.dayFactors.find(f=>f[0]==='regulation');
  const weeklyEvidence=api.weeklyComparisonData([{date:'2026-12-07',ratings:{regulation:'Usual'}},{date:'2026-12-08',ratings:{regulation:'Easier'}}],[{date:'2026-12-07',wellbeing:{mood:'Worse than usual'}},{date:'2026-12-07',wellbeing:{mood:'Usual'}},{date:'2026-12-09',wellbeing:{mood:'Not observed'}}],['2026-12-07'],moodFactor)[0];
  assert.equal(weeklyEvidence.own,.5);assert.equal(weeklyEvidence.worker,-.5);
@@ -509,6 +512,9 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.match(line,/Not recorded/);
  assert.equal((line.match(/stroke="#16737a" stroke-width="2.5"/g)||[]).length,0);
  assert.equal((line.match(/stroke="#76648e" stroke-width="2.5"/g)||[]).length,2);
+ const marked=api.weeklyTrendChart(['2026-12-07'],['Pain'],[{values:[null]}],[{values:[0],counts:[2]}]);
+ assert.match(marked,/class="trend-shift-mark"/);assert.match(marked,/Shift notes, Pain: 50 \/ 100 \(2 ratings\)/);
+ assert.doesNotMatch(api.weeklyTrendChart(['2026-12-07'],['Pain'],[{values:[0]}],[{values:[null],counts:[0]}]),/class="trend-shift-mark"/);
  const chart=api.weeklyTrendChart(['2026-12-07'],['Pain','Sleep','Swallowing'],[{values:[0]},{values:[null]},{values:[-1]}]);
  assert.match(chart,/<rect[^>]+fill="#83a6c4"><title>Pain: 50 \/ 100<\/title>/);
  assert.match(chart,/<rect[^>]+stroke-dasharray="2 2"><title>Sleep: Not recorded<\/title>/);
