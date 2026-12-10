@@ -452,6 +452,8 @@
     .section-rule{opacity:0}
     .records-section-body{gap:12px;padding:13px 0 2px}
     .records-reflect-section{display:grid;gap:12px;min-width:0;margin-top:18px;--accent:#245f60;--wash:#e8f2ef}
+    .day-appointment-details{display:grid;gap:10px;border:1px solid #dce7e8;background:#f7faf9;padding:14px;border-radius:14px;min-width:0}
+    .day-appointment-details .day-extra{border-top:0;padding-top:0}
     #personal-space .records-day h3{font-size:16px;font-weight:700;color:var(--ink);letter-spacing:-.01em}
     .records-day .records-choice:not(.records-hours) legend,.journal-question-title,.records-range label{font-size:15px;letter-spacing:-.01em}
     .day-wellbeing-layout{border:1px solid #e0e7eb;background:#fafbfc;border-radius:14px;padding:14px;gap:12px}
@@ -834,12 +836,13 @@
   // Keep the stored task key shared with the worker form.
   const dayTaskLabel=value=>value==='Self-care'?'Shower/get dressed':value==='Professional participation'?'Work':value;
   // Match older entries without changing the saved values until this switch is edited.
-  const activityKey=v=>v==='Ate'||v==='Eating'?'Eat':v==='Drank'||v==='Drinking'?'Drink':v;
+  const activityKey=v=>v==='Ate'||v==='Eating'?'Eat':v==='Drank'||v==='Drinking'?'Drink':v==='Attended an appointment'?'Appointment':v;
   const hasActivity=(values,value)=>(values||[]).some(item=>activityKey(item)===value);
   function managedStatus(choices,value){
     const managed=hasActivity(choices.activities,value),unmanaged=hasActivity(choices.unmanaged,value);
     return managed&&!unmanaged?2:unmanaged&&!managed?0:1;
   }
+  function dayAppointmentSelected(d){return d.appointment===true||managedStatus(d.choices||{},'Appointment')===2;}
   function setManagedStatus(choices,value,status){
     if(![0,1,2].includes(status))return;
     choices.activities=(choices.activities||[]).filter(item=>activityKey(item)!==value);
@@ -931,7 +934,7 @@
     const priorities=[add('Priorities',(c.priorities||[]).map((v,i)=>(i+1)+'. '+dayTaskLabel(v)).join('; ')),add('Details',n.priorities),d.anxiety>0?add('Anxiety',anxietyLabels[d.anxiety]):'',add('How to approach this',d.approach)];
     return [
       [...dayFactors.map(f=>add(f[1],r[f[0]])),add('Wellbeing',n.wellbeing)].filter(Boolean).join('\n'),
-      [add('Support person',n.supportPerson),supportHoursValue(d.supportHours)!==null?add('Support hours',supportHoursValue(d.supportHours)+' hrs'):'',add('Support helped with',supportAnswers(c).map(dayTaskLabel).join(', ')),add('Support',n.support),add('Highest level of assistance',d.assistance),add('Assistance details',n.assistance),list('Goal category','goals'),add('Goal details',n.goals),...(d.appointment?[add('Appointment',n.appointment||d.appointmentEvent?.title),add('Appointment type',d.appointmentType),add('Effectiveness',effects[d.effect]),list('What changed','appointmentChanges'),add('Outcome',n.appointmentOutcome)]:[])].filter(Boolean).join('\n'),
+      [add('Support person',n.supportPerson),supportHoursValue(d.supportHours)!==null?add('Support hours',supportHoursValue(d.supportHours)+' hrs'):'',add('Support helped with',supportAnswers(c).map(dayTaskLabel).join(', ')),add('Support',n.support),add('Highest level of assistance',d.assistance),add('Assistance details',n.assistance),list('Goal category','goals'),add('Goal details',n.goals),...(dayAppointmentSelected(d)?[add('Appointment',n.appointment||d.appointmentEvent?.title),add('Appointment type',d.appointmentType),add('Effectiveness',effects[d.effect]),list('What changed','appointmentChanges'),add('Outcome',n.appointmentOutcome)]:[])].filter(Boolean).join('\n'),
       [list('Things I managed','activities'),list('Things I could not manage','unmanaged'),add('Other things I could not manage',n.unmanaged),...(d.prioritiesUnderTomorrow?[]:priorities)].filter(Boolean).join('\n'),
       [list('Appreciation','appreciation'),list('Observation','observations'),add(supportReflectionLabel,supportReflection(n)),list('Pace for tomorrow','pace'),...(d.prioritiesUnderTomorrow?priorities:[]),list('Tomorrow','tomorrow'),list('Support tomorrow','tomorrowHelp'),add('Tomorrow details',n.tomorrow)].filter(Boolean).join('\n')
     ];
@@ -1184,7 +1187,7 @@
     const rating=f=>'<div class="records-choice records-factor journal-factor" role="group" aria-labelledby="journal-factor-'+f[0]+'"><div class="journal-factor-title" id="journal-factor-'+f[0]+'">'+safe(f[1])+'</div><div class="records-rating">'+f[2].map((v,i)=>'<button type="button" class="personal-chip" data-day-rating="'+f[0]+'" data-score="'+f[3][i]+'" data-value="'+safe(v)+'" aria-pressed="'+(d.ratings[f[0]]===v)+'"><span class="records-score-symbol" aria-hidden="true"></span><span>'+safe(v)+'</span></button>').join('')+'</div></div>';
     const panel=(i,body)=>i===2?'<section class="records-day-section" id="journal-section-2" data-day-panel="2" aria-label="Observations and handover"><div class="records-section-body">'+body+'</div></section>':'<details class="records-day-section" id="journal-section-'+i+'" data-day-panel="'+i+'" '+(dayOpen.has(i)?'open':'')+'><summary><span class="records-section-number" aria-hidden="true">0'+(i+1)+'</span><span>'+safe(sections[i])+'</span><span class="section-rule" aria-hidden="true"></span></summary><div class="records-section-body">'+body+'</div></details>';
     const wellbeing='<div class="day-wellbeing-layout">'+extraDayMarkup(d,'mood')+'<div class="day-wellbeing-ratings"><div class="records-rating-grid">'+dayFactors.map(rating).join('')+'</div>'+textField('wellbeing','Anything else about how I feel.')+'</div></div><div class="day-wellbeing-extras day-medication-only">'+extraDayMarkup(d,'medication')+'</div>';
-    const appointment='<label class="records-inline"><input type="checkbox" data-day-appointment '+(d.appointment?'checked':'')+'> I had an appointment.</label>'+(d.appointment?'<div class="day-extra"><label>Appointment from your calendar<select data-day-calendar-appointment>'+appointmentCalendarOptions(d,calendarForDay(d.date))+'</select></label><label>Appointment type<select data-day-appointment-type>'+appointmentTypeOptions(d)+'</select></label><p class="personal-meta">Choose a calendar appointment or enter one manually. The type changes the outcome choices below.</p></div>'+textField('appointment','Appointment or practitioner',true)+'<fieldset class="records-choice"><legend>Appointment effectiveness</legend><div class="personal-chips">'+Object.entries(effects).map(([key,value])=>'<button type="button" class="personal-chip" data-day-effect="'+key+'" aria-pressed="'+(d.effect===key)+'">'+safe(value)+'</button>').join('')+'</div></fieldset>'+group('appointmentChanges','What did the appointment affect?')+textField('appointmentOutcome','Appointment changes'):'');
+    const appointment=dayAppointmentSelected(d)?'<section class="day-appointment-details" aria-label="Appointment details"><h3>Appointment details</h3>'+'<div class="day-extra"><label>Appointment from your calendar<select data-day-calendar-appointment>'+appointmentCalendarOptions(d,calendarForDay(d.date))+'</select></label><label>Appointment type<select data-day-appointment-type>'+appointmentTypeOptions(d)+'</select></label><p class="personal-meta">Choose a calendar appointment or enter one manually. The type changes the outcome choices below.</p></div>'+textField('appointment','Appointment or practitioner',true)+'<fieldset class="records-choice"><legend>Appointment effectiveness</legend><div class="personal-chips">'+Object.entries(effects).map(([key,value])=>'<button type="button" class="personal-chip" data-day-effect="'+key+'" aria-pressed="'+(d.effect===key)+'">'+safe(value)+'</button>').join('')+'</div></fieldset>'+group('appointmentChanges','What did the appointment affect?')+textField('appointmentOutcome','Appointment changes')+'</section>':'';
     const hours=supportHoursValue(d.supportHours);
     const notesForDay=existingNotes().filter(n=>noteDate(n)===d.date);
     const recorded=noteHoursFor(notesForDay);
@@ -1217,9 +1220,9 @@
     if(helped.includes('Autonomy'))goals.add(communicationGoal);
     const support=cards('helped','Support received',daySupportTaskLabels,helped.filter(v=>v!=='Autonomy'))+
       textField('support','Something support made possible.')+assistance+textField('assistance','Add detail about assistance')+
-      appointment+'<div class="day-wellbeing-extras day-worries-only">'+extraDayMarkup(d,'worries')+'</div>';
+      '<div class="day-wellbeing-extras day-worries-only">'+extraDayMarkup(d,'worries')+'</div>';
     const taskStatus=value=>{
-      const status=managedStatus(d.choices,value)===2?2:1;
+      const status=(value==='Appointment'?dayAppointmentSelected(d):managedStatus(d.choices,value)===2)?2:1;
       const label=status===2?'Managed':'Not selected';
       return '<div class="records-task-row" data-status="'+status+'">'+
         '<button type="button" data-task-toggle data-value="'+safe(value)+'" aria-describedby="day-task-help" aria-pressed="'+(status===2)+'"'+(saving?' disabled':'')+'>'+
@@ -1231,7 +1234,7 @@
     const groupedKeys=new Set(managedTileGroups.flatMap(g=>g[2].map(t=>t[0])));
     const tileGroup=(name,key,values)=>'<section class="managed-task-group" data-group="'+key+'" aria-label="'+safe(name)+'"><div class="managed-task-tiles">'+values.map(taskStatus).join('')+'</div></section>';
     const dailyTasks='<fieldset class="records-choice records-task-matrix"><legend>Things I did, helped with or participated in.</legend>'+taskHelp+'<div class="managed-task-groups">'+managedTileGroups.map(g=>tileGroup(g[0],g[1],g[2].map(t=>t[0]))).join('')+tileGroup('Participate','other',taskRows.filter(v=>!groupedKeys.has(v)&&!['Eat','Drink','Self-care','Tidy room','Myra Care'].includes(v)))+'</div></fieldset>';
-    const capacity=dailyTasks+textField('unmanaged','Anything I could not manage.');
+    const capacity=dailyTasks+appointment+textField('unmanaged','Anything I could not manage.');
     const priorities=group('priorities','Tasks I am putting off',true)+textField('priorities','Anything specific.')+'<div class="records-range"><label>Anxiety about these things <output id="records-anxiety-label">'+safe(anxietyLabels[d.anxiety]||anxietyLabels[0])+'</output><input type="range" min="0" max="5" step="1" aria-valuetext="'+safe(anxietyLabels[d.anxiety]||anxietyLabels[0])+'" data-day-anxiety value="'+Number(d.anxiety||0)+'"></label><div class="records-range-labels"><span>Not recorded</span><span>Overwhelming</span></div></div><fieldset class="records-choice day-approach"><legend>How I want this approached</legend><div class="personal-chips">'+[...new Set([...approachChoices,...(d.approach?[d.approach]:[])])].map(v=>'<button type="button" class="personal-chip" data-day-approach="'+safe(v)+'" aria-pressed="'+(d.approach===v)+'">'+safe(v)+'</button>').join('')+'</div></fieldset>';
     const previousPlans=(d.choices.tomorrow?.length?group('tomorrow','Previously selected tasks'):'')+
       (d.choices.tomorrowHelp?.length?group('tomorrowHelp','Previously selected support'):'')+
@@ -1603,10 +1606,13 @@
     function updateTask(row,status){
       const toggle=row.querySelector('[data-task-toggle]');
       setManagedStatus(dailyDraft.choices,toggle.dataset.value,status);
+      const isAppointment=toggle.dataset.value==='Appointment';
+      if(isAppointment)dailyDraft.appointment=status===2;
       row.dataset.status=String(status);
       toggle.setAttribute('aria-pressed',String(status===2));
       row.querySelector('.records-task-answer').textContent=status===2?'Managed':'Not selected';
       dayInputChanged();
+      if(isAppointment)redrawDayControl(toggle);
     }
     el.onkeydown=event=>{
       if(saving||!dailyDraft||!event.target.matches('[data-task-toggle]')||event.altKey||event.ctrlKey||event.metaKey)return;
@@ -1786,7 +1792,6 @@
         dailyDraft.appointmentType=Object.hasOwn(dayAppointmentTypes,target.value)?target.value:'';
         dirty=true;dayMessage='';draw();document.querySelector('#personal-space [data-day-appointment-type]')?.focus({preventScroll:true});return;
       }
-      if(target.matches('[data-day-appointment]')){dailyDraft.appointment=target.checked;dirty=true;dayMessage='';redrawDayControl(target);return;}
       if(target.matches('[data-trend-period]')){trendPeriod=Number(target.value);trendOffset=0;trendWeek='';draw();return;}
       if(target.matches('[data-trend-week]')){trendWeek=target.value;draw();return;}
       if(target.matches('[data-trend-factor]')){trendFactor=target.value;draw();return;}
