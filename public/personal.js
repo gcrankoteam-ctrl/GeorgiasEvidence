@@ -129,6 +129,28 @@
     .records-chart-track.relative:after{content:'';position:absolute;top:0;bottom:0;width:1px;left:50%;background:#7b9696}
     .records-bar{position:absolute;top:1px;height:6px;border-radius:2px}.records-chart-missing{font-size:9px;color:#76908f;display:block;padding-left:4px;line-height:8px}
     .records-trend-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.records-trend-controls label{display:grid;gap:3px;min-width:120px}
+    /* Match the Support and Funding dashboard without changing record calculations. */
+    #personal-space #records-tab-content:has(>.trend-main){grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:18px;align-items:start}
+    #personal-space #records-tab-content:has(>.trend-main)>section{grid-column:1/-1;min-width:0}
+    #personal-space #records-tab-content:has(>.trend-main)>.trend-main,#personal-space #records-tab-content:has(>.trend-main)>.trend-left{grid-column:1}
+    #personal-space #records-tab-content:has(>.trend-main)>.trend-right{grid-column:2}
+    #personal-space #records-tab-content:has(>.trend-main)>.personal-section{background:#f6f8fb;border:0;border-radius:12px;box-shadow:inset 0 3px #167c83;padding:16px;gap:12px}
+    #personal-space #records-tab-content:has(>.trend-main)>.personal-section h2{font-size:21px;color:#16747a;font-weight:650;line-height:1.25}
+    #personal-space #records-tab-content>.trend-main>h2{background:#16737a;color:white!important;border-radius:6px;padding:8px 12px;font-size:24px!important}
+    #personal-space #records-tab-content:has(>.trend-main)>.trend-header{grid-column:1/-1;padding:0;background:none;box-shadow:none;border:0}
+    #personal-space .trend-header h2{font-size:26px!important;color:#155b65!important}
+    #personal-space .trend-header select{background:#16737a;color:white;font-weight:650;border:1px solid #176f76;border-radius:6px}
+    #personal-space .trend-header .records-trend-controls{align-items:center}
+    #personal-space .trend-header .records-trend-controls label{display:block}
+    #personal-space .trend-header .records-trend-controls select{margin-left:6px}
+    #personal-space .trend-plot-scroll{overflow-x:auto;min-width:0}
+    #personal-space .trend-plot{display:block;width:100%;height:auto;min-width:480px}
+    #personal-space .trend-legend{display:flex;flex-wrap:wrap;gap:6px 12px;color:#45616d;font-size:12px}
+    #personal-space .trend-legend i{display:inline-block;width:10px;height:10px;margin-right:4px;border-radius:1px}
+    #personal-space .trend-right .records-chart-track,#personal-space .trend-left .records-chart-track{height:13px}
+    #personal-space .trend-right .records-bar,#personal-space .trend-left .records-bar{height:10px}
+    #personal-space .trend-right .records-chart-missing,#personal-space .trend-left .records-chart-missing{line-height:13px}
+    @media(max-width:1000px){#personal-space #records-tab-content:has(>.trend-main){grid-template-columns:minmax(0,1fr)}#personal-space #records-tab-content:has(>.trend-main)>:is(.trend-main,.trend-left,.trend-right){grid-column:1}}
     .records-quote{border-left:3px solid #6ca098;padding-left:10px;white-space:pre-wrap}
 
     #personal-space .records-sharing{display:flex;flex-wrap:wrap;gap:14px;border-top:1px solid #e5eceb;padding-top:12px}
@@ -1493,6 +1515,22 @@ function editedHandoverLines(d){
     }).join('');
     return '<h3>Evidence by existing NDIS goal</h3>'+(goalDetails||'<p class="personal-meta">No goal wording loaded from Estimated needs.</p>')+'<h3>Recurring risk-related mentions</h3>'+barChart(display.map(formatDate),risks.map(r=>r.name),risks,false)+'<p class="personal-meta">Counts are notes mentioning the topic, not confirmed incidents. The extracts are suggested matches for your review, not judgments about cause or support effectiveness.</p>'+riskDetails;
   }
+  function weeklyTrendChart(weeks,factors,weekly){
+    const colors=['#83a6c4','#679687','#9b88b1','#289a9b','#63578a','#557d98','#a18470','#7896a0','#526b85'];
+    const width=620,height=268,left=118,right=12,top=16,bottom=228,mid=(top+bottom)/2,half=(bottom-top)/2;
+    const group=(width-left-right)/Math.max(1,weeks.length),bar=Math.min(12,(group-12)/factors.length);
+    const grid=[1,.5,0,-.5,-1].map(v=>{const y=mid-v*half;return '<line x1="'+left+'" x2="'+(width-right)+'" y1="'+y+'" y2="'+y+'" stroke="'+(v===0?'#718e96':'#dce4e9')+'" stroke-width="'+(v===0?1.5:1)+'"/>';}).join('');
+    const labels=[[1,'Better than usual'],[0,'Usual'],[-1,'Worse than usual']].map(([v,label])=>'<text x="'+(left-7)+'" y="'+(mid-v*half+4)+'" text-anchor="end" font-size="11" fill="#45616d">'+label+'</text>').join('');
+    const groups=weeks.map((w,j)=>{const cx=left+group*(j+.5);return factors.map((factor,i)=>{
+      const v=weekly[i].values[j],x=cx+(i-factors.length/2)*bar+1,c=colors[i%colors.length],recorded=Number.isFinite(v);
+      const tooltip=safe(factor+': '+(recorded?v.toFixed(2):'Not recorded'));
+      if(!recorded)return '<rect x="'+x+'" y="'+(mid-3)+'" width="'+(bar-2)+'" height="6" fill="none" stroke="'+c+'" stroke-dasharray="2 2"><title>'+tooltip+'</title></rect>';
+      const h=Math.max(2,Math.abs(v)*half),y=v<0?mid:v===0?mid-1:mid-h;
+      return '<rect x="'+x+'" y="'+y+'" width="'+(bar-2)+'" height="'+h+'" rx="1" fill="'+c+'"><title>'+tooltip+'</title></rect>';
+    }).join('')+'<text x="'+cx+'" y="'+(bottom+18)+'" text-anchor="middle" font-size="11" fill="#45616d">'+safe(formatDate(w))+'</text>';}).join('');
+    const legend='<div class="trend-legend">'+factors.map((f,i)=>'<span><i style="background:'+colors[i%colors.length]+'"></i>'+safe(f)+'</span>').join('')+'</div>';
+    return legend+'<div class="trend-plot-scroll"><svg class="trend-plot" viewBox="0 0 '+width+' '+height+'" width="100%" role="img" aria-label="Weekly wellbeing averages, relative to usual. Dashed outlines mean Not recorded.">'+grid+labels+groups+'</svg></div><p class="personal-meta">Dashed outlines mean Not recorded. Solid marks on the centre line mean usual.</p>';
+  }
   function trendMarkup(){
     const entries=dayEntries(),notes=existingNotes(),weeks=weekKeys(trendPeriod),display=weeks.slice(Math.max(0,weeks.length-trendOffset-4),weeks.length-trendOffset);
     if(!display.includes(trendWeek))trendWeek=display.at(-1);
@@ -1508,10 +1546,10 @@ function editedHandoverLines(d){
     const intro='<div class="records-trend-controls"><label>Period<select data-trend-period>'+[[4,'Month'],[13,'3 months'],[26,'6 months'],[52,'Year']].map(v=>option(v[0],v[1],trendPeriod)).join('')+'</select></label><button type="button" class="personal-action" data-trend-older '+(trendOffset+4>=weeks.length?'disabled':'')+'>‹ Earlier</button><span>'+safe(formatDate(display[0]))+' to '+safe(formatDate(display.at(-1)))+'</span><button type="button" class="personal-action" data-trend-newer '+(!trendOffset?'disabled':'')+'>Later ›</button></div>';
     const dayExportOptions=exportParts.has('My daily records')?'<div><h3>Choose daily records</h3>'+entries.filter(d=>d.date>=weeks[0]).map(d=>'<label class="records-inline"><input type="checkbox" data-export-day="'+safe(d.id)+'" '+(excludedDays.has(d.id)?'':'checked')+'> '+safe(formatDate(d.date))+'</label>').join('')+'<label class="records-inline"><input type="checkbox" data-export-private-observation '+(exportPrivateObservations?'checked':'')+'> Include private support-person observations</label></div>':'';
     const selected=kept.map(m=>'<label class="records-inline"><input type="checkbox" data-export-match="'+safe(m.id)+'" '+(excludedExport.has(m.id)?'':'checked')+'> '+safe(m.factor)+' · '+safe(formatDate(m.date))+' · '+safe(m.worker)+'</label><p class="records-quote">'+safe(m.sentence)+'</p>').join('');
-    return '<section class="personal-section"><h2>Trends in wellbeing</h2>'+intro+barChart(display.map(formatDate),dayFactors.map(f=>f[1]),weekly)+'<p class="personal-meta">Each weekly average uses only recorded answers. Zero represents usual. Unrecorded values are not treated as zero.</p></section>'+
-      '<section class="personal-section"><h2>My observations and worker observations</h2><label>Week<select data-trend-week>'+display.map(w=>option(w,formatDate(w),trendWeek)).join('')+'</select></label>'+barChart(['My observations','Worker ratings'],dayFactors.map(f=>f[1]),comparison)+'<p class="personal-meta">Only explicitly comparable ratings are included. Missing observations do not indicate an absence of difficulty.</p></section>'+
-      '<section class="personal-section"><h2>Participation and wellbeing</h2>'+barChart(['Days with activities','Days with a worse factor'],display.map(formatDate),participation,false)+'</section>'+
-      '<section class="personal-section"><h2>Support hours</h2>'+barChart(['My recorded hours','Hours in worker notes'],display.map(formatDate),supportHours,false)+'<p class="personal-meta">Totals include only recorded hours. Missing entries are not counted as zero.</p></section>'+
+    return '<section class="personal-section trend-header"><h2>Trends in wellbeing</h2>'+intro+'</section>'+'<section class="personal-section trend-main" data-export-title="Trends in wellbeing"><h2>Weekly wellbeing</h2>'+weeklyTrendChart(display,dayFactors.map(f=>f[1]),weekly)+'<p class="personal-meta">Each weekly average uses only recorded answers. Zero represents usual. Unrecorded values are not treated as zero.</p></section>'+
+      '<section class="personal-section trend-right"><h2>My observations and worker observations</h2><label>Week<select data-trend-week>'+display.map(w=>option(w,formatDate(w),trendWeek)).join('')+'</select></label>'+barChart(['My observations','Worker ratings'],dayFactors.map(f=>f[1]),comparison)+'<p class="personal-meta">Only explicitly comparable ratings are included. Missing observations do not indicate an absence of difficulty.</p></section>'+
+      '<section class="personal-section trend-left"><h2>Participation and wellbeing</h2>'+barChart(['Days with activities','Days with a worse factor'],display.map(formatDate),participation,false)+'</section>'+
+      '<section class="personal-section trend-right"><h2>Support hours</h2>'+barChart(['My recorded hours','Hours in worker notes'],display.map(formatDate),supportHours,false)+'<p class="personal-meta">Totals include only recorded hours. Missing entries are not counted as zero.</p></section>'+
       '<section class="personal-section"><h2>Appointment effectiveness</h2>'+(names.length?barChart(['Helpful','Partly helpful','Not helpful or harder','Too early to tell'],names.map(x=>x),names.map(name=>({values:['helpful','partly','not_helpful','unknown'].map(k=>appointments.filter(a=>a.name===name&&(k==='not_helpful'?['not_helpful','worse'].includes(a.effect):a.effect===k)).length)})),false)+appointments.map(a=>'<details><summary>'+safe(formatDate(a.date))+' · '+safe(a.name)+' · '+safe(effects[a.effect]||effects.unknown)+'</summary><p>'+safe(a.outcome)+'</p></details>').join(''):'<p class="personal-meta">No recorded appointment outcomes in this period.</p>')+'</section>'+
       (data?.financeUnlocked&&data.planExpenditure?planNeedsPanel(data.planExpenditure):'<section class="personal-section"><h2>Estimated needs</h2><p class="personal-meta">Waiting for the funding records.</p></section>')+
       '<section class="personal-section"><h2>Goals and risks</h2>'+goalRiskMarkup(entries,notes,display)+'<details><summary>My recorded goals and risks</summary>'+section('goal')+section('risk')+'</details>'+'<p class="personal-meta">Related sentences can be selected below; a mention is not an established incident or evidence of causality.</p></section>'+
@@ -1533,10 +1571,11 @@ function editedHandoverLines(d){
     const root=document.getElementById('personal-space');
     const titles=['Trends in wellbeing','My observations and worker observations','Participation and wellbeing','Support hours','Appointment effectiveness','Goals and risks'];
     const flags=['Weekly trends','Differences in observations','Participation and wellbeing','Support hours','Appointment effectiveness','Goals and risks'];
-    const charts=Array.from(root.querySelectorAll('#records-tab-content > .personal-section')).filter(el=>titles.includes(el.querySelector('h2')?.textContent)).filter(el=>exportParts.has(flags[titles.indexOf(el.querySelector('h2')?.textContent)])).map(el=>{const copy=el.cloneNode(true);copy.querySelectorAll('button,input,select').forEach(x=>x.remove());if(el.querySelector('h2')?.textContent==='Goals and risks')copy.querySelectorAll('details').forEach(x=>x.remove());return copy.outerHTML;}).join('');
+    const chartTitle=el=>el.dataset.exportTitle||el.querySelector('h2')?.textContent;
+    const charts=Array.from(root.querySelectorAll('#records-tab-content > .personal-section:not(.trend-header)')).filter(el=>titles.includes(chartTitle(el))).filter(el=>exportParts.has(flags[titles.indexOf(chartTitle(el))])).map(el=>{const copy=el.cloneNode(true);copy.querySelectorAll('button,input,select').forEach(x=>x.remove());if(el.querySelector('h2')?.textContent==='Goals and risks')copy.querySelectorAll('details').forEach(x=>x.remove());return copy.outerHTML;}).join('');
     const extracts=kept.map(m=>'<article><h3>'+safe(m.factor)+' · '+safe(formatDate(m.date))+'</h3><p>My record: '+safe(m.personal)+'</p><blockquote>'+safe(m.sentence)+'</blockquote><p>'+safe(m.worker)+(m.noteRow?' · <a href="'+location.origin+'/note.html?noteRow='+Number(m.noteRow)+'">Original record</a>':'')+'</p></article>').join('');
     const own=exportParts.has('My daily records')?entries.map(d=>'<article><h3>'+safe(formatDate(d.date))+'</h3><pre>'+safe(daySections(exportPrivateObservations?d:{...d,notes:{...d.notes,observation:''},choices:{...d.choices,observations:[]}}).filter(Boolean).join('\n\n'))+'</pre></article>').join(''):'';
-    const html='<!doctype html><meta charset="utf-8"><title>My NDIS review evidence</title><style>body{font-family:system-ui;color:#24484c;max-width:1000px;margin:2rem auto;padding:1rem}article,section{break-inside:avoid;margin:1rem 0}pre,p,blockquote{white-space:pre-wrap}.records-chart-row{display:grid;grid-template-columns:170px 1fr;gap:8px}.records-chart-track{height:14px;position:relative;background:#f0f4f3;margin:3px}.records-bar{position:absolute;height:10px;top:2px}.records-chart-legend{display:flex;gap:12px}.records-chart-legend i{display:inline-block;width:10px;height:10px}.records-chart-axis{display:none}.records-chart-missing{font-size:10px}</style><h1>My NDIS review evidence</h1><p>Period: '+safe(formatDate(weekKeys(trendPeriod)[0]))+' to '+safe(formatDate(today()))+'</p>'+charts+'<h2>Selected evidence extracts</h2>'+extracts+own;
+    const html='<!doctype html><meta charset="utf-8"><title>My NDIS review evidence</title><style>body{font-family:system-ui;color:#24484c;max-width:1000px;margin:2rem auto;padding:1rem}article,section{break-inside:avoid;margin:1rem 0}pre,p,blockquote{white-space:pre-wrap}.records-chart-row{display:grid;grid-template-columns:170px 1fr;gap:8px}.records-chart-track{height:14px;position:relative;background:#f0f4f3;margin:3px}.records-bar{position:absolute;height:10px;top:2px}.records-chart-legend{display:flex;gap:12px}.records-chart-legend i{display:inline-block;width:10px;height:10px}.records-chart-axis{display:none}.records-chart-missing{font-size:10px}.trend-plot{display:block;width:100%;height:auto}.trend-legend{display:flex;flex-wrap:wrap;gap:8px;font-size:12px}.trend-legend i{display:inline-block;width:10px;height:10px;margin-right:4px}</style><h1>My NDIS review evidence</h1><p>Period: '+safe(formatDate(weekKeys(trendPeriod)[0]))+' to '+safe(formatDate(today()))+'</p>'+charts+'<h2>Selected evidence extracts</h2>'+extracts+own;
     const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='My NDIS review evidence.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   function tabsMarkup(active){return '<nav class="records-tabs" aria-label="My records tabs">'+recordTabs.map(([key,label])=>'<button type="button" data-record-tab="'+key+'" '+(active===key?'aria-current="page"':'')+'>'+safe(label)+'</button>').join('')+'</nav>';}
