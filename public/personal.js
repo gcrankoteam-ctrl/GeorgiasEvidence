@@ -143,6 +143,8 @@
     #personal-space .trend-header .records-trend-controls{align-items:center}
     #personal-space .trend-header .records-trend-controls label{display:block}
     #personal-space .trend-header .records-trend-controls select{margin-left:6px}
+    #app-main #records-month-control{display:block;width:min(100%,260px);margin:8px 0 0;padding:8px 32px 8px 12px;min-height:44px;border:3px solid #f6f8fb;border-radius:8px;outline:1px solid #a8c1ca;background:#16737a;color:#fff;font:700 19px/1.3 Montserrat,"Segoe UI",sans-serif;cursor:pointer}
+    #app-main #records-month-control option{color:#23484c;background:#fff}
     #personal-space .my-day-tracker{width:100%;border-collapse:collapse;font-size:12px;min-width:650px}
     #personal-space .my-day-tracker th,#personal-space .my-day-tracker td{border:1px solid #d4dfe3;padding:5px;text-align:center;min-width:32px;color:#254650}
     #personal-space .my-day-tracker thead th{background:#e0ece9;font-weight:650}
@@ -738,7 +740,7 @@
     link.onclick=event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();navigateFromShell('submit');};
     if(refresh.nextElementSibling!==link)refresh.after(link);
   };
-  function wipe(){trackerMonth='';selectedSavedNote='';savedNoteQuery='';loadedWithFinance=false;dailyDraft=null;recordsTab='day';dayOpen=new Set([0,1,2]);dayTextOpen.clear();dayWorkerCalendars.clear();dayWorkerPending.clear();dayHandoverRecipients.clear();dayHandoverPending.clear();showFactors=false;showDayPreview=false;dayMessage='';trendPeriod=4;trendOffset=0;trendWeek='';evidenceDisplay=[];excludedExport=new Set();excludedDays=new Set();exportPrivateObservations=false;version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
+  function wipe(){document.getElementById('records-month-control')?.remove();trackerMonth='';selectedSavedNote='';savedNoteQuery='';loadedWithFinance=false;dailyDraft=null;recordsTab='day';dayOpen=new Set([0,1,2]);dayTextOpen.clear();dayWorkerCalendars.clear();dayWorkerPending.clear();dayHandoverRecipients.clear();dayHandoverPending.clear();showFactors=false;showDayPreview=false;dayMessage='';trendPeriod=4;trendOffset=0;trendWeek='';evidenceDisplay=[];excludedExport=new Set();excludedDays=new Set();exportPrivateObservations=false;version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
   const previousGo=window.go;
   const isRecordsView=v=>v==='personal';
   window.go=function(dest,requestedTab){
@@ -1605,7 +1607,26 @@ function editedHandoverLines(d){
   }
   function formatRecordDay(date){return new Intl.DateTimeFormat('en-AU',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));}
   function selectedTrackerMonth(){return /^\d{4}-(0[1-9]|1[0-2])$/.test(trackerMonth)?trackerMonth:today().slice(0,7);}
-  function trackerMonthControl(){return '<label>Month <input type="month" data-tracker-month value="'+safe(selectedTrackerMonth())+'" max="'+safe(today().slice(0,7))+'"></label>';}
+  function trackerMonthControl(){
+    const current=today().slice(0,7),selected=selectedTrackerMonth(),keys=new Set([selected,...dayEntries().map(d=>d.date.slice(0,7))]);
+    const end=new Date(current+'-01T12:00:00Z');for(let i=0;i<24;i++){const date=new Date(end);date.setUTCMonth(date.getUTCMonth()-i);keys.add(date.toISOString().slice(0,7));}
+    const label=key=>new Intl.DateTimeFormat('en-AU',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(key+'-01T12:00:00Z'));
+    return '<select id="records-month-control" class="support-month-control" aria-label="Month for Georgia records">'+[...keys].filter(key=>/^\d{4}-(0[1-9]|1[0-2])$/.test(key)&&key<=current).sort().reverse().map(key=>'<option value="'+safe(key)+'" '+(key===selected?'selected':'')+'>'+safe(label(key))+'</option>').join('')+'</select>';
+  }
+  function trendMonthEnd(){
+    const month=selectedTrackerMonth();if(month===today().slice(0,7))return today();
+    const [y,m]=month.split('-').map(Number);return new Date(Date.UTC(y,m,0)).toISOString().slice(0,10);
+  }
+  function syncRecordsMonthHeader(){
+    const existing=document.getElementById('records-month-control');
+    if(!financeToken||!['trends','saved'].includes(recordsTab)){existing?.remove();return;}
+    if(existing){existing.value=selectedTrackerMonth();return;}
+    const title=document.getElementById('title');if(!title)return;title.insertAdjacentHTML('afterend',trackerMonthControl());
+    const select=document.getElementById('records-month-control');if(select)select.onchange=()=>{
+      if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(select.value)||select.value>today().slice(0,7))return;
+      trackerMonth=select.value;selectedSavedNote='';trendOffset=0;trendWeek='';journalMonthKey=trackerMonth;draw();loadNdisSummary(true);
+    };
+  }
   function dayTrackerMarkup(entries){
     const month=selectedTrackerMonth(),[year,m]=month.split('-').map(Number),days=new Date(Date.UTC(year,m,0)).getUTCDate();
     const factors=dayFactors,short=['Regulation','Sleep','Sensory','Swallowing','Communication','Cognition','Pain','Movement','Fatigue'];
@@ -1620,7 +1641,7 @@ function editedHandoverLines(d){
       const count=d?new Set(d.choices?.activities||[]).size:null;
       return '<tr><th scope="row">'+dateCell+'</th>'+mood+values+cell(count===null?'Not recorded':count+' selected activities',count===null?(future?'tracker-future':'tracker-blank'):'',count===null?'':count)+'</tr>';
     }).join('');
-    return '<section class="personal-section"><header><h2>My day monthly tracker</h2>'+trackerMonthControl()+'</header><div class="tracker-legend"><span>▲ Better</span><span>△ A bit better</span><span>● Usual</span><span>▽ A bit worse</span><span>▼ Worse</span><span>Blank = not recorded</span></div><div class="trend-plot-scroll"><table class="my-day-tracker"><thead><tr><th scope="col">Day</th><th scope="col">Shade of blue</th>'+factors.map((f,i)=>'<th scope="col" title="'+safe(f[1])+'">'+safe(short[i])+'</th>').join('')+'<th scope="col">Activities</th></tr></thead><tbody>'+grid+'</tbody></table></div><p class="personal-meta">Select a recorded date to open the saved note. Ratings are your recorded answers, not generated assessments.</p></section>';
+    return '<section class="personal-section"><header><h2>My day monthly tracker</h2></header><div class="tracker-legend"><span>▲ Better</span><span>△ A bit better</span><span>● Usual</span><span>▽ A bit worse</span><span>▼ Worse</span><span>Blank = not recorded</span></div><div class="trend-plot-scroll"><table class="my-day-tracker"><thead><tr><th scope="col">Day</th><th scope="col">Shade of blue</th>'+factors.map((f,i)=>'<th scope="col" title="'+safe(f[1])+'">'+safe(short[i])+'</th>').join('')+'<th scope="col">Activities</th></tr></thead><tbody>'+grid+'</tbody></table></div><p class="personal-meta">Select a recorded date to open the saved note. Ratings are your recorded answers, not generated assessments.</p></section>';
   }
   function savedNotesMarkup(){
     const month=selectedTrackerMonth(),query=savedNoteQuery.trim().toLowerCase(),entries=dayEntries().filter(d=>d.date.startsWith(month)).reverse().filter(d=>!query||[formatRecordDay(d.date),d.date,...daySections(d),...Object.values(extraDayLines(d))].join(' ').toLowerCase().includes(query));
@@ -1636,10 +1657,10 @@ function editedHandoverLines(d){
     const mood=d=>{const shade=moodSelection(d.extraDay?.mood);return shade?'<span class="tracker-swatch" aria-label="Saved shade of blue" style="background:'+moodColor(shade)+'"></span>':'';};
     const list=entries.map(d=>{const preview=[d.notes?.wellbeing,d.extraDay?.notes?.mood,d.notes?.observation,...daySections(d)].find(v=>String(v||'').trim())||'No written answers';return '<button type="button" class="note-item '+(d.id===note?.id?'selected':'')+'" data-select-saved-note="'+safe(d.id)+'" aria-pressed="'+(d.id===note?.id)+'"><span class="note-preview-heading"><strong>'+safe(formatRecordDay(d.date))+'</strong>'+mood(d)+'</span>'+(meta(d)?'<small>'+safe(meta(d))+'</small>':'')+'<p>'+safe(preview.slice(0,90))+(preview.length>90?'…':'')+'</p></button>';}).join('');
     const reader=note?'<div class="panel-head"><div><h2>'+safe(formatRecordDay(note.date))+'</h2>'+(meta(note)?'<p class="muted">'+safe(meta(note))+'</p>':'')+'</div>'+mood(note)+'<button type="button" class="personal-action" data-edit-draft="'+safe(note.id)+'">Edit note</button></div><div class="note-body saved-day-body">'+wellbeing(note)+daySections(note).map((text,i)=>i===0?'':answer(titles[i],text)).join('')+answer('Additional medication',extraDayLines(note).medication)+answer('Worries',extraDayLines(note).risks)+(note.extraDay?.notes?.mood?answer('Mood notes',note.extraDay.notes.mood):'')+'</div>':'<p class="personal-meta">Select a saved My day note.</p>';
-    return '<div class="toolbar saved-notes-toolbar">'+trackerMonthControl()+'<input aria-label="Search saved notes" type="search" data-saved-note-search placeholder="Search notes or date" value="'+safe(savedNoteQuery)+'"></div><div class="note-layout saved-note-layout'+(selected?' note-reading':'')+'"><button type="button" class="note-mobile-back" data-saved-note-back>‹ Back to notes</button><div class="note-list">'+(list||'<p class="personal-meta">No matching saved notes.</p>')+'</div><div class="panel reader">'+reader+'</div></div>';
+    return '<div class="toolbar saved-notes-toolbar"><input aria-label="Search saved notes" type="search" data-saved-note-search placeholder="Search notes or date" value="'+safe(savedNoteQuery)+'"></div><div class="note-layout saved-note-layout'+(selected?' note-reading':'')+'"><button type="button" class="note-mobile-back" data-saved-note-back>‹ Back to notes</button><div class="note-list">'+(list||'<p class="personal-meta">No matching saved notes.</p>')+'</div><div class="panel reader">'+reader+'</div></div>';
   }
   function trendMarkup(){
-    const entries=dayEntries(),notes=existingNotes(),weeks=weekKeys(trendPeriod),display=weeks.slice(Math.max(0,weeks.length-trendOffset-4),weeks.length-trendOffset);
+    const entries=dayEntries(),notes=existingNotes(),weeks=weekKeys(trendPeriod,trendMonthEnd()),display=weeks.slice(Math.max(0,weeks.length-trendOffset-4),weeks.length-trendOffset);
     if(!display.includes(trendWeek))trendWeek=display.at(-1);
     const weekly=dayFactors.map(f=>({values:display.map(w=>mean(entries.filter(d=>weekKey(d.date)===w).map(d=>personalScore(d,f)).filter(v=>v!==null)))}));
     const comparisonFactors=dayFactors.filter(f=>workerFactorKeys[f[0]]);
@@ -1769,6 +1790,7 @@ function editedHandoverLines(d){
     el.removeAttribute('aria-busy');
     if(!allowed){el.innerHTML=card('My records','<p>This area is only available to Georgia’s verified account.</p>'+notice+button('Try again','data-retry'));wire(el);return;}
     if(!loaded){el.innerHTML=card('My records',notice+button('Try again','data-retry'));wire(el);return;}
+    syncRecordsMonthHeader();
     if(recordsTab==='trends'&&!financeToken){document.getElementById('title').textContent="Georgia's Records";financeLockView();return;}
     if(!dailyDraft)dailyDraft=dayDraftFor(today());
     const pageHeading=document.getElementById('title');if(pageHeading)pageHeading.textContent=recordsTab==='day'?'My day notes':"Georgia's Records";
@@ -2090,7 +2112,6 @@ function editedHandoverLines(d){
         dailyDraft.appointmentType=Object.hasOwn(dayAppointmentTypes,target.value)?target.value:'';
         dirty=true;dayMessage='';draw();document.querySelector('#personal-space [data-day-appointment-type]')?.focus({preventScroll:true});return;
       }
-      if(target.matches('[data-tracker-month]')){if(/^\d{4}-(0[1-9]|1[0-2])$/.test(target.value)&&target.value<=today().slice(0,7)){trackerMonth=target.value;selectedSavedNote='';draw();}return;}
       if(target.matches('[data-trend-period]')){trendPeriod=Number(target.value);trendOffset=0;trendWeek='';draw();return;}
       if(target.matches('[data-trend-week]')){trendWeek=target.value;draw();return;}
       if(target.matches('[data-trend-factor]')){trendFactor=target.value;draw();return;}
