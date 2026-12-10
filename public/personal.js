@@ -681,7 +681,7 @@
     link.id='georgia-notes-nav';link.className='shell-nav-link';link.href='#personal';link.dataset.view='personal';link.setAttribute('aria-label',"Georgia's Notes");link.title="Georgia's Notes";
     link.innerHTML="<span class='shell-nav-icon' aria-hidden='true'><svg viewBox='0 0 24 24'><rect x='3' y='2' width='18' height='20' rx='2'/><path d='M7 2v20M10 16l3-4 3 2 3-6'/></svg></span><span class='nav-label'>Georgia's Notes</span>";
     link.addEventListener('click',event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();event.stopImmediatePropagation();if(saving)return;if(view==='personal'&&dirty&&!confirm('Leave this unsaved private record?'))return;window.go('personal','trends');if(view==='personal')navigateFromShell('personal');});
-    nav.querySelector('[data-view=notes]')?.after(link);if(!link.isConnected)nav.append(link);
+    nav.querySelector('[data-view=finances]')?.after(link);if(!link.isConnected)nav.append(link);
     window.nav?.();
   }
   const originalNoteShortcut=window.openShiftNoteFromShell;
