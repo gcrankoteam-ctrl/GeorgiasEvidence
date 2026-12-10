@@ -1629,6 +1629,7 @@ function editedHandoverLines(d){
     if(!allowed){el.innerHTML=card('My records','<p>This area is only available to Georgia’s verified account.</p>'+notice+button('Try again','data-retry'));wire(el);return;}
     if(!loaded){el.innerHTML=card('My records',notice+button('Try again','data-retry'));wire(el);return;}
     if(!dailyDraft)dailyDraft=dayDraftFor(today());
+    const pageHeading=document.getElementById('title');if(pageHeading)pageHeading.textContent=recordsTab==='day'?'My day notes':'My records';
     let body=document.getElementById('records-tab-content');
     if(!body){
       el.innerHTML='<div id="records-personal-header">'+recordsHeader(recordsTab)+'</div><div id="records-tab-content"></div>';
