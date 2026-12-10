@@ -475,6 +475,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  const savedNotes=api.savedNotesMarkup();
  assert.match(savedNotes,/My own wording/);assert.match(savedNotes,/data-edit-draft/);
  assert.match(savedNotes,/class="note-layout saved-note-layout/);assert.match(savedNotes,/class="note-list"/);assert.match(savedNotes,/class="panel reader"/);assert.match(savedNotes,/data-select-saved-note/);
+ assert.match(savedNotes,/class="saved-day-rating-answer" data-score="0">Usual/);
  assert.doesNotMatch(savedNotes,/Do not include this handover/);
  scope.rows=[];
  const moodFactor=api.dayFactors.find(f=>f[0]==='regulation');
