@@ -604,6 +604,18 @@
     #personal-space .records-day .journal-question-title{font-size:15px;font-weight:650;line-height:1.4;letter-spacing:0}
     @container(max-width:540px){#personal-space .records-day .records-day-section>summary,#personal-space .records-day .records-task-matrix>legend,#personal-space .records-day .records-day-section[data-day-panel="2"]>.records-section-body>h3{font-size:17px;min-height:46px;padding:11px 12px}}
 
+    /* Keep the illustrated reflection compact without changing image size. */
+    #personal-space .records-day .records-reflect-section{margin-top:12px;gap:8px}
+    #personal-space .records-day .records-reflect-section .records-task-matrix>legend{margin-bottom:6px}
+    #personal-space .records-day .records-reflect-section .managed-task-groups{gap:6px;margin-top:4px}
+    #personal-space .records-day .records-reflect-section .managed-task-group{padding:6px 9px;border-radius:12px}
+    #personal-space .records-day .records-reflect-section .managed-task-tiles{gap:3px}
+    #personal-space .records-day .records-reflect-section .managed-task-tiles .records-task-row[data-status]{border-width:1px}
+    #personal-space .records-day .records-reflect-section .managed-task-tiles .records-task-row [data-task-toggle]{min-height:0;padding:2px 2px 1px;gap:2px}
+    #personal-space .records-day .records-reflect-section .records-task-name{min-height:2.3em}
+    #personal-space .records-day .records-reflect-section .records-task-answer{min-height:12px;line-height:1.1}
+    @container(max-width:540px){#personal-space .records-day .records-reflect-section .managed-task-group{padding:5px 6px}}
+
   `;
   document.head.append(style);
   let accountChecked=false,checkingShortcut=false;
