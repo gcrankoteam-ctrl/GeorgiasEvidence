@@ -249,6 +249,24 @@
     .records-day .records-handover-note .journal-hint{margin-top:5px}
 
     /* The whole task is a tap target. A blank task is neither answer. */
+    .managed-task-groups{display:grid;gap:12px;margin-top:8px}
+    .managed-task-group{padding:12px;border-radius:12px;background:#edf4f5}
+    .managed-task-group[data-group="nurture"]{background:#eeeaf3}
+    .managed-task-group[data-group="nourish"]{background:#e1f0ec}
+    .managed-task-group[data-group="hydrate"]{background:#e6f1fa}
+    .managed-task-group[data-group="maintain"]{background:#edf5ee}
+    .managed-task-group h4{font-size:14px;margin:0 0 8px;color:#304e57}
+    .managed-task-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px}
+    .managed-task-tiles .records-task-row{display:block;position:relative;border:1px solid #cad8da;border-radius:10px;background:#ffffffad;min-width:0}
+    .managed-task-tiles .records-task-row[data-status="2"]{background:#dcf0df;border:2px solid #307545}
+    .managed-task-tiles .records-task-row[data-status="0"]{background:#f9e2e4;border:2px solid #b34450}
+    #personal-space .managed-task-tiles .records-task-row [data-task-toggle]{display:flex;flex-direction:column;gap:5px;align-items:center;text-align:center;width:100%;padding:10px 5px 8px;min-height:116px}
+    .managed-task-tiles .managed-picture{width:42px;height:42px;color:#34515b}
+    .managed-task-tiles .records-task-name{font-size:13px}
+    .managed-task-tiles .records-task-answer{font-size:11px}
+    .managed-task-tiles .records-task-track{display:none}
+    #personal-space .managed-task-tiles .records-task-row [data-task-clear]{position:absolute;right:0;top:0;width:28px;min-height:28px;padding:0}
+    @media(max-width:420px){.managed-task-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
     .records-task-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 36px;margin-top:8px}
     .records-task-row{--state:#526c77;--track:#81969c;display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:4px;border-top:1px solid var(--rule)}
     .records-task-row[data-status="2"]{--state:#226341;--track:#307545}
@@ -609,6 +627,35 @@
     const paths=key==='goals'?['M4 11l8-7 8 7v9h-6v-6h-4v6H4z', 'M3 10l9-7 9 7M5 9v12h14V9', 'M4 12h4l3-7 3 14 3-7h3', 'M4 4h16v12H9l-5 5z', 'M12 21S2 15 2 9a5 5 0 0110-3 5 5 0 0110 3c0 6-10 12-10 12z', 'M8 12a4 4 0 100-8 4 4 0 000 8M16 12a4 4 0 100-8M2 21v-3a6 6 0 0112 0v3M17 14a5 5 0 015 5v2', 'M8 6V3h8v3M3 6h18v15H3zM3 12h18M10 12v3h4v-3']:dayTaskIcons;
     return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[index]+'"/></svg>';
   }
+  const managedTileGroups=[
+    ['Nurture','nurture',[['Get up','Get up','rise'],['Showered','Shower','shower'],['Brushed teeth','Brush teeth','teeth'],['Got dressed','Get dressed','shirt'],['Choose outfit for tomorrow','Choose outfit for tomorrow','hanger']]],
+    ['Nourish','nourish',[['Breakfast','Breakfast','breakfast'],['Lunch','Lunch','meal'],['Dinner','Dinner','meal']]],
+    ['Hydrate','hydrate',Array.from({length:4},(_,i)=>['Glass '+(i+1),'Glass '+(i+1),'glass'])],
+    ['Maintain','maintain',[['Hang up towel','Hang up towel','towel'],['Tidy room','Tidy room','bed'],['Laundry','Do laundry','laundry'],['Put away clothes','Put away clothes','hanger'],['Food preparation','Meal prep','meal']]]
+  ];
+  const managedTilePaths={
+    rise:'M12 7a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM8 23v-7l-3-3 2-5h10l2 5-3 3v7M12 16v7',
+    shower:'M3 6V3h6l5 5M8 11l8-8M12 13l-1 2m5-3-1 2m4 1-1 2m-5 1-1 2m5-1-1 2m4-1-1 2',
+    teeth:'M3 5h7l1 16H2L3 5ZM4 2h5v3M6 10v7M17 3h4v6h-4zM18 9v13M17 5h4M17 7h4',
+    shirt:'M8 3l4 2 4-2 5 4-3 5-3-2v11H9V10l-3 2-3-5 5-4Z',
+    hanger:'M12 7a2 2 0 1 0-2-2M12 7v3l9 6a2 2 0 0 1-1 3H4a2 2 0 0 1-1-3l9-6',
+    breakfast:'M3 9h12v5a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V9Zm12 1h3a3 3 0 0 1 0 6h-3M2 21h19M7 2c-2 2 2 3 0 5m5-5c-2 2 2 3 0 5',
+    meal:'M3 12h18a9 9 0 0 1-18 0ZM7 21h10M8 8l3-5m4 5 3-5M3 9h18',
+    glass:'M4 3h16l-2 18H6L4 3Zm2 8c4-3 8 3 12 0',
+    towel:'M5 3h14M7 4v16l4-2 4 2V4M15 4h2v11M8 15h6',
+    bed:'M3 4v17m18-9v9M3 17h18M3 12h18v5M6 8h5v4H6zM13 8h5v4h-5z',
+    laundry:'M3 3h18v18H3zM3 8h18M6 5h1M10 5h1M17 14a5 5 0 1 1-10 0 5 5 0 0 1 10 0',
+    dog:'M8 12c-3 0-5 3-4 6s4 3 8 1c4 2 7 2 8-1s-1-6-4-6M6 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4M11 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4M16 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4M20 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4',
+    groceries:'M3 8h18l-2 13H5L3 8Zm4 0 3-5m7 5-3-5M9 11v6m6-6v6',
+    admin:'M5 4h14v17H5zM9 2h6v4H9zM8 10h2m2 0h4m-8 5h2m2 0h4',
+    clean:'M4 20l5-10 5 3-6 8zM11 11l7-9M4 17l6 3',
+    talk:'M3 4h18v12H9l-6 5zM7 8h10m-10 4h7',
+    work:'M8 6V3h8v3M3 6h18v15H3zM3 12h18M10 12v3h4v-3',
+    social:'M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M16 12a4 4 0 1 0 0-8M2 21v-3a6 6 0 0 1 12 0v3M17 14a5 5 0 0 1 5 5v2',
+    general:'M5 4h14v17H5zM8 9h8m-8 5h8m-8 4h5'
+  };
+  const managedTileMeta=value=>managedTileGroups.flatMap(g=>g[2]).find(t=>t[0]===value)||[value,dayTaskLabel(value),/dog|myra/i.test(value)?'dog':/grocer|errand/i.test(value)?'groceries':/admin|appointment/i.test(value)?'admin':/clean|chore/i.test(value)?'clean':/communication|message/i.test(value)?'talk':/social/i.test(value)?'social':/work|professional/i.test(value)?'work':/eat|food|cook/i.test(value)?'meal':/drink/i.test(value)?'glass':/sheet|bed/i.test(value)?'bed':/self.care/i.test(value)?'shirt':'general'];
+  function managedTileGraphic(value){const p=managedTilePaths[managedTileMeta(value)[2]]||managedTilePaths.general;return '<svg class="managed-picture" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+p+'"/></svg>';}
   const workerActivityLabels=[...workerTaskLabels,'Eat','Drink',...workerOutingLabels.filter(label=>!['Social','Work'].includes(label))];
   // Keep the stored task key shared with the worker form.
   const dayTaskLabel=value=>value==='Self-care'?'Shower/get dressed':value;
@@ -1002,7 +1049,7 @@
       const label=both?'Both recorded':managedStatusLabels[status];
       return '<div class="records-task-row" data-status="'+status+'">'+
         '<button type="button" data-task-toggle data-value="'+safe(value)+'" aria-describedby="day-task-help"'+(saving?' disabled':'')+'>'+
-        '<span class="records-task-name">'+safe(dayTaskLabel(value))+'</span><span class="records-task-track" aria-hidden="true">'+
+        managedTileGraphic(value)+'<span class="records-task-name">'+safe(managedTileMeta(value)[1])+'</span><span class="records-task-track" aria-hidden="true">'+
         '<svg class="records-task-tick" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4 10 4 4 8-9"/></svg>'+
         '<svg class="records-task-cross" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m5 5 10 10M15 5 5 15"/></svg></span>'+
         '<span class="records-task-answer" aria-live="polite">'+safe(label)+'</span></button>'+
@@ -1011,7 +1058,9 @@
     };
     const taskRows=[...new Set([...shownChoices('activities',d.choices.activities||[]),...shownChoices('unmanaged',d.choices.unmanaged||[])].map(activityKey))];
     const taskHelp='<span class="day-sr" id="day-task-help">Tap once for Managed, again for Not managed. The arrow clears your answer.</span>';
-    const dailyTasks='<fieldset class="records-choice records-task-matrix"><legend>Achieved</legend>'+taskHelp+'<div class="records-task-rows">'+taskRows.map(taskStatus).join('')+'</div></fieldset>';
+    const groupedKeys=new Set(managedTileGroups.flatMap(g=>g[2].map(t=>t[0])));
+    const tileGroup=(name,key,values)=>'<section class="managed-task-group" data-group="'+key+'"><h4>'+safe(name)+'</h4><div class="managed-task-tiles">'+values.map(taskStatus).join('')+'</div></section>';
+    const dailyTasks='<fieldset class="records-choice records-task-matrix"><legend>Achieved</legend>'+taskHelp+'<div class="managed-task-groups">'+managedTileGroups.map(g=>tileGroup(g[0],g[1],g[2].map(t=>t[0]))).join('')+tileGroup('Other tasks','other',taskRows.filter(v=>!groupedKeys.has(v)))+'</div></fieldset>';
     const capacity=dailyTasks+textField('unmanaged','Anything I could not manage.');
     const priorities=group('priorities','Tasks I am putting off',true)+textField('priorities','Anything specific.')+'<div class="records-range"><label>Anxiety about these things <output id="records-anxiety-label">'+safe(anxietyLabels[d.anxiety]||anxietyLabels[0])+'</output><input type="range" min="0" max="5" step="1" aria-valuetext="'+safe(anxietyLabels[d.anxiety]||anxietyLabels[0])+'" data-day-anxiety value="'+Number(d.anxiety||0)+'"></label><div class="records-range-labels"><span>Not recorded</span><span>Overwhelming</span></div></div><fieldset class="records-choice day-approach"><legend>How I want this approached</legend><div class="personal-chips">'+[...new Set([...approachChoices,...(d.approach?[d.approach]:[])])].map(v=>'<button type="button" class="personal-chip" data-day-approach="'+safe(v)+'" aria-pressed="'+(d.approach===v)+'">'+safe(v)+'</button>').join('')+'</div></fieldset>';
     const previousPlans=(d.choices.tomorrow?.length?group('tomorrow','Previously selected tasks'):'')+
