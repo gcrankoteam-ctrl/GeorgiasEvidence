@@ -86,6 +86,7 @@ test('Assistance and anxiety retain continuous positions with compatible recorde
   const ctx={crypto,saving:false,dayMessage:'',dirty:false,draw:()=>{},formatDate:v=>v,safe:String,dayOpen:new Set([0,1,2]),rows:[],showDayPreview:false,data:null,monthSourceData:null,document:{getElementById:()=>anxietyOutput}};
   const api=runInNewContext(helpers+events+';({blankDay,wire,dailyRecord,asDaily,dayMarkup})',ctx);
   const day=ctx.dailyDraft=api.blankDay('2026-12-08');
+  assert.match(api.dayMarkup(),/id="records-anxiety-label">Not recorded<\/output>/);
   const assistance={value:'2.74',matches:q=>q==='[data-day-assistance]',setAttribute(){},focus(){}};
   const anxiety={value:'3.46',dataset:{},matches:q=>q==='[data-day-anxiety]',setAttribute(){}};
   const group={querySelector:q=>q==='[data-day-assistance]'?assistance:q==='output'?output:clear,querySelectorAll:()=>[]};
@@ -97,4 +98,7 @@ test('Assistance and anxiety retain continuous positions with compatible recorde
   ctx.dailyDraft=saved;const html=api.dayMarkup();
   assert.match(html,/data-day-assistance[^>]*step="any" value="2.74"/);
   assert.match(html,/step="any"[^>]*data-day-anxiety value="3.46"/);
+  anxiety.value="0";el.oninput({target:anxiety});
+  assert.equal(saved.sliderPositions.anxiety,0);assert.equal(saved.anxiety,1);
+  assert.match(api.dayMarkup(),/id="records-anxiety-label">Not anxious<\/output>/);
 });
