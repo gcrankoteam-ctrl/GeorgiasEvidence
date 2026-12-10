@@ -1438,7 +1438,7 @@ function editedHandoverLines(d){
   function weekKey(raw){const date=dateKey(raw);if(!date)return '';const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10);}
   function weekKeys(count,now=today()){const end=weekKey(now);return Array.from({length:count},(_,i)=>{const d=new Date(end+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-7*(count-1-i));return d.toISOString().slice(0,10);});}
   function personalScore(d,f){const i=f[2].indexOf(d.ratings?.[f[0]]);return i<0?null:f[3][i];}
-  const workerFactorKeys={regulation:'mood',thinking:'cognition',fatigue:'energy',swallowing:'swallowing',pain:'pain'};
+  const workerFactorKeys={regulation:'mood',sensory:'anxiety',thinking:'cognition',fatigue:'energy',swallowing:'swallowing',pain:'pain'};
   function workerScore(n,f){
     const key=workerFactorKeys[f[0]];
     if(!key)return null;
