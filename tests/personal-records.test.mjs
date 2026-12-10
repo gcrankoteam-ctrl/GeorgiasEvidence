@@ -308,7 +308,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.match(combined,/data-day-choice="helped" data-value="Groceries"/);
  assert.equal(combined.split('data-day-choice="helped" data-value="Communication"').length,2);
  assert.doesNotMatch(combined,/data-day-choice="helped" data-value="Communicating"/);
- assert.ok(combined.indexOf('Reflect')>combined.indexOf('Support received'));
+ assert.ok(combined.indexOf('Things I did, helped with or participated in.')>combined.indexOf('Support received'));
  assert.equal((combined.match(/>Shower\/get dressed</g)||[]).length,1);
  assert.doesNotMatch(combined,/aria-label="Clear answer for Shower\/get dressed"/);
  assert.doesNotMatch(combined,/data-day-share=|Include in handover|Include in Sunday email/);
@@ -394,7 +394,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  checkTask(restored,'Dog walk',1,'Not selected');
  assert.doesNotMatch(day,/data-task-toggle data-value="(?:Eat|Drink|Self-care|Tidy room)"/);
  assert.doesNotMatch(restored,/data-task-toggle data-value="(?:Eat|Drink|Self-care|Tidy room)"/);
- for(const group of ['Nurture','Nourish','Hydrate','Maintain','Participate'])assert.ok(day.includes('>'+group+'</h4>'));
+ for(const group of ['Nurture','Nourish','Hydrate','Maintain','Care','Participate'])assert.ok(day.includes('aria-label="'+group+'"'));
  for(const task of ['Get up','Showered','Brushed teeth','Got dressed','Choose outfit for tomorrow','Breakfast','Lunch','Dinner','Glass 1','Glass 2','Glass 3','Glass 4','Hang up towel','Cleaning and tidying','Laundry','Put away clothes','Food preparation','Dog walk','Groceries','Admin']){
    assert.equal(day.split('data-task-toggle data-value="'+task+'"').length,2,task);
  }
