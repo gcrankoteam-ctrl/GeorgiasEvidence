@@ -143,6 +143,22 @@
     #personal-space .trend-header .records-trend-controls{align-items:center}
     #personal-space .trend-header .records-trend-controls label{display:block}
     #personal-space .trend-header .records-trend-controls select{margin-left:6px}
+    #personal-space .my-day-tracker{width:100%;border-collapse:collapse;font-size:12px;min-width:650px}
+    #personal-space .my-day-tracker th,#personal-space .my-day-tracker td{border:1px solid #d4dfe3;padding:5px;text-align:center;min-width:32px;color:#254650}
+    #personal-space .my-day-tracker thead th{background:#e0ece9;font-weight:650}
+    #personal-space .my-day-tracker tbody th{background:#e8eef4;text-align:left;white-space:nowrap}
+    #personal-space .my-day-tracker [data-edit-draft]{border:0;background:none;color:#155b65;font:inherit;text-decoration:underline;cursor:pointer;padding:2px}
+    #personal-space .my-day-tracker .tracker-better{background:#84b5a5}
+    #personal-space .my-day-tracker .tracker-easier{background:#c3dfd5}
+    #personal-space .my-day-tracker .tracker-usual{background:#dce6ee}
+    #personal-space .my-day-tracker .tracker-harder{background:#d9cfe3}
+    #personal-space .my-day-tracker .tracker-worse{background:#a99bbf}
+    #personal-space .my-day-tracker .tracker-blank{background:#f7f9fa;color:#75838d}
+    #personal-space .my-day-tracker .tracker-future{background:#f1f0e9}
+    #personal-space .tracker-swatch{width:21px;height:21px;display:inline-block;border-radius:50%;border:1px solid #aab9bf;vertical-align:middle}
+    #personal-space .tracker-legend{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12px;color:#45616d}
+    #personal-space .saved-day-answer{white-space:pre-wrap;line-height:1.5;margin:0;font:inherit}
+    #personal-space .saved-day-header{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
     #personal-space .trend-evidence-table{width:100%;border-collapse:collapse;font-size:12px;text-align:left}
     #personal-space .trend-evidence-table caption{text-align:left;font-weight:650;padding:4px 0;color:#174f5b}
     #personal-space .trend-evidence-table th,#personal-space .trend-evidence-table td{padding:5px 6px;border-bottom:1px solid #dbe5e8;vertical-align:top}
@@ -711,7 +727,7 @@
     link.onclick=event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();navigateFromShell('submit');};
     if(refresh.nextElementSibling!==link)refresh.after(link);
   };
-  function wipe(){loadedWithFinance=false;dailyDraft=null;recordsTab='day';dayOpen=new Set([0,1,2]);dayTextOpen.clear();dayWorkerCalendars.clear();dayWorkerPending.clear();dayHandoverRecipients.clear();dayHandoverPending.clear();showFactors=false;showDayPreview=false;dayMessage='';trendPeriod=4;trendOffset=0;trendWeek='';evidenceDisplay=[];excludedExport=new Set();excludedDays=new Set();exportPrivateObservations=false;version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
+  function wipe(){trackerMonth='';loadedWithFinance=false;dailyDraft=null;recordsTab='day';dayOpen=new Set([0,1,2]);dayTextOpen.clear();dayWorkerCalendars.clear();dayWorkerPending.clear();dayHandoverRecipients.clear();dayHandoverPending.clear();showFactors=false;showDayPreview=false;dayMessage='';trendPeriod=4;trendOffset=0;trendWeek='';evidenceDisplay=[];excludedExport=new Set();excludedDays=new Set();exportPrivateObservations=false;version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
   const previousGo=window.go;
   const isRecordsView=v=>v==='personal';
   window.go=function(dest,requestedTab){
@@ -815,7 +831,8 @@
       '<label>Find '+safe(groups[kind].toLowerCase())+' <input type="search" data-search="'+kind+'" value="'+safe(filters[kind]||'')+'" placeholder="Search records"></label></div>'+
       (form?.kind===kind?editMarkup():'')+list(items)+'</section>';
   }
-  const recordTabs=[['day','My day'],['trends','Trends in wellbeing'],['messages','Handovers and emails']];
+  const recordTabs=[['day','My day'],['trends','Trends in wellbeing'],['saved','Saved notes'],['messages','Handovers and emails']];
+  let trackerMonth='';
   let dayTextOpen=new Set();
   const autoWorkerDrafts=new WeakMap(),autoDurationDrafts=new WeakMap(),dayWorkerCalendars=new Map(),dayWorkerPending=new Map(),dayHandoverRecipients=new Map(),dayHandoverPending=new Map();
   const sections=['Wellbeing','Support','Observations and handover'];
@@ -1557,10 +1574,11 @@ function editedHandoverLines(d){
       return {week,own:mean(own.map(d=>d.value)),worker:mean(worker.map(n=>n.value)),ownCount:own.length,workerCount:worker.length,overlap:new Set(own.filter(d=>workerDays.has(d.date)).map(d=>d.date)).size};
     });
   }
-  function weeklyComparisonChart(data){
+  function weeklyComparisonChart(data,factor){
+    const ownLabel='My day notes',workerLabel='Shift notes';
     const width=560,height=268,left=116,right=24,top=20,bottom=228,mid=(top+bottom)/2,half=(bottom-top)/2;
     const x=i=>left+(width-left-right)*(i/Math.max(1,data.length-1)),y=v=>mid-v*half;
-    const colors=['#16737a','#76648e'],series=[['own','My day notes','ownCount'],['worker','Shift notes','workerCount']];
+    const colors=['#16737a','#76648e'],series=[['own',ownLabel,'ownCount'],['worker',workerLabel,'workerCount']];
     const grid=[1,.5,0,-.5,-1].map(v=>'<line x1="'+left+'" x2="'+(width-right)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="'+(v===0?'#8399a2':'#dce4e9')+'" stroke-width="'+(v===0?1.5:1)+'"/>').join('');
     const labels=[[1,'Better than usual'],[0,'Usual'],[-1,'Worse than usual']].map(([v,label])=>'<text x="'+(left-7)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="11" fill="#45616d">'+label+'</text>').join('');
     const lines=series.map(([key,label,count],j)=>{
@@ -1572,7 +1590,35 @@ function editedHandoverLines(d){
     const dates=data.map((d,i)=>'<text x="'+x(i)+'" y="'+(bottom+18)+'" text-anchor="middle" font-size="10" fill="#45616d">'+safe(String(formatDate(d.week)).replace(/ \d{4}$/,''))+'</text>').join('');
     const score=v=>Number.isFinite(v)?v.toFixed(2):'Not recorded';
     const table='<div class="trend-plot-scroll"><table class="trend-evidence-table"><caption>Weekly ratings behind the graph</caption><thead><tr><th scope="col">Week</th><th scope="col">My day mean (n)</th><th scope="col">Shift mean (n)</th><th scope="col">Same dates</th></tr></thead><tbody>'+data.map(d=>'<tr><th scope="row">'+safe(formatDate(d.week))+'</th><td>'+safe(score(d.own))+' ('+d.ownCount+')</td><td>'+safe(score(d.worker))+' ('+d.workerCount+')</td><td>'+d.overlap+'</td></tr>').join('')+'</tbody></table></div>';
-    return '<div class="trend-legend"><span><i style="background:'+colors[0]+'"></i>My day notes</span><span><i style="background:'+colors[1]+'"></i>Shift notes (dashed)</span></div><div class="trend-plot-scroll"><svg class="trend-plot" viewBox="0 0 '+width+' '+height+'" width="100%" role="img" aria-label="Comparison of weekly recorded wellbeing ratings. Missing weeks are gaps.">'+grid+labels+lines+dates+'</svg></div>'+table+'<p class="personal-meta">Scores range from -1 (worse) to 1 (better), with 0 meaning usual. Counts show recorded ratings, and same dates shows the number of dates with both sources. Only loaded shift notes and recorded ratings are included.</p>';
+    return '<div class="trend-legend"><span><i style="background:'+colors[0]+'"></i>'+safe(ownLabel)+'</span><span><i style="background:'+colors[1]+'"></i>'+safe(workerLabel)+' (dashed)</span></div><div class="trend-plot-scroll"><svg class="trend-plot" viewBox="0 0 '+width+' '+height+'" width="100%" role="img" aria-label="'+safe(factor?factor[1]+' weekly scores.':'Weekly wellbeing scores.')+' Missing weeks are gaps.">'+grid+labels+lines+dates+'</svg></div>'+table+'<p class="personal-meta">Scores range from -1 (worse) to 1 (better), with 0 meaning usual. Counts show recorded ratings, and same dates shows the number of dates with both sources. Only loaded shift notes and recorded ratings are included.</p>';
+  }
+  function selectedTrackerMonth(){return /^\d{4}-(0[1-9]|1[0-2])$/.test(trackerMonth)?trackerMonth:today().slice(0,7);}
+  function trackerMonthControl(){return '<label>Month <input type="month" data-tracker-month value="'+safe(selectedTrackerMonth())+'" max="'+safe(today().slice(0,7))+'"></label>';}
+  function dayTrackerMarkup(entries){
+    const month=selectedTrackerMonth(),[year,m]=month.split('-').map(Number),days=new Date(Date.UTC(year,m,0)).getUTCDate();
+    const factors=dayFactors,short=['Regulation','Sleep','Sensory','Swallowing','Communication','Cognition','Pain','Movement','Fatigue'];
+    const marks={'1':['better','▲'],'0.5':['easier','△'],'0':['usual','●'],'-0.5':['harder','▽'],'-1':['worse','▼']};
+    const cell=(label,cls,content)=>'<td class="'+cls+'" title="'+safe(label)+'" aria-label="'+safe(label)+'">'+content+'</td>';
+    const grid=Array.from({length:days},(_,i)=>{
+      const date=month+'-'+String(i+1).padStart(2,'0'),records=entries.filter(d=>d.date===date),d=records[0],future=date>today();
+      const dayLabel=new Date(date+'T12:00:00Z').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',timeZone:'UTC'});
+      const dateCell=d?'<button type="button" data-edit-draft="'+safe(d.id)+'" title="Open saved My day note">'+safe(dayLabel)+'</button>':safe(dayLabel);
+      const shade=d&&moodSelection(d.extraDay?.mood),mood=shade?cell('Shade of blue '+moodColor(shade),'','<span class="tracker-swatch" style="background:'+moodColor(shade)+'"></span>'):cell('Not recorded',future?'tracker-future':'tracker-blank','');
+      const values=factors.map(f=>{const v=d?personalScore(d,f):null,mark=marks[String(v)];return mark?cell(f[1]+': '+d.ratings[f[0]],'tracker-'+mark[0],mark[1]):cell(f[1]+': Not recorded',future?'tracker-future':'tracker-blank','');}).join('');
+      const count=d?new Set(d.choices?.activities||[]).size:null;
+      return '<tr><th scope="row">'+dateCell+'</th>'+mood+values+cell(count===null?'Not recorded':count+' selected activities',count===null?(future?'tracker-future':'tracker-blank'):'',count===null?'':count)+'</tr>';
+    }).join('');
+    return '<section class="personal-section"><header><h2>My day monthly tracker</h2>'+trackerMonthControl()+'</header><div class="tracker-legend"><span>▲ Better</span><span>△ A bit better</span><span>● Usual</span><span>▽ A bit worse</span><span>▼ Worse</span><span>Blank = not recorded</span></div><div class="trend-plot-scroll"><table class="my-day-tracker"><thead><tr><th scope="col">Day</th><th scope="col">Shade of blue</th>'+factors.map((f,i)=>'<th scope="col" title="'+safe(f[1])+'">'+safe(short[i])+'</th>').join('')+'<th scope="col">Activities</th></tr></thead><tbody>'+grid+'</tbody></table></div><p class="personal-meta">Select a recorded date to open the saved note. Ratings are your recorded answers, not generated assessments.</p></section>';
+  }
+  function savedNotesMarkup(){
+    const month=selectedTrackerMonth(),entries=dayEntries().filter(d=>d.date.startsWith(month)).reverse();
+    const titles=['Wellbeing','Support','Things I did, helped with or participated in','Observations and tomorrow'];
+    const answer=(title,text)=>text?'<section><h3>'+safe(title)+'</h3><p class="saved-day-answer">'+safe(text)+'</p></section>':'';
+    const notes=entries.map(d=>{
+      const sections=daySections(d),extra=extraDayLines(d),shade=moodSelection(d.extraDay?.mood);
+      return '<article class="personal-section"><header class="saved-day-header"><h2>'+safe(formatDate(d.date))+'</h2><button type="button" class="personal-action" data-edit-draft="'+safe(d.id)+'">Edit note</button></header>'+(shade?'<p><span class="tracker-swatch" style="background:'+moodColor(shade)+'"></span> Today&#39;s shade of blue</p>':'')+sections.map((text,i)=>answer(titles[i],text)).join('')+answer('Additional medication',extra.medication)+answer('Worries',extra.risks)+(d.extraDay?.notes?.mood?answer('Mood notes',d.extraDay.notes.mood):'')+'</article>';
+    }).join('');
+    return '<section class="personal-section"><header><h2>Saved My day notes</h2>'+trackerMonthControl()+'</header><p class="personal-meta">'+entries.length+' saved '+(entries.length===1?'note':'notes')+'</p></section>'+(notes||'<section class="personal-section"><p class="personal-meta">No saved notes for this month.</p></section>');
   }
   function trendMarkup(){
     const entries=dayEntries(),notes=existingNotes(),weeks=weekKeys(trendPeriod),display=weeks.slice(Math.max(0,weeks.length-trendOffset-4),weeks.length-trendOffset);
@@ -1588,7 +1634,8 @@ function editedHandoverLines(d){
     const participation=display.map(w=>{const ds=entries.filter(d=>weekKey(d.date)===w);return {values:[ds.length?ds.filter(d=>(d.choices.activities||[]).length>0).length:null,ds.length?ds.filter(d=>dayFactors.some(f=>{const score=personalScore(d,f);return score!==null&&score<0;})).length:null]};});
     const intro='<div class="records-trend-controls"><label>Period<select data-trend-period>'+[[4,'Month'],[13,'3 months'],[26,'6 months'],[52,'Year']].map(v=>option(v[0],v[1],trendPeriod)).join('')+'</select></label><button type="button" class="personal-action" data-trend-older '+(trendOffset+4>=weeks.length?'disabled':'')+'>‹ Earlier</button><span>'+safe(formatDate(display[0]))+' to '+safe(formatDate(display.at(-1)))+'</span><button type="button" class="personal-action" data-trend-newer '+(!trendOffset?'disabled':'')+'>Later ›</button></div>';
     return '<section class="personal-section trend-header"><h2>Trends in wellbeing</h2>'+intro+'</section>'+'<section class="personal-section trend-main" data-export-title="Trends in wellbeing"><h2>Weekly wellbeing</h2>'+weeklyTrendChart(display,dayFactors.map(f=>f[1]),weekly)+'<p class="personal-meta">Each weekly average uses only recorded answers. Zero represents usual. Unrecorded values are not treated as zero.</p></section>'+
-      '<section class="personal-section trend-right"><h2>My observations and worker observations</h2><label>Wellbeing factor<select data-trend-factor>'+comparisonFactors.map(f=>option(f[0],f[1],comparisonFactor[0])).join('')+'</select></label>'+weeklyComparisonChart(comparison)+'<p class="personal-meta">Only explicitly comparable ratings are included. Missing observations do not indicate an absence of difficulty.</p></section>'+
+      '<section class="personal-section trend-right"><h2>My observations and worker observations</h2><label>Wellbeing factor<select data-trend-factor>'+comparisonFactors.map(f=>option(f[0],f[1],comparisonFactor[0])).join('')+'</select></label>'+weeklyComparisonChart(comparison,comparisonFactor)+'<p class="personal-meta">Only explicitly comparable ratings are included. Missing observations do not indicate an absence of difficulty.</p></section>'+
+      dayTrackerMarkup(entries)+
       '<section class="personal-section trend-left"><h2>Participation and wellbeing</h2>'+barChart(['Days with activities','Days with a worse factor'],display.map(formatDate),participation,false)+'</section>'+
       '<section class="personal-section trend-right"><h2>Support hours</h2>'+barChart(['My recorded hours','Hours in worker notes'],display.map(formatDate),supportHours,false)+'<p class="personal-meta">Totals include only recorded hours. Missing entries are not counted as zero.</p></section>'+
       '<section class="personal-section"><h2>Appointment effectiveness</h2>'+(names.length?barChart(['Helpful','Partly helpful','Not helpful or harder','Too early to tell'],names.map(x=>x),names.map(name=>({values:['helpful','partly','not_helpful','unknown'].map(k=>appointments.filter(a=>a.name===name&&(k==='not_helpful'?['not_helpful','worse'].includes(a.effect):a.effect===k)).length)})),false)+appointments.map(a=>'<details><summary>'+safe(formatDate(a.date))+' · '+safe(a.name)+' · '+safe(effects[a.effect]||effects.unknown)+'</summary><p>'+safe(a.outcome)+'</p></details>').join(''):'<p class="personal-meta">No recorded appointment outcomes in this period.</p>')+'</section>';
@@ -1628,6 +1675,7 @@ function editedHandoverLines(d){
   function main(){
     if(recordsTab==='trends')return trendMarkup();
     if(recordsTab==='messages')return messageMarkup();
+    if(recordsTab==='saved')return savedNotesMarkup();
     return dayMarkup();
   }
   const checkinSteps=['Day and support','Out and about','Goals and context','Wellbeing','Finish'];
@@ -2021,6 +2069,7 @@ function editedHandoverLines(d){
         dailyDraft.appointmentType=Object.hasOwn(dayAppointmentTypes,target.value)?target.value:'';
         dirty=true;dayMessage='';draw();document.querySelector('#personal-space [data-day-appointment-type]')?.focus({preventScroll:true});return;
       }
+      if(target.matches('[data-tracker-month]')){if(/^\d{4}-(0[1-9]|1[0-2])$/.test(target.value)&&target.value<=today().slice(0,7)){trackerMonth=target.value;draw();}return;}
       if(target.matches('[data-trend-period]')){trendPeriod=Number(target.value);trendOffset=0;trendWeek='';draw();return;}
       if(target.matches('[data-trend-week]')){trendWeek=target.value;draw();return;}
       if(target.matches('[data-trend-factor]')){trendFactor=target.value;draw();return;}
