@@ -137,7 +137,7 @@ test('My records has an inline daily form and independent tabs, separate from fi
  const {readFileSync}=await import('node:fs');
  const source=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
  assert.doesNotMatch(source,/data-tab=/);
- assert.match(source,/recordTabs=\[\['day','My day'\],\['trends','Trends in wellbeing'\],\['saved','Saved notes'\],\['experience','My experience'\],\['messages','Handovers and emails'\]\]/);
+ assert.match(source,/recordTabs=\[\['review','Records overview'\],\['day','My day'\],\['trends','Trends in wellbeing'\],\['saved','Saved notes'\],\['experience','My experience'\],\['messages','Handovers and emails'\]\]/);
  assert.doesNotMatch(source,/function sharedFinanceMarkup/);
  assert.match(source,/finance-my-records-link/);
  assert.match(source,/return dayMarkup\(\)/);
@@ -736,4 +736,45 @@ test('late handover preview is owner-only, uses the saved note and binds confirm
  assert.equal((await handle(request('LateHandoverSend',[date,'0'.repeat(64),p.recipientKey]),env,make(owner))).status,409);assert.equal(sends,0);
  const send=await handle(request('LateHandoverSend',[date,p.fingerprint,p.recipientKey]),env,make(owner));
  assert.equal(send.status,200);assert.equal(sends,1);
+});
+
+
+test('the personal review mounts only from the unlocked owner list, and a delayed import cannot reopen a locked view',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const {runInNewContext}=await import('node:vm');
+  const code=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
+  const clear=code.slice(code.indexOf('  function clearPrivateReview()'),code.indexOf('  function wipe()'));
+  const mount=code.slice(code.indexOf('  async function mountPrivateReview('),code.indexOf('  function main(){')).replace("import('/records/review.js')","loadReview()");
+  let release,imports=0,passed,cleared=null,hostCount=0;
+  const module={mountPersonalReview(options){passed=options;},clearPersonalReview(host){cleared=host;}};
+  const scope={reviewHost:null,reviewRenderId:0,reviewModule:null,allowed:true,financeToken:'session',loaded:true,loadedWithFinance:false,recordsTab:'review',view:'personal',
+    today:()=> '2026-12-11',selectedTrackerMonth:()=> '2026-12',dayEntries:()=>[{id:'fixture',date:'2026-12-01'}],
+    loadReview:()=>{imports++;return new Promise(resolve=>{release=resolve;});},
+    document:{createElement(){hostCount++;return {isConnected:false,remove(){this.isConnected=false;}};}}};
+  const outlet={replaceWith(host){host.isConnected=true;}};
+  const api=runInNewContext(clear+mount+';({mountPrivateReview,clearPrivateReview})',scope);
+  await api.mountPrivateReview(outlet);assert.equal(imports,0);
+  scope.loadedWithFinance=true;scope.allowed=false;await api.mountPrivateReview(outlet);assert.equal(imports,0);
+  scope.allowed=true;scope.financeToken='';await api.mountPrivateReview(outlet);assert.equal(imports,0);
+  scope.financeToken='first';
+  const stale=api.mountPrivateReview(outlet);assert.equal(imports,1);
+  scope.financeToken='';api.clearPrivateReview();release(module);await stale;assert.equal(passed,undefined);
+  scope.financeToken='second';const active=api.mountPrivateReview(outlet);release(module);await active;
+  assert.equal(passed.notes[0].id,'fixture');assert.equal(passed.month,'2026-12');assert.equal(passed.host.isConnected,true);
+  const host=passed.host;await api.mountPrivateReview(outlet);assert.equal(passed.host,host);assert.equal(hostCount,2);
+  api.clearPrivateReview();assert.equal(cleared,host);assert.equal(host.isConnected,false);
+});
+
+test('if the personal review cannot load, the owner can open the original day editor',async()=>{
+  const {readFileSync}=await import('node:fs');const {runInNewContext}=await import('node:vm');
+  const code=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
+  const clear=code.slice(code.indexOf('  function clearPrivateReview()'),code.indexOf('  function wipe()'));
+  const mount=code.slice(code.indexOf('  async function mountPrivateReview('),code.indexOf('  function main(){')).replace("import('/records/review.js')","Promise.reject(Error('unavailable'))");
+  const element=()=>({children:[],append(...children){this.children.push(...children);},setAttribute(){},remove(){this.isConnected=false;}});
+  const body=element();let opened='';
+  const scope={reviewHost:null,reviewRenderId:0,reviewModule:null,allowed:true,financeToken:'session',loaded:true,loadedWithFinance:true,view:'personal',recordsTab:'review',draw(){},switchRecordsTab(tab){opened=tab;},document:{createElement:element,getElementById:()=>body}};
+  const render=runInNewContext(clear+mount+';mountPrivateReview',scope);
+  await render({replaceWith(host){host.isConnected=true;}});
+  const message=body.children[0];assert.match(message.textContent,/could not be loaded/);
+  message.children.find(child=>child.textContent==='Open My day').onclick();assert.equal(opened,'day');
 });

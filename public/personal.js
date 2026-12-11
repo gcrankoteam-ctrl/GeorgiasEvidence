@@ -25,7 +25,10 @@
   const money=n=>(n/100).toLocaleString('en-AU',{style:'currency',currency:'AUD'});
   const formatDate=s=>s?new Date(s+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric',timeZone:'Australia/Melbourne'}):'';
   let rows=[],month='',filters={},ndisSummary=null,ndisLoading=false,ndisError='',ndisRequest=0,allowed=false,loaded=false,loading=false,error='',limited=false,form=null,dirty=false,saving=false,version=0;
-  let recordsTab='day',dailyDraft=null,dayOpen=new Set([0,1,2]),showFactors=false,showDayPreview=false,dayMessage='',trendPeriod=4,trendOffset=0,trendWeek='',trendFactor='regulation',evidenceDisplay=[],excludedExport=new Set(),excludedDays=new Set(),exportPrivateObservations=false,exportParts=new Set(['Weekly trends','Goals and risks']);
+  const openLinkedReview=window.location.hash==='#personal'&&new URLSearchParams(window.location.search).get('view')!=='my-day';
+  let firstAppNavigation=true;
+  let reviewHost=null,reviewModule=null,reviewRenderId=0;
+  let recordsTab=openLinkedReview?'review':'day',dailyDraft=null,dayOpen=new Set([0,1,2]),showFactors=false,showDayPreview=false,dayMessage='',trendPeriod=4,trendOffset=0,trendWeek='',trendFactor='regulation',evidenceDisplay=[],excludedExport=new Set(),excludedDays=new Set(),exportPrivateObservations=false,exportParts=new Set(['Weekly trends','Goals and risks']);
   async function rpc(action,args=[]){
     const a=await auth;
     if(!a.session())throw Error('Sign in to see your private area.');
@@ -44,6 +47,7 @@
   }
   const style=document.createElement('style');
   style.textContent=`
+    #personal-space .records-more-views>summary {width:fit-content;cursor:pointer;color:var(--ink);font-weight:600;padding:.45rem .15rem}
     #personal-space {display:grid;gap:18px;max-width:1300px;margin:0 auto}
     #personal-space .personal-nav {display:flex;gap:7px;flex-wrap:wrap}
     #personal-space .personal-nav button {border:1px solid #bad2d4;background:white;color:#245e64;border-radius:12px;padding:10px 13px;min-height:44px;font:inherit;cursor:pointer}
@@ -731,7 +735,7 @@
     const link=document.createElement('a');
     link.id='georgia-notes-nav';link.className='shell-nav-link';link.href='#personal';link.dataset.view='personal';link.setAttribute('aria-label',"Georgia's Records");link.title="Georgia's Records";
     link.innerHTML="<span class='shell-nav-icon' aria-hidden='true'><svg viewBox='0 0 24 24'><rect x='3' y='2' width='18' height='20' rx='2'/><path d='M7 2v20M10 16l3-4 3 2 3-6'/></svg></span><span class='nav-label'>Georgia's Records</span>";
-    link.addEventListener('click',event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();event.stopImmediatePropagation();if(saving)return;if(view==='personal'&&dirty&&!confirm('Leave this unsaved private record?'))return;window.go('personal','trends');if(view==='personal')navigateFromShell('personal');});
+    link.addEventListener('click',event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();event.stopImmediatePropagation();if(saving)return;if(view==='personal'&&dirty&&!confirm('Leave this unsaved private record?'))return;window.go('personal','review');if(view==='personal')navigateFromShell('personal');});
     nav.querySelector('[data-view=finances]')?.after(link);if(!link.isConnected)nav.append(link);
     window.nav?.();
   }
@@ -759,14 +763,24 @@
     link.onclick=event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();navigateFromShell('submit');};
     if(refresh.nextElementSibling!==link)refresh.after(link);
   };
-  function wipe(){showLateDayPreview=false;lateHandoverDate='';lateHandoverPreview=null;lateHandoverBusy=false;lateHandoverMessage='';document.getElementById('records-month-control')?.remove();trackerMonth='';selectedSavedNote='';savedNoteQuery='';loadedWithFinance=false;dailyDraft=null;recordsTab='day';dayOpen=new Set([0,1,2]);dayTextOpen.clear();dayWorkerCalendars.clear();dayWorkerPending.clear();dayHandoverRecipients.clear();dayHandoverPending.clear();showFactors=false;showDayPreview=false;dayMessage='';trendPeriod=4;trendOffset=0;trendWeek='';evidenceDisplay=[];excludedExport=new Set();excludedDays=new Set();exportPrivateObservations=false;version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
+  function clearPrivateReview(){
+    reviewRenderId++;
+    if(!reviewHost)return;
+    reviewHost.remove();
+    if(reviewModule)reviewModule.clearPersonalReview(reviewHost);
+    reviewHost=null;
+  }
+  function wipe(){clearPrivateReview();showLateDayPreview=false;lateHandoverDate='';lateHandoverPreview=null;lateHandoverBusy=false;lateHandoverMessage='';document.getElementById('records-month-control')?.remove();trackerMonth='';selectedSavedNote='';savedNoteQuery='';loadedWithFinance=false;dailyDraft=null;recordsTab='day';dayOpen=new Set([0,1,2]);dayTextOpen.clear();dayWorkerCalendars.clear();dayWorkerPending.clear();dayHandoverRecipients.clear();dayHandoverPending.clear();showFactors=false;showDayPreview=false;dayMessage='';trendPeriod=4;trendOffset=0;trendWeek='';evidenceDisplay=[];excludedExport=new Set();excludedDays=new Set();exportPrivateObservations=false;version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
   const previousGo=window.go;
   const isRecordsView=v=>v==='personal';
   window.go=function(dest,requestedTab){
     const inside=isRecordsView(view),next=isRecordsView(dest);
     if(inside&&saving)return;
     if(inside&&!next&&dirty&&!confirm('Leave this unsaved private record?'))return;
-    if(dest==='personal'&&(!inside||requestedTab))recordsTab=requestedTab==='trends'?'trends':'day';
+    if(dest==='personal'&&(!inside||requestedTab)){
+      recordsTab=requestedTab==='trends'?'trends':(requestedTab==='review'||(!requestedTab&&firstAppNavigation&&openLinkedReview))?'review':'day';
+    }
+    firstAppNavigation=false;
     if(dest==='finances'||dest==='invoicehistory'){ndisRequest++;ndisLoading=false;if(loading){version++;loading=false;}}
     const result=previousGo.apply(this,arguments);
     if(inside&&!isRecordsView(view))wipe();
@@ -788,10 +802,11 @@
       const account=await rpc('Access');if(request!==version||view!=='personal')return;
       allowed=account.allowed===true;if(!allowed){renderGeorgiaNotesNavigation();throw Error('This area is private.');}
       menu();
+      const requestedSession=financeToken;
       const result=await rpc(financeToken?'List':'DayList');if(request!==version||view!=='personal')return;
-      rows=Array.isArray(result.records)?result.records:[];loadedWithFinance=!!financeToken;limited=result.limited===true;loaded=true;if(!dailyDraft||!dirty)dailyDraft=dayDraftFor(dailyDraft?.date||today(),rows,dailyDraft?.id);loadNdisSummary();
+      rows=Array.isArray(result.records)?result.records:[];loadedWithFinance=!!requestedSession&&requestedSession===financeToken;limited=result.limited===true;loaded=true;if(!dailyDraft||!dirty)dailyDraft=dayDraftFor(dailyDraft?.date||today(),rows,dailyDraft?.id);loadNdisSummary();
     }catch(e){if(request!==version||view!=='personal')return;error=e.message;if([401,403].includes(e.status)){allowed=false;accountChecked=false;rows=[];loaded=false;renderGeorgiaNotesNavigation();document.getElementById('finance-my-records-link')?.remove();}}
-    finally{if(request===version&&view==='personal'){loading=false;draw();}}
+    finally{if(request===version&&view==='personal'){loading=false;if(loaded&&financeToken&&!loadedWithFinance&&!error){loaded=false;refresh();}else draw();}}
   }
   const originalRefresh=window.refresh;
   window.refresh=function(){if(view==='personal'){dayWorkerCalendars.clear();dayWorkerPending.clear();dayHandoverRecipients.clear();dayHandoverPending.clear();loadNdisSummary(true);return refresh();}return originalRefresh.apply(this,arguments);};
@@ -802,15 +817,16 @@
     if(!loaded&&!loading&&!error)refresh();
   };
   window.lockPersonalRecords=function(){
+    const wasReviewArea=recordsTab!=='day';
     wipe();
-    if(view==='personal'){content.replaceChildren();window.renderPersonal();}
+    if(view==='personal'){if(wasReviewArea)recordsTab='review';content.replaceChildren();window.renderPersonal();}
   };
   window.renderPersonalFinanceNavigation=function(){
     if(view!=='finances'||!allowed||!financeToken||!data?.financeUnlocked)return;
     const exports=content.querySelector('.finance-workbook-link [data-record-pdf="notes"]');
     if(!exports||content.querySelector('#finance-my-records-link'))return;
     const link=document.createElement('a');link.id='finance-my-records-link';link.className='button secondary';link.href='#personal';link.textContent='My records';
-    link.onclick=event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();navigateFromShell('personal');};
+    link.onclick=event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();window.go('personal','review');if(view==='personal')navigateFromShell('personal');};
     exports.after(link);
   };
   new MutationObserver(()=>window.renderPersonalFinanceNavigation()).observe(content,{childList:true,subtree:true});
@@ -863,9 +879,10 @@
       '<label>Find '+safe(groups[kind].toLowerCase())+' <input type="search" data-search="'+kind+'" value="'+safe(filters[kind]||'')+'" placeholder="Search records"></label></div>'+
       (form?.kind===kind?editMarkup():'')+list(items)+'</section>';
   }
-  const recordTabs=[['day','My day'],['trends','Trends in wellbeing'],['saved','Saved notes'],['experience','My experience'],['messages','Handovers and emails']];
+  const recordTabs=[['review','Records overview'],['day','My day'],['trends','Trends in wellbeing'],['saved','Saved notes'],['experience','My experience'],['messages','Handovers and emails']];
   let trackerMonth='',selectedSavedNote='',savedNoteQuery='',lateHandoverDate='',lateHandoverPreview=null,lateHandoverBusy=false,lateHandoverMessage='',showLateDayPreview=false;
   let dayTextOpen=new Set();
+  const dayRatingLabels={easier:'Easier than usual',usual:'About usual',harder:'Harder than usual'};
   const autoWorkerDrafts=new WeakMap(),autoDurationDrafts=new WeakMap(),dayWorkerCalendars=new Map(),dayWorkerPending=new Map(),dayHandoverRecipients=new Map(),dayHandoverPending=new Map();
   const sections=['Wellbeing','Support','Observations and handover'];
   // Keep the four saved sharing permissions independent of the three visible panels.
@@ -1256,7 +1273,11 @@ function editedHandoverLines(d){
     if(d.supportHours!==null&&d.supportHours!==undefined&&String(d.supportHours).trim()!==''&&supportHoursValue(d.supportHours)===null)throw Error('Enter support hours from 0 to 24 in quarter-hour increments.');
     if(Object.hasOwn(d,'handoverOverride')&&(typeof d.handoverOverride!=='string'||d.handoverOverride.length>500))throw Error('Keep the handover email text within 500 characters.');
     const payload=dailyPrefix+JSON.stringify(d);
-    const summary=[...daySections(d),...Object.values(extraDayLines(d))].filter(Boolean).join('\n\n');
+    const reviewAnswers=[
+      Object.hasOwn(dayRatingLabels,d.dayRating)?'My day rating: '+dayRatingLabels[d.dayRating]:'',
+      d.notes?.outcome?.trim()?'Support and goal outcome: '+d.notes.outcome.trim():''
+    ];
+    const summary=[...daySections(d),...Object.values(extraDayLines(d)),...reviewAnswers].filter(Boolean).join('\n\n');
     if(!summary&&!d.notes?.handover?.trim()&&!(typeof d.handoverOverride==='string'&&d.handoverOverride.trim()))throw Error('Add something to your day before saving.');
     if(payload.length>8000||summary.length>8000)throw Error('This record is too long. Shorten the optional comments before saving.');
     return {id:d.id,kind:'evidence',status:'done',title:'My day, '+formatDate(d.date),record_date:d.date,due_date:'',notes:summary,outcome:payload,link:'',amount_cents:null,direction:null,effectiveness:null};
@@ -1425,7 +1446,10 @@ function editedHandoverLines(d){
     };
     const rating=f=>'<div class="records-choice records-factor journal-factor" role="group" aria-labelledby="journal-factor-'+f[0]+'"><div class="journal-factor-title" id="journal-factor-'+f[0]+'">'+safe(f[1])+'</div><div class="records-rating">'+f[2].map((v,i)=>'<button type="button" class="personal-chip" data-day-rating="'+f[0]+'" data-score="'+f[3][i]+'" data-value="'+safe(v)+'" aria-pressed="'+(d.ratings[f[0]]===v)+'"><span class="records-score-symbol" aria-hidden="true"></span><span>'+safe(v)+'</span></button>').join('')+'</div></div>';
     const panel=(i,body)=>i===2?'<section class="records-day-section" id="journal-section-2" data-day-panel="2" aria-label="Observations and handover"><div class="records-section-body">'+body+'</div></section>':'<details class="records-day-section" id="journal-section-'+i+'" data-day-panel="'+i+'" '+(dayOpen.has(i)?'open':'')+'><summary><span class="records-section-number" aria-hidden="true">0'+(i+1)+'</span><span>'+safe(sections[i])+'</span><span class="section-rule" aria-hidden="true"></span></summary><div class="records-section-body">'+body+'</div></details>';
-    const wellbeing='<div class="day-wellbeing-layout">'+extraDayMarkup(d,'mood')+'<div class="day-wellbeing-ratings"><div class="records-rating-grid">'+dayFactors.map(rating).join('')+'</div>'+textField('wellbeing','Anything else about how I feel.')+'</div></div><div class="day-wellbeing-extras day-medication-only">'+extraDayMarkup(d,'medication')+'</div>';
+    const overallRating='<fieldset class="records-choice"><legend>My day rating</legend><div class="personal-chips">'+
+      Object.entries(dayRatingLabels).map(([key,label])=>'<button type="button" class="personal-chip" data-overall-rating="'+key+'" aria-pressed="'+(d.dayRating===key)+'">'+label+'</button>').join('')+
+      '</div></fieldset>';
+    const wellbeing=overallRating+'<div class="day-wellbeing-layout">'+extraDayMarkup(d,'mood')+'<div class="day-wellbeing-ratings"><div class="records-rating-grid">'+dayFactors.map(rating).join('')+'</div>'+textField('wellbeing','Anything else about how I feel.')+'</div></div><div class="day-wellbeing-extras day-medication-only">'+extraDayMarkup(d,'medication')+'</div>';
     const appointment=dayAppointmentSelected(d)?'<section class="day-appointment-details" aria-label="Appointment details"><h3>Appointment details</h3>'+'<div class="day-extra"><label>Appointment or practitioner<input type="text" maxlength="160" aria-label="Appointment or practitioner" data-day-note="appointment" value="'+safe(d.notes.appointment||d.appointmentEvent?.title||'')+'"></label><label>Appointment type<select data-day-appointment-type>'+appointmentTypeOptions(d)+'</select></label></div>'+'<fieldset class="records-choice"><legend>Appointment effectiveness</legend><div class="personal-chips">'+Object.entries(effects).map(([key,value])=>'<button type="button" class="personal-chip" data-day-effect="'+key+'" aria-pressed="'+(d.effect===key)+'">'+safe(value)+'</button>').join('')+'</div></fieldset>'+group('appointmentChanges','What did the appointment affect?')+textField('appointmentOutcome','Appointment changes')+'</section>':'';
     const hours=supportHoursValue(d.supportHours);
     const notesForDay=existingNotes().filter(n=>noteDate(n)===d.date);
@@ -1487,7 +1511,7 @@ function editedHandoverLines(d){
       '<input type="range" data-day-pace min="0" max="2" step="any" value="'+sliderPosition(d,'pace',paceIndex===0||paceIndex===2?paceIndex:1,0,2)+'" aria-label="Pace potentially needed" aria-valuetext="'+safe(paceValue||'Not recorded')+'">'+
       '<div class="records-range-labels"><span>Slower</span><span>Faster</span></div><output aria-live="polite">'+safe(paceValue||'Not recorded')+'</output>'+
       '<button type="button" data-clear-pace '+(paceValue?'':'hidden')+'>Clear pace</button></fieldset>';
-    const observations=textField('observation',supportReflectionLabel)+cards('goals','Goal category',dayGoalLabels,[...goals])+textField('goals','Add detail about goals')+
+    const observations=textField('observation',supportReflectionLabel)+cards('goals','Goal category',dayGoalLabels,[...goals])+textField('goals','Add detail about goals')+textField('outcome','What happened with my goal or support?')+
       '<h3>Tomorrow</h3>'+pace+priorities+previousPlans+'<div class="records-handover-note day-handover-edit"><label id="day-handover-label" for="day-handover-text">'+safe(handoverRecipientLabel(d.date))+'</label><textarea id="day-handover-text" data-handover-draft-text rows="5" maxlength="500" placeholder="The automatic handover summary will appear here.">'+safe(handoverDraftText(d))+'</textarea><button type="button" class="personal-action" data-handover-reset '+(typeof d.handoverOverride==='string'?'':'hidden')+'>Use automatic wording</button>'+ (d.notes.handover?textField('handover','Previous note'):'')+'</div>';
     const dayDateLabel=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(d.date+'T12:00:00Z'));
     const dayDateMarkup='<div class="records-day-date"><span>Date</span><div class="records-date-display"><button type="button" data-day-date-step="-1" aria-label="Previous day">‹</button><button type="button" data-change-day-date aria-label="Choose date, '+safe(dayDateLabel)+'"><time datetime="'+safe(d.date)+'">'+safe(dayDateLabel)+'</time></button><button type="button" data-day-date-step="1" aria-label="Next day">›</button><input type="date" aria-label="Date" tabindex="-1" data-day-date value="'+safe(d.date)+'"></div></div>';
@@ -1820,7 +1844,11 @@ function editedHandoverLines(d){
     const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='My NDIS review evidence.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   function tabsMarkup(active){return '<nav class="records-tabs" aria-label="My records tabs">'+recordTabs.map(([key,label])=>'<button type="button" data-record-tab="'+key+'" '+(active===key?'aria-current="page"':'')+'>'+safe(label)+'</button>').join('')+'</nav>';}
-  function recordsHeader(active){if(!financeToken)return '';return '<div class="records-shared-header">'+tabsMarkup(active)+'</div>';}
+  function recordsHeader(active){
+    if(!financeToken)return '';
+    const tabs=tabsMarkup(active);
+    return active==='review'?'<details class="records-more-views"><summary>More personal record views</summary>'+tabs+'</details>':'<div class="records-shared-header">'+tabs+'</div>';
+  }
   function switchRecordsTab(key){
     if(!financeToken||!recordTabs.some(t=>t[0]===key)||saving)return;
     
@@ -1830,7 +1858,45 @@ function editedHandoverLines(d){
     root.querySelectorAll('[data-record-tab]').forEach(b=>b.onclick=()=>switchRecordsTab(b.dataset.recordTab));
     const monthInput=root.querySelector('[data-record-month]');if(monthInput)monthInput.onchange=e=>{if(!e.target.value)return;if(view==='personal'){journalMonthKey=e.target.value;loadNdisSummary(true);}else loadAppMonth(e.target.value);};
   }
+  async function mountPrivateReview(outlet){
+    if(!outlet||!allowed||!financeToken||!loadedWithFinance||recordsTab!=='review')return;
+    const request=++reviewRenderId,session=financeToken;
+    const host=reviewHost||(reviewHost=document.createElement('div'));
+    outlet.replaceWith(host);
+    const active=()=>request===reviewRenderId&&host===reviewHost&&host.isConnected&&view==='personal'&&recordsTab==='review'&&allowed&&loaded&&loadedWithFinance&&session===financeToken;
+    function openDay(date=today(),id){
+      if(!active()||saving||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>today())return;
+      const day=dayDraftFor(date,rows,id);
+      if(id&&day.id!==id)return;
+      if(dailyDraft?.id!==day.id){
+        if(dirty&&!confirm('Discard unsaved changes and open another day?'))return;
+        dailyDraft=day;dirty=false;dayTextOpen.clear();showDayPreview=false;showLateDayPreview=false;lateHandoverPreview=null;
+      }
+      recordsTab='day';dayMessage='';error='';draw();document.getElementById('title')?.focus();
+    }
+    try{
+      const module=reviewModule||await import('/records/review.js');
+      if(!active())return;
+      reviewModule=module;
+      module.mountPersonalReview({host,notes:dayEntries(),today:today(),month:selectedTrackerMonth(),
+        onMonth(value){
+          if(!active()||!/^\d{4}-(0[1-9]|1[0-2])$/.test(value)||value>today().slice(0,7)||selectedTrackerMonth()===value)return;
+          trackerMonth=value;selectedSavedNote='';trendOffset=0;trendWeek='';draw();
+        },
+        onOpenDay:openDay,onAddDay:openDay});
+    }catch{
+      if(!active())return;
+      clearPrivateReview();
+      const body=document.getElementById('records-tab-content');
+      const message=document.createElement('p');message.setAttribute('role','status');
+      message.textContent='The records overview could not be loaded. ';
+      const retry=document.createElement('button');retry.type='button';retry.className='personal-action';retry.textContent='Try again';retry.onclick=draw;
+      const formLink=document.createElement('button');formLink.type='button';formLink.className='personal-action';formLink.textContent='Open My day';formLink.onclick=()=>switchRecordsTab('day');
+      message.append(retry,' ',formLink);body?.append(message);
+    }
+  }
   function main(){
+    if(recordsTab==='review')return '<div data-personal-review-outlet></div>';
     if(recordsTab==='trends')return trendMarkup();
     if(recordsTab==='messages')return messageMarkup();
     if(recordsTab==='saved')return savedNotesMarkup();
@@ -1908,10 +1974,10 @@ function editedHandoverLines(d){
     const notice=error?'<p role="alert" class="personal-alert">'+safe(error)+'</p>':'';
     if(!loaded&&loading){el.innerHTML='';el.setAttribute('aria-busy','true');return;}
     el.removeAttribute('aria-busy');
-    if(!allowed){el.innerHTML=card('My records','<p>This area is only available to Georgia’s verified account.</p>'+notice+button('Try again','data-retry'));wire(el);return;}
+    if(!allowed){clearPrivateReview();el.innerHTML=card('My records','<p>This area is only available to Georgia’s verified account.</p>'+notice+button('Try again','data-retry'));wire(el);return;}
     if(!loaded){el.innerHTML=card('My records',notice+button('Try again','data-retry'));wire(el);return;}
     syncRecordsMonthHeader();
-    if(recordsTab==='trends'&&!financeToken){document.getElementById('title').textContent="Georgia's Records";financeLockView();return;}
+    if((recordsTab==='trends'||recordsTab==='review')&&!financeToken){document.getElementById('title').textContent="Georgia's Records";financeLockView();return;}
     if(!dailyDraft)dailyDraft=dayDraftFor(today());
     const pageHeading=document.getElementById('title');if(pageHeading)pageHeading.textContent=recordsTab==='day'?'My day notes':"Georgia's Records";
     let body=document.getElementById('records-tab-content');
@@ -1927,6 +1993,7 @@ function editedHandoverLines(d){
       (loading?'<p role="status">Refreshing…</p>':'')+main();
     wire(el);el.querySelectorAll('[data-day-panel]').forEach(p=>p.addEventListener('toggle',()=>{if(!p.isConnected)return;const i=Number(p.dataset.dayPanel);if(p.open)dayOpen.add(i);else dayOpen.delete(i);}));
     el.querySelectorAll('[data-day-text]').forEach(p=>p.addEventListener('toggle',()=>{if(!p.isConnected)return;const key=p.dataset.dayText;if(p.open)dayTextOpen.add(key);else dayTextOpen.delete(key);}));
+    if(recordsTab==='review')mountPrivateReview(body.querySelector('[data-personal-review-outlet]'));
     if(recordsTab==='day'&&dailyDraft){loadDayWorkerCalendar(dailyDraft.date);loadDayHandoverRecipient(dailyDraft.date);}
   }
   function capture(f,markDirty=true){
@@ -2108,6 +2175,11 @@ function editedHandoverLines(d){
           dailyDraft.choices.goals=legacy||remaining.length!==old.length?remaining:[...old,v];
         }
         else dailyDraft.choices[key]=old.includes(v)?old.filter(x=>x!==v):[...old,v];
+        dirty=true;dayMessage='';redrawDayControl(b);return;
+      }
+      if(d.overallRating&&dailyDraft&&Object.hasOwn(dayRatingLabels,d.overallRating)){
+        if(dailyDraft.dayRating===d.overallRating)delete dailyDraft.dayRating;
+        else dailyDraft.dayRating=d.overallRating;
         dirty=true;dayMessage='';redrawDayControl(b);return;
       }
       if(d.dayRating&&dailyDraft){dailyDraft.ratings[d.dayRating]=dailyDraft.ratings[d.dayRating]===d.value?'':d.value;dirty=true;dayMessage='';redrawDayControl(b);return;}
