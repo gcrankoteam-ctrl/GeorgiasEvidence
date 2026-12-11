@@ -2,7 +2,7 @@
 function NIGHT_lateContext_(date, fingerprint, lines, hasPanel) {
   if (!SUPPORT_WEB_REQUEST_ || SUPPORT_WEB_REQUEST_.email !== 'georgia.cranko@gmail.com') throw Error('Owner access required.');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^[a-f0-9]{64}$/.test(fingerprint) ||
-      !Array.isArray(lines) || lines.length > 2 || lines.some(l=>typeof l!=='string'||l.length>1000) ||
+      !Array.isArray(lines) || lines.length > 2 || lines.some(l=>typeof l!=='string') || lines.join('\n\n').length>12000 ||
       typeof hasPanel!=='boolean' || (!lines.length&&!hasPanel)) throw Error('Invalid late handover.');
   const now=new Date(),today=NIGHT_day_(now),cut=Utilities.parseDate(date+' 21:00','Australia/Melbourne','yyyy-MM-dd HH:mm');
   if (NIGHT_day_(cut)!==date||now<cut||Date.parse(today)-Date.parse(date)>86400000) throw Error('Choose today or yesterday, after 9 pm on that date.');

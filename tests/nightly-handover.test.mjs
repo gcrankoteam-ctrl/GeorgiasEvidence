@@ -48,6 +48,71 @@ test('panel lookup binds signature to date and verified owner, rejects out-of-ra
  assert.equal(calls,2);
 });
 
+test('dated handover lookup returns only enrolled email wording for the verified owner and requested date', async () => {
+  const time = Date.parse(date + 'T11:00:00Z');
+  const request = () => new Request('https://example.test/api/nightly-handover', {
+    method: 'POST', headers: {
+      'x-handover-panel-date': date, 'x-handover-time': String(time),
+      'x-handover-signature': createHmac('sha256', env.BRIDGE_SECRET).update('handover-panel-v1:' + time + ':' + date).digest('hex')
+    }
+  });
+  const note = {
+    date, ratings: {sleep: 'Usual'}, choices: {}, notes: {goals: 'Typed goal.', support: 'Untouched historical note.', unknown: 'Unknown key.'},
+    handoverTextFields: ['notes.goals', 'notes.goals', 'notes.unknown', '__proto__', 'notes.constructor']
+  };
+  const mock = (email, day) => async url => url.includes('/admin/users/')
+    ? Response.json({id, email, email_confirmed_at: 'yes'})
+    : Response.json([{user_id: id, outcome: 'MY_DAY_V1:' + JSON.stringify(day)}]);
+  const result = await handover(request(), env, mock(ownerEmail, note), time);
+  assert.equal(result.status, 200);
+  const payload = await result.json();
+  assert.deepEqual(payload.lines, ['Goal details\nTyped goal.']);
+  assert.doesNotMatch(JSON.stringify(payload.panel), /Typed goal|Untouched historical|Unknown key/);
+  const updated = {...note, notes: {...note.notes, goals: 'Revised goal.'}};
+  const secondLookup = await handover(request(), env, mock(ownerEmail, updated), time);
+  assert.deepEqual((await secondLookup.json()).lines, ['Goal details\nRevised goal.']);
+  const alternateOwner = await handover(request(), env, mock('worker@example.test', note), time);
+  assert.equal(alternateOwner.status, 403);
+  assert.equal(await alternateOwner.text(), '');
+  const wrongDate = await handover(request(), env, mock(ownerEmail, {...note, date: '2026-12-07'}), time);
+  assert.doesNotMatch(await wrongDate.text(), /Typed goal|Untouched historical|Unknown key/);
+});
+
+test('worker link returns the latest email wording for its signed service date before expiry', async () => {
+  const serviceDate = '2026-11-20', time = Date.parse(date + 'T11:00:00Z'), expiry = time + 86400000;
+  const sign = data => createHmac('sha256', env.BRIDGE_SECRET).update(data).digest('hex');
+  const request = (options = {}) => {
+    const day = options.day ?? serviceDate, until = options.expiry ?? expiry;
+    return new Request('https://example.test/api/nightly-handover', {method: 'POST', headers: {
+      'x-handover-time': String(time), 'x-handover-panel-date': day,
+      'x-handover-shift-panel': '1', 'x-handover-link-expiry': String(until),
+      'x-handover-signature': options.signature ?? sign('handover-shift-panel-v1:' + time + ':' + day + ':' + until)
+    }});
+  };
+  const day = {date: serviceDate, ratings: {sleep: 'Poor'}, choices: {}, notes: {goals: 'First wording.'}, handoverTextFields: ['notes.goals']};
+  let lookups = 0;
+  const lookup = async url => {
+    lookups++;
+    if (url.includes('/admin/users/')) return Response.json({id, email: ownerEmail, email_confirmed_at: 'yes'});
+    assert.ok(url.includes('record_date=eq.' + serviceDate));
+    return Response.json([{user_id: id, outcome: 'MY_DAY_V1:' + JSON.stringify(day)}]);
+  };
+  for (const invalid of [
+    {expiry: time}, {expiry: time + 8 * 86400000}, {day: '2026-12-09'},
+    {expiry: expiry + 1, signature: sign('handover-shift-panel-v1:' + time + ':' + serviceDate + ':' + expiry)},
+    {signature: sign('handover-panel-v1:' + time + ':' + serviceDate)}
+  ]) assert.equal((await handover(request(invalid), env, lookup, time)).status, 403);
+  assert.equal(lookups, 0);
+  for (const answer of ['First wording.', 'Corrected wording.']) {
+    day.notes.goals = answer;
+    const result = await handover(request(), env, lookup, time);
+    assert.equal(result.status, 200);
+    assert.deepEqual(await result.json(), {date: serviceDate, lines: ['Goal details\n' + answer]});
+  }
+  const missing = await handover(request(), env, async () => Response.json([]), time);
+  assert.deepEqual(await missing.json(), {date: serviceDate, lines: []});
+});
+
 test('Editable email preview matches saved scheduled wording and excludes previous private notes',async()=>{
  const src=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
  const {runInNewContext}=await import('node:vm');
