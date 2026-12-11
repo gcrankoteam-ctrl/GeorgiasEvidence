@@ -1,0 +1,125 @@
+export const ratingLabels = {
+  easier: 'Easier than usual',
+  usual: 'About usual',
+  harder: 'Harder than usual'
+};
+
+const monthFormat = new Intl.DateTimeFormat('en-AU', {month:'long', year:'numeric', timeZone:'UTC'});
+const shortMonthFormat = new Intl.DateTimeFormat('en-AU', {month:'short', timeZone:'UTC'});
+const escape = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[ch]));
+const count = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
+const duration = minutes => minutes < 60 ? minutes + ' min' : Math.floor(minutes / 60) + ' h' + (minutes % 60 ? ' ' + minutes % 60 + ' min' : '');
+
+function monthDays(month) {
+  const first = new Date(month + '-01T12:00:00Z');
+  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  return Array.from({length:last}, (_, i) => month + '-' + String(i + 1).padStart(2, '0'));
+}
+
+function dayRange(first, last, monthName) {
+  const start = Number(first.slice(8)), end = Number(last.slice(8));
+  return (start === end ? start : start + ' to ' + end) + ' ' + monthName;
+}
+
+function weekTotals(days, byDate, today, monthName, selectedWeek) {
+  const totals = [];
+  for (let start = 0; start < days.length; start += 7) {
+    const dates = days.slice(start, start + 7);
+    const week = totals.length + 1;
+    const notes = dates.map(date => byDate.get(date)).filter(Boolean);
+    const timed = notes.filter(row => Number.isSafeInteger(row.minutes) && row.minutes >= 0);
+    const minutes = timed.reduce((sum, row) => sum + row.minutes, 0);
+    totals.push({
+      label:dayRange(dates[0], dates.at(-1), monthName), kind:'recorded', value:minutes,
+      amount:timed.length ? duration(minutes) : dates[0] > today ? 'Upcoming' : notes.length ? 'Time unrecorded' : 'No notes',
+      action:'week', key:week, selected:week === Number(selectedWeek), disabled:!notes.length
+    });
+  }
+  return totals;
+}
+
+function ratingTotals(rows, selected) {
+  return Object.entries(ratingLabels).map(([key,label]) => {
+    const value = rows.filter(row => row.rating === key).length;
+    return {label, kind:key, value, amount:count(value,'day'), action:'rating', key, selected:selected === key, disabled:!value};
+  });
+}
+
+function choice(group) {
+  return 'type="button" data-personal="' + group.action + '" data-' + group.action + '="' + group.key
+    + '" aria-controls="personal-tracker" aria-pressed="' + group.selected + '"' + (group.disabled ? ' disabled' : '');
+}
+
+function bars(groups, max) {
+  return '<div class="chart-bars">' + groups.map(group =>
+    '<button class="chart-row" ' + choice(group) + ' data-kind="' + group.kind + '"><span class="bar-label">' + group.label
+    + '</span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="width:' + (max ? group.value / max * 100 : 0)
+    + '%"></span></span><span class="bar-value">' + group.amount + '</span></button>'
+  ).join('') + '</div>';
+}
+
+function table(groups, time) {
+  return '<div class="table-wrap"><table class="chart-table"><caption class="sr-only">'
+    + (time ? 'Recorded support time by week' : 'Day rating counts') + '</caption><thead><tr><th scope="col">'
+    + (time ? 'Dates' : 'Rating') + '</th><th scope="col">' + (time ? 'Recorded support time' : 'Days') + '</th></tr></thead><tbody>'
+    + groups.map(group => '<tr><th scope="row"><button class="text-button" ' + choice(group) + '>' + group.label
+      + '</button></th><td>' + group.amount + '</td></tr>').join('') + '</tbody></table></div>';
+}
+
+export function ratingsHTML({rows, month, today, rating, week, ratingsTable = false, ratingsMode = 'ratings'}) {
+  const monthDate = new Date(month + '-01T12:00:00Z');
+  const days = monthDays(month);
+  const dateSet = new Set(days);
+  const byDate = new Map(rows.filter(row => dateSet.has(row.date) && row.date <= today).map(row => [row.date, row]));
+  const notes = [...byDate.values()];
+  const time = ratingsMode === 'time';
+  const title = time ? 'Support time' : 'Day ratings';
+  const groups = time ? weekTotals(days, byDate, today, shortMonthFormat.format(monthDate), week) : ratingTotals(notes, rating);
+  const completed = time ? notes.filter(row => Number.isSafeInteger(row.minutes) && row.minutes >= 0).length : groups.reduce((sum, g) => sum + g.value, 0);
+  const blank = notes.length - completed;
+  const max = time ? Math.max(0, ...groups.map(g => g.value)) : completed;
+  const coverage = count(completed,'day') + (time ? ' with recorded support time' : ' rated') + ' in ' + monthFormat.format(monthDate) + '.'
+    + (blank ? ' ' + count(blank,'note') + (time ? ' without a duration.' : ' without a rating.') : '');
+  return '<section class="pr-ratings chart-panel" id="personal-ratings" aria-labelledby="pr-ratings-title"><div class="chart-head"><h2 id="pr-ratings-title">'
+    + title + '</h2><button class="table-toggle" type="button" data-personal="ratings-table" aria-controls="pr-ratings-values">'
+    + (ratingsTable ? 'Show chart' : 'Show table') + '</button></div>'
+    + '<div class="chart-tabs" role="group" aria-label="Rating or time chart"><button type="button" data-personal="ratings-mode" data-mode="ratings" aria-pressed="'
+    + !time + '">Day ratings</button><button type="button" data-personal="ratings-mode" data-mode="time" aria-pressed="' + time + '">Support time</button></div>'
+    + '<p class="chart-context">' + coverage + '</p><div id="pr-ratings-values">' + (ratingsTable ? table(groups,time) : bars(groups,max)) + '</div>'
+    + (max && !ratingsTable ? '<p class="chart-scale">Scale, 0 to ' + (time ? duration(max) : count(max,'day')) + '.</p>' : '')
+    + '<p class="chart-note">Select a ' + (time ? 'week' : 'rating') + ' to see its dated entries in the tracker.</p></section>';
+}
+
+export function shadeTimelineHTML({rows, month, today, day}) {
+  const days = monthDays(month);
+  const dateSet = new Set(days);
+  const notes = new Map(rows.filter(row => dateSet.has(row.date) && row.date <= today).map(row => [row.date, row]));
+  const monthDate = new Date(month + '-01T12:00:00Z');
+  const name = shortMonthFormat.format(monthDate);
+  const groups = [];
+  let shaded = 0;
+  for (const date of days) {
+    const note = notes.get(date);
+    const color = typeof note?.shadeColor === 'string' && /^#[0-9a-f]{6}$/i.test(note.shadeColor) ? note.shadeColor : '';
+    const label = typeof note?.shade === 'string' && note.shade.trim() ? note.shade.trim() : color;
+    const kind = date > today ? 'upcoming' : !note ? 'absent' : label ? 'recorded' : 'blank';
+    const last = groups.at(-1);
+    if ((kind === 'absent' || kind === 'upcoming') && last?.kind === kind) last.end = date;
+    else groups.push({kind, label, color, start:date, end:date});
+    if (kind === 'recorded') shaded++;
+  }
+  const list = groups.map(g => {
+    const date = dayRange(g.start,g.end,name);
+    const hasNote = g.kind === 'recorded' || g.kind === 'blank';
+    const label = g.label || {blank:'Shade unrecorded', absent:'No note', upcoming:'Upcoming'}[g.kind];
+    const swatch = g.color ? ' style="--shade-color:' + g.color + '"' : '';
+    const content = '<span class="pr-shade-date">' + date + '</span><span class="pr-shade-stroke" aria-hidden="true"></span>'
+      + '<span class="pr-shade-name">' + escape(label) + '</span>';
+    return '<li data-kind="' + g.kind + '"' + swatch + '>' + (hasNote ? '<button type="button" data-personal="timeline-day" data-date="'
+      + g.start + '" aria-controls="personal-tracker" aria-pressed="' + (g.start === day) + '" aria-label="' + escape(date + ', ' + label + '. Open day note.')
+      + '">' + content + '</button>' : '<div>' + content + '</div>') + '</li>';
+  }).join('');
+  return '<section class="pr-shades" id="personal-shade-timeline" aria-labelledby="pr-shades-title"><h2 id="pr-shades-title">Shade of blue timeline</h2>'
+    + '<p class="pr-shade-coverage">' + count(shaded,'day') + ' with a recorded shade in ' + monthFormat.format(monthDate) + '.</p>'
+    + '<ol aria-label="Daily shades in date order">' + list + '</ol></section>';
+}

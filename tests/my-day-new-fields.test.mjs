@@ -211,7 +211,7 @@ test('Appointment text autofills from the calendar only when selected and preser
 });
 
 
-test('Georgia notes navigation is owner-only and opens trends while My Day retains its default',()=>{
+test('Georgia notes navigation is owner-only and opens the records overview while My Day retains its default',()=>{
  const start=src.indexOf('  function renderGeorgiaNotesNavigation(){');
  const end=src.indexOf('  const originalNoteShortcut=',start);
  let added=null,removed=false,clicked=null,goArgs=null;
@@ -220,7 +220,22 @@ test('Georgia notes navigation is owner-only and opens trends while My Day retai
  const render=runInNewContext(src.slice(start,end)+';renderGeorgiaNotesNavigation',scope);
  render();assert.equal(added,null);
  scope.allowed=true;render();assert.equal(added.title,"Georgia's Records");
- clicked({preventDefault(){},stopImmediatePropagation(){}});assert.deepEqual(goArgs,['personal','trends']);
+ clicked({preventDefault(){},stopImmediatePropagation(){}});assert.deepEqual(goArgs,['personal','review']);
  scope.allowed=false;render();assert.equal(removed,true);assert.equal(added,null);
- assert.match(src,/if\(recordsTab==='trends'&&!financeToken\)/);
+ assert.match(src,/if\(\(recordsTab==='trends'\|\|recordsTab==='review'\)&&!financeToken\)/);
+});
+
+
+test('private overall rating and goal outcome round trip without changing handover or Sunday fields',()=>{
+  const {api,day}=context();
+  day.dayRating='harder';day.notes.outcome='I completed my practice with support.';
+  const saved=api.asDaily(validateRecord(api.dailyRecord(day)));
+  assert.equal(saved.dayRating,'harder');
+  assert.equal(saved.notes.outcome,day.notes.outcome);
+  saved.share[0]={sunday:true,handover:true};
+  saved.share[1]={sunday:true,handover:true};
+  assert.equal(api.sharedDay(saved,'handover'),'');
+  assert.equal(api.sharedDay(saved,'sunday'),'');
+  delete saved.dayRating;delete saved.notes.outcome;saved.dayRating='usual';
+  assert.equal(api.asDaily(validateRecord(api.dailyRecord(saved))).dayRating,'usual');
 });

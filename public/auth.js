@@ -21,6 +21,7 @@ let config;
 export function noteDestination(search=location.search){
  const params=new URLSearchParams(search);
  const shift=reminderParams(params);if(shift)return '/app.html'+shift+'#submit';
+ if(params.get('view')==='my-day')return '/app.html?view=my-day#personal';
  if(params.get('view')==='personal')return '/app.html#personal';
  if(params.get('view')==='support')return '/app.html#support';
  const row=Number(params.get('noteRow'));
@@ -34,12 +35,13 @@ export async function signedInDestination(search=location.search,probe=async()=>
 }){
  const destination=noteDestination(search);
  if(search||destination!=='/app.html')return destination;
- try{if(await probe())return '/app.html#personal';}catch{}
+ try{if(await probe())return '/app.html?view=my-day#personal';}catch{}
  return destination;
 }
 export function signInDestination(search=location.search){
  const params=new URLSearchParams(search);
  const shift=reminderParams(params);if(shift)return '/signin'+shift;
+ if(params.get('view')==='my-day')return '/signin?view=my-day';
  if(params.get('view')==='personal'||location.hash==='#personal')return '/signin?view=personal';
  if(params.get('view')==='support')return '/signin?view=support';
  const row=Number(params.get('noteRow'));
