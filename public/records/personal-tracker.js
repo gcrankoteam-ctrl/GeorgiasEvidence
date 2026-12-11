@@ -6,18 +6,18 @@ const shortMonth = format({month:'short'});
 const toDate = date => new Date(date + 'T12:00:00Z');
 const ratings = {easier:'Easier than usual', usual:'About usual', harder:'Harder than usual'};
 const columns = [
-  {key:'easier', code:'E', label:'Easier than usual'},
-  {key:'usual', code:'U', label:'About usual'},
-  {key:'harder', code:'H', label:'Harder than usual'},
-  {key:'outing', code:'O', label:'Outing'},
-  {key:'appointment', code:'A', label:'Appointment attended'},
-  {key:'social', code:'S', label:'Social activity'},
-  {key:'mood', code:'M', label:'Mood described'},
-  {key:'assistance', code:'AS', label:'Assistance described'},
-  {key:'pain', code:'P', label:'Increased pain'},
-  {key:'fatigue', code:'F', label:'Increased fatigue'},
-  {key:'swallow', code:'SW', label:'Swallowing harder than usual'},
-  {key:'sheet', code:'SC', label:'Sheet change'}
+  {colour:'#5b8e83', key:'easier', code:'E', label:'Easier than usual'},
+  {colour:'#adc3cb', key:'usual', code:'U', label:'About usual'},
+  {colour:'#8a889b', key:'harder', code:'H', label:'Harder than usual'},
+  {colour:'#487d90', key:'outing', code:'O', label:'Outing'},
+  {colour:'#668aa4', key:'appointment', code:'A', label:'Appointment attended'},
+  {colour:'#7a9d94', key:'social', code:'S', label:'Social activity'},
+  {colour:'#777e9b', key:'mood', code:'M', label:'Mood described'},
+  {colour:'#817198', key:'assistance', code:'AS', label:'Assistance described'},
+  {colour:'#556d86', key:'pain', code:'P', label:'Increased pain'},
+  {colour:'#a5b8c7', key:'fatigue', code:'F', label:'Increased fatigue'},
+  {colour:'#678f9a', key:'swallow', code:'SW', label:'Swallowing harder than usual'},
+  {colour:'#97b2b6', key:'sheet', code:'SC', label:'Sheet change'}
 ];
 
 function escapeHTML(value) {
@@ -39,47 +39,26 @@ function observation(value) {
   return typeof value === 'string' && value.trim() ? value.trim() : null;
 }
 
-function markCell(row, {key, label}) {
-  let value = row[key];
-  if (Object.hasOwn(ratings, key)) {
-    if (row.rating === key) value = true;
-    else if (Object.hasOwn(ratings, row.rating)) {
-      return '<td><span class="sr-only">Another rating selected</span></td>';
-    } else value = null;
-  }
-  const recorded = value === true || typeof value === 'string' && Boolean(value.trim());
-  const status = recorded ? 'Recorded' : value === false ? 'Recorded no' : 'Unrecorded';
-  const glyph = recorded ? '✓' : value === false ? '○' : '';
-  return '<td data-field="' + key + '"' + (recorded ? ' class="pt-marked"' : '') + ' title="' + label + ', ' + status + '">' +
-    '<span aria-hidden="true">' + glyph + '</span><span class="sr-only">' + status + '</span></td>';
-}
-
-function dateCell(date, row, selected, today) {
-  const parsed = toDate(date);
-  const label = dayName.format(parsed);
-  const weekday = shortDate.formatToParts(parsed).find(part => part.type === 'weekday').value;
-  const day = '<span class="pt-weekday">' + weekday + '</span><span class="pt-day-number">' + Number(date.slice(8)) + '</span>';
-  if (date > today) return '<th scope="row" class="pt-date pt-later">' + day + '</th>';
-  return '<th scope="row" class="pt-date"><button type="button" data-personal="day" data-date="' + date +
-    '" aria-controls="personal-day-detail" aria-label="' + label + ', ' + (row ? 'open day note' : 'no day note') + '" aria-pressed="' +
-    (date === selected) + '"' + (date === today ? ' aria-current="date"' : '') + '>' + day + '</button></th>';
-}
-
-function matrix(dates, notes, selected, today) {
-  if (!dates.length) return '<p class="pt-empty">There are no day notes with this rating in the selected dates.</p>';
-  const legend = columns.map(({key,code,label}) => '<li data-field="' + key + '"><i aria-hidden="true"></i><b>' + code + '</b> ' + label + '</li>').join('');
-  const headings = columns.map(({code,label}) => '<th scope="col"><abbr title="' + label + '" aria-label="' + label + '">' + code + '</abbr></th>').join('');
+function matrix(dates, notes, selected, today, period) {
+  const legend = columns.map(({label,colour}) =>
+    '<div class="paper-key-row" role="listitem"><span class="paper-key-square" aria-hidden="true" style="background:'+colour+'"></span><span>'+label+'</span></div>').join('');
+  const headings = columns.map(({code,label,colour}) =>
+    '<th scope="col" class="journal-category" style="--journal-color:'+colour+'"><span class="journal-short-code" title="'+label+'">'+code+'</span><span class="sr-only">'+label+'</span></th>').join('');
   const rows = dates.map(date => {
-    const row = notes.get(date);
-    const data = row ? columns.map(col => markCell(row, col)).join('') :
-      columns.map(() => '<td class="pt-blank" title="' + (date > today ? 'Upcoming' : 'No day note') + '"><span class="sr-only">' + (date > today ? 'Upcoming' : 'No day note') + '</span></td>').join('');
-    return '<tr class="' + [date === selected ? 'pt-current' : '', date > today ? 'pt-future' : ''].filter(Boolean).join(' ') + '">' + dateCell(date,row,selected,today) + data + '</tr>';
-  });
-  return '<ul class="pt-legend" aria-label="Tracker columns">' + legend + '</ul>' +
-    '<p class="pt-key"><span><b aria-hidden="true">✓</b> Recorded</span><span><b aria-hidden="true">○</b> Recorded no</span><span>Blank means unmarked.</span></p>' +
-    '<div class="pt-matrix-scroll" role="region" aria-label="Scrollable monthly tracker" tabindex="0"><table class="pt-matrix">' +
-    '<caption class="sr-only">Dated observations in my day notes</caption><colgroup><col class="pt-date-width"><col span="' + columns.length + '"></colgroup>' +
-    '<thead><tr><th scope="col" class="pt-date">Day</th>' + headings + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
+    const row=notes.get(date), future=date>today, number=Number(date.slice(8));
+    const weekday=shortDate.formatToParts(toDate(date)).find(part=>part.type==='weekday').value;
+    const attrs=' data-personal="day" data-date="'+date+'"'+(future?' disabled':'');
+    const cells=columns.map(({key,label,colour})=>{
+      const value=Object.hasOwn(ratings,key)?(row?.rating===key||null):row?.[key];
+      const marked=value===true||typeof value==='string'&&Boolean(value.trim());
+      const status=future?'Future date':!row?'No day note':marked?'Recorded':value===false?'Recorded no':'Unmarked';
+      const name=label+', '+dayName.format(toDate(date))+'. '+status;
+      return '<td style="--journal-color:'+colour+'"><button type="button" class="journal-cell'+(marked?' marked':'')+'"'+attrs+' aria-label="'+name+'" title="'+name+'"><span aria-hidden="true">'+(marked?'●':'·')+'</span></button></td>';
+    }).join('');
+    return '<tr class="'+(future?'journal-future ':'')+(date===today?'journal-today ':'')+(date===selected?'journal-focus':'')+'"><th scope="row" class="journal-name journal-day-name"><span class="journal-weekday">'+weekday+'</span><button type="button" class="journal-date"'+attrs+' aria-label="'+dayName.format(toDate(date))+'">'+number+'</button></th>'+cells+'</tr>';
+  }).join('');
+  const table='<div class="paper-journal-layout"><div class="journal-scroll" tabindex="0" role="region" aria-label="Scrollable monthly tracker"><table class="journal-table journal-transposed"><caption class="journal-caption">My day tracker for '+period+'</caption><thead><tr><th scope="col" class="journal-name journal-day-name">Day</th>'+headings+'</tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+  return '<div slot="monthly-grid" class="support-visuals support-at-a-glance support-records" style="display:block;min-width:0;margin:0"><section class="panel journal-panel"><div class="panel-head journal-heading"><div><h2 class="journal-title" id="personal-tracker-title" tabindex="-1">Monthly tracker</h2></div><div class="paper-category-key journal-heading-key" role="list" aria-label="Tracker key"><div class="journal-key-group" role="presentation">'+legend+'</div></div></div>'+(dates.length?table:'<p>There are no day notes with this rating in the selected dates.</p>')+'</section></div>';
 }
 
 function pairs(fields) {
@@ -137,9 +116,9 @@ export function personalTrackerHTML({rows, month, week, day, today, rating, sele
   const period = filtered ? (first === last ? String(first) : first + ' to ' + last) + ' ' + shortMonth.format(firstDate) : monthName.format(firstDate);
   const ratingFilter = hasRating ? '<p class="pt-filter">' + ratings[rating] + '<button type="button" class="pt-all" data-personal="clear-rating">Clear rating</button></p>' : '';
   const coverage = noted.length + (noted.length === 1 ? ' day with a note' : ' days with notes');
-  return '<section id="personal-tracker" class="pt-tracker" aria-labelledby="personal-tracker-title">' +
-    '<header class="pt-head"><h2 id="personal-tracker-title" tabindex="-1">Monthly tracker</h2><div class="pt-month-row"><p>' + period + '</p>' +
+  return '<section id="personal-tracker" aria-label="Monthly tracker"><slot name="monthly-grid">'+matrix(dates,notes,selected,today,period)+'</slot>'+
+    '<div class="pt-tracker"><header class="pt-head"><div class="pt-month-row"><p>'+period+'</p>'+
     (filtered ? '<button type="button" class="pt-all" data-personal="all-weeks">Show whole month</button>' : '') +
-    '</div><p class="pt-coverage">' + coverage + '</p>' + ratingFilter + '</header>' + matrix(dates,notes,selected,today) +
-    detail(selected,notes.get(selected),today,selectedDates,canEdit) + '</section>';
+    '</div><p class="pt-coverage">'+coverage+'</p>'+ratingFilter+'</header>'+
+    detail(selected,notes.get(selected),today,selectedDates,canEdit)+'</div></section>';
 }
