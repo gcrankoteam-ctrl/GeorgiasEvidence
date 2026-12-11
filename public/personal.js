@@ -47,7 +47,6 @@
   }
   const style=document.createElement('style');
   style.textContent=`
-    #personal-space .records-more-views>summary {width:fit-content;cursor:pointer;color:var(--ink);font-weight:600;padding:.45rem .15rem}
     #personal-space {display:grid;gap:18px;max-width:1300px;margin:0 auto}
     #personal-space .personal-nav {display:flex;gap:7px;flex-wrap:wrap}
     #personal-space .personal-nav button {border:1px solid #bad2d4;background:white;color:#245e64;border-radius:12px;padding:10px 13px;min-height:44px;font:inherit;cursor:pointer}
@@ -1964,9 +1963,8 @@ function automaticHandoverLines(d){
   }
   function tabsMarkup(active){return '<nav class="records-tabs" aria-label="My records tabs">'+recordTabs.map(([key,label])=>'<button type="button" data-record-tab="'+key+'" '+(active===key?'aria-current="page"':'')+'>'+safe(label)+'</button>').join('')+'</nav>';}
   function recordsHeader(active){
-    if(!financeToken)return '';
-    const tabs=tabsMarkup(active);
-    return active==='review'?'<details class="records-more-views"><summary>More personal record views</summary>'+tabs+'</details>':'<div class="records-shared-header">'+tabs+'</div>';
+    if(!financeToken||active==='review')return '';
+    return '<div class="records-shared-header">'+tabsMarkup(active)+'</div>';
   }
   function switchRecordsTab(key){
     if(!financeToken||!recordTabs.some(t=>t[0]===key)||saving)return;
@@ -2002,7 +2000,8 @@ function automaticHandoverLines(d){
           if(!active()||!/^\d{4}-(0[1-9]|1[0-2])$/.test(value)||value>today().slice(0,7)||selectedTrackerMonth()===value)return;
           trackerMonth=value;selectedSavedNote='';trendOffset=0;trendWeek='';draw();
         },
-        onOpenDay:openDay,onAddDay:openDay});
+        onOpenDay:openDay,onAddDay:openDay,
+        onRecordView(key){if(active())switchRecordsTab(key);}});
     }catch{
       if(!active())return;
       clearPrivateReview();
