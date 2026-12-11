@@ -26,7 +26,7 @@ function SUPPORT_APP_personalLateHandoverSend_(date,fingerprint,lines,hasPanel,r
   if(c.state==='sent')return {sent:true,alreadySent:true,recipient:c.next.name};
   if(c.state||c.scheduled==='check_delivery')throw Error('Check previous email delivery before retrying.');
   // Worker notes still follow their existing consent and scheduled sender.
-  const batch={items:[],lines:lines,shade:shade||'',dayLink:hasPanel?SUPPORT_APP_createDayLink_(date,[]):''};
+  const batch={items:[],lines:lines,shade:shade||'',panelDate:hasPanel||lines.length?date:''};
   const plan=NIGHT_plan_(c.next,c.helpers,batch);
   NIGHT_once_(c.key,plan.mail);
   return {sent:true,alreadySent:false,recipient:c.next.name};

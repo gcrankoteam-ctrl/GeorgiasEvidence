@@ -1,0 +1,92 @@
+--- a/HandoverEmail.gs
++++ b/HandoverEmail.gs
+@@ -325,1 +325,44 @@
+-function SUPPORT_APP_createDayLink_(date,items) {
++function SUPPORT_APP_dayAudienceKey_(addresses){
++  if(!Array.isArray(addresses)||!addresses.length)return '';
++  var values=addresses.map(v=>typeof v==='string'?v.trim().toLowerCase():'');
++  if(values.some(v=>!/^\S+@[^\s,;@]+\.[^\s,;@]+$/.test(v)||/[\s,;]/.test(v)))return '';
++  return SUPPORT_APP_shareHash_(JSON.stringify(Array.from(new Set(values)).sort()));
++}
++function SUPPORT_APP_bindWorkerDayLink_(ss,sheet,row){
++  var note=SUPPORT_APP_shareRow_(sheet,row);
++  if(!note.shareHandover||!note.serviceDate||!note.worker)return;
++  var helpers=NDIA_APP.nightHelpers_();
++  if(!helpers.address(note.worker))return;
++  var shift=Utilities.parseDate(note.serviceDate,'Australia/Melbourne','yyyy-MM-dd');
++  var next=NDIA_APP.HANDOVER_findNextVisitor_(ss,ss.getSheetByName('Regular Shifts'),sheet,shift,note.worker);
++  if(!next)return;
++  var key=SUPPORT_APP_dayAudienceKey_((next.visitors||[next]).map(v=>helpers.address(v.name)));
++  if(!key)return;
++  var width=sheet.getLastColumn(),label='Support App handover link audience';
++  var column=sheet.getRange(1,1,1,width).getDisplayValues()[0].indexOf(label)+1;
++  if(!column){column=width+1;if(column>sheet.getMaxColumns())sheet.insertColumnAfter(width);sheet.getRange(1,column).setValue(label);}
++  var cell=sheet.getRange(row,column);
++  if(!cell.getValue())cell.setValue(note.serviceDate+'|'+key+'|'+note.identity);
++}
++function SUPPORT_APP_boundDayRows_(sheet,date,audienceKey){
++  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^[a-f0-9]{64}$/.test(audienceKey||'')||sheet.getLastRow()<2)return [];
++  var column=sheet.getRange(1,1,1,sheet.getLastColumn()).getDisplayValues()[0].indexOf('Support App handover link audience')+1;
++  if(!column)return [];
++  var matches=sheet.getRange(2,column,sheet.getLastRow()-1,1).createTextFinder(date+'\\|'+audienceKey+'\\|[a-f0-9]{64}').useRegularExpression(true).matchEntireCell(true).findAll();
++  return matches.map(cell=>({row:cell.getRow(),identity:cell.getDisplayValue().split('|')[2]}));
++}
++function SUPPORT_APP_dayNoteEntries_(record,read,lookup){
++  if(!record||record.dayLink!==true||!Number.isFinite(record.expires)||record.expires<=Date.now())return [];
++  var seen=new Set(),notes=[];
++  function add(ref,bound){
++    if(!ref||!Number.isSafeInteger(ref.row)||ref.row<2||!ref.identity||seen.has(ref.row))return;
++    try{var note=read(ref.row);if(note.identity!==ref.identity||bound&&(!note.shareHandover||note.serviceDate!==record.panelDate))return;
++      seen.add(ref.row);notes.push(note);}catch(e){}
++  }
++  (Array.isArray(record.records)?record.records:[]).forEach(ref=>add(ref,false));
++  if(/^[a-f0-9]{64}$/.test(record.audienceKey||'')){
++    try{lookup(record.panelDate,record.audienceKey).forEach(ref=>add(ref,true));}catch(e){console.warn('Additional shared shift notes could not be loaded.');}
++  }
++  return notes;
++}
++function SUPPORT_APP_createDayLink_(date,items,audience) {
+@@ -330,1 +373,1 @@
+-  props.setProperty('SUPPORT_NOTE_LINK_'+SUPPORT_APP_shareHash_(token),JSON.stringify({panelDate:date,dayLink:true,records:records,expires:now+7*86400000}));
++  props.setProperty('SUPPORT_NOTE_LINK_'+SUPPORT_APP_shareHash_(token),JSON.stringify({panelDate:date,dayLink:true,records:records,audienceKey:SUPPORT_APP_dayAudienceKey_(audience),expires:now+7*86400000}));
+@@ -333,1 +376,5 @@
+-function SUPPORT_APP_dayPanel_(date,linkExpiry) {
++function SUPPORT_APP_dayPanel_(date) {
++  var data=SUPPORT_APP_handoverForLink_(date);
++  return data?data.panel:null;
++}
++function SUPPORT_APP_handoverForLink_(date,linkExpiry) {
+@@ -377,1 +424,1 @@
+-    var summary=SUPPORT_APP_workerSummaryHtml_(result,SUPPORT_APP_dayPanel_);
++    var summary=SUPPORT_APP_workerSummaryHtml_(result,SUPPORT_APP_handoverForLink_);
+@@ -383,1 +430,4 @@
+-      (Array.isArray(saved.records)?saved.records:[]).forEach(r=>{try{var n=SUPPORT_APP_shareRow_(SpreadsheetApp.openById(SUPPORT_APP_SHEET_ID).getSheetByName('Shift Notes'),r.row);if(n.identity===r.identity)notes.push(SUPPORT_APP_sharedNoteHtml_({note:n,expires:saved.expires}).split('<main>')[1].split('<nav')[0]);}catch(e){}});
++      var sheet=SpreadsheetApp.openById(SUPPORT_APP_SHEET_ID).getSheetByName('Shift Notes');
++      SUPPORT_APP_dayNoteEntries_(saved,row=>SUPPORT_APP_shareRow_(sheet,row),(date,key)=>SUPPORT_APP_boundDayRows_(sheet,date,key)).forEach(n=>{
++        notes.push(SUPPORT_APP_sharedNoteHtml_({note:n,expires:saved.expires}).split('<main>')[1].split('<nav')[0]);
++      });
+@@ -386,2 +436,2 @@
+-    var panel=null;try{panel=SUPPORT_APP_dayPanel_(saved.panelDate);}catch(e){}
+-    html=html.replace(/<main>[\s\S]*?<nav/,()=>'<main><div class="day-handover-grid" style="display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;align-items:start"><div>'+left+'</div>'+SUPPORT_APP_dayPanelHtml_(panel&&panel.panel,saved.panelDate)+(panel&&Array.isArray(panel.lines)&&panel.lines.length?SUPPORT_APP_shiftSummaryHtml_(panel):'')+'</div><nav').replace('</style>','@media(max-width:650px){.day-handover-grid{grid-template-columns:1fr!important}}</style>');
++    var panel=null;try{panel=SUPPORT_APP_handoverForLink_(saved.panelDate);}catch(e){}
++    html=html.replace(/<main>[\s\S]*?<nav/,()=>'<main><div class="day-handover-grid" style="display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;align-items:start"><div>'+left+'</div><div>'+(panel&&Array.isArray(panel.lines)&&panel.lines.length?SUPPORT_APP_shiftSummaryHtml_(panel):'')+SUPPORT_APP_dayPanelHtml_(panel&&panel.panel,saved.panelDate)+'</div></div><nav').replace('</style>','@media(max-width:650px){.day-handover-grid{grid-template-columns:1fr!important}}</style>');
+@@ -405,0 +456,13 @@
++  var address=['reader@example.test'], key=SUPPORT_APP_dayAudienceKey_(address),other=SUPPORT_APP_dayAudienceKey_(['other@example.test']);
++  var bundle={panelDate:'2026-11-30',expires:expires,dayLink:true,records:[],audienceKey:key},index=[],notes={};
++  var readBundle=(b)=>SUPPORT_APP_dayNoteEntries_(b,row=>notes[row],(date,k)=>index.filter(r=>r.date===date&&r.key===k));
++  if(!key||key===other||SUPPORT_APP_dayAudienceKey_(['reader@example.test','']))throw Error('Invalid audience');
++  if(readBundle(bundle).length)throw Error('Worker note present before submission');
++  notes[2]={identity:'one',serviceDate:bundle.panelDate,shareHandover:true,text:'Saved worker note'};
++  index.push({date:bundle.panelDate,key:key,row:2,identity:'one'});
++  if(readBundle(bundle)[0].text!=='Saved worker note')throw Error('Existing page did not gain a worker note');
++  notes[2].text='Updated';if(readBundle(bundle)[0].text!=='Updated')throw Error('Old worker text on refresh');
++  if(readBundle({...bundle,audienceKey:other}).length||readBundle({...bundle,audienceKey:''}).length||readBundle({...bundle,panelDate:'2026-12-01'}).length||readBundle({...bundle,expires:1}).length)throw Error('Audience, date or expiry guard failed');
++  notes[2].shareHandover=false;if(readBundle(bundle).length)throw Error('Revoked consent allowed');notes[2].shareHandover=true;
++  notes[2].identity='changed';if(readBundle(bundle).length)throw Error('Changed row allowed');notes[2].identity='one';
++  bundle.records=[{row:2,identity:'one'}];if(readBundle(bundle).length!==1||readBundle({...bundle,audienceKey:''}).length!==1)throw Error('Legacy scope or deduplication failed');
+--- a/SupportBackend.gs..gs
++++ b/SupportBackend.gs..gs
+@@ -231,0 +232,3 @@
++    if(routing.workerHandover){
++      try{SUPPORT_APP_bindWorkerDayLink_(ss,sheet,row);}catch(error){console.warn('Temporary handover page could not be linked to this submission.');}
++    }
