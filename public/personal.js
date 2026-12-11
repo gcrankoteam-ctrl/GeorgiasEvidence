@@ -27,7 +27,7 @@
   let rows=[],month='',filters={},ndisSummary=null,ndisLoading=false,ndisError='',ndisRequest=0,allowed=false,loaded=false,loading=false,error='',limited=false,form=null,dirty=false,saving=false,version=0;
   const openLinkedReview=window.location.hash==='#personal'&&new URLSearchParams(window.location.search).get('view')!=='my-day';
   let firstAppNavigation=true;
-  let reviewHost=null,reviewModule=null,reviewRenderId=0;
+  let reviewSection="overview",reviewHost=null,reviewModule=null,reviewRenderId=0;
   let recordsTab=openLinkedReview?'review':'day',dailyDraft=null,dayOpen=new Set([0,1,2]),showFactors=false,showDayPreview=false,dayMessage='',trendPeriod=4,trendOffset=0,trendWeek='',trendFactor='regulation',evidenceDisplay=[],excludedExport=new Set(),excludedDays=new Set(),exportPrivateObservations=false,exportParts=new Set(['Weekly trends','Goals and risks']);
   async function rpc(action,args=[]){
     const a=await auth;
@@ -767,6 +767,7 @@
     if(refresh.nextElementSibling!==link)refresh.after(link);
   };
   function clearPrivateReview(){
+    reviewSection="overview";
     reviewRenderId++;
     if(!reviewHost)return;
     reviewHost.remove();
@@ -840,14 +841,14 @@
   }
   function loadNdisSummary(force=false){
     if(view!=='personal'||!financeToken||ndisLoading)return;
-    const request=++ndisRequest,token=financeToken,key=['trends','saved','experience'].includes(recordsTab)?selectedTrackerMonth():journalMonthKey||'';
+    const request=++ndisRequest,token=financeToken,key=['review','trends','saved','experience'].includes(recordsTab)?selectedTrackerMonth():journalMonthKey||'';
     const active=()=>view==='personal'&&ndisRequest===request&&financeToken===token;
     if(!force&&data?.financeUnlocked===true&&monthSourceData&&(!key||data?.selectedMonth===key)){syncSharedFinance();return;}
     ndisLoading=true;ndisError='';syncSharedFinance();
     google.script.run.withSuccessHandler(result=>{
       if(!active())return;ndisLoading=false;
       if(result?.financeUnlocked!==true||!result.journal){ndisError='The finance records could not be loaded.';syncSharedFinance();return;}
-      ndisError='';applyDashboardResult(result);syncSharedFinance();if(recordsTab==='trends'||recordsTab==='messages'||recordsTab==='experience')draw();
+      ndisError='';applyDashboardResult(result);syncSharedFinance();if(recordsTab==='review'||recordsTab==='trends'||recordsTab==='messages'||recordsTab==='experience')draw();
     }).withFailureHandler(()=>{if(!active())return;ndisLoading=false;ndisError='Claims and payments could not load. Use Refresh to retry.';syncSharedFinance();}).SUPPORT_APP_data(token,key);
   }
   const button=(label,attrs='',primary=false)=>'<button type="button" class="personal-action'+(primary?' primary':'')+'" '+attrs+'>'+safe(label)+'</button>';
@@ -1898,7 +1899,7 @@ function automaticHandoverLines(d){
     const observations=summary.observations.length?'<section class="personal-section"><h2>My observations</h2>'+summary.observations.map(d=>'<article class="personal-card"><p class="personal-meta">'+safe(formatRecordDay(d.date))+'</p><p class="saved-day-answer">'+safe(d.text)+'</p></article>').join('')+'</section>':'';
     return '<section class="personal-section experience-breakdown"><h2>Support breakdown</h2><div class="experience-grid">'+cards+'</div><p class="personal-meta">Shift notes count shifts. My day notes count recorded days.</p></section><div class="experience-stories">'+own('Support continuity',0,support+recordedText(d=>d.notes?.support))+own('Goals',1,experienceText(summary.goals,'I recorded goals relating to ','I have not selected any goal categories this month.')+recordedText(d=>d.notes?.goals))+own('Worries',2,experienceText(summary.worries,'I recorded worries about ','I have not selected any worries this month.')+recordedText(d=>d.extraDay?.notes?.risks))+'</div>'+observations;
   }
-  function trendMarkup(){
+  function trendMarkup(compactTracker=false){
     const month=selectedTrackerMonth(),end=trendMonthEnd(),entries=dayEntries().filter(d=>d.date.startsWith(month)&&d.date<=end),notes=existingNotes().filter(n=>noteDate(n).startsWith(month)&&noteDate(n)<=end),first=weekKey(month+'-01'),monthParts=month.split('-').map(Number),monthEnd=new Date(Date.UTC(monthParts[0],monthParts[1],0)).toISOString().slice(0,10),last=weekKey(monthEnd),span=Math.round((Date.parse(last)-Date.parse(first))/604800000)+1,display=weekKeys(span,monthEnd),weeks=display;
     if(!display.includes(trendWeek)||trendWeek>weekKey(end))trendWeek=weekKey(end);
     const weekly=dayFactors.map(f=>({values:display.map(w=>mean(entries.filter(d=>weekKey(d.date)===w).map(d=>personalScore(d,f)).filter(v=>v!==null)))}));
@@ -1913,7 +1914,7 @@ function automaticHandoverLines(d){
     const participation=display.map(w=>{const ds=entries.filter(d=>weekKey(d.date)===w);return {values:[ds.length?ds.filter(d=>(d.choices.activities||[]).length>0).length:null,ds.length?ds.filter(d=>dayFactors.some(f=>{const score=personalScore(d,f);return score!==null&&score<0;})).length:null]};});
     return '<section class="personal-section trend-header"><h2>Trends in wellbeing</h2></section>'+'<section class="personal-section trend-main" data-export-title="Trends in wellbeing"><h2>Weekly wellbeing</h2>'+weeklyTrendChart(display,dayFactors.map(f=>f[1]),weekly,workerWeekly)+'</section>'+
       '<section class="personal-section trend-right"><h2>My observations and worker observations</h2><label>Week starting<select data-trend-week>'+display.filter(w=>w<=weekKey(end)).map(w=>option(w,formatRecordDay(w),trendWeek)).join('')+'</select></label><label>Wellbeing factor<select data-trend-factor>'+comparisonFactors.map(f=>option(f[0],f[1],comparisonFactor[0])).join('')+'</select></label>'+weeklyComparisonChart(comparison,comparisonFactor,true)+'</section>'+
-      dayTrackerMarkup(entries)+
+      (compactTracker?'<details><summary>Detailed daily ratings</summary>'+dayTrackerMarkup(entries)+'</details>':dayTrackerMarkup(entries))+
       '<section class="personal-section trend-left"><h2>Participation and wellbeing</h2>'+barChart(['Days with activities','Days with a worse factor'],display.map(formatDate),participation,false)+'</section>'+
       '<section class="personal-section trend-right"><h2>Support hours</h2>'+barChart(['My recorded hours','Hours in worker notes'],display.map(formatDate),supportHours,false)+'</section>'+
       '<section class="personal-section"><h2>Appointment effectiveness</h2>'+(names.length?barChart(['Helpful','Partly helpful','Not helpful or harder','Too early to tell'],names.map(x=>x),names.map(name=>({values:['helpful','partly','not_helpful','unknown'].map(k=>appointments.filter(a=>a.name===name&&(k==='not_helpful'?['not_helpful','worse'].includes(a.effect):a.effect===k)).length)})),false)+appointments.map(a=>'<details><summary>'+safe(formatDate(a.date))+' · '+safe(a.name)+' · '+safe(effects[a.effect]||effects.unknown)+'</summary><p>'+safe(a.outcome)+'</p></details>').join(''):'<p class="personal-meta">No recorded appointment outcomes in this period.</p>')+'</section>';
@@ -1955,13 +1956,13 @@ function automaticHandoverLines(d){
     const titles=['Trends in wellbeing','My observations and worker observations','Participation and wellbeing','Support hours','Appointment effectiveness','Goals and risks'];
     const flags=['Weekly trends','Differences in observations','Participation and wellbeing','Support hours','Appointment effectiveness','Goals and risks'];
     const chartTitle=el=>el.dataset.exportTitle||el.querySelector('h2')?.textContent;
-    const charts=Array.from(root.querySelectorAll('#records-tab-content > .personal-section:not(.trend-header)')).filter(el=>titles.includes(chartTitle(el))).filter(el=>exportParts.has(flags[titles.indexOf(chartTitle(el))])).map(el=>{const copy=el.cloneNode(true);copy.querySelectorAll('button,input,select').forEach(x=>x.remove());if(el.querySelector('h2')?.textContent==='Goals and risks')copy.querySelectorAll('details').forEach(x=>x.remove());return copy.outerHTML;}).join('');
+    const charts=Array.from(root.querySelectorAll('#records-tab-content .personal-section:not(.trend-header)')).filter(el=>titles.includes(chartTitle(el))).filter(el=>exportParts.has(flags[titles.indexOf(chartTitle(el))])).map(el=>{const copy=el.cloneNode(true);copy.querySelectorAll('button,input,select').forEach(x=>x.remove());if(el.querySelector('h2')?.textContent==='Goals and risks')copy.querySelectorAll('details').forEach(x=>x.remove());return copy.outerHTML;}).join('');
     const extracts=kept.map(m=>'<article><h3>'+safe(m.factor)+' · '+safe(formatDate(m.date))+'</h3><p>My record: '+safe(m.personal)+'</p><blockquote>'+safe(m.sentence)+'</blockquote><p>'+safe(m.worker)+(m.noteRow?' · <a href="'+location.origin+'/note.html?noteRow='+Number(m.noteRow)+'">Original record</a>':'')+'</p></article>').join('');
     const own=exportParts.has('My daily records')?entries.map(d=>'<article><h3>'+safe(formatDate(d.date))+'</h3><pre>'+safe(daySections(exportPrivateObservations?d:{...d,notes:{...d.notes,observation:''},choices:{...d.choices,observations:[]}}).filter(Boolean).join('\n\n'))+'</pre></article>').join(''):'';
     const html='<!doctype html><meta charset="utf-8"><title>My NDIS review evidence</title><style>body{font-family:system-ui;color:#24484c;max-width:1000px;margin:2rem auto;padding:1rem}article,section{break-inside:avoid;margin:1rem 0}pre,p,blockquote{white-space:pre-wrap}.records-chart-row{display:grid;grid-template-columns:170px 1fr;gap:8px}.records-chart-track{height:14px;position:relative;background:#f0f4f3;margin:3px}.records-bar{position:absolute;height:10px;top:2px}.records-chart-legend{display:flex;gap:12px}.records-chart-legend i{display:inline-block;width:10px;height:10px}.records-chart-axis{display:none}.records-chart-missing{font-size:10px}.trend-plot{display:block;width:100%;height:auto}.trend-legend{display:flex;flex-wrap:wrap;gap:8px;font-size:12px}.trend-legend i{display:inline-block;width:10px;height:10px;margin-right:4px}</style><h1>My NDIS review evidence</h1><p>Period: '+safe(formatDate(weekKeys(trendPeriod)[0]))+' to '+safe(formatDate(today()))+'</p>'+charts+'<h2>Selected evidence extracts</h2>'+extracts+own;
     const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='My NDIS review evidence.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
-  function tabsMarkup(active){return '<nav class="records-tabs" aria-label="My records tabs">'+recordTabs.map(([key,label])=>'<button type="button" data-record-tab="'+key+'" '+(active===key?'aria-current="page"':'')+'>'+safe(label)+'</button>').join('')+'</nav>';}
+  function tabsMarkup(active){return '<nav class="records-tabs" aria-label="My records tabs">'+recordTabs.filter(([key])=>['review','day','messages'].includes(key)||key===active).map(([key,label])=>'<button type="button" data-record-tab="'+key+'" '+(active===key?'aria-current="page"':'')+'>'+safe(label)+'</button>').join('')+'</nav>';}
   function recordsHeader(active){
     if(!financeToken||active==='review')return '';
     return '<div class="records-shared-header">'+tabsMarkup(active)+'</div>';
@@ -1998,10 +1999,19 @@ function automaticHandoverLines(d){
       module.mountPersonalReview({host,notes:dayEntries(),today:today(),month:selectedTrackerMonth(),
         onMonth(value){
           if(!active()||!/^\d{4}-(0[1-9]|1[0-2])$/.test(value)||value>today().slice(0,7)||selectedTrackerMonth()===value)return;
-          trackerMonth=value;selectedSavedNote='';trendOffset=0;trendWeek='';draw();
+          trackerMonth=value;selectedSavedNote='';trendOffset=0;trendWeek='';draw();loadNdisSummary(true);
         },
         onOpenDay:openDay,onAddDay:openDay,
-        onRecordView(key){if(active())switchRecordsTab(key);}});
+        onRecordView(key){if(active())switchRecordsTab(key);},
+        onSection(section){
+          if(!active())return;
+          const area=host.nextElementSibling;
+          if(!area?.hasAttribute('data-review-content')||area.dataset.section===section)return;
+          reviewSection=section;
+          area.dataset.section=section;
+          area.innerHTML=reviewContent(section);
+          area.hidden=!area.childElementCount;
+        }});
     }catch{
       if(!active())return;
       clearPrivateReview();
@@ -2013,8 +2023,18 @@ function automaticHandoverLines(d){
       message.append(retry,' ',formLink);body?.append(message);
     }
   }
+  function reviewContent(section){
+    if(section==='overview')return trendMarkup(true);
+    if(section==='ratings')return experienceMarkup();
+    if(section==='summaries')return '<h2>Saved notes</h2>'+savedNotesMarkup();
+    return '';
+  }
   function main(){
-    if(recordsTab==='review')return '<div data-personal-review-outlet></div>';
+    if(recordsTab==='review'){
+      if(!loadedWithFinance)return '<div data-personal-review-outlet></div>';
+      const sectionBody=reviewContent(reviewSection);
+      return '<div data-personal-review-outlet></div><div data-review-content data-section="'+reviewSection+'" '+(sectionBody?'':'hidden')+'>'+sectionBody+'</div>';
+    }
     if(recordsTab==='trends')return trendMarkup();
     if(recordsTab==='messages')return messageMarkup();
     if(recordsTab==='saved')return savedNotesMarkup();
