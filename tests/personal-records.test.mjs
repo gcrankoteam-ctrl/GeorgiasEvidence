@@ -276,7 +276,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  const src=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
  const fragment=src.slice(src.indexOf('  const recordTabs='),src.indexOf('  function main(){'));
  const scope={crypto,today:()=> '2026-12-07',safe:v=>String(v??''),formatDate:v=>String(v??''),effects:{unknown:'Too early to tell',helpful:'Helpful',partly:'Partly helpful',not_helpful:'Not helpful',worse:'Made things harder'},rows:[],dailyDraft:{id:recordId,date:'2026-12-07',ratings:{},choices:{},notes:{},share:{},appointment:false,anxiety:0,approach:''},dayOpen:new Set([0,1,2]),showFactors:false,showTaskDetails:false,dayMessage:'',showDayPreview:false,saving:false,trendPeriod:4,trendOffset:0,trendWeek:'',trendFactor:'pain',evidenceDisplay:[],excludedExport:new Set(),excludedDays:new Set(),exportPrivateObservations:false,exportParts:new Set(),data:null,monthSourceData:null,section:key=>key,planNeedsPanel:()=>'',goalDisplayText:v=>v,financeToken:'token',journalMonthKey:'2026-12',ndisError:''};
- const api=runInNewContext(fragment+';({dayMarkup,trendMarkup,weeklyTrendChart,weeklyComparisonChart,weeklyComparisonData,dailyComparisonData,existingNotes,dayFactors,dayTrackerMarkup,savedNotesMarkup,experienceSummary,experienceMarkup,formatRecordDay,trackerMonthControl,trendMonthEnd,messageMarkup,recordsHeader,daySupportHours,prefillSupportHours,managedStatus,setManagedStatus,toggleSupportAnswer,sharedDay})',scope);
+ const api=runInNewContext(fragment+';({dayMarkup,trendMarkup,weeklyTrendChart,weeklyComparisonChart,weeklyComparisonData,dailyComparisonData,existingNotes,dayFactors,dayTrackerMarkup,savedNotesMarkup,experienceSummary,experienceMarkup,formatRecordDay,trackerMonthControl,trendMonthEnd,messageMarkup,recordsHeader,reviewContent,daySupportHours,prefillSupportHours,managedStatus,setManagedStatus,toggleSupportAnswer,sharedDay})',scope);
  const day=api.dayMarkup();
  assert.match(day,/data-late-day-open[^>]*>Send late email<\/button>/);
  assert.doesNotMatch(day,/I had an appointment\.|data-day-appointment\s/);
@@ -524,7 +524,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.match(chart,/<rect[^>]+stroke-dasharray="2 2"><title>Sleep: Not recorded<\/title>/);
  assert.match(chart,/<rect[^>]+height="2"[^>]*><title>Swallowing: 0 \/ 100<\/title>/);
  assert.match(api.messageMarkup(),/not sent/);assert.match(api.messageMarkup(),/not delivery receipts/);
- const header=api.recordsHeader('day');assert.match(header,/My day/);assert.doesNotMatch(header,/Financial claims/);assert.match(header,/Trends in wellbeing/);assert.match(header,/Handovers and emails/);
+ const header=api.recordsHeader('day');assert.match(header,/My day/);assert.doesNotMatch(header,/Financial claims/);assert.doesNotMatch(header,/Trends in wellbeing|Saved notes|My experience/);assert.match(api.reviewContent("overview"),/Weekly wellbeing/);assert.match(api.reviewContent("ratings"),/Support breakdown/);assert.match(api.reviewContent("summaries"),/data-saved-note-search/);assert.match(header,/Handovers and emails/);
 });
 
 test('five wellbeing choices retain the original anchors and support hours distinguish missing from zero',async()=>{
