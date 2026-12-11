@@ -1997,6 +1997,9 @@ function automaticHandoverLines(d){
       if(!active())return;
       reviewModule=module;
       module.mountPersonalReview({host,notes:dayEntries(),today:today(),month:selectedTrackerMonth(),
+        shifts:existingNotes().map(n=>({
+          id:Number.isSafeInteger(Number(n.row))&&Number(n.row)>=2?String(n.row):'',date:noteDate(n),worker:String(n.worker||''),text:String(n.text||n.detail||'')
+        })),
         onMonth(value){
           if(!active()||!/^\d{4}-(0[1-9]|1[0-2])$/.test(value)||value>today().slice(0,7)||selectedTrackerMonth()===value)return;
           trackerMonth=value;selectedSavedNote='';trendOffset=0;trendWeek='';draw();loadNdisSummary(true);
