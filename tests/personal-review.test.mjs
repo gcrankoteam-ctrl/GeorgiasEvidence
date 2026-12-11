@@ -108,3 +108,14 @@ test('Deno serves the review entry point, adapter, components and styles as thei
     assert.equal(await response.text(),await readFile(new URL('../public/'+path,import.meta.url),'utf8'));
   }));
 });
+
+test('personal tracker uses the funding journal grid and opens its own dated records', t => {
+  const {mount}=withReview(t);
+  const html=mount([first]).innerHTML;
+  assert.match(html,/slot="monthly-grid" class="support-visuals support-at-a-glance support-records"/);
+  assert.match(html,/class="paper-category-key journal-heading-key"/);
+  assert.match(html,/class="journal-table journal-transposed"/);
+  assert.match(html,/class="journal-cell marked" data-personal="day" data-date="2026-12-03"/);
+  assert.match(html,/class="journal-cell" data-personal="day" data-date="2026-12-31" disabled/);
+  assert.doesNotMatch(html,/onclick="journalNotes|class="pt-matrix"/);
+});
