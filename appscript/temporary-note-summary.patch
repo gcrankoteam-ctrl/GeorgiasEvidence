@@ -1,0 +1,75 @@
+--- a/HandoverEmail.gs
++++ b/HandoverEmail.gs
+@@ -244,0 +245,8 @@
++function SUPPORT_APP_shiftServiceDate_(value) {
++  if(value instanceof Date && Number.isFinite(value.getTime()))return Utilities.formatDate(value,'Australia/Melbourne','yyyy-MM-dd');
++  var text=String(value||'').trim(),local=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text);
++  var date=local?local[3]+'-'+local[2].padStart(2,'0')+'-'+local[1].padStart(2,'0'):text;
++  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return '';
++  var parsed=new Date(date+'T12:00:00Z');
++  return Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===date?date:'';
++}
+@@ -261,1 +269,3 @@
+-  return {identity:identity,worker:String(shown[name]||''),date:raw[date] instanceof Date?Utilities.formatDate(raw[date],'Australia/Melbourne','EEE, d MMM yyyy'):String(shown[date]||''),hours:hours>=0?String(shown[hours]||''):'',dayLabels:dayLabels,text:String(shown[paragraph]||''),worthNoting:written.join('\n\n')};
++  var sharing=headers.indexOf('sendthistothenextpersonwhoisvisiting');
++  var shareHandover=sharing>=0 && NDIA_APP.nightHelpers_().consent(shown[sharing]);
++  return {identity:identity,serviceDate:SUPPORT_APP_shiftServiceDate_(raw[date]),shareHandover:shareHandover,worker:String(shown[name]||''),date:raw[date] instanceof Date?Utilities.formatDate(raw[date],'Australia/Melbourne','EEE, d MMM yyyy'):String(shown[date]||''),hours:hours>=0?String(shown[hours]||''):'',dayLabels:dayLabels,text:String(shown[paragraph]||''),worthNoting:written.join('\n\n')};
+@@ -323,1 +333,1 @@
+-function SUPPORT_APP_dayPanel_(date) {
++function SUPPORT_APP_dayPanel_(date,linkExpiry) {
+@@ -326,2 +336,10 @@
+-  var sig=Utilities.computeHmacSha256Signature('handover-panel-v1:'+stamp+':'+date,secret,Utilities.Charset.UTF_8).map(b=>('0'+((b+256)%256).toString(16)).slice(-2)).join('');
+-  var res=UrlFetchApp.fetch('https://georgias.supportevidence.deno.net/api/nightly-handover',{method:'post',payload:'',followRedirects:false,muteHttpExceptions:true,headers:{'x-handover-time':stamp,'x-handover-signature':sig,'x-handover-panel-date':date}});
++  var signed='handover-panel-v1:'+stamp+':'+date;
++  var headers={'x-handover-time':stamp,'x-handover-panel-date':date};
++  if(linkExpiry!==undefined){
++    if(!Number.isSafeInteger(linkExpiry)||linkExpiry<=Number(stamp)||linkExpiry>Number(stamp)+7*86400000)return null;
++    headers['x-handover-shift-panel']='1';headers['x-handover-link-expiry']=String(linkExpiry);
++    signed='handover-shift-panel-v1:'+stamp+':'+date+':'+linkExpiry;
++  }
++  var sig=Utilities.computeHmacSha256Signature(signed,secret,Utilities.Charset.UTF_8).map(b=>('0'+((b+256)%256).toString(16)).slice(-2)).join('');
++  headers['x-handover-signature']=sig;
++  var res=UrlFetchApp.fetch('https://georgias.supportevidence.deno.net/api/nightly-handover',{method:'post',payload:'',followRedirects:false,muteHttpExceptions:true,headers:headers});
+@@ -329,1 +347,1 @@
+-  var data=JSON.parse(res.getContentText());return data.date===date?data.panel:null;
++  var data=JSON.parse(res.getContentText());return data.date===date?data:null;
+@@ -339,0 +358,13 @@
++function SUPPORT_APP_shiftSummaryHtml_(data) {
++  var lines=data&&Array.isArray(data.lines)?data.lines.filter(line=>typeof line==='string'&&line.trim()):[];
++  var esc=value=>String(value).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
++  var content=lines.length?lines.map(line=>'<p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(line)+'</p>').join(''):
++    '<p>'+(data?'No handover summary has been saved for this date.':'The My day summary could not be loaded. Refresh this link to try again.')+'</p>';
++  return '<section class="noteworthy" aria-label="My day summary"><h2>My day summary</h2>'+content+'</section>';
++}
++function SUPPORT_APP_workerSummaryHtml_(result,fetchDay){
++  if(!result||result.note.shareHandover!==true||!result.note.serviceDate||result.expires<=Date.now())return '';
++  var data=null;
++  try{data=fetchDay(result.note.serviceDate,result.expires);}catch(e){}
++  return result.expires>Date.now()?SUPPORT_APP_shiftSummaryHtml_(data):'';
++}
+@@ -344,0 +376,4 @@
++  if(result){
++    var summary=SUPPORT_APP_workerSummaryHtml_(result,SUPPORT_APP_dayPanel_);
++    if(summary)html=html.replace('</article>',()=>summary+'</article>');
++  }
+@@ -352,1 +387,1 @@
+-    html=html.replace(/<main>[\s\S]*?<nav/,'<main><div class="day-handover-grid" style="display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;align-items:start"><div>'+left+'</div>'+SUPPORT_APP_dayPanelHtml_(panel,saved.panelDate)+'</div><nav').replace('</style>','@media(max-width:650px){.day-handover-grid{grid-template-columns:1fr!important}}</style>');
++    html=html.replace(/<main>[\s\S]*?<nav/,()=>'<main><div class="day-handover-grid" style="display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;align-items:start"><div>'+left+'</div>'+SUPPORT_APP_dayPanelHtml_(panel&&panel.panel,saved.panelDate)+(panel&&Array.isArray(panel.lines)&&panel.lines.length?SUPPORT_APP_shiftSummaryHtml_(panel):'')+'</div><nav').replace('</style>','@media(max-width:650px){.day-handover-grid{grid-template-columns:1fr!important}}</style>');
+@@ -355,0 +391,17 @@
++function TEST_SHIFT_LINK_REFRESH_NO_SEND(){
++  SUPPORT_WEB_requireOwnerOrBridge_();
++  var expires=Date.now()+60000, record={row:2,identity:'test',expires:expires}, token='a'.repeat(64);
++  var note={identity:'test',serviceDate:'2026-11-30',shareHandover:true,text:'First worker note'}, lines=[], calls=0;
++  var io={get:()=>JSON.stringify(record),hash:t=>t,now:()=>Date.now(),read:r=>r===2?note:null};
++  var read=()=>SUPPORT_APP_workerSummaryHtml_(SUPPORT_APP_resolveSharedNote_(token,io),(date,expiry)=>{
++    if(date!==note.serviceDate||expiry!==expires)throw Error('Wrong lookup');calls++;return {date:date,lines:lines};
++  });
++  if(!read().includes('No handover summary'))throw Error('Missing empty state');
++  lines=['Changed <summary>\nNext line'];note.text='Updated worker note';
++  if(!read().includes('Changed &lt;summary&gt;\nNext line')||SUPPORT_APP_resolveSharedNote_(token,io).note.text!==note.text)throw Error('Refresh did not show the updated notes');
++  note.shareHandover=false;if(read())throw Error('Missing consent guard');note.shareHandover=true;
++  note.identity='other';if(read())throw Error('Changed identity was allowed');note.identity='test';
++  record.expires=Date.now()-1;if(read()||calls!==2)throw Error('Expired or invalid link fetched a summary');
++  if(SUPPORT_APP_shiftServiceDate_('30/11/2026')!=='2026-11-30'||SUPPORT_APP_shiftServiceDate_('31/11/2026')!=='')throw Error('Invalid service date');
++  console.log('Temporary shift link refresh checks passed with synthetic notes.');
++}
