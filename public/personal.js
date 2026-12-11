@@ -414,6 +414,9 @@
     @container (max-width:540px){.day-tiles,.day-levels,.day-cards[data-choice-group="goals"] .day-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(forced-colors:active){#personal-space .records-day :is(.day-assistance,.day-pace) input[type=range]{appearance:auto}}
     .records-preview{padding:14px 18px;margin-bottom:18px;background:var(--tint);border-radius:6px}
+    .records-preview .day-preview-notes{margin:12px 0 20px}
+    .day-preview-notes dt{font-weight:700;margin-top:12px}
+    .day-preview-notes dd{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
     .records-preview pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
     .day-extra{border-top:1px solid #abc8cb;padding:14px 0;display:grid;gap:8px}
     .day-wellbeing-layout{display:grid;gap:14px;min-width:0}\n    .day-wellbeing-ratings{min-width:0}\n    .day-wellbeing-layout .day-mood-section{border-top:0;padding-top:0;align-content:start}\n    @container (min-width:900px){.day-wellbeing-layout{grid-template-columns:minmax(220px,26%) minmax(0,1fr);align-items:start}.day-wellbeing-ratings{grid-column:2;grid-row:1}.day-wellbeing-layout .day-mood-section{grid-column:1;grid-row:1}.day-wellbeing-layout .day-mood-layout{grid-template-columns:1fr}.day-wellbeing-layout .day-mood-wheel{margin:auto}}\n    .day-extra h3{margin:0;font-size:16px}
@@ -1269,6 +1272,33 @@ function editedHandoverLines(d){
     if(target==='handover'&&d.notes?.handover?.trim())included.push(d.notes.handover.trim());
     return included.join('\n\n');
   }
+  const privateDayNoteLabels={
+    supportPerson:'Support person',wellbeing:'How I feel',appointment:'Appointment or practitioner',
+    appointmentOutcome:'Appointment changes',unmanaged:'Anything I could not manage',
+    support:'Something support made possible',assistance:'Assistance details',
+    appreciation:'What I appreciated',observation:supportReflectionLabel,goals:'Goal details',
+    outcome:'What happened with my goal or support?',priorities:'Tasks I am putting off',
+    tomorrow:'Previous notes for tomorrow',handover:'Previous handover note'
+  };
+  const privateExtraNoteLabels={mood:'Mood notes',medication:'Medication details',risks:'Worries, what happened and what helped'};
+  function privateDayTextMarkup(d){
+    const fields=[];
+    function addText(label,value){
+      if(typeof value==='string'&&value.trim())fields.push('<dt>'+safe(label)+'</dt><dd>'+safe(value)+'</dd>');
+    }
+    function addNotes(notes,labels){
+      if(!notes||typeof notes!=='object'||Array.isArray(notes))return;
+      for(const key of new Set([...Object.keys(labels),...Object.keys(notes)])){
+        if(!Object.hasOwn(notes,key))continue;
+        const label=Object.hasOwn(labels,key)?labels[key]:key.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[_-]+/g,' ');
+        addText(label,notes[key]);
+      }
+    }
+    addNotes(d.notes,privateDayNoteLabels);
+    addNotes(d.extraDay?.notes,privateExtraNoteLabels);
+    addText('Edited handover email wording',d.handoverOverride);
+    return fields.length?'<dl class="day-preview-notes">'+fields.join('')+'</dl>':'<p>Your written answers will appear here as you type.</p>';
+  }
   function dailyRecord(d){
     if(d.supportHours!==null&&d.supportHours!==undefined&&String(d.supportHours).trim()!==''&&supportHoursValue(d.supportHours)===null)throw Error('Enter support hours from 0 to 24 in quarter-hour increments.');
     if(Object.hasOwn(d,'handoverOverride')&&(typeof d.handoverOverride!=='string'||d.handoverOverride.length>500))throw Error('Keep the handover email text within 500 characters.');
@@ -1504,7 +1534,7 @@ function editedHandoverLines(d){
       (d.notes.tomorrow||dayTextOpen.has('tomorrow')?textField('tomorrow','Previous notes for tomorrow.'):'');
     const savedSharing=[0,1,2,3].flatMap(i=>['handover','sunday'].filter(target=>d.share[i]?.[target]).map(target=>
       '<button type="button" class="personal-action" data-remove-sharing="'+i+'" data-target="'+target+'">Remove '+sharingGroups[i]+' from '+(target==='handover'?'handover':'Sunday email')+' draft</button>')).join('');
-    const previousSharing=savedSharing?(showDayPreview?'<div class="records-sharing" role="group" aria-label="Previously selected sharing">'+savedSharing+'</div>':'<p class="journal-hint">This entry has previous sharing selections. Open Review sharing to check or remove them.</p>'):'';
+    const previousSharing=savedSharing?(showDayPreview?'<div class="records-sharing" role="group" aria-label="Previously selected sharing">'+savedSharing+'</div>':'<p class="journal-hint">This entry has previous sharing selections. Open the handover preview to check or remove them.</p>'):'';
     const paceValue=d.choices.pace?.[0]||'';
     const paceIndex=compactChoices.pace.indexOf(paceValue);
     const pace='<fieldset class="records-choice day-pace"><legend>Pace potentially needed</legend>'+
@@ -1515,7 +1545,7 @@ function editedHandoverLines(d){
       '<h3>Tomorrow</h3>'+pace+priorities+previousPlans+'<div class="records-handover-note day-handover-edit"><label id="day-handover-label" for="day-handover-text">'+safe(handoverRecipientLabel(d.date))+'</label><textarea id="day-handover-text" data-handover-draft-text rows="5" maxlength="500" placeholder="The automatic handover summary will appear here.">'+safe(handoverDraftText(d))+'</textarea><button type="button" class="personal-action" data-handover-reset '+(typeof d.handoverOverride==='string'?'':'hidden')+'>Use automatic wording</button>'+ (d.notes.handover?textField('handover','Previous note'):'')+'</div>';
     const dayDateLabel=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(d.date+'T12:00:00Z'));
     const dayDateMarkup='<div class="records-day-date"><span>Date</span><div class="records-date-display"><button type="button" data-day-date-step="-1" aria-label="Previous day">‹</button><button type="button" data-change-day-date aria-label="Choose date, '+safe(dayDateLabel)+'"><time datetime="'+safe(d.date)+'">'+safe(dayDateLabel)+'</time></button><button type="button" data-day-date-step="1" aria-label="Next day">›</button><input type="date" aria-label="Date" tabindex="-1" data-day-date value="'+safe(d.date)+'"></div></div>';
-    return '<section class="personal-section records-day"><header><div><h2>My day</h2>'+savedDayPicker(d)+'</div>'+'</header><form data-daily-form><div class="records-day-start">'+dayDateMarkup+hoursMarkup+supportPersonMarkup+'</div>'+panel(0,wellbeing)+'<section class="records-reflect-section" id="journal-reflect">'+capacity+'</section>'+panel(1,support)+panel(2,observations)+previousSharing+'<div class="records-save-row"><p role="status">'+safe(dayMessage)+'</p><button type="button" class="personal-action" data-late-day-open '+(saving||!editing||(typeof dirty!=='undefined'&&dirty)?'disabled title="Save changes first"':'')+'>Send late email</button><button type="button" class="personal-action" data-day-preview aria-expanded="'+showDayPreview+'">'+(showDayPreview?'Hide drafts':'Review sharing')+'</button><button type="submit" class="personal-action primary" '+(saving?'disabled':'')+'>'+(saving?'Saving…':editing?'Save changes':'Save my day')+'</button></div></form>'+(showLateDayPreview?'<div data-late-day-panel>'+lateHandoverMarkup(d.date)+'</div>':'')+(showDayPreview?'<div class="records-preview"><h3>Handover draft</h3><pre data-draft-for="handover">'+safe(sharedDay(d,'handover')||'Nothing selected.')+'</pre><h3>Sunday email draft</h3><pre data-draft-for="sunday">'+safe(sharedDay(d,'sunday')||'Nothing selected.')+'</pre><p class="personal-meta">Private records are not transmitted automatically by this form.</p></div>':'')+'</section>';
+    return '<section class="personal-section records-day"><header><div><h2>My day</h2>'+savedDayPicker(d)+'</div>'+'</header><form data-daily-form><div class="records-day-start">'+dayDateMarkup+hoursMarkup+supportPersonMarkup+'</div>'+panel(0,wellbeing)+'<section class="records-reflect-section" id="journal-reflect">'+capacity+'</section>'+panel(1,support)+panel(2,observations)+previousSharing+'<div class="records-save-row"><p role="status">'+safe(dayMessage)+'</p><button type="button" class="personal-action" data-late-day-open '+(saving||!editing||(typeof dirty!=='undefined'&&dirty)?'disabled title="Save changes first"':'')+'>Send late email</button><button type="button" class="personal-action" data-day-preview aria-expanded="'+showDayPreview+'">'+(showDayPreview?'Close handover preview':'Open handover preview')+'</button><button type="submit" class="personal-action primary" '+(saving?'disabled':'')+'>'+(saving?'Saving…':editing?'Save changes':'Save my day')+'</button></div></form>'+(showLateDayPreview?'<div data-late-day-panel>'+lateHandoverMarkup(d.date)+'</div>':'')+(showDayPreview?'<div class="records-preview"><h3>Private handover preview</h3><p>My day, '+safe(formatDate(d.date))+'. Opening this preview does not share your notes.</p><div data-private-day-text>'+privateDayTextMarkup(d)+'</div><h3>Previously selected for handover</h3><pre data-draft-for="handover">'+safe(sharedDay(d,'handover')||'Nothing selected.')+'</pre><h3>Sunday email draft</h3><pre data-draft-for="sunday">'+safe(sharedDay(d,'sunday')||'Nothing selected.')+'</pre><p class="personal-meta">Private records are not transmitted automatically by this form.</p></div>':'')+'</section>';
   }
   function dateKey(raw){
     const str=String(raw||'').trim(),iso=str.match(/^\d{4}-\d{2}-\d{2}/);if(iso)return iso[0];
@@ -2242,9 +2272,13 @@ function editedHandoverLines(d){
       const handoverField=el.querySelector('[data-handover-draft-text]'),reset=el.querySelector('[data-handover-reset]');
       if(handoverField&&typeof dailyDraft.handoverOverride!=='string')handoverField.value=handoverDraftText(dailyDraft);
       if(reset)reset.hidden=typeof dailyDraft.handoverOverride!=='string';
-      if(showDayPreview)el.querySelectorAll('[data-draft-for]').forEach(draft=>{
-        draft.textContent=sharedDay(dailyDraft,draft.dataset.draftFor)||'Nothing selected.';
-      });
+      if(showDayPreview){
+        const privateText=el.querySelector('[data-private-day-text]');
+        if(privateText)privateText.innerHTML=privateDayTextMarkup(dailyDraft);
+        el.querySelectorAll('[data-draft-for]').forEach(draft=>{
+          draft.textContent=sharedDay(dailyDraft,draft.dataset.draftFor)||'Nothing selected.';
+        });
+      }
     }
     function refreshDurationDisplay(){
       dayInputChanged();
