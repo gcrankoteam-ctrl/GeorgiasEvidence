@@ -30,6 +30,22 @@ test('The signed request checks the owner and Melbourne cutoff',async()=>{
   assert.deepEqual(await (await handover(req(now),env,async()=>Response.json([]),now)).json(),{date,lines:[]});
 });
 
+test('the email gets typed wording and the link marker, while View notes gets the recorded details',async()=>{
+ const now=Date.parse(date+'T10:02:00Z');
+ const day={date,ratings:{sleep:'Usual'},choices:{},notes:{},handoverOverride:'My typed handover',extraDay:{mood:{angle:180,radius:50,darkness:25}}};
+ const lookup=async url=>Response.json(url.includes('/admin/users/')?{id,email:ownerEmail,email_confirmed_at:'yes'}:[{user_id:id,outcome:'MY_DAY_V1:'+JSON.stringify(day)}]);
+ async function read(panel){
+   const signed=panel?'handover-panel-v1:'+now+':'+date:'handover-v1:'+now;
+   const headers={'x-handover-time':String(now),'x-handover-signature':createHmac('sha256',env.BRIDGE_SECRET).update(signed).digest('hex')};
+   if(panel)headers['x-handover-panel-date']=date;
+   return (await handover(new Request('https://example.test',{method:'POST',headers}),env,lookup,now)).json();
+ }
+ assert.deepEqual(await read(false),{date,lines:['My typed handover'],panel:{date}});
+ const view=await read(true);
+ assert.match(view.panel.shade,/^#[a-f0-9]{6}$/);
+ assert.deepEqual(view.panel.rows,[{label:'Sleep',value:'Usual'}]);
+});
+
 test('panel contains only the approved fixed choices and no free text',()=>{
  const rec={outcome:'MY_DAY_V1:'+JSON.stringify({date,ratings:{sleep:'Restless',fatigue:'More',pain:'private'},choices:{activities:['Groceries','private note'],priorities:['NDIS admin']},extraDay:{medicationDaytime:'Once',risks:['Pain getting worse','private risk'],notes:{medication:'secret'}},notes:{handover:'do not share'},anxiety:4,approach:'Offer to actively help me.'})};
  const panel=panelSummary(rec,date);assert.equal(panel.date,date);assert.deepEqual(panel.rows.map(x=>x.label),['Sleep','Energy','Medication, daytime','Risks','Achieved','To do','Anxiety','Approach']);assert.doesNotMatch(JSON.stringify(panel),/secret|private|do not share/);assert.equal(panelSummary(rec,'2026-12-07'),null);

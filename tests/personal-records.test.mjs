@@ -726,7 +726,7 @@ test('late handover preview is owner-only, uses the saved note and binds confirm
      if(payload.action==='SUPPORT_APP_financeKeepAlive')return Response.json({ok:true,result:{}});
      assert.equal(payload.args[0],date);assert.deepEqual(payload.args[2],['My saved late note']);
      if(payload.action.endsWith('Preview'))return Response.json({ok:true,result:{recipient:'Example worker',recipientKey:'b'.repeat(64),scheduled:'sent'}});
-     if(payload.action.endsWith('Send')){sends++;assert.equal(payload.args[4],'b'.repeat(64));assert.match(payload.args[5],/^#[0-9a-f]{6}$/);return Response.json({ok:true,result:{sent:true,recipient:'Example worker'}});}
+     if(payload.action.endsWith('Send')){sends++;assert.equal(payload.args[4],'b'.repeat(64));assert.equal(payload.args.length,5);assert.equal(payload.args[3],true);return Response.json({ok:true,result:{sent:true,recipient:'Example worker'}});}
    }
    throw Error('Unexpected request');
  };
