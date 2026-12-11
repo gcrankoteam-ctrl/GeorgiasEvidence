@@ -8,9 +8,8 @@ import { packHTML, downloadPersonalPack } from './personal-pack.js';
 const sessions = new WeakMap();
 const sections = {overview:'Chart and tracker', ratings:'Day ratings', shades:'Shade of blue', summaries:'Summaries', pack:'Review pack'};
 const relatedViews = {
-  overview:[['day','My day'],['trends','Trends in wellbeing']],
-  ratings:[['experience','My experience']],
-  summaries:[['saved','Saved notes'],['messages','Handovers and emails']]
+  overview:[['day','My day']],
+  summaries:[['messages','Handovers and emails']]
 };
 const styles = ['shell','personal-chart','personal-tracker','personal-ratings','personal-summaries','personal-pack'];
 const monthName = new Intl.DateTimeFormat('en-AU',{month:'long',year:'numeric',timeZone:'UTC'});
@@ -63,6 +62,7 @@ function draw(state,selector='',scroll=false) {
     '<div class="pr-actions"><button type="button" class="button primary pr-add" data-personal="today">Add today’s note</button></div></header>'+
     '<nav class="pr-tabs" aria-label="Personal records sections">'+nav+'</nav>'+related+contents(state.section,props)+
     '<p class="sr-only" role="status" aria-live="polite"></p>';
+  state.onSection?.(state.section);
   if (selector) {
     const el=state.view.querySelector(selector) || state.view.querySelector('[data-personal="section"][aria-current]');
     el?.focus({preventScroll:!scroll});
@@ -155,7 +155,7 @@ export function clearPersonalReview(host) {
   host.shadowRoot?.replaceChildren();
 }
 
-export function mountPersonalReview({host,notes,month,today,onMonth,onOpenDay,onAddDay,onRecordView}) {
+export function mountPersonalReview({host,notes,month,today,onMonth,onOpenDay,onAddDay,onRecordView,onSection}) {
   if (!host||!validDate(today)||!validMonth(month)) return;
   let state=sessions.get(host);
   if (!state) {
@@ -177,6 +177,6 @@ export function mountPersonalReview({host,notes,month,today,onMonth,onOpenDay,on
   const rows=adaptPersonalNotes(notes).filter(row=>validDate(row.date)&&row.date<=today);
   const dates=new Set(rows.map(row=>row.date));
   for (const date of state.selectedDates) if (!dates.has(date)) state.selectedDates.delete(date);
-  Object.assign(state,{rows,month,today,onMonth,onOpenDay,onAddDay,onRecordView});
+  Object.assign(state,{rows,month,today,onMonth,onOpenDay,onAddDay,onRecordView,onSection});
   draw(state);
 }
