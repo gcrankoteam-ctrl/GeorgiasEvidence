@@ -3,7 +3,7 @@ import { personalChartHTML } from './personal-chart.js';
 import { personalTrackerHTML } from './personal-tracker.js';
 import { ratingsHTML, ratingLabels, shadeTimelineHTML } from './personal-ratings.js';
 import { summariesHTML, weekSummariesHTML } from './personal-summaries.js';
-import { packHTML, downloadPersonalPack } from './personal-pack.js';
+import { packHTML, downloadPersonalPack, supportNotesHTML } from './personal-pack.js';
 
 const sessions = new WeakMap();
 const sections = {overview:'Chart and tracker', ratings:'Day ratings', shades:'Shade of blue', summaries:'Summaries', pack:'Review pack'};
@@ -40,11 +40,11 @@ function resetFilter(state) {
 function visibleProps(state) {
   return {rows:state.rows.filter(row=>row.date.startsWith(state.month+'-')), allRows:state.rows,
     month:state.month, today:state.today, week:state.week, rating:state.rating, day:state.day, measure:state.measure,
-    table:state.table, ratingsTable:state.ratingsTable, ratingsMode:state.ratingsMode, selectedDates:state.selectedDates, source:'personal'};
+    shifts:state.shifts, selectedShifts:state.selectedShifts, table:state.table, ratingsTable:state.ratingsTable, ratingsMode:state.ratingsMode, selectedDates:state.selectedDates, source:'personal'};
 }
 
 function contents(section,props) {
-  if (section === 'summaries') return summariesHTML(props);
+  if (section === 'summaries') return summariesHTML(props)+supportNotesHTML(props);
   if (section === 'pack') return packHTML(props);
   const left = section === 'ratings' ? ratingsHTML(props) : section === 'shades' ? shadeTimelineHTML(props)
     : '<div class="pr-weekly">'+personalChartHTML(props)+weekSummariesHTML(props)+'</div>';
@@ -54,7 +54,7 @@ function contents(section,props) {
 function draw(state,selector='',scroll=false) {
   const props=visibleProps(state);
   const nav=Object.entries(sections).map(([key,title])=>'<button type="button" data-personal="section" data-section="'+key+'"'+
-    (state.section===key?' aria-current="page"':'')+'>'+title+(key==='pack'&&state.selectedDates.size?' <span class="pr-pack-count">'+state.selectedDates.size+'</span>':'')+'</button>').join('');
+    (state.section===key?' aria-current="page"':'')+'>'+title+(key==='pack'&&(state.selectedDates.size+state.selectedShifts.size)?' <span class="pr-pack-count">'+(state.selectedDates.size+state.selectedShifts.size)+'</span>':'')+'</button>').join('');
   const links=(relatedViews[state.section]||[]).map(([key,label])=>
     '<button type="button" class="button" data-personal="record-view" data-key="'+key+'">'+label+'</button>').join('');
   const related=links?'<nav class="pr-actions" style="margin-bottom:1rem" aria-label="'+sections[state.section]+' related views">'+links+'</nav>':'';
@@ -143,6 +143,17 @@ function attachHandlers(state) {
       if (remove) state.selectedDates.delete(date); else state.selectedDates.add(date);
       draw(state,'[data-personal="pack-toggle"][data-date="'+date+'"]');
       view.querySelector('[role="status"]').textContent=remove?'Day note removed from the review pack.':'Day note added to the review pack.';
+    } else if (action==='shift-toggle') {
+      const id=button.dataset.shift;
+      const note=state.shifts.find(s=>s.id===id)||state.selectedShifts.get(id);
+      if(!note)return;
+      if(state.selectedShifts.has(id))state.selectedShifts.delete(id);
+      else state.selectedShifts.set(id,note);
+      draw(state);
+      const control=view.querySelector('[data-personal="shift-toggle"][data-shift="'+id+'"]');
+      if(control){const details=control.closest('details');if(details)details.open=true;control.focus();}
+      else view.querySelector('#pp-title')?.focus();
+      view.querySelector('[role="status"]').textContent=state.selectedShifts.has(id)?'Support note added to the pack.':'Support note removed from the pack.';
     } else if (action==='pack-download') {
       downloadPersonalPack(visibleProps(state));
     }
@@ -155,7 +166,7 @@ export function clearPersonalReview(host) {
   host.shadowRoot?.replaceChildren();
 }
 
-export function mountPersonalReview({host,notes,month,today,onMonth,onOpenDay,onAddDay,onRecordView,onSection}) {
+export function mountPersonalReview({host,notes,shifts=[],month,today,onMonth,onOpenDay,onAddDay,onRecordView,onSection}) {
   if (!host||!validDate(today)||!validMonth(month)) return;
   let state=sessions.get(host);
   if (!state) {
@@ -169,7 +180,7 @@ export function mountPersonalReview({host,notes,month,today,onMonth,onOpenDay,on
     const view=document.createElement('div');
     view.className='pr-view';
     root.replaceChildren(...links,view);
-    state={view,section:'overview',selectedDates:new Set(),week:0,rating:'',day:'',table:false,measure:'all',ratingsTable:false,ratingsMode:'ratings'};
+    state={view,section:'overview',selectedDates:new Set(),selectedShifts:new Map(),unidentifiedShifts:new Map(),week:0,rating:'',day:'',table:false,measure:'all',ratingsTable:false,ratingsMode:'ratings'};
     sessions.set(host,state);
     attachHandlers(state);
   }
@@ -177,6 +188,13 @@ export function mountPersonalReview({host,notes,month,today,onMonth,onOpenDay,on
   const rows=adaptPersonalNotes(notes).filter(row=>validDate(row.date)&&row.date<=today);
   const dates=new Set(rows.map(row=>row.date));
   for (const date of state.selectedDates) if (!dates.has(date)) state.selectedDates.delete(date);
-  Object.assign(state,{rows,month,today,onMonth,onOpenDay,onAddDay,onRecordView,onSection});
+  const validShifts=shifts.filter(s=>validDate(s.date)&&s.date<=today&&typeof s.text==='string'&&s.text.trim()).map(s=>{
+    if(/^\d+$/.test(s.id))return s;
+    const signature=JSON.stringify([s.date,s.worker,s.text]);
+    if(!state.unidentifiedShifts.has(signature))state.unidentifiedShifts.set(signature,'other-'+state.unidentifiedShifts.size);
+    return {...s,id:state.unidentifiedShifts.get(signature)};
+  }).sort((a,b)=>b.date.localeCompare(a.date)||Number(a.id)-Number(b.id));
+  for(const s of validShifts)if(state.selectedShifts.has(s.id))state.selectedShifts.set(s.id,s);
+  Object.assign(state,{rows,shifts:validShifts,month,today,onMonth,onOpenDay,onAddDay,onRecordView,onSection});
   draw(state);
 }
