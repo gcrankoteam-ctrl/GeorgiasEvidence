@@ -58,7 +58,7 @@ function dateCell(date, row, selected, today) {
   const parsed = toDate(date);
   const label = dayName.format(parsed);
   const weekday = shortDate.formatToParts(parsed).find(part => part.type === 'weekday').value;
-  const day = weekday + ' ' + Number(date.slice(8));
+  const day = '<span class="pt-weekday">' + weekday + '</span><span class="pt-day-number">' + Number(date.slice(8)) + '</span>';
   if (date > today) return '<th scope="row" class="pt-date pt-later">' + day + '</th>';
   return '<th scope="row" class="pt-date"><button type="button" data-personal="day" data-date="' + date +
     '" aria-controls="personal-day-detail" aria-label="' + label + ', ' + (row ? 'open day note' : 'no day note') + '" aria-pressed="' +
@@ -72,8 +72,8 @@ function matrix(dates, notes, selected, today) {
   const rows = dates.map(date => {
     const row = notes.get(date);
     const data = row ? columns.map(col => markCell(row, col)).join('') :
-      '<td class="pt-no-note" colspan="' + columns.length + '">' + (date > today ? 'Upcoming' : 'No day note') + '</td>';
-    return '<tr' + (date === selected ? ' class="pt-current"' : '') + '>' + dateCell(date,row,selected,today) + data + '</tr>';
+      columns.map(() => '<td class="pt-blank" title="' + (date > today ? 'Upcoming' : 'No day note') + '"><span class="sr-only">' + (date > today ? 'Upcoming' : 'No day note') + '</span></td>').join('');
+    return '<tr class="' + [date === selected ? 'pt-current' : '', date > today ? 'pt-future' : ''].filter(Boolean).join(' ') + '">' + dateCell(date,row,selected,today) + data + '</tr>';
   });
   return '<ul class="pt-legend" aria-label="Tracker columns">' + legend + '</ul>' +
     '<p class="pt-key"><span><b aria-hidden="true">✓</b> Recorded</span><span><b aria-hidden="true">○</b> Recorded no</span><span>Blank means unmarked.</span></p>' +
