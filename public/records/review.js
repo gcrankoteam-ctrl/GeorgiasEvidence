@@ -62,9 +62,13 @@ function draw(state,selector='',scroll=false) {
     '<div class="pr-actions"><button type="button" class="button primary pr-add" data-personal="today">Add today’s note</button></div></header>'+
     '<nav class="pr-tabs" aria-label="Personal records sections">'+nav+'</nav>'+related+contents(state.section,props)+
     '<p class="sr-only" role="status" aria-live="polite"></p>';
+  // Project the grid into the page so both trackers use the same application stylesheet.
+  const grid=state.view.querySelector('slot[name="monthly-grid"] > .support-records');
+  if(grid?.nodeType===1)state.host.replaceChildren(grid);
+  else state.host.replaceChildren();
   state.onSection?.(state.section);
   if (selector) {
-    const el=state.view.querySelector(selector) || state.view.querySelector('[data-personal="section"][aria-current]');
+    const el=state.view.querySelector(selector) || state.host.querySelector(selector) || state.view.querySelector('[data-personal="section"][aria-current]');
     el?.focus({preventScroll:!scroll});
   }
 }
@@ -163,6 +167,7 @@ function attachHandlers(state) {
 export function clearPersonalReview(host) {
   if (!host) return;
   sessions.delete(host);
+  host.replaceChildren();
   host.shadowRoot?.replaceChildren();
 }
 
@@ -180,7 +185,7 @@ export function mountPersonalReview({host,notes,shifts=[],month,today,onMonth,on
     const view=document.createElement('div');
     view.className='pr-view';
     root.replaceChildren(...links,view);
-    state={view,section:'overview',selectedDates:new Set(),selectedShifts:new Map(),unidentifiedShifts:new Map(),week:0,rating:'',day:'',table:false,measure:'all',ratingsTable:false,ratingsMode:'ratings'};
+    state={host,view,section:'overview',selectedDates:new Set(),selectedShifts:new Map(),unidentifiedShifts:new Map(),week:0,rating:'',day:'',table:false,measure:'all',ratingsTable:false,ratingsMode:'ratings'};
     sessions.set(host,state);
     attachHandlers(state);
   }
