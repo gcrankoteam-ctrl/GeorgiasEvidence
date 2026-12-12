@@ -566,3 +566,22 @@ test('specific task text uses no generated quotation marks and older drafts reta
   assert.match(d.handoverOverride,/specified Laundry as another thing to do\./);
   assert.doesNotMatch(d.handoverOverride,/Sheet change|“Laundry”/);
 });
+
+test('one More about the day control contains both the day panel and worker notes',()=>{
+  const {api,rows}=fixture([{worker:'Sample',date,comment:'Worker message'}],
+    [{worker:'Sample',date,row:12,worthNoting:'Worker observation',text:'Unshared formal note'}]);
+  const d=api.blankDay(date);
+  d.supportHours=6;
+  d.choices.activities=['Showered'];
+  d.notes.wellbeing='Written day note';
+  d.handoverOverride='Personal email text';
+  rows.push(api.dailyRecord(d));
+  const html=api.messageMarkup(12).split('<h2>Last handover</h2>')[0];
+  const tags=html.match(/<summary>More about the day<\/summary>/g)||[];
+  assert.equal(tags.length,1);
+  const details=html.split('<summary>More about the day</summary>')[1].split('</details>')[0];
+  assert.match(details,/Day notes[\s\S]*Written day note/);
+  assert.match(details,/What support enabled[\s\S]*Showered/);
+  assert.match(details,/Worker notes[\s\S]*Worker message[\s\S]*Worker observation/);
+  assert.doesNotMatch(details,/Unshared formal note|View shift note|View notes/);
+});

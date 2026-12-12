@@ -2427,9 +2427,11 @@ function automaticHandoverLines(d){
   function mailDetails(panel,workers){
     const fields=(panel?.rows||[]).map(r=>[r.label==='Achieved'?(r.heading||'What I achieved'):r.label,r.value]);
     if(!fields.length&&!workers.length)return '';
-    const rows=fields.length?fields:workers.map(h=>[h.worker||'Worker not recorded',h.written||h.comment]);
-    return '<details class="mail-more"><summary>More about the day</summary><dl class="handover-fields">'+
-      rows.map(([label,value])=>'<div><dt>'+safe(label)+'</dt><dd>'+safe(value)+'</dd></div>').join('')+'</dl></details>';
+    const workerRows=workers.map(h=>[h.worker||'Worker not recorded',[h.comment,h.written].filter(Boolean).join('\n\n')]);
+    const group=(heading,rows)=>rows.length?'<h4>'+safe(heading)+'</h4><dl class="handover-fields">'+
+      rows.map(([label,value])=>'<div><dt>'+safe(label)+'</dt><dd>'+safe(value)+'</dd></div>').join('')+'</dl>':'';
+    return '<details class="mail-more"><summary>More about the day</summary>'+
+      group('Day notes',fields)+group('Worker notes',workerRows)+'</details>';
   }
   function nextHandoverPreview(item,archived=false){
     const {date,workers=[],lines=[],panel}=item;
