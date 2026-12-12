@@ -1471,13 +1471,17 @@ function automaticHandoverLines(d){
     ['regulation','Emotional regulation','Harder'],['sleep','Sleep','Poor'],
     ['fatigue','Fatigue','More'],['pain','Pain','More']
   ];
+  const redRatingLabel=([key,label,value])=>['fatigue','pain'].includes(key)?label:label+': '+value;
+  function removeRedMore(text){
+    return String(text).replace(/(^|\n)(Fatigue|Pain): More(?=\r?\n|$)/g,'$1$2');
+  }
   function redRatingBlock(d){
     return handoverRedRatings.filter(([key,,value])=>d.ratings?.[key]===value)
-      .map(([,label,value])=>label+': '+value).join('\n');
+      .map(redRatingLabel).join('\n');
   }
   function handoverPanelText(line){
-    const red=new Set(handoverRedRatings.map(([,label,value])=>label+': '+value));
-    return String(line).split('\n').map(part=>red.has(part.trim())?
+    const red=new Set(handoverRedRatings.map(redRatingLabel));
+    return removeRedMore(line).split('\n').map(part=>red.has(part.trim())?
       '<span class="mail-red-rating">'+safe(part)+'</span>':safe(part)).join('\n');
   }
   function generatedEditableText(d,quoteFeeling=true,includeSupported=false,includeRed=true,quoteSpecific=false){
@@ -1497,7 +1501,7 @@ function automaticHandoverLines(d){
     return Object.hasOwn(d,'handoverOverride')?handoverDraftText(d):generatedEditableText(d);
   }
   function dayForHandoverSave(d){
-    const record={...d,handoverActivitiesVersion:1,handoverWordingVersion:1,handoverFeelingVersion:2,handoverSupportedActivitiesVersion:1,handoverRedRatingVersion:1,handoverSpecificTaskVersion:1};
+    const record={...d,handoverActivitiesVersion:1,handoverWordingVersion:1,handoverFeelingVersion:2,handoverSupportedActivitiesVersion:1,handoverRedRatingVersion:2,handoverSpecificTaskVersion:1};
     if(Array.isArray(record.handoverTextFields))record.handoverTextFields=handoverFieldsWithoutPerson(record);
     delete record.handoverAutomaticAchievement;
     delete record.handoverAutomaticText;
@@ -1517,7 +1521,7 @@ function automaticHandoverLines(d){
       const previous=[handoverDraftText(automatic),achievementHandoverBlock(automatic,true)].filter(Boolean).join('\n\n');
       const variants=[[false,true,false],[true,true,false],[true,false,false],[true,false,true]];
       if(typeof original==='string'&&(original===previous||
-        variants.some(args=>original===generatedEditableText(automatic,...args,true)||original===generatedEditableText(automatic,...args,false))))delete d.handoverOverride;
+        variants.some(args=>removeRedMore(original)===generatedEditableText(automatic,...args,true)||removeRedMore(original)===generatedEditableText(automatic,...args,false))))delete d.handoverOverride;
       delete d.handoverAutomaticAchievement;
       delete d.handoverAutomaticText;
     }
@@ -1544,12 +1548,15 @@ function automaticHandoverLines(d){
     }
     if(d.handoverFeelingVersion!==2){formatWrittenFeeling(d);d.handoverFeelingVersion=2;}
     if(d.handoverSupportedActivitiesVersion!==1){removeSupportedAchievement(d);d.handoverSupportedActivitiesVersion=1;}
-    if(d.handoverRedRatingVersion!==1){
+    if(d.handoverRedRatingVersion!==2){
       const block=redRatingBlock(d);
-      if(block&&typeof d.handoverOverride==='string'&&d.handoverOverride.trim()&&!d.handoverOverride.includes(block)){
-        replaceHandoverBlock(d,'',block);
+      if(typeof d.handoverOverride==='string'){
+        d.handoverOverride=removeRedMore(d.handoverOverride);
+        if(d.handoverRedRatingVersion!==1&&block&&d.handoverOverride.trim()&&!d.handoverOverride.includes(block)){
+          replaceHandoverBlock(d,'',block);
+        }
       }
-      d.handoverRedRatingVersion=1;
+      d.handoverRedRatingVersion=2;
     }
     if(d.handoverActivitiesVersion===1)return;
     d.handoverActivitiesVersion=1;

@@ -520,7 +520,7 @@ test('only red selections for the four requested factors are underlined in the p
   const {api,rows}=fixture(),d=api.blankDay(date);
   d.ratings={regulation:'Harder',sleep:'Poor',fatigue:'More',pain:'More',sensory:'More',communication:'Harder'};
   d.extraDay={mood:{angle:180,radius:50,darkness:20}};
-  const expected=['Emotional regulation: Harder','Sleep: Poor','Fatigue: More','Pain: More'];
+  const expected=['Emotional regulation: Harder','Sleep: Poor','Fatigue','Pain'];
   const box=api.editableHandoverText(d);
   for(const value of expected)assert.ok(box.includes(value));
   assert.doesNotMatch(box,/Sensory sensitivity:|Communication:/);
@@ -531,7 +531,7 @@ test('only red selections for the four requested factors are underlined in the p
   const red=[...mail.matchAll(/<span class="mail-red-rating">([^<]+)<\/span>/g)].map(x=>x[1]);
   assert.deepEqual(red,expected);
   d.ratings={regulation:'A bit harder',sleep:'Restless',fatigue:'A bit more',pain:'A bit more'};
-  assert.doesNotMatch(api.editableHandoverText(d),/Emotional regulation:|Sleep:|Fatigue:|Pain:/);
+  assert.doesNotMatch(api.editableHandoverText(d),/Emotional regulation:|Sleep:|^Fatigue$|^Pain$/m);
   assert.doesNotMatch(api.preview({date,recipient:'Example',lines:['<script>','Pain: usual','This mentions Pain: More.']}),/mail-red-rating|<script>/);
 });
 
@@ -540,9 +540,9 @@ test('opening a previously typed handover adds the selected red flags without re
   d.ratings={sleep:'Poor',pain:'More',regulation:'A bit harder'};
   d.handoverOverride='Previously typed words.';
   api.editor(d);
-  assert.equal(d.handoverOverride,'Previously typed words.\n\nSleep: Poor\nPain: More');
+  assert.equal(d.handoverOverride,'Previously typed words.\n\nSleep: Poor\nPain');
   api.editor(d);
-  assert.equal(d.handoverOverride,'Previously typed words.\n\nSleep: Poor\nPain: More');
+  assert.equal(d.handoverOverride,'Previously typed words.\n\nSleep: Poor\nPain');
 });
 
 test('specific task text uses no generated quotation marks and older drafts retain all other wording',()=>{
@@ -604,4 +604,19 @@ test('the shared notes show last night sleep and the selected and deliberately i
   assert.match(html,/Last night(?:'|&#39;)s sleep[\s\S]*Restless/);
   assert.match(html,/Worries[\s\S]*Pain getting worse[\s\S]*Reasons[\s\S]*Fatigue or poor sleep, Too many demands[\s\S]*Written reason/);
   assert.doesNotMatch(html,/Private answer|Other unknown choice/);
+});
+
+test('the red fatigue and pain labels have no More suffix, including older edited drafts',()=>{
+  const {api}=fixture(),d=api.blankDay(date);
+  d.ratings={fatigue:'More',pain:'More'};
+  d.handoverOverride='My own words mentioning Pain: More.\n\nFatigue: More\nPain: More';
+  d.handoverRedRatingVersion=1;
+  api.editor(d);
+  assert.equal(d.handoverOverride,'My own words mentioning Pain: More.\n\nFatigue\nPain');
+  const record=api.dailyRecord(api.dayForHandoverSave(d));
+  assert.equal(summary(record,date).join('\n\n'),d.handoverOverride);
+  assert.deepEqual({...api.asDaily(record).ratings},{fatigue:'More',pain:'More'});
+  const html=api.preview({date,recipient:'Example',lines:['Fatigue: More\nPain: More','A note with Pain: More inside.']});
+  assert.match(html,/<span class="mail-red-rating">Fatigue<\/span>\n<span class="mail-red-rating">Pain<\/span>/);
+  assert.match(html,/A note with Pain: More inside\./);
 });
