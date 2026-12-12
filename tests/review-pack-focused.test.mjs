@@ -180,3 +180,19 @@ test('report editing and source linking update state and invalidate a reviewed d
  assert.ok(draft.goals[0].sources.includes('shift:5'));
  assert.equal(state.rows.length,4);assert.equal(state.goalRiskRecords.length,2);assert.equal(state.shifts.length,2);
 });
+
+test('deployed static handler serves the report module imported by the private records UI',async()=>{
+ const {createHandler}=await import('../deno-server.mjs');
+ const {readFile}=await import('node:fs/promises');
+ const route=createHandler({readFile});
+ for(const path of ['/records/review.js','/records/personal-pack.js','/records/personal-report.js','/records-note-adapter.js']){
+   const response=await route(new Request('https://app.example'+path));
+   assert.equal(response.status,200,path);
+   assert.match(response.headers.get('content-type'),/^text\/javascript/);
+   assert.ok((await response.text()).length>100);
+ }
+ const css=await route(new Request('https://app.example/records/personal-pack.css'));
+ assert.equal(css.status,200);assert.match(css.headers.get('content-type'),/^text\/css/);
+ const privateFile=await route(new Request('https://app.example/lib/api-core.mjs'));
+ assert.equal(privateFile.status,404);
+});

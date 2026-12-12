@@ -35,6 +35,7 @@ const assets = new Map([
   ['/records/personal-summaries.js', ['records/personal-summaries.js', 'text/javascript; charset=utf-8']],
   ['/records/personal-summaries.css', ['records/personal-summaries.css', 'text/css; charset=utf-8']],
   ['/records/personal-pack.js', ['records/personal-pack.js', 'text/javascript; charset=utf-8']],
+  ['/records/personal-report.js', ['records/personal-report.js', 'text/javascript; charset=utf-8']],
   ['/records/personal-pack.css', ['records/personal-pack.css', 'text/css; charset=utf-8']],
   ['/auth.js', ['auth.js', 'text/javascript; charset=utf-8']],
   ['/bridge.js', ['bridge.js', 'text/javascript; charset=utf-8']],
