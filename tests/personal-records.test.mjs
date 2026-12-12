@@ -779,3 +779,58 @@ test('if the personal review cannot load, the owner can open the original day ed
   const message=body.children[0];assert.match(message.textContent,/could not be loaded/);
   message.children.find(child=>child.textContent==='Open My day').onclick();assert.equal(opened,'day');
 });
+
+test('records navigation keeps three primary buttons visible on every unlocked view',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const {runInNewContext}=await import('node:vm');
+  const source=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
+  const menu=source.slice(source.indexOf('  function recordsMainTab('),source.indexOf('  function switchRecordsTab('));
+  const scope={financeToken:'unlocked',safe:String};
+  const {recordsHeader}=runInNewContext(menu+';({recordsHeader})',scope);
+  for(const active of ['review','day','messages','trends','saved','experience']){
+    const header=recordsHeader(active);
+    assert.deepEqual([...header.matchAll(/data-record-tab="([^"]+)"/g)].map(m=>m[1]),['review','day','messages']);
+    assert.deepEqual([...header.matchAll(/<button[^>]+>([^<]+)<\/button>/g)].map(m=>m[1]),['Overview','My day','Emails']);
+    assert.equal((header.match(/aria-current="page"/g)||[]).length,1);
+    const expected=['day','messages'].includes(active)?active:'review';
+    assert.match(header,new RegExp('data-record-tab="'+expected+'"[^>]*aria-current="page"'));
+  }
+  scope.financeToken='';
+  assert.equal(recordsHeader('review'),'');
+  assert.equal(recordsHeader('day'),'');
+});
+
+test('overview uses a single view selector, retains all record sections and changes views without losing pack selections',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const {runInNewContext}=await import('node:vm');
+  const source=readFileSync(new URL('../public/records/review.js',import.meta.url),'utf8');
+  const isolated=source.replace(/^import .*;\n/gm,'').replace(/export function/g,'function');
+  let selected='',focussed=false;
+  const handlers={};
+  const view={innerHTML:'',querySelector(selector){return selector.includes('data-personal="section"')?{focus(){focussed=true;}}:null;},addEventListener(event,handler){handlers[event]=handler;}};
+  const state={view,host:{replaceChildren(){},querySelector(){return null;}},month:'2026-12',today:'2026-12-12',rows:[],selectedDates:new Set(['2026-12-01']),selectedShifts:new Map([['1',{}]]),section:'overview',week:2,rating:'harder',day:'2026-12-01',onSection(section){selected=section;}};
+  const scope={personalChartHTML:()=>'<p>Chart</p>',weekSummariesHTML:()=>'<p>Week summaries</p>',personalTrackerHTML:()=>'<p>Tracker</p>',ratingsHTML:()=>'<p>Day ratings</p>',shadeTimelineHTML:()=>'<p>Shades</p>',summariesHTML:()=>'<p>Summaries</p>',supportNotesHTML:()=>'<p>Support notes</p>',packHTML:()=>'<p>Review pack</p>'};
+  const api=runInNewContext(isolated+';({draw,attachHandlers})',scope);
+  api.attachHandlers(state);
+  api.draw(state);
+  assert.match(view.innerHTML,/<select data-personal="section">/);
+  assert.doesNotMatch(view.innerHTML,/data-personal="record-view"|class="pr-tabs"/);
+  assert.match(view.innerHTML,/<option value="pack">Review pack \(2\)<\/option>/);
+  assert.match(view.innerHTML,/Today’s note/);
+  for(const [section,content] of [['ratings','Day ratings'],['shades','Shades'],['summaries','Support notes'],['pack','Review pack'],['overview','Tracker']]){
+    handlers.change({target:{value:section,dataset:{personal:'section'}}});
+    assert.equal(state.section,section);
+    assert.equal(selected,section);
+    assert.ok(view.innerHTML.includes('<option value="'+section+'" selected>'));
+    assert.ok(view.innerHTML.includes('<p>'+content+'</p>'));
+    assert.equal(state.week,0);
+    assert.equal(state.day,'');
+    assert.equal(state.rating,'');
+    assert.equal(state.selectedDates.size,1);
+    assert.equal(state.selectedShifts.size,1);
+    assert.equal(focussed,true);
+  }
+  const target={value:'unknown',dataset:{personal:'section'}};
+  handlers.change({target});
+  assert.equal(target.value,'overview');
+});

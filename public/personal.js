@@ -110,7 +110,7 @@
   `;
   style.textContent+='\n#personal-finance-return{flex:0 0 auto;align-self:center}';
   style.textContent+=`
-    .records-shared-header{display:grid;gap:10px;margin-bottom:12px}
+    .records-shared-header{display:grid;gap:6px;margin-bottom:4px}
     .records-header-top{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap}
     .records-header-top>label{display:grid;gap:3px;font-size:12px;color:#31575b;max-width:220px}
     .records-header-top input[type=month]{min-height:36px;max-width:220px;padding:6px 9px!important;background:#276e74!important;color:white!important}
@@ -118,13 +118,14 @@
     .records-funding-line{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#f7fbfc;padding:5px 8px;color:#24484c;font-size:11px}
     .records-funding-line span{text-align:right}.records-funding-line small{font-size:10px}
     .records-funding-progress{grid-column:1/-1;height:4px;background:#dbe9e9}.records-funding-progress i{display:block;height:4px;background:#24737b}
-    .records-tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid #b4cdd0}
-    .records-tabs button{background:transparent;color:#24484c;border:0;border-bottom:3px solid transparent;padding:10px 17px;min-height:44px;font:inherit;cursor:pointer;font-weight:600}
-    .records-full-link{text-align:right}.records-tabs button[aria-current=page]{border-color:#28767c;background:#e1eeef}
+    .records-tabs{display:flex;align-items:center;gap:4px;flex-wrap:wrap;background:#edf4f4;border:1px solid #c0d6d7;border-radius:11px;padding:4px;width:fit-content;max-width:100%}
+    .records-tabs button{background:transparent;color:#24484c;border:1px solid transparent;border-radius:7px;padding:8px 18px;min-height:44px;font:inherit;cursor:pointer;font-weight:600;white-space:nowrap}
+    .records-tabs button:hover:not([aria-current=page]){background:#fff}
+    .records-full-link{text-align:right}.records-tabs button[aria-current=page]{border-color:#a6c4c6;background:#fff;color:#154d54}
     #records-shared-claims,#records-tab-content{display:grid;gap:13px;min-width:0}
     #personal-space .records-inline{display:flex;align-items:center;gap:7px;font-size:14px;color:#24484c}
     #personal-space input[type=checkbox]{width:20px;height:20px;min-height:20px;flex:none}
-    @media(max-width:650px){.records-funding-mini{width:100%}.records-tabs button{padding:8px 9px}.records-header-top{align-items:stretch}}
+    @media(max-width:650px){.records-funding-mini{width:100%}.records-tabs{width:100%}.records-tabs button{flex:1 1 auto;padding:8px 9px}.records-header-top{align-items:stretch}}
     .records-chart{display:grid;gap:4px;font-size:12px}.records-chart-legend{display:flex;flex-wrap:wrap;gap:9px}.records-chart-legend i{display:inline-block;width:10px;height:10px;margin-right:3px}
     .records-chart-row{display:grid;grid-template-columns:minmax(95px,25%) minmax(0,1fr);align-items:center;gap:6px;border-bottom:1px solid #edf1f0;padding:3px 0}
     .records-chart-axis{display:grid;grid-template-columns:25% 25% 25% 25%;font-size:11px;color:#536e70;text-align:center}
@@ -2571,9 +2572,14 @@ function automaticHandoverLines(d){
     const html='<!doctype html><meta charset="utf-8"><title>My NDIS review evidence</title><style>body{font-family:system-ui;color:#24484c;max-width:1000px;margin:2rem auto;padding:1rem}article,section{break-inside:avoid;margin:1rem 0}pre,p,blockquote{white-space:pre-wrap}.records-chart-row{display:grid;grid-template-columns:170px 1fr;gap:8px}.records-chart-track{height:14px;position:relative;background:#f0f4f3;margin:3px}.records-bar{position:absolute;height:10px;top:2px}.records-chart-legend{display:flex;gap:12px}.records-chart-legend i{display:inline-block;width:10px;height:10px}.records-chart-axis{display:none}.records-chart-missing{font-size:10px}.trend-plot{display:block;width:100%;height:auto}.trend-legend{display:flex;flex-wrap:wrap;gap:8px;font-size:12px}.trend-legend i{display:inline-block;width:10px;height:10px;margin-right:4px}</style><h1>My NDIS review evidence</h1><p>Period: '+safe(formatDate(weekKeys(trendPeriod)[0]))+' to '+safe(formatDate(today()))+'</p>'+charts+'<h2>Selected evidence extracts</h2>'+extracts+own;
     const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='My NDIS review evidence.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
-  function tabsMarkup(active){return '<nav class="records-tabs" aria-label="My records tabs">'+recordTabs.filter(([key])=>['review','day','messages'].includes(key)||key===active).map(([key,label])=>'<button type="button" data-record-tab="'+key+'" '+(active===key?'aria-current="page"':'')+'>'+safe(label)+'</button>').join('')+'</nav>';}
+  function recordsMainTab(active){return active==='day'||active==='messages'?active:'review';}
+  function tabsMarkup(active){
+    const main=recordsMainTab(active),items=[['review','Overview','Records overview'],['day','My day','My day'],['messages','Emails','Handovers and emails']];
+    return '<nav class="records-tabs" aria-label="Georgia’s Records">'+items.map(([key,label,title])=>
+      '<button type="button" data-record-tab="'+key+'" title="'+safe(title)+'" '+(main===key?'aria-current="page"':'')+'>'+safe(label)+'</button>').join('')+'</nav>';
+  }
   function recordsHeader(active){
-    if(!financeToken||active==='review')return '';
+    if(!financeToken)return '';
     return '<div class="records-shared-header">'+tabsMarkup(active)+'</div>';
   }
   function switchRecordsTab(key){
@@ -2582,7 +2588,10 @@ function automaticHandoverLines(d){
     recordsTab=key;if(view!=='personal'){window.go('personal');return;}draw();if(key==='experience'||key==='trends')loadNdisSummary();
   }
   function bindRecordsHeader(root){
-    root.querySelectorAll('[data-record-tab]').forEach(b=>b.onclick=()=>switchRecordsTab(b.dataset.recordTab));
+    root.querySelectorAll('[data-record-tab]').forEach(b=>b.onclick=()=>{
+      switchRecordsTab(b.dataset.recordTab);
+      document.querySelector('#records-personal-header [aria-current="page"]')?.focus({preventScroll:true});
+    });
     const monthInput=root.querySelector('[data-record-month]');if(monthInput)monthInput.onchange=e=>{if(!e.target.value)return;if(view==='personal'){journalMonthKey=e.target.value;loadNdisSummary(true);}else loadAppMonth(e.target.value);};
   }
   async function mountPrivateReview(outlet){
@@ -2736,7 +2745,10 @@ function automaticHandoverLines(d){
       body=document.getElementById('records-tab-content');bindRecordsHeader(el);
     }else{
       const header=document.getElementById('records-personal-header');
-      if(header&&header.querySelector('[aria-current=page]')?.dataset.recordTab!==recordsTab){header.innerHTML=recordsHeader(recordsTab);bindRecordsHeader(header);}
+      if(header){
+        const current=header.querySelector('[aria-current=page]')?.dataset.recordTab;
+        if(financeToken?current!==recordsMainTab(recordsTab):!!current){header.innerHTML=recordsHeader(recordsTab);bindRecordsHeader(header);}
+      }
     }
     body.innerHTML=notice+
       (limited?'<p role="status" class="personal-alert">Showing the newest 1,000 records. Earlier entries may not be included.</p>':'')+

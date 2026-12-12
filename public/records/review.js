@@ -7,10 +7,6 @@ import { packHTML, downloadPersonalPack, supportNotesHTML } from './personal-pac
 
 const sessions = new WeakMap();
 const sections = {overview:'Chart and tracker', ratings:'Day ratings', shades:'Shade of blue', summaries:'Summaries', pack:'Review pack'};
-const relatedViews = {
-  overview:[['day','My day']],
-  summaries:[['messages','Handovers and emails']]
-};
 const styles = ['shell','personal-chart','personal-tracker','personal-ratings','personal-summaries','personal-pack'];
 const monthName = new Intl.DateTimeFormat('en-AU',{month:'long',year:'numeric',timeZone:'UTC'});
 const validDate = date => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) &&
@@ -51,16 +47,18 @@ function contents(section,props) {
   return '<div class="pr-columns"><div class="pr-primary">'+left+'</div>'+personalTrackerHTML(props)+'</div>';
 }
 
+function sectionControl(state) {
+  const count=state.selectedDates.size+state.selectedShifts.size;
+  const options=Object.entries(sections).map(([key,title])=>'<option value="'+key+'"'+
+    (state.section===key?' selected':'')+'>'+title+(key==='pack'&&count?' ('+count+')':'')+'</option>').join('');
+  return '<label class="pr-view-picker"><span>View</span><select data-personal="section">'+options+'</select></label>';
+}
+
 function draw(state,selector='',scroll=false) {
   const props=visibleProps(state);
-  const nav=Object.entries(sections).map(([key,title])=>'<button type="button" data-personal="section" data-section="'+key+'"'+
-    (state.section===key?' aria-current="page"':'')+'>'+title+(key==='pack'&&(state.selectedDates.size+state.selectedShifts.size)?' <span class="pr-pack-count">'+(state.selectedDates.size+state.selectedShifts.size)+'</span>':'')+'</button>').join('');
-  const links=(relatedViews[state.section]||[]).map(([key,label])=>
-    '<button type="button" class="button" data-personal="record-view" data-key="'+key+'">'+label+'</button>').join('');
-  const related=links?'<nav class="pr-actions" style="margin-bottom:1rem" aria-label="'+sections[state.section]+' related views">'+links+'</nav>':'';
-  state.view.innerHTML='<header class="pr-hero"><div class="pr-heading">'+monthControl(state)+'</div>'+
-    '<div class="pr-actions"><button type="button" class="button primary pr-add" data-personal="today">Add today’s note</button></div></header>'+
-    '<nav class="pr-tabs" aria-label="Personal records sections">'+nav+'</nav>'+related+contents(state.section,props)+
+  state.view.innerHTML='<header class="pr-hero"><div class="pr-heading">'+monthControl(state)+sectionControl(state)+'</div>'+
+    '<div class="pr-actions"><button type="button" class="button primary pr-add" data-personal="today">Today’s note</button></div></header>'+
+    contents(state.section,props)+
     '<p class="sr-only" role="status" aria-live="polite"></p>';
   // Project the grid into the page so both trackers use the same application stylesheet.
   const grid=state.view.querySelector('slot[name="monthly-grid"] > .support-records');
@@ -68,7 +66,7 @@ function draw(state,selector='',scroll=false) {
   else state.host.replaceChildren();
   state.onSection?.(state.section);
   if (selector) {
-    const el=state.view.querySelector(selector) || state.host.querySelector(selector) || state.view.querySelector('[data-personal="section"][aria-current]');
+    const el=state.view.querySelector(selector) || state.host.querySelector(selector) || state.view.querySelector('[data-personal="section"]');
     el?.focus({preventScroll:!scroll});
   }
 }
@@ -82,7 +80,13 @@ function attachHandlers(state) {
   }
   view.addEventListener('change',event=>{
     const {value,dataset}=event.target;
-    if (dataset.personal==='measure') {
+    if (dataset.personal==='section') {
+      if (Object.hasOwn(sections,value)&&state.section!==value) {
+        state.section=value;
+        resetFilter(state);
+        draw(state,'[data-personal="section"]');
+      } else event.target.value=state.section;
+    } else if (dataset.personal==='measure') {
       state.measure=value;
       draw(state,'[data-personal="measure"]');
     } else if (dataset.personal==='month'||dataset.personal==='other-month') {
@@ -102,15 +106,9 @@ function attachHandlers(state) {
   view.addEventListener('click',event=>{
     const button=event.target.closest('button[data-personal]');
     if (!button||button.disabled) return;
-    const {personal:action,date,rating,mode,section}=button.dataset;
+    const {personal:action,date,rating,mode}=button.dataset;
     const row=validDate(date) ? state.rows.find(r=>r.date===date) : null;
-    if (action==='section'&&Object.hasOwn(sections,section)) {
-      state.section=section;
-      resetFilter(state);
-      draw(state,'[data-personal="section"][data-section="'+section+'"]');
-    } else if (action==='record-view'&&relatedViews[state.section]?.some(([key])=>key===button.dataset.key)) {
-      state.onRecordView?.(button.dataset.key);
-    } else if (action==='today') {
+    if (action==='today') {
       const entry=state.rows.find(r=>r.date===state.today);
       if (entry) state.onOpenDay?.(state.today,entry.sourceIds?.[0]);
       else state.onAddDay?.(state.today);
