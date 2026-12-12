@@ -2,17 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
+import {panelSummary} from '../lib/handover.mjs';
 
 const source=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
 const helpers=source.slice(source.indexOf('  const recordTabs='),source.indexOf('  function main(){'));
 const date='2026-12-09';
 const safe=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-function fixture(handovers=[]){
+function fixture(handovers=[],notes=[]){
   const rows=[];
   const api=runInNewContext(helpers+`;({
     messageMarkup,lateHandoverMarkup,blankDay,dailyRecord,handoverDates,
+    panel:d=>previewDayPanel(d),
+    recipient:name=>dayHandoverRecipients.set(today(),{name}),
+    editor:d=>{dailyDraft=d;return dayMarkup();},
     preview(p,busy=false){lateHandoverPreview=p;lateHandoverBusy=busy;return lateHandoverMarkup();}
-  })`,{rows,crypto,safe,today:()=>date,formatDate:String,data:null,monthSourceData:{handovers}});
+  })`,{rows,crypto,safe,today:()=>date,formatDate:String,data:null,monthSourceData:{handovers,notes},
+    dailyDraft:null,dayOpen:new Set([0,1,2]),dayMessage:'',showDayPreview:true,saving:false,dirty:false});
   return {api,rows};
 }
 
@@ -111,4 +116,86 @@ test('the email editor keeps paragraphs and the private preview stays separate',
   const email=html.match(/<textarea id="day-handover-text"[^>]*>([\s\S]*?)<\/textarea>/)[1];
   assert.equal(email,'First paragraph.\n\n&lt;Second paragraph&gt;');
   assert.match(html,/data-private-day-text>[\s\S]+Private answer/);
+});
+
+test('the day panel shows the same allowed fields and colours as the email service',()=>{
+  const {api}=fixture();
+  const empty=api.blankDay(date);
+  const day={...empty,notes:{wellbeing:'Sample',priorities:'Example task',observation:'Private'},
+    ratings:{regulation:'Usual',sleep:'Good',fatigue:'A bit less',pain:'Private'},
+    extraDay:{mood:{angle:80,radius:50,darkness:20},notes:{mood:'Sample',risks:'Private'},
+      risks:['Pain getting worse','Private'],medicationDaytime:'Once',medicationSleep:'None'},
+    choices:{activities:['Laundry','Private','Laundry'],priorities:['Admin','Groceries'],pace:['A slower pace']},
+    anxiety:3,approach:'Offer to actively help me.'};
+  for(const d of [empty,day,{...day,extraDay:{notes:{mood:'Another line'}}}]){
+    const expected=panelSummary({outcome:'MY_DAY_V1:'+JSON.stringify(d)},d.date);
+    assert.deepEqual(JSON.parse(JSON.stringify(api.panel(d))),expected);
+  }
+});
+
+test('the next email and My day use the same greeting, worker quotes and day panel',()=>{
+  const {api,rows}=fixture([{worker:'Sample',date,comment:'<comment>'}],
+    [{worker:'Sample',date:'9 Dec 2026',row:12,worthNoting:'<quote>',text:'Private formal note'}]);
+  api.recipient('One and Two');
+  const day=api.blankDay(date);
+  day.notes={wellbeing:'<panel>',observation:'Private answer'};
+  day.handoverOverride='<wording>';
+  rows.push(api.dailyRecord(day));
+  const next=api.messageMarkup(12).split('<h2>Last handover</h2>')[0];
+  const editor=api.editor(day);
+  assert.match(editor,/data-day-mail/);
+  const myDay=editor.split('data-day-mail')[1].split('data-private-day-text')[0];
+  for(const html of [next,myDay]){
+    const text=html.replace(/<[^>]*>/g,'').replace(/\s+/g,' ');
+    assert.match(text,/Hi One and Two, as you are, or were, the next people .*chosen ones/);
+    assert.match(text,/After seeing Georgia on Wednesday \(9 Dec\), Sample wanted to mention:/);
+    assert.match(text,/They also wrote in their notes:/);
+    for(const cls of ['handover-mail','mail-quote','mail-panel','mail-more'])assert.ok(html.includes(cls),cls);
+    assert.match(html,/<details\b[^>]*mail-more[^>]*>[\s\S]*?More about the day/);
+    for(const field of ['comment','quote','wording','panel'])assert.ok(html.includes('&lt;'+field+'&gt;'),field);
+    assert.doesNotMatch(html,/<(?:comment|quote|wording|panel)>|Private formal note|Private answer|data-late-confirm/);
+  }
+});
+
+test('worker quotes require an unambiguous matching date, author and submission',()=>{
+  const comment={worker:'Sample',date,comment:'Example message'};
+  const note={worker:'Sample',date,row:12,worthNoting:'Excluded quote',text:'Excluded full note'};
+  for(const [record,notes] of [
+    [comment,[{...note,worker:'Different'}]],
+    [comment,[{...note,date:'2026-12-08'}]],
+    [comment,[{...note,worthNoting:' N/A '}]],
+    [comment,[note,{...note,row:13,worthNoting:'Excluded second'}]],
+    [{...comment,submissionId:'first'},[{...note,submissionId:'second'}]]
+  ]){
+    const {api}=fixture([record],notes);
+    const next=api.messageMarkup(12).split('<h2>Last handover</h2>')[0];
+    assert.match(next,/Example message/);
+    assert.doesNotMatch(next,/Excluded|N\/A|They also wrote in their notes/);
+  }
+});
+
+test('after nine a saved preview remains available without claiming delivery or offering to send',()=>{
+  const {api,rows}=fixture();
+  rows.push(api.dailyRecord({...api.blankDay(date),handoverOverride:'Still available'}));
+  const next=api.messageMarkup(21).split('<h2>Last handover</h2>')[0];
+  assert.match(next,/data-preview-date/);
+  assert.match(next,/Still available/);
+  assert.match(next,/Delivery has not been checked/);
+  assert.doesNotMatch(next,/data-late-confirm|data-late-preview|9 pm Melbourne time/);
+  rows.push(api.dailyRecord({...api.blankDay('2026-12-10'),handoverOverride:'New message'}));
+  const tomorrow=api.messageMarkup(21).split('<h2>Last handover</h2>')[0];
+  assert.match(tomorrow,/New message/);
+  assert.doesNotMatch(tomorrow,/Still available/);
+});
+
+test('a late preview uses its confirmed recipient and validates the colour',()=>{
+  const {api}=fixture();
+  api.recipient('New visitor');
+  const item={date,recipient:'Original visitor',lines:['First','Second'],panel:{shade:'#336699',rows:[]}};
+  const html=api.preview(item);
+  assert.match(html,/Hi Original visitor,/);
+  assert.match(html,/mail-swatch[^>]*>[\s\S]*#336699/);
+  assert.match(html,/<p>First<\/p><p>Second<\/p>/);
+  assert.doesNotMatch(html,/New visitor|data-handover-recipient/);
+  assert.doesNotMatch(api.preview({...item,panel:{shade:'red;background:url(test)',rows:[]}}),/mail-swatch|url\(test\)/);
 });
