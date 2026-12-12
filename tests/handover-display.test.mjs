@@ -11,12 +11,12 @@ const safe=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;
 function fixture(handovers=[],notes=[]){
   const rows=[];
   const api=runInNewContext(helpers+`;({
-    messageMarkup,lateHandoverMarkup,blankDay,dailyRecord,handoverDates,
+    messageMarkup,lateHandoverMarkup,blankDay,dailyRecord,handoverDates,canSendHandoverDate,handoverEmailActions,
     asDaily,daySections,extraDayLines,recordHandoverInput,handoverDraftText,editableHandoverText,dayForHandoverSave,earlierHandoverAnswers,
     panel:d=>previewDayPanel(d),
     recipient:name=>dayHandoverRecipients.set(today(),{name}),
     editor:d=>{dailyDraft=d;return dayMarkup();},
-    preview(p,busy=false){lateHandoverPreview=p;lateHandoverBusy=busy;return lateHandoverMarkup();}
+    preview(p,busy=false,mode='late'){lateHandoverMode=mode;lateHandoverPreview=p;lateHandoverBusy=busy;return lateHandoverMarkup();}
   })`,{rows,crypto,safe,today:()=>date,formatDate:String,data:null,monthSourceData:{handovers,notes},
     dailyDraft:null,dayOpen:new Set([0,1,2]),dayMessage:'',showDayPreview:true,saving:false,dirty:false});
   return {api,rows};
@@ -627,4 +627,43 @@ test('the personal email panel is compact while the worker text keeps its readab
   assert.match(source,/max\(220px,25%\)/);
   assert.match(source,/\.mail-swatch span\{[^}]*width:22px;height:22px/);
   assert.match(source,/\.mail-red-rating\{[^}]*text-decoration-color:#a83a33/);
+});
+
+
+test('email cards expose direct edit, late, resend and calendar buttons for the correct dates',()=>{
+  const {api,rows}=fixture();
+  const yesterday=api.blankDay('2026-12-08');
+  yesterday.handoverOverride='Saved wording for yesterday';
+  const old=api.blankDay('2026-12-04');
+  old.handoverOverride='Earlier wording';
+  rows.push(api.dailyRecord(yesterday),api.dailyRecord(old));
+  const html=api.messageMarkup(12);
+  const [next,last,sunday,history]=['Next handover email','Last handover','Upcoming Sunday email','Handover history'].map((title,i,all)=>html.slice(html.indexOf('<h2>'+title+'</h2>'),i<all.length-1?html.indexOf('<h2>'+all[i+1]+'</h2>'):undefined));
+  assert.match(next,/data-edit-email="2026-12-09"[^>]*>Edit<\/button>/);
+  assert.doesNotMatch(next,/data-email-send=/);
+  assert.match(last,/data-email-send="resend" data-email-date="2026-12-08">Resend \(updated\)<\/button>/);
+  assert.match(last,/data-email-send="late" data-email-date="2026-12-08">Send late<\/button>/);
+  assert.match(last,/data-edit-email="2026-12-08"[^>]*>Edit<\/button>/);
+  assert.match(sunday,/data-add-email-event="2026-12-14">Add event<\/button>/);
+  assert.match(history,/data-edit-email="2026-12-04"[^>]*>Edit<\/button>/);
+  assert.doesNotMatch(history,/data-email-send=/);
+  assert.equal(api.canSendHandoverDate('2026-12-09',date,20),false);
+  assert.equal(api.canSendHandoverDate('2026-12-09',date,21),true);
+  assert.equal(api.canSendHandoverDate('2026-12-08',date,0),true);
+  assert.equal(api.canSendHandoverDate('2026-12-07',date,23),false);
+});
+
+test('resending opens the existing confirmation preview and preserves delivery protections',()=>{
+  const {api}=fixture();
+  const p={date,recipient:'Reader',lines:['Updated saved note'],scheduled:'sent'};
+  assert.match(api.preview(p,false,'resend'),/Updated email preview/);
+  assert.match(api.preview(p,false,'resend'),/does not replay worker notes/);
+  assert.match(api.preview(p,false,'resend'),/data-late-confirm >Resend updated My day email<\/button>/);
+  assert.match(api.preview({...p,alreadySent:true},false,'resend'),/data-late-confirm disabled/);
+  assert.match(api.preview({...p,deliveryUncertain:true},false,'resend'),/data-late-confirm disabled/);
+  assert.match(api.preview({...p,scheduled:'check_delivery'},false,'resend'),/data-late-confirm disabled/);
+  assert.match(api.preview(p,true,'resend'),/data-late-confirm disabled/);
+  assert.match(source,/lateHandoverMode=d.emailSend;lateHandoverDate=selected;lateHandoverPreview=null;lateHandoverMessage='';\s*lateHandoverAction\(false\)/);
+  assert.match(source,/if\(d.lateConfirm!==undefined\)\{lateHandoverAction\(true\)/);
+  assert.match(source,/window\.openGoogleCalendarInput\(d\.addEmailEvent\)/);
 });
