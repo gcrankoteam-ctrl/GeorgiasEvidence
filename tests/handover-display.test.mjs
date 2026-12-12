@@ -620,3 +620,11 @@ test('the red fatigue and pain labels have no More suffix, including older edite
   assert.match(html,/<span class="mail-red-rating">Fatigue<\/span>\n<span class="mail-red-rating">Pain<\/span>/);
   assert.match(html,/A note with Pain: More inside\./);
 });
+
+test('the personal email panel is compact while the worker text keeps its readable font',()=>{
+  assert.match(source,/\.handover-mail\{[^}]*font:400 16px\/1\.55/);
+  assert.match(source,/\.handover-mail \.mail-panel\{[^}]*max-width:315px[^}]*padding:8px 10px[^}]*font-size:14px;line-height:1\.45/);
+  assert.match(source,/max\(220px,25%\)/);
+  assert.match(source,/\.mail-swatch span\{[^}]*width:22px;height:22px/);
+  assert.match(source,/\.mail-red-rating\{[^}]*text-decoration-color:#a83a33/);
+});

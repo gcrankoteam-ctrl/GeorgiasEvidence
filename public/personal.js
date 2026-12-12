@@ -764,13 +764,13 @@
     #personal-space .handover-mail .mail-layout{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
     #personal-space .handover-mail .mail-layout p{font:inherit;color:inherit;max-width:none;margin:0 0 8px;white-space:pre-wrap}
     #personal-space .handover-mail .mail-quote{font:inherit;padding:8px 12px;border-left:4px solid #146082;background:#f7fafa;margin:0 0 10px;white-space:pre-wrap}
-    #personal-space .handover-mail .mail-panel{box-sizing:border-box;width:100%;max-width:385px;justify-self:end;border:2px solid #146082;border-radius:8px;background:#eef7fa;padding:10px 12px;min-width:0}
+    #personal-space .handover-mail .mail-panel{box-sizing:border-box;width:100%;max-width:315px;justify-self:end;border:2px solid #146082;border-radius:7px;background:#eef7fa;padding:8px 10px;min-width:0;font-size:14px;line-height:1.45}
     #personal-space .handover-mail .mail-panel p{margin:0}
-    #personal-space .handover-mail .mail-panel p+p{margin-top:8px}
+    #personal-space .handover-mail .mail-panel p+p{margin-top:6px}
     #personal-space .handover-mail .mail-red-rating{text-decoration:underline;text-decoration-color:#a83a33;text-decoration-thickness:2px;text-underline-offset:3px}
-    #personal-space .handover-mail .mail-swatch{display:flex;gap:10px;align-items:center;font-size:15px;color:#243e47}
-    #personal-space .handover-mail .mail-swatch:has(+p){margin-bottom:10px}
-    #personal-space .handover-mail .mail-swatch span{box-sizing:border-box;width:28px;height:28px;border:1px solid #a6b4bf;border-radius:50%;flex:none}
+    #personal-space .handover-mail .mail-swatch{display:flex;gap:8px;align-items:center;font-size:13px;color:#243e47}
+    #personal-space .handover-mail .mail-swatch:has(+p){margin-bottom:7px}
+    #personal-space .handover-mail .mail-swatch span{box-sizing:border-box;width:22px;height:22px;border:1px solid #a6b4bf;border-radius:50%;flex:none}
     #personal-space .handover-mail .mail-more{margin:12px 0 0;padding:0;border:none;background:none}
     #personal-space .handover-mail .mail-more>summary{display:inline-block;list-style:none;cursor:pointer;background:#127f91;color:#fff;padding:10px 16px;border-radius:6px;font:bold 16px/1.4 Arial,Helvetica,sans-serif}
     #personal-space .handover-mail .mail-more>summary::-webkit-details-marker{display:none}
@@ -784,10 +784,10 @@
     #personal-space .records-preview .preview-private{border-top:1px solid #c4dbd8;padding-top:12px}
     #personal-space .records-preview .preview-private>summary{cursor:pointer;font-weight:600}
     @container mail (min-width:660px){
-      #personal-space .handover-mail .mail-layout.with-panel{grid-template-columns:minmax(0,1fr) max(245px,27%);column-gap:16px}
+      #personal-space .handover-mail .mail-layout.with-panel{grid-template-columns:minmax(0,1fr) max(220px,25%);column-gap:12px}
       #personal-space .handover-mail .with-panel .mail-notes{grid-column:1;grid-row:2}
       #personal-space .handover-mail .with-panel .mail-panel{grid-column:2;grid-row:2;font-size:14px}
-      #personal-space .handover-mail .with-panel .mail-swatch{font-size:14px}
+      #personal-space .handover-mail .with-panel .mail-swatch{font-size:13px}
     }
     @container mail (max-width:659px){
       #personal-space .handover-mail .mail-panel{max-width:none}
