@@ -3,7 +3,8 @@ import { personalChartHTML } from './personal-chart.js';
 import { personalTrackerHTML } from './personal-tracker.js';
 import { ratingsHTML, ratingLabels, shadeTimelineHTML } from './personal-ratings.js';
 import { summariesHTML } from './personal-summaries.js';
-import { packHTML, downloadPersonalPack, supportNotesHTML, packCandidates } from './personal-pack.js';
+import { packHTML, downloadPersonalPack, supportNotesHTML, packCandidates, selectedEvidence } from './personal-pack.js';
+import { newReportDraft, emptyReportGoal, reportFields, recordedGoalChoices, reportSources, reportSignature, reportReviewed, reportPreviewHTML, reportStatus } from './personal-report.js';
 
 const sessions = new WeakMap();
 const sections = {overview:'Overview', summaries:'Notes', pack:'Review pack'};
@@ -36,7 +37,7 @@ function resetFilter(state) {
 function visibleProps(state) {
   return {rows:state.rows.filter(row=>row.date.startsWith(state.month+'-')), allRows:state.rows,
     month:state.month, today:state.today, week:state.week, rating:state.rating, day:state.day, measure:state.measure,
-    shifts:state.shifts, selectedShifts:state.selectedShifts, goalRiskRecords:state.goalRiskRecords||[], selectedRecords:state.selectedRecords||new Set(), packQuery:state.packQuery||'',packFilter:state.packFilter||'all',table:state.table, ratingsTable:state.ratingsTable, ratingsMode:state.ratingsMode, selectedDates:state.selectedDates, source:'personal'};
+    shifts:state.shifts, selectedShifts:state.selectedShifts, goalRiskRecords:state.goalRiskRecords||[], selectedRecords:state.selectedRecords||new Set(), packQuery:state.packQuery||'',packFilter:state.packFilter||'all',reportDraft:state.reportDraft,reportOpen:state.openPanels?.has('report'),table:state.table, ratingsTable:state.ratingsTable, ratingsMode:state.ratingsMode, selectedDates:state.selectedDates, source:'personal'};
 }
 
 function disclosure(state,key,label,markup) {
@@ -76,9 +77,25 @@ function attachHandlers(state) {
     resetFilter(state);
     state.onMonth?.(value);
   }
+  function reportSelection(){return selectedEvidence(visibleProps(state));}
+  function reportGoal(id){return state.reportDraft?.goals.find(g=>g.id===id);}
+  function refreshReportPreview(){
+    const selected=reportSelection(),draft=state.reportDraft;
+    const preview=view.querySelector('[data-report-preview]');if(preview)preview.innerHTML=reportPreviewHTML(selected,draft);
+    const status=view.querySelector('[data-report-status]');if(status)status.textContent=reportStatus(selected,draft);
+    const reviewed=view.querySelector('[data-personal="report-reviewed"]');if(reviewed){reviewed.checked=reportReviewed(selected,draft);reviewed.disabled=!selected.total&&!draft.goals.some(g=>reportFields.some(([key])=>String(g.fields[key]||'').trim()));}
+    const download=view.querySelector('[data-personal="pack-download"]');if(download)download.disabled=reviewed?.disabled??false;
+  }
   view.addEventListener('input',event=>{
     const input=event.target;
-    if(state.section!=='pack'||input.dataset.personal!=='pack-search')return;
+    if(state.section!=='pack')return;
+    if(input.dataset.personal==='report-field'){
+      const goal=reportGoal(input.dataset.goal),key=input.dataset.field;
+      if(!goal||!reportFields.some(([field])=>field===key))return;
+      goal.fields[key]=String(input.value).slice(0,5000);state.reportDraft.reviewedSignature='';
+      refreshReportPreview();return;
+    }
+    if(input.dataset.personal!=='pack-search')return;
     state.packQuery=String(input.value).slice(0,200);
     const caret=input.selectionStart;
     draw(state,'[data-personal="pack-search"]');
@@ -87,7 +104,24 @@ function attachHandlers(state) {
   });
   view.addEventListener('change',event=>{
     const {value,dataset}=event.target;
-    if(dataset.personal==='pack-filter'&&state.section==='pack'){
+    if(dataset.personal==='report-use-goal'&&state.section==='pack'){
+      const goal=reportGoal(dataset.goal),index=Number(value),choices=recordedGoalChoices(reportSelection());
+      if(goal&&value!==''&&Number.isSafeInteger(index)&&choices[index]){
+        goal.fields.goal=choices[index].wording;goal.sources=[...new Set([...goal.sources,...choices[index].sources])];
+        state.reportDraft.reviewedSignature='';draw(state,'[data-personal="report-field"][data-goal="'+goal.id+'"][data-field="goal"]');
+      }
+    }else if(dataset.personal==='report-source'&&state.section==='pack'){
+      const goal=reportGoal(dataset.goal);
+      if(!goal||!reportSources(reportSelection()).some(source=>source.id===value))return;
+      goal.sources=event.target.checked?[...new Set([...goal.sources,value])]:goal.sources.filter(id=>id!==value);
+      state.reportDraft.reviewedSignature='';
+      const picker=event.target.closest('details');const summary=picker?.querySelector('summary');
+      if(summary)summary.textContent='Link selected evidence to this goal, '+goal.sources.filter(id=>reportSources(reportSelection()).some(source=>source.id===id)).length+' linked';
+      refreshReportPreview();
+    }else if(dataset.personal==='report-reviewed'&&state.section==='pack'){
+      state.reportDraft.reviewedSignature=event.target.checked?reportSignature(reportSelection(),state.reportDraft):'';
+      refreshReportPreview();
+    }else if(dataset.personal==='pack-filter'&&state.section==='pack'){
       if(['all','goals','risks','days','shifts','selected'].includes(value)){state.packFilter=value;draw(state,'[data-personal="pack-filter"]');}
     } else if (dataset.personal==='measure') {
       state.measure=value;
@@ -164,6 +198,15 @@ function attachHandlers(state) {
       if(control){const details=control.closest('details');if(details)details.open=true;control.focus();}
       else view.querySelector('#pp-title')?.focus();
       view.querySelector('[role="status"]').textContent=state.selectedShifts.has(id)?'Support note added to the pack.':'Support note removed from the pack.';
+    } else if (action==='report-add'&&state.section==='pack') {
+      const draft=state.reportDraft;
+      if(draft.goals.length>=20)return;
+      const goal=emptyReportGoal('g'+draft.nextId++);draft.goals.push(goal);draft.reviewedSignature='';
+      state.openPanels.add('report');draw(state,'[data-personal="report-field"][data-goal="'+goal.id+'"][data-field="goal"]');
+    } else if (action==='report-remove'&&state.section==='pack') {
+      const draft=state.reportDraft;
+      draft.goals=draft.goals.filter(goal=>goal.id!==button.dataset.goal);draft.reviewedSignature='';
+      draw(state,'[data-personal="report-add"]');
     } else if (action==='pack-record-toggle'&&state.section==='pack') {
       const record=state.goalRiskRecords.find(r=>r.id===button.dataset.record);
       if(!record)return;
@@ -208,7 +251,7 @@ export function mountPersonalReview({host,notes,shifts=[],goalRiskRecords=[],mon
     const view=document.createElement('div');
     view.className='pr-view';
     root.replaceChildren(...links,view);
-    state={host,view,section:'overview',openPanels:new Set(),selectedDates:new Set(),selectedRecords:new Set(),selectedShifts:new Map(),packQuery:'',packFilter:'all',unidentifiedShifts:new Map(),week:0,rating:'',day:'',table:false,measure:'all',ratingsTable:false,ratingsMode:'ratings'};
+    state={host,view,section:'overview',openPanels:new Set(),selectedDates:new Set(),selectedRecords:new Set(),selectedShifts:new Map(),packQuery:'',packFilter:'all',reportDraft:newReportDraft(),unidentifiedShifts:new Map(),week:0,rating:'',day:'',table:false,measure:'all',ratingsTable:false,ratingsMode:'ratings'};
     sessions.set(host,state);
     attachHandlers(state);
   }
