@@ -12,7 +12,7 @@ function fixture(handovers=[],notes=[]){
   const rows=[];
   const api=runInNewContext(helpers+`;({
     messageMarkup,lateHandoverMarkup,blankDay,dailyRecord,handoverDates,
-    asDaily,daySections,extraDayLines,recordHandoverInput,handoverDraftText,editableHandoverText,dayForHandoverSave,
+    asDaily,daySections,extraDayLines,recordHandoverInput,handoverDraftText,editableHandoverText,dayForHandoverSave,earlierHandoverAnswers,
     panel:d=>previewDayPanel(d),
     recipient:name=>dayHandoverRecipients.set(today(),{name}),
     editor:d=>{dailyDraft=d;return dayMarkup();},
@@ -401,4 +401,59 @@ test('a long automatically generated achievement email uses the preexisting comp
   api.editor(reopened);
   assert.equal(api.editableHandoverText(reopened),expected);
   assert.equal(Object.hasOwn(reopened,'handoverOverride'),false);
+});
+
+test('specific tasks appear in the same paragraph as the selected priority and support names stay recorded privately',()=>{
+  const {api,rows}=fixture(),d=api.blankDay(date);
+  d.ratings.regulation='A bit harder';
+  d.choices.priorities=['Getting out'];
+  d.approach='Ask if I feel up to it and set a timer.';
+  d.anxiety=4;
+  d.notes.supportPerson='Sample person';
+  d.notes.priorities='Return a library book';
+  d.handoverTextFields=['notes.priorities','notes.supportPerson'];
+  const wording=api.editableHandoverText(d);
+  assert.match(wording,/They also reluctantly listed getting out as something they’ve been putting off and suggested asking if they feel up to it and setting a timer\. They also specified “Return a library book” as another thing to do\./);
+  assert.doesNotMatch(wording,/Support person|Sample person|Tasks I am putting off/);
+  const record=api.dailyRecord(api.dayForHandoverSave(d));
+  assert.equal(summary(record,date).join('\n\n'),wording);
+  const reopened=api.asDaily(record);
+  assert.equal(reopened.notes.supportPerson,'Sample person');
+  assert.equal(reopened.notes.priorities,'Return a library book');
+  rows.push(record);
+  const ui=api.editor(reopened);
+  assert.match(ui,/<textarea id="day-handover-text"[^>]*>[\s\S]*They also specified “Return a library book” as another thing to do\.<\/textarea>/);
+  assert.equal(Object.hasOwn(reopened,'handoverOverride'),false);
+  assert.doesNotMatch(JSON.stringify(api.earlierHandoverAnswers(reopened)),/notes.supportPerson/);
+  const earlier=api.blankDay(date);
+  earlier.notes.priorities='An earlier private answer';
+  assert.equal(api.editableHandoverText(earlier),'');
+  api.recordHandoverInput(earlier,'notes.priorities','',earlier.notes.priorities);
+  assert.equal(api.editableHandoverText(earlier),'Georgia specified “An earlier private answer” as something to do.');
+});
+
+test('existing manual drafts are updated once and typing the specific task updates only its sentence',()=>{
+  const {api}=fixture(),d=api.blankDay(date);
+  d.choices.priorities=['Getting out'];
+  d.notes.supportPerson='Sample person';
+  d.notes.priorities='Old task';
+  d.handoverTextFields=['notes.priorities','notes.supportPerson'];
+  d.handoverOverride='Georgia reluctantly listed getting out as something they’ve been putting off.\n\nSupport person\nSample person\n\nTasks I am putting off\nOld task\n\nMy other message mentioning Sample person.';
+  const old=d.handoverOverride;
+  api.editor(d);
+  assert.equal(d.handoverOverride,'Georgia reluctantly listed getting out as something they’ve been putting off. They also specified “Old task” as another thing to do.\n\nMy other message mentioning Sample person.');
+  api.recordHandoverInput(d,'notes.priorities','Old task','New task');d.notes.priorities='New task';
+  assert.match(d.handoverOverride,/They also specified “New task” as another thing to do\./);
+  assert.doesNotMatch(d.handoverOverride,/Old task|Support person|Tasks I am putting off/);
+  api.recordHandoverInput(d,'notes.supportPerson','Sample person','New person');d.notes.supportPerson='New person';
+  assert.doesNotMatch(d.handoverOverride,/New person/);
+  api.recordHandoverInput(d,'notes.priorities','New task','');d.notes.priorities='';
+  assert.equal(d.handoverOverride,'Georgia reluctantly listed getting out as something they’ve been putting off.\n\nMy other message mentioning Sample person.');
+  assert.deepEqual(summary(api.dailyRecord(api.dayForHandoverSave(d)),date),d.handoverOverride.split('\n\n'));
+  assert.equal(api.asDaily(api.dailyRecord(d)).notes.supportPerson,'New person');
+  // Opening a newly saved deliberately edited draft does not append removed text.
+  d.handoverOverride='My own words';
+  d.notes.priorities='Kept privately in the day record';
+  assert.match(api.editor(api.asDaily(api.dailyRecord(api.dayForHandoverSave(d)))),/<textarea id="day-handover-text"[^>]*>My own words<\/textarea>/);
+  assert.ok(old.includes('Support person'));
 });

@@ -1393,32 +1393,97 @@ function automaticHandoverLines(d){
     const item=handoverAchievement(d);
     return item?item.heading+':\n'+item.value:'';
   }
+  function specificTaskSentence(value,hasTask,hasContext){
+    if(typeof value!=='string'||!value.trim())return '';
+    const text=value.trim().replace(/\s+/g,' ');
+    return (hasTask?'They also specified ':hasContext?'They specified ':'Georgia specified ')+
+      '“'+text+'” as '+(hasTask?'another thing to do.':'something to do.');
+  }
+  function puttingOffSentence(line){return /as something they’ve been putting off/.test(line);}
+  function specificTaskDetail(d){
+    return Array.isArray(d.handoverTextFields)&&d.handoverTextFields.includes('notes.priorities')?
+      d.notes?.priorities||'':'';
+  }
+  function handoverFieldsWithoutPerson(d){
+    return (Array.isArray(d.handoverTextFields)?d.handoverTextFields:[]).filter(path=>path!=='notes.supportPerson');
+  }
+  function removeSupportPersonParagraph(body){
+    return body.split('\n\n').filter(part=>!/^Support person(?:\n|:\s*)[^\n]+$/i.test(part.trim())).join('\n\n').trim();
+  }
+  function updateSpecificTaskText(d,previous,next){
+    if(typeof d.handoverOverride!=='string')return;
+    // Only replace the exact generated phrases. Keep user-written paragraphs.
+    if(typeof previous==='string'&&previous.trim()){
+      replaceHandoverBlock(d,handoverNoteBlock('notes.priorities',previous),'');
+      for(const [hasTask,hasContext] of [[true,true],[false,true],[false,false]]){
+        const sentence=specificTaskSentence(previous,hasTask,hasContext);
+        if(!sentence)continue;
+        if(d.handoverOverride.includes(' '+sentence))d.handoverOverride=d.handoverOverride.replace(' '+sentence,'');
+        else replaceHandoverBlock(d,sentence,'');
+      }
+    }
+    if(typeof next!=='string'||!next.trim())return;
+    const parts=d.handoverOverride.trim()?d.handoverOverride.trim().split('\n\n'):[];
+    const index=parts.findIndex(puttingOffSentence);
+    const sentence=specificTaskSentence(next,index>=0,parts.length>0);
+    if(index>=0){
+      const generated=automaticHandoverLines(d).find(puttingOffSentence);
+      if(generated&&parts[index].includes(generated))parts[index]=parts[index].replace(generated,generated+' '+sentence);
+      else parts[index]=parts[index].trimEnd()+' '+sentence;
+    }else parts.push(sentence);
+    d.handoverOverride=parts.join('\n\n');
+  }
+  function generatedEditableText(d){
+    const lines=automaticHandoverLines(d);
+    const detail=specificTaskDetail(d),index=lines.findIndex(puttingOffSentence);
+    const sentence=specificTaskSentence(detail,index>=0,lines.length>0);
+    if(sentence){
+      if(index>=0)lines[index]+=' '+sentence;
+      else lines.push(sentence);
+    }
+    const fields=handoverFieldsWithoutPerson(d).filter(path=>path!=='notes.priorities');
+    return [...lines,...handoverNoteBlocks({...d,handoverTextFields:fields}),worryHandoverBlock(d),achievementHandoverBlock(d)].filter(Boolean).join('\n\n');
+  }
   function editableHandoverText(d){
-    if(Object.hasOwn(d,'handoverOverride'))return handoverDraftText(d);
-    return [handoverDraftText(d),achievementHandoverBlock(d)].filter(Boolean).join('\n\n');
+    return Object.hasOwn(d,'handoverOverride')?handoverDraftText(d):generatedEditableText(d);
   }
   function dayForHandoverSave(d){
-    const record={...d,handoverActivitiesVersion:1};
+    const record={...d,handoverActivitiesVersion:1,handoverWordingVersion:1};
+    if(Array.isArray(record.handoverTextFields))record.handoverTextFields=handoverFieldsWithoutPerson(record);
     delete record.handoverAutomaticAchievement;
-    // Save exactly the current editable wording via the existing email field.
-    // The sender already reads that field, including its compact edit format.
-    if(!Object.hasOwn(record,'handoverOverride')&&achievementHandoverBlock(record)){
-      record.handoverOverride=editableHandoverText(record);
-      record.handoverAutomaticAchievement=true;
+    delete record.handoverAutomaticText;
+    // Save the precise editor wording through the existing saved email field.
+    if(!Object.hasOwn(record,'handoverOverride')){
+      const wording=editableHandoverText(record);
+      if(wording!==handoverDraftText(record)){
+        record.handoverOverride=wording;
+        record.handoverAutomaticText=true;
+      }
     }
     return record;
   }
   function prepareAchievementDraft(d){
-    if(d.handoverAutomaticAchievement===true){
+    if(d.handoverAutomaticAchievement===true||d.handoverAutomaticText===true){
       const {handoverOverride:original,...automatic}=d;
-      if(typeof original==='string'&&original===editableHandoverText(automatic))delete d.handoverOverride;
+      const previous=[handoverDraftText(automatic),achievementHandoverBlock(automatic)].filter(Boolean).join('\n\n');
+      if(typeof original==='string'&&(original===previous||original===generatedEditableText(automatic)))delete d.handoverOverride;
       delete d.handoverAutomaticAchievement;
+      delete d.handoverAutomaticText;
+    }
+    if(d.handoverWordingVersion!==1){
+      if(typeof d.handoverOverride==='string'){
+        d.handoverOverride=removeSupportPersonParagraph(d.handoverOverride);
+        const detail=typeof d.notes?.priorities==='string'?d.notes.priorities:'',block=handoverNoteBlock('notes.priorities',detail);
+        if(block&&('\n\n'+d.handoverOverride+'\n\n').includes('\n\n'+block+'\n\n')){
+          updateSpecificTaskText(d,detail,detail);
+        }
+      }
+      if(Array.isArray(d.handoverTextFields))d.handoverTextFields=handoverFieldsWithoutPerson(d);
+      d.handoverWordingVersion=1;
     }
     if(d.handoverActivitiesVersion===1)return;
     d.handoverActivitiesVersion=1;
     const block=achievementHandoverBlock(d);
-    // Introduce the new section once in existing edited drafts. Always respect
-    // deletions and edits made with the updated editor, including an empty email.
     if(block&&typeof d.handoverOverride==='string'&&d.handoverOverride.trim()&&
         !/(?:^|\n)(?:What I achieved(?: without any support)?|What support enabled):?\s*(?:\n|$)/i.test(d.handoverOverride)){
       replaceHandoverBlock(d,'',block);
@@ -1492,11 +1557,18 @@ function automaticHandoverLines(d){
   }
   function recordHandoverInput(d,path,oldValue,value){
     const fields=Array.isArray(d.handoverTextFields)?d.handoverTextFields:[];
-    const previous=fields.includes(path)?handoverNoteBlock(path,oldValue):'';
+    const wasIncluded=fields.includes(path);
+    const previous=wasIncluded?handoverNoteBlock(path,oldValue):'';
+    if(path==='notes.supportPerson'){
+      if(wasIncluded)d.handoverTextFields=fields.filter(field=>field!==path);
+      if(typeof d.handoverOverride==='string')d.handoverOverride=removeSupportPersonParagraph(d.handoverOverride);
+      return;
+    }
     const next=handoverNoteBlock(path,value);
     if(next&&!fields.includes(path))d.handoverTextFields=[...fields,path];
     if(!next&&fields.includes(path))d.handoverTextFields=fields.filter(field=>field!==path);
-    replaceHandoverBlock(d,previous,next);
+    if(path==='notes.priorities')updateSpecificTaskText(d,wasIncluded?oldValue:'',value);
+    else replaceHandoverBlock(d,previous,next);
   }
   function replaceHandoverBlock(d,previous,next){
     if(typeof d.handoverOverride!=='string'||previous===next)return;
@@ -1519,7 +1591,7 @@ function automaticHandoverLines(d){
     for(const [prefix,notes,labels] of [['notes.',d.notes,privateDayNoteLabels],['extraDay.notes.',d.extraDay?.notes,privateExtraNoteLabels]]){
       for(const key of Object.keys(labels)){
         const path=prefix+key,value=notes?.[key];
-        if(!enrolled.has(path)&&typeof value==='string'&&value.trim())answers.push([path,value]);
+        if(path!=='notes.supportPerson'&&!enrolled.has(path)&&typeof value==='string'&&value.trim())answers.push([path,value]);
       }
     }
     return answers;
@@ -1821,7 +1893,7 @@ function automaticHandoverLines(d){
       '<h3>Tomorrow</h3>'+pace+priorities+previousPlans+'<div class="records-handover-note day-handover-edit"><h3>Handover email</h3><label id="day-handover-label" for="day-handover-text">'+safe(handoverRecipientLabel(d.date))+'</label><textarea id="day-handover-text" data-handover-draft-text rows="10" aria-describedby="day-handover-help" placeholder="Your summary and written answers will appear here.">'+safe(editableHandoverText(d))+'</textarea><p id="day-handover-help" class="journal-hint">When you save, the handover email and temporary note link for this day use this wording.</p>'+earlierAnswers+'<button type="button" class="personal-action" data-handover-reset '+(typeof d.handoverOverride==='string'?'':'hidden')+'>Use automatic wording</button>'+ (d.notes.handover?textField('handover','Previous note'):'')+'</div>';
     const dayDateLabel=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(d.date+'T12:00:00Z'));
     const dayDateMarkup='<div class="records-day-date"><span>Date</span><div class="records-date-display"><button type="button" data-day-date-step="-1" aria-label="Previous day">‹</button><button type="button" data-change-day-date aria-label="Choose date, '+safe(dayDateLabel)+'"><time datetime="'+safe(d.date)+'">'+safe(dayDateLabel)+'</time></button><button type="button" data-day-date-step="1" aria-label="Next day">›</button><input type="date" aria-label="Date" tabindex="-1" data-day-date value="'+safe(d.date)+'"></div></div>';
-    return '<section class="personal-section records-day"><header><div><h2>My day</h2>'+savedDayPicker(d)+'</div>'+'</header><form data-daily-form><p class="journal-hint">Text you enter in My day is added to the handover email box. You can edit it there before saving.</p><div class="records-day-start">'+dayDateMarkup+hoursMarkup+supportPersonMarkup+'</div>'+panel(0,wellbeing)+'<section class="records-reflect-section" id="journal-reflect">'+capacity+'</section>'+panel(1,support)+panel(2,observations)+previousSharing+'<div class="records-save-row"><p role="status">'+safe(dayMessage)+'</p><button type="button" class="personal-action" data-late-day-open '+(saving||!editing||(typeof dirty!=='undefined'&&dirty)?'disabled title="Save changes first"':'')+'>Send late email</button><button type="button" class="personal-action" data-day-preview aria-expanded="'+showDayPreview+'">'+(showDayPreview?'Close handover preview':'Open handover preview')+'</button><button type="submit" class="personal-action primary" '+(saving?'disabled':'')+'>'+(saving?'Saving…':editing?'Save changes':'Save my day')+'</button></div></form>'+(showLateDayPreview?'<div data-late-day-panel>'+lateHandoverMarkup(d.date)+'</div>':'')+(showDayPreview?'<div class="records-preview"><h3>Handover email preview</h3><p>'+safe(formatDate(d.date))+'. This includes your current edits.</p><div data-day-mail>'+dayMailMarkup(d)+'</div><details class="preview-private"><summary>My private notes and previous selections</summary><div data-private-day-text>'+privateDayTextMarkup(d)+'</div><h3>Previously selected for handover</h3><pre data-draft-for="handover">'+safe(sharedDay(d,'handover')||'Nothing selected.')+'</pre><h3>Sunday email draft</h3><pre data-draft-for="sunday">'+safe(sharedDay(d,'sunday')||'Nothing selected.')+'</pre></details></div>':'')+'</section>';
+    return '<section class="personal-section records-day"><header><div><h2>My day</h2>'+savedDayPicker(d)+'</div>'+'</header><form data-daily-form><p class="journal-hint">Written answers are added to the handover email box. The support person stays in My day. You can edit the email before saving.</p><div class="records-day-start">'+dayDateMarkup+hoursMarkup+supportPersonMarkup+'</div>'+panel(0,wellbeing)+'<section class="records-reflect-section" id="journal-reflect">'+capacity+'</section>'+panel(1,support)+panel(2,observations)+previousSharing+'<div class="records-save-row"><p role="status">'+safe(dayMessage)+'</p><button type="button" class="personal-action" data-late-day-open '+(saving||!editing||(typeof dirty!=='undefined'&&dirty)?'disabled title="Save changes first"':'')+'>Send late email</button><button type="button" class="personal-action" data-day-preview aria-expanded="'+showDayPreview+'">'+(showDayPreview?'Close handover preview':'Open handover preview')+'</button><button type="submit" class="personal-action primary" '+(saving?'disabled':'')+'>'+(saving?'Saving…':editing?'Save changes':'Save my day')+'</button></div></form>'+(showLateDayPreview?'<div data-late-day-panel>'+lateHandoverMarkup(d.date)+'</div>':'')+(showDayPreview?'<div class="records-preview"><h3>Handover email preview</h3><p>'+safe(formatDate(d.date))+'. This includes your current edits.</p><div data-day-mail>'+dayMailMarkup(d)+'</div><details class="preview-private"><summary>My private notes and previous selections</summary><div data-private-day-text>'+privateDayTextMarkup(d)+'</div><h3>Previously selected for handover</h3><pre data-draft-for="handover">'+safe(sharedDay(d,'handover')||'Nothing selected.')+'</pre><h3>Sunday email draft</h3><pre data-draft-for="sunday">'+safe(sharedDay(d,'sunday')||'Nothing selected.')+'</pre></details></div>':'')+'</section>';
   }
   function dateKey(raw){
     const str=String(raw||'').trim(),iso=str.match(/^\d{4}-\d{2}-\d{2}/);if(iso)return iso[0];
