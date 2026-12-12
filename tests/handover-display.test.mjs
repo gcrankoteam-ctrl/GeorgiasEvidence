@@ -308,7 +308,7 @@ test('compressed email wording still restores with the correct base for old and 
   assert.equal(summary(newRecord,date).join('\n\n'),newBase+'\nNew addition');
 });
 
-test('the editable handover uses the support-specific achievement headings',()=>{
+test('supported achievements stay in the day notes while independent achievements stay in the email',()=>{
   const {api,rows}=fixture();
   const d=api.blankDay(date);
   d.choices.activities=['Showered','Got dressed','Shower','Get dressed','Get up','Breakfast','Glass 1','Private unrecognised answer','Laundry'];
@@ -316,19 +316,25 @@ test('the editable handover uses the support-specific achievement headings',()=>
   for(const [hours,heading] of [[0,'What I achieved without any support'],[6,'What support enabled'],[null,'What I achieved']]){
     d.supportHours=hours;
     const record=api.dailyRecord(api.dayForHandoverSave(d)),expectedValue='Showered, Got dressed, Got up, Had breakfast, Glass 1';
-    const expected=heading+':\n'+expectedValue;
+    const expected=hours===6?'':heading+':\n'+expectedValue;
     assert.equal(api.editableHandoverText(d),expected);
-    assert.deepEqual(summary(record,date),[expected]);
+    assert.deepEqual(summary(record,date),expected?[expected]:[]);
     const panel=panelSummary(record,date);
+    assert.deepEqual(panel.rows.find(r=>r.label==='Achieved'),{label:'Achieved',heading,value:expectedValue});
     assert.deepEqual(JSON.parse(JSON.stringify(api.panel(d))),panel);
-    const reopened=api.asDaily(record);
-    assert.match(api.editor(reopened),new RegExp(heading+':\n'+expectedValue));
+    const reopened=api.asDaily(record),html=api.editor(reopened);
+    const box=html.match(/<textarea id="day-handover-text"[^>]*>([\s\S]*?)<\/textarea>/)[1];
+    assert.equal(box,expected);
     assert.equal(Object.hasOwn(reopened,'handoverOverride'),false);
     assert.equal(api.editableHandoverText(reopened),expected);
     rows.splice(0,rows.length,record);
     const preview=api.messageMarkup(12).split('<h2>Last handover</h2>')[0];
-    assert.ok(preview.includes(expected));
-    assert.doesNotMatch(preview.split('<details class="mail-more"')[0],/Private unrecognised answer|Laundry/);
+    const [body,details]=preview.split('<details class="mail-more"');
+    if(hours===6)assert.doesNotMatch(body,/What support enabled/);
+    else assert.ok(body.includes(expected));
+    assert.ok(details.includes(heading));
+    assert.ok(details.includes(expectedValue));
+    assert.doesNotMatch(preview,/Private unrecognised answer|Laundry/);
   }
 });
 
@@ -342,13 +348,13 @@ test('achievement text follows changes to support hours and stays editable',()=>
   // The old saved body contains a personal paragraph and the generated block.
   d.handoverOverride='A message from me.\n\nWhat I achieved without any support:\nShowered';
   api.setSupportHours(d,4);
-  assert.equal(d.handoverOverride,'A message from me.\n\nWhat support enabled:\nShowered');
+  assert.equal(d.handoverOverride,'A message from me.');
   const root={querySelector:()=>null,querySelectorAll:()=>[]};
   api.wire(root);
   const toggle={dataset:{taskToggle:'',value:'Got dressed'},setAttribute(){},closest:()=>row};
   const row={dataset:{status:'1'},querySelector:s=>s==='[data-task-toggle]'?toggle:{textContent:''}};
   root.onclick({target:{closest:()=>toggle}});
-  assert.equal(d.handoverOverride,'A message from me.\n\nWhat support enabled:\nShowered, Got dressed');
+  assert.equal(d.handoverOverride,'A message from me.');
   api.setSupportHours(d,0);
   assert.equal(d.handoverOverride,'A message from me.\n\nWhat I achieved without any support:\nShowered, Got dressed');
   d.handoverOverride='My own wording';
@@ -370,18 +376,18 @@ test('previously compressed handover edits are not shifted by the new achievemen
   assert.equal(summary(api.dailyRecord(newRecord),date).join('\n\n'),full+'\nNew addition');
 });
 
-test('a previously edited day adds the new section in the text box only once',()=>{
+test('a previously edited supported day removes the achievement section from the text box',()=>{
   const {api,rows}=fixture(),d=api.blankDay(date);
   d.supportHours=4;
   d.choices.activities=['Showered','Got dressed'];
-  d.handoverOverride='A previously typed message.';
+  d.handoverOverride='A previously typed message.\n\nWhat support enabled:\nShowered, Got dressed';
   const prior=api.dailyRecord(d);
   rows.push(prior);
   const opened=api.asDaily(prior);
   const html=api.editor(opened);
-  assert.match(html,/<textarea id="day-handover-text"[^>]*>A previously typed message\.\n\nWhat support enabled:\nShowered, Got dressed<\/textarea>/);
-  assert.equal(summary(prior,date).join('\n\n'),'A previously typed message.');
-  assert.equal(summary(api.dailyRecord(opened),date).join('\n\n'),'A previously typed message.\n\nWhat support enabled:\nShowered, Got dressed');
+  assert.match(html,/<textarea id="day-handover-text"[^>]*>A previously typed message\.<\/textarea>/);
+  assert.equal(summary(prior,date).join('\n\n'),'A previously typed message.\n\nWhat support enabled:\nShowered, Got dressed');
+  assert.equal(summary(api.dailyRecord(opened),date).join('\n\n'),'A previously typed message.');
   opened.handoverOverride='A shorter message.';
   const next=api.editor(api.asDaily(api.dailyRecord(opened)));
   assert.match(next,/<textarea id="day-handover-text"[^>]*>A shorter message\.<\/textarea>/);
@@ -498,4 +504,13 @@ test('an earlier automatically generated body picks up the new attribution and s
   api.editor(d);
   assert.equal(Object.hasOwn(d,'handoverOverride'),false);
   assert.equal(api.editableHandoverText(d),'Georgia wrote, “Example text”\n\nWhat I achieved without any support:\nShowered');
+});
+
+test('the written feeling label is removed even in a saved email using a single line break',()=>{
+  const {api}=fixture(),d=api.blankDay(date);
+  d.notes.wellbeing='Typed answer.\nAnother paragraph.';
+  d.handoverOverride='Automatic wording.\nHow I feel\nTyped answer.\nAnother paragraph.\nUnrelated next sentence.';
+  d.handoverFeelingVersion=1;
+  api.editor(d);
+  assert.equal(d.handoverOverride,'Automatic wording.\nGeorgia wrote, “Typed answer.\nAnother paragraph.”\nUnrelated next sentence.');
 });

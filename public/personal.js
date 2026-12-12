@@ -1389,9 +1389,22 @@ function automaticHandoverLines(d){
     const heading=hours===0?'What I achieved without any support':hours===null?'What I achieved':'What support enabled';
     return {heading,value};
   }
-  function achievementHandoverBlock(d){
+  function achievementHandoverBlock(d,includeSupported=false){
     const item=handoverAchievement(d);
-    return item?item.heading+':\n'+item.value:'';
+    return item&&(includeSupported||item.heading!=='What support enabled')?item.heading+':\n'+item.value:'';
+  }
+  function removeSupportedAchievement(d){
+    if(typeof d.handoverOverride!=='string')return;
+    // Only remove the structured achievement section, not other written notes.
+    const item=handoverAchievement(d);
+    const exact=item?.heading==='What support enabled'?achievementHandoverBlock(d,true):'';
+    if(exact){
+      const at=d.handoverOverride.indexOf(exact),end=at+exact.length;
+      if(at>=0&&(at===0||d.handoverOverride[at-1]==='\n')&&(end===d.handoverOverride.length||d.handoverOverride[end]==='\n')){
+        d.handoverOverride=(d.handoverOverride.slice(0,at)+d.handoverOverride.slice(end)).replace(/\n{3,}/g,'\n\n').trim();
+      }
+    }
+    d.handoverOverride=d.handoverOverride.replace(/(^|\n)What support enabled:[ \t]*\r?\n[^\n]*(?=\n|$)/g,'$1').replace(/\n{3,}/g,'\n\n').trim();
   }
   function specificTaskSentence(value,hasTask,hasContext){
     if(typeof value!=='string'||!value.trim())return '';
@@ -1439,18 +1452,21 @@ function automaticHandoverLines(d){
   function formatWrittenFeeling(d){
     if(typeof d.handoverOverride!=='string')return;
     const value=d.notes?.wellbeing,legacy=handoverNoteBlock('notes.wellbeing',value);
-    if(legacy&&('\n\n'+d.handoverOverride+'\n\n').includes('\n\n'+legacy+'\n\n')){
-      replaceHandoverBlock(d,legacy,writtenFeelingBlock(value));
-      return;
+    if(legacy){
+      for(const old of [legacy,legacy.replace('How I feel\n','How I feel:\n')]){
+        const at=d.handoverOverride.indexOf(old),end=at+old.length;
+        if(at>=0&&(at===0||d.handoverOverride[at-1]==='\n')&&(end===d.handoverOverride.length||d.handoverOverride[end]==='\n')){
+          d.handoverOverride=d.handoverOverride.slice(0,at)+writtenFeelingBlock(value)+d.handoverOverride.slice(end);
+          return;
+        }
+      }
     }
-    // A previously edited version may differ from the saved answer. Relabel
-    // the existing paragraph without replacing the words with the saved text.
-    d.handoverOverride=d.handoverOverride.split('\n\n').map(part=>{
-      if(!/^How I feel\r?\n/i.test(part))return part;
-      return writtenFeelingBlock(part.replace(/^How I feel\r?\n/i,''));
-    }).filter(Boolean).join('\n\n');
+    // A previously edited version may differ from the saved answer. Keep its
+    // actual first paragraph instead of substituting the saved text.
+    d.handoverOverride=d.handoverOverride.replace(/(^|\n)How I feel:?\r?\n([^\n]+)(?=\n|$)/g,
+      (_,prefix,text)=>prefix+writtenFeelingBlock(text));
   }
-  function generatedEditableText(d,quoteFeeling=true){
+  function generatedEditableText(d,quoteFeeling=true,includeSupported=false){
     const lines=automaticHandoverLines(d);
     const detail=specificTaskDetail(d),index=lines.findIndex(puttingOffSentence);
     const sentence=specificTaskSentence(detail,index>=0,lines.length>0);
@@ -1461,13 +1477,13 @@ function automaticHandoverLines(d){
     const fields=handoverFieldsWithoutPerson(d).filter(path=>path!=='notes.priorities');
     const notes=handoverNoteBlocks({...d,handoverTextFields:fields}).map(block=>
       quoteFeeling&&block.startsWith('How I feel\n')?writtenFeelingBlock(block.slice('How I feel\n'.length)):block);
-    return [...lines,...notes,worryHandoverBlock(d),achievementHandoverBlock(d)].filter(Boolean).join('\n\n');
+    return [...lines,...notes,worryHandoverBlock(d),achievementHandoverBlock(d,includeSupported)].filter(Boolean).join('\n\n');
   }
   function editableHandoverText(d){
     return Object.hasOwn(d,'handoverOverride')?handoverDraftText(d):generatedEditableText(d);
   }
   function dayForHandoverSave(d){
-    const record={...d,handoverActivitiesVersion:1,handoverWordingVersion:1,handoverFeelingVersion:1};
+    const record={...d,handoverActivitiesVersion:1,handoverWordingVersion:1,handoverFeelingVersion:2,handoverSupportedActivitiesVersion:1};
     if(Array.isArray(record.handoverTextFields))record.handoverTextFields=handoverFieldsWithoutPerson(record);
     delete record.handoverAutomaticAchievement;
     delete record.handoverAutomaticText;
@@ -1484,8 +1500,8 @@ function automaticHandoverLines(d){
   function prepareAchievementDraft(d){
     if(d.handoverAutomaticAchievement===true||d.handoverAutomaticText===true){
       const {handoverOverride:original,...automatic}=d;
-      const previous=[handoverDraftText(automatic),achievementHandoverBlock(automatic)].filter(Boolean).join('\n\n');
-      if(typeof original==='string'&&(original===previous||original===generatedEditableText(automatic,false)||original===generatedEditableText(automatic)))delete d.handoverOverride;
+      const previous=[handoverDraftText(automatic),achievementHandoverBlock(automatic,true)].filter(Boolean).join('\n\n');
+      if(typeof original==='string'&&(original===previous||original===generatedEditableText(automatic,false,true)||original===generatedEditableText(automatic,true,true)||original===generatedEditableText(automatic)))delete d.handoverOverride;
       delete d.handoverAutomaticAchievement;
       delete d.handoverAutomaticText;
     }
@@ -1500,7 +1516,8 @@ function automaticHandoverLines(d){
       if(Array.isArray(d.handoverTextFields))d.handoverTextFields=handoverFieldsWithoutPerson(d);
       d.handoverWordingVersion=1;
     }
-    if(d.handoverFeelingVersion!==1){formatWrittenFeeling(d);d.handoverFeelingVersion=1;}
+    if(d.handoverFeelingVersion!==2){formatWrittenFeeling(d);d.handoverFeelingVersion=2;}
+    if(d.handoverSupportedActivitiesVersion!==1){removeSupportedAchievement(d);d.handoverSupportedActivitiesVersion=1;}
     if(d.handoverActivitiesVersion===1)return;
     d.handoverActivitiesVersion=1;
     const block=achievementHandoverBlock(d);
@@ -2274,8 +2291,8 @@ function automaticHandoverLines(d){
     add('Medication, daytime',pick(['None','Once','Twice or more'],e.medicationDaytime));
     add('Medication, last night',pick(['None','Took at a reasonable time','Took late','Not enough'],e.medicationSleep));
     add('Risks',list(['Physical injury','Not eating or drinking enough','Feeling distressed and existential dread','Isolating myself or not going out','Pain getting worse','Difficulty communicating','Not showering or looking after myself','Unhelpful hyperfixating'],e.risks));
-    const tasks=['Cleaning and tidying','Laundry','Sheet change','Food preparation','Admin','Myra Care','Communication','Socialising','Professional participation','Self-care','Eat','Drink','Errands','Groceries','Dog walk','Appointment','Domestic chores','Dishes','Changed sheets','Cooked or prepared food','Ate','Showered','Got dressed','Brushed teeth','Replied to messages','Worked','Writing','Socialised','Went outside','Attended an appointment','Rested','Creative activity','Read','Spent time with Myra'];
-    add('Achieved',list(tasks,c.activities));
+    const achievement=handoverAchievement(d);
+    if(achievement)rows.push({label:'Achieved',...achievement});
     add('To do',list(['Emails, replies and messages','NDIS admin','Food preparation','Groceries','Cleaning and tidying','Professional participation','Organising an appointment','Finances','Making appointments','Domestic chores','Laundry','Dog walk','Self care','Getting out','Showering','Getting dressed','Preparing food','Making calls','Work','Creative projects','Social commitments','Making decisions'],c.priorities));
     add('Anxiety',Number.isInteger(d.anxiety)&&d.anxiety>=1&&d.anxiety<=5?['','None','Mild','Moderate','High','Overwhelming'][d.anxiety]:'');
     add('Pace',pick(['A slower pace','My usual pace','A faster pace','Decide on the day'],c.pace?.[0]));
@@ -2375,7 +2392,7 @@ function automaticHandoverLines(d){
     return 'After seeing Georgia on '+weekday+' ('+stamp+'), ';
   }
   function mailDetails(panel,workers){
-    const fields=(panel?.rows||[]).map(r=>[r.label,r.value]);
+    const fields=(panel?.rows||[]).map(r=>[r.label==='Achieved'?(r.heading||'What I achieved'):r.label,r.value]);
     if(!fields.length&&!workers.length)return '';
     const rows=fields.length?fields:workers.map(h=>[h.worker||'Worker not recorded',h.written||h.comment]);
     return '<details class="mail-more"><summary>More about the day</summary><dl class="handover-fields">'+
