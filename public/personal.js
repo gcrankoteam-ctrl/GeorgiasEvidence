@@ -1433,7 +1433,24 @@ function automaticHandoverLines(d){
     }else parts.push(sentence);
     d.handoverOverride=parts.join('\n\n');
   }
-  function generatedEditableText(d){
+  function writtenFeelingBlock(value){
+    return typeof value==='string'&&value.trim()?'Georgia wrote, “'+value.trim()+'”':'';
+  }
+  function formatWrittenFeeling(d){
+    if(typeof d.handoverOverride!=='string')return;
+    const value=d.notes?.wellbeing,legacy=handoverNoteBlock('notes.wellbeing',value);
+    if(legacy&&('\n\n'+d.handoverOverride+'\n\n').includes('\n\n'+legacy+'\n\n')){
+      replaceHandoverBlock(d,legacy,writtenFeelingBlock(value));
+      return;
+    }
+    // A previously edited version may differ from the saved answer. Relabel
+    // the existing paragraph without replacing the words with the saved text.
+    d.handoverOverride=d.handoverOverride.split('\n\n').map(part=>{
+      if(!/^How I feel\r?\n/i.test(part))return part;
+      return writtenFeelingBlock(part.replace(/^How I feel\r?\n/i,''));
+    }).filter(Boolean).join('\n\n');
+  }
+  function generatedEditableText(d,quoteFeeling=true){
     const lines=automaticHandoverLines(d);
     const detail=specificTaskDetail(d),index=lines.findIndex(puttingOffSentence);
     const sentence=specificTaskSentence(detail,index>=0,lines.length>0);
@@ -1442,13 +1459,15 @@ function automaticHandoverLines(d){
       else lines.push(sentence);
     }
     const fields=handoverFieldsWithoutPerson(d).filter(path=>path!=='notes.priorities');
-    return [...lines,...handoverNoteBlocks({...d,handoverTextFields:fields}),worryHandoverBlock(d),achievementHandoverBlock(d)].filter(Boolean).join('\n\n');
+    const notes=handoverNoteBlocks({...d,handoverTextFields:fields}).map(block=>
+      quoteFeeling&&block.startsWith('How I feel\n')?writtenFeelingBlock(block.slice('How I feel\n'.length)):block);
+    return [...lines,...notes,worryHandoverBlock(d),achievementHandoverBlock(d)].filter(Boolean).join('\n\n');
   }
   function editableHandoverText(d){
     return Object.hasOwn(d,'handoverOverride')?handoverDraftText(d):generatedEditableText(d);
   }
   function dayForHandoverSave(d){
-    const record={...d,handoverActivitiesVersion:1,handoverWordingVersion:1};
+    const record={...d,handoverActivitiesVersion:1,handoverWordingVersion:1,handoverFeelingVersion:1};
     if(Array.isArray(record.handoverTextFields))record.handoverTextFields=handoverFieldsWithoutPerson(record);
     delete record.handoverAutomaticAchievement;
     delete record.handoverAutomaticText;
@@ -1466,7 +1485,7 @@ function automaticHandoverLines(d){
     if(d.handoverAutomaticAchievement===true||d.handoverAutomaticText===true){
       const {handoverOverride:original,...automatic}=d;
       const previous=[handoverDraftText(automatic),achievementHandoverBlock(automatic)].filter(Boolean).join('\n\n');
-      if(typeof original==='string'&&(original===previous||original===generatedEditableText(automatic)))delete d.handoverOverride;
+      if(typeof original==='string'&&(original===previous||original===generatedEditableText(automatic,false)||original===generatedEditableText(automatic)))delete d.handoverOverride;
       delete d.handoverAutomaticAchievement;
       delete d.handoverAutomaticText;
     }
@@ -1481,6 +1500,7 @@ function automaticHandoverLines(d){
       if(Array.isArray(d.handoverTextFields))d.handoverTextFields=handoverFieldsWithoutPerson(d);
       d.handoverWordingVersion=1;
     }
+    if(d.handoverFeelingVersion!==1){formatWrittenFeeling(d);d.handoverFeelingVersion=1;}
     if(d.handoverActivitiesVersion===1)return;
     d.handoverActivitiesVersion=1;
     const block=achievementHandoverBlock(d);
@@ -1568,7 +1588,12 @@ function automaticHandoverLines(d){
     if(next&&!fields.includes(path))d.handoverTextFields=[...fields,path];
     if(!next&&fields.includes(path))d.handoverTextFields=fields.filter(field=>field!==path);
     if(path==='notes.priorities')updateSpecificTaskText(d,wasIncluded?oldValue:'',value);
-    else replaceHandoverBlock(d,previous,next);
+    else if(path==='notes.wellbeing'){
+      if(typeof d.handoverOverride==='string'&&previous&&
+          ('\n\n'+d.handoverOverride+'\n\n').includes('\n\n'+previous+'\n\n')){
+        replaceHandoverBlock(d,previous,writtenFeelingBlock(value));
+      }else replaceHandoverBlock(d,wasIncluded?writtenFeelingBlock(oldValue):'',writtenFeelingBlock(value));
+    }else replaceHandoverBlock(d,previous,next);
   }
   function replaceHandoverBlock(d,previous,next){
     if(typeof d.handoverOverride!=='string'||previous===next)return;

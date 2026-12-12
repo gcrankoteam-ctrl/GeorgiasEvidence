@@ -459,3 +459,43 @@ test('existing manual drafts are updated once and typing the specific task updat
   assert.match(api.editor(api.asDaily(api.dailyRecord(api.dayForHandoverSave(d)))),/<textarea id="day-handover-text"[^>]*>My own words<\/textarea>/);
   assert.ok(old.includes('Support person'));
 });
+
+test('the written feeling answer is clearly attributed without a heading, preserving the actual text',()=>{
+  const {api,rows}=fixture(),d=api.blankDay(date);
+  d.ratings.regulation='A bit harder';
+  d.notes.wellbeing='A <sample> answer.\n\nMy second paragraph.';
+  d.handoverTextFields=['notes.wellbeing'];
+  const quote='Georgia wrote, “A <sample> answer.\n\nMy second paragraph.”';
+  const wording=api.editableHandoverText(d);
+  assert.ok(wording.includes(quote));
+  assert.doesNotMatch(wording,/How I feel/);
+  const record=api.dailyRecord(api.dayForHandoverSave(d));
+  assert.equal(summary(record,date).join('\n\n'),wording);
+  rows.push(record);
+  const restored=api.asDaily(record),html=api.editor(restored);
+  assert.equal(restored.notes.wellbeing,d.notes.wellbeing);
+  assert.match(html,/Georgia wrote, “A &lt;sample&gt; answer\.\n\nMy second paragraph\.”/);
+  assert.equal(Object.hasOwn(restored,'handoverOverride'),false);
+  const prior={...d,handoverOverride:'Previous paragraph.\n\nHow I feel\n'+d.notes.wellbeing+'\n\nExtra paragraph.',handoverFeelingVersion:undefined};
+  api.editor(prior);
+  assert.equal(prior.handoverOverride,'Previous paragraph.\n\n'+quote+'\n\nExtra paragraph.');
+  api.recordHandoverInput(prior,'notes.wellbeing',d.notes.wellbeing,'Revised text');prior.notes.wellbeing='Revised text';
+  assert.equal(prior.handoverOverride,'Previous paragraph.\n\nGeorgia wrote, “Revised text”\n\nExtra paragraph.');
+  api.recordHandoverInput(prior,'notes.wellbeing','Revised text','');prior.notes.wellbeing='';
+  assert.equal(prior.handoverOverride,'Previous paragraph.\n\nExtra paragraph.');
+});
+
+test('an earlier automatically generated body picks up the new attribution and still follows the form',()=>{
+  const {api}=fixture(),d=api.blankDay(date);
+  d.notes.wellbeing='Example text';
+  d.handoverTextFields=['notes.wellbeing'];
+  d.choices.activities=['Showered'];
+  d.supportHours=0;
+  d.handoverAutomaticText=true;
+  d.handoverActivitiesVersion=1;
+  d.handoverWordingVersion=1;
+  d.handoverOverride='How I feel\nExample text\n\nWhat I achieved without any support:\nShowered';
+  api.editor(d);
+  assert.equal(Object.hasOwn(d,'handoverOverride'),false);
+  assert.equal(api.editableHandoverText(d),'Georgia wrote, “Example text”\n\nWhat I achieved without any support:\nShowered');
+});
