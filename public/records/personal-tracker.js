@@ -6,18 +6,18 @@ const shortMonth = format({month:'short'});
 const toDate = date => new Date(date + 'T12:00:00Z');
 const ratings = {easier:'Easier than usual', usual:'About usual', harder:'Harder than usual'};
 const columns = [
-  {colour:'#5b8e83', key:'easier', code:'E', label:'Easier than usual'},
-  {colour:'#adc3cb', key:'usual', code:'U', label:'About usual'},
-  {colour:'#8a889b', key:'harder', code:'H', label:'Harder than usual'},
-  {colour:'#487d90', key:'outing', code:'O', label:'Outing'},
-  {colour:'#668aa4', key:'appointment', code:'A', label:'Appointment attended'},
-  {colour:'#7a9d94', key:'social', code:'S', label:'Social activity'},
-  {colour:'#777e9b', key:'mood', code:'M', label:'Mood described'},
-  {colour:'#817198', key:'assistance', code:'AS', label:'Assistance described'},
-  {colour:'#556d86', key:'pain', code:'P', label:'Increased pain'},
-  {colour:'#a5b8c7', key:'fatigue', code:'F', label:'Increased fatigue'},
-  {colour:'#678f9a', key:'swallow', code:'SW', label:'Swallowing harder than usual'},
-  {colour:'#97b2b6', key:'sheet', code:'SC', label:'Sheet change'}
+  {colour:'#5b8e83', key:'easier', code:'E', label:'Easier than usual', short:'Easier day'},
+  {colour:'#adc3cb', key:'usual', code:'U', label:'About usual', short:'Usual day'},
+  {colour:'#8a889b', key:'harder', code:'H', label:'Harder than usual', short:'Harder day'},
+  {colour:'#487d90', key:'outing', code:'O', label:'Outing', short:'Outing', position:'outing'},
+  {colour:'#668aa4', key:'appointment', code:'A', label:'Appointment attended', short:'Appt', position:'appt'},
+  {colour:'#7a9d94', key:'social', code:'S', label:'Social activity', short:'Social', position:'social'},
+  {colour:'#556d86', key:'pain', code:'P', label:'Increased pain', short:'Pain', position:'pain'},
+  {colour:'#777e9b', key:'mood', code:'M', label:'Mood described', short:'Mood noted', position:'worse-mood'},
+  {colour:'#a5b8c7', key:'fatigue', code:'F', label:'Increased fatigue', short:'Worse fatigue', position:'worse-fatigue'},
+  {colour:'#678f9a', key:'swallow', code:'SW', label:'Swallowing harder than usual', short:'Swallow risk', position:'swallow-risk'},
+  {colour:'#97b2b6', key:'sheet', code:'SC', label:'Sheet change', short:'Sheet change', position:'sheet-change'},
+  {colour:'#817198', key:'assistance', code:'AS', label:'Assistance described', short:'Assistance'}
 ];
 
 function escapeHTML(value) {
@@ -40,8 +40,13 @@ function observation(value) {
 }
 
 function matrix(dates, notes, selected, today, period) {
-  const legend = columns.map(({label,colour}) =>
-    '<div class="paper-key-row" role="listitem"><span class="paper-key-square" aria-hidden="true" style="background:'+colour+'"></span><span>'+label+'</span></div>').join('');
+  // Use the same short key labels and positioning as the support journal.
+  const keyGroups = [['easier','harder','usual','pain'],['appointment','social','outing','sheet'],['mood','fatigue','swallow','assistance']];
+  const legend = keyGroups.map((keys,index) => '<div class="journal-key-group'+(index>0?' journal-key-bottom':'')+'" role="presentation">'+
+    keys.map(key => {
+      const col=columns.find(item=>item.key===key);
+      return '<div class="paper-key-row" role="listitem" data-key-position="'+(col.position||col.key)+'" title="'+col.label+'"><span class="paper-key-square" aria-hidden="true" style="background:'+col.colour+'"></span><span aria-label="'+col.label+'">'+col.short+'</span></div>';
+    }).join('')+'</div>').join('');
   const headings = columns.map(({code,label,colour}) =>
     '<th scope="col" class="journal-category" style="--journal-color:'+colour+'"><span class="journal-short-code" title="'+label+'">'+code+'</span><span class="sr-only">'+label+'</span></th>').join('');
   const rows = dates.map(date => {
@@ -58,7 +63,7 @@ function matrix(dates, notes, selected, today, period) {
     return '<tr class="'+(future?'journal-future ':'')+(date===today?'journal-today ':'')+(date===selected?'journal-focus':'')+'"><th scope="row" class="journal-name journal-day-name"><span class="journal-weekday">'+weekday+'</span><button type="button" class="journal-date"'+attrs+' aria-label="'+dayName.format(toDate(date))+'">'+number+'</button></th>'+cells+'</tr>';
   }).join('');
   const table='<div class="paper-journal-layout"><div class="journal-scroll" tabindex="0" role="region" aria-label="Scrollable monthly tracker"><table class="journal-table journal-transposed"><caption class="journal-caption">My day tracker for '+period+'</caption><thead><tr><th scope="col" class="journal-name journal-day-name">Day</th>'+headings+'</tr></thead><tbody>'+rows+'</tbody></table></div></div>';
-  return '<div slot="monthly-grid" class="support-visuals support-at-a-glance support-records" style="display:block;min-width:0;margin:0"><section class="panel journal-panel"><div class="panel-head journal-heading"><div><h2 class="journal-title" id="personal-tracker-title" tabindex="-1">Monthly tracker</h2></div><div class="paper-category-key journal-heading-key" role="list" aria-label="Tracker key"><div class="journal-key-group" role="presentation">'+legend+'</div></div></div>'+(dates.length?table:'<p>There are no day notes with this rating in the selected dates.</p>')+'</section></div>';
+  return '<div slot="monthly-grid" class="support-visuals support-at-a-glance support-records" style="display:block;min-width:0;margin:0"><section class="panel journal-panel"><div class="panel-head journal-heading"><div><h2 class="journal-title" id="personal-tracker-title" tabindex="-1">Monthly tracker</h2></div><div class="paper-category-key journal-heading-key" role="list" aria-label="Tracker key">'+legend+'</div></div>'+(dates.length?table:'<p>There are no day notes with this rating in the selected dates.</p>')+'</section></div>';
 }
 
 function pairs(fields) {
