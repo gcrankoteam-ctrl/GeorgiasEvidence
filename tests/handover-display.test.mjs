@@ -241,7 +241,7 @@ test('older enrolled field labels retain their original email wording after rela
   assert.deepEqual(summary(api.dailyRecord(saved),date),[expected[0],expected[1]+'\nEdited']);
 });
 
-test('worry reasons are independent selectable answers, saved privately without changing email content',()=>{
+test('worry reasons are independent selectable answers included in the editable email',()=>{
   const handlers=source.slice(source.indexOf('  function wire(el){'),source.indexOf('  async function saveDay(){'));
   const scope={crypto,safe,today:()=>date,formatDate:String,rows:[],dailyDraft:null,dayOpen:new Set([0,1,2]),dayMessage:'',showDayPreview:false,saving:false,dirty:false,data:null,monthSourceData:null};
   const api=runInNewContext(helpers+handlers+';({blankDay,dayMarkup,wire,dailyRecord,asDaily,extraDayLines,handoverDraftText,previewDayPanel})',scope);
@@ -268,7 +268,40 @@ test('worry reasons are independent selectable answers, saved privately without 
   assert.match(api.extraDayLines(stored).risks,/Reasons for my worries: Fatigue or poor sleep, Not enough support/);
   scope.dailyDraft=stored;
   assert.match(api.dayMarkup(),/data-worry-reason="Fatigue or poor sleep" checked/);
-  assert.equal(api.handoverDraftText(stored),original);
-  assert.equal(summary(record,date).join('\n\n'),original);
+  assert.equal(original,'');
+  const wording='My worries: Pain getting worse\nReasons for my worries: Fatigue or poor sleep, Not enough support';
+  assert.equal(api.handoverDraftText(stored),wording);
+  assert.equal(summary(record,date).join('\n\n'),wording);
   assert.doesNotMatch(JSON.stringify(api.previewDayPanel(stored)),/Fatigue or poor sleep|Not enough support|Previously written reason/);
+  assert.match(api.dayMarkup(),/My worries: Pain getting worse\nReasons for my worries: Fatigue or poor sleep, Not enough support/);
+  stored.handoverOverride='A message I wrote.\n\n'+wording;
+  choose('Not enough support',false);
+  assert.equal(api.handoverDraftText(stored),'A message I wrote.\n\nMy worries: Pain getting worse\nReasons for my worries: Fatigue or poor sleep');
+  choose('Fatigue or poor sleep',false);
+  assert.equal(api.handoverDraftText(stored),'A message I wrote.');
+  choose('Not sure',true);
+  assert.equal(api.handoverDraftText(stored),'A message I wrote.\n\nMy worries: Pain getting worse\nReasons for my worries: Not sure');
+  root.onchange({target:{dataset:{extraRisk:'Pain getting worse'},checked:false}});
+  assert.equal(api.handoverDraftText(stored),'A message I wrote.\n\nReasons for my worries: Not sure');
+  stored.handoverOverride='Only my own words.';
+  assert.equal(summary(api.dailyRecord(stored),date).join('\n\n'),'Only my own words.');
+  assert.doesNotMatch(JSON.stringify(api.previewDayPanel(stored)),/Not sure/);
+});
+
+test('compressed email wording still restores with the correct base for old and new saved records',()=>{
+  const {api}=fixture(),day=api.blankDay(date);
+  day.notes.maintained='Sample answer';
+  day.handoverTextFields=['notes.maintained'];
+  day.extraDay={risks:['Pain getting worse'],worryReasons:['Not sure']};
+  const oldBase='What support helped maintain for me\nSample answer';
+  const old={...day,handoverEdit:[oldBase.length,0,'\nPrevious addition']};
+  const expected=oldBase+'\nPrevious addition';
+  const record=api.dailyRecord(old);
+  assert.equal(api.handoverDraftText(api.asDaily(record)),expected);
+  assert.equal(summary(record,date).join('\n\n'),expected);
+  const newBase=api.handoverDraftText(day);
+  const newer={...day,handoverWorriesVersion:1,handoverEdit:[newBase.length,0,'\nNew addition']};
+  const newRecord=api.dailyRecord(newer);
+  assert.equal(api.handoverDraftText(api.asDaily(newRecord)),newBase+'\nNew addition');
+  assert.equal(summary(newRecord,date).join('\n\n'),newBase+'\nNew addition');
 });

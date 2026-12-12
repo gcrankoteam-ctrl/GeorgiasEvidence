@@ -1330,7 +1330,7 @@
     const medication=
       '<section class="day-extra"><h3>Additional medication</h3>'+Object.entries(medicationGroups).map(([group,options])=>'<fieldset class="records-choice"><legend>'+(group==='medicationDaytime'?'Daytime':'Last night')+'</legend><div class="personal-chips">'+options.map(value=>'<button type="button" class="personal-chip" data-extra-medication="'+safe(value)+'" data-extra-medication-group="'+group+'" aria-pressed="'+(e[group]===value)+'">'+safe(value)+'</button>').join('')+'</div></fieldset>').join('')+(extraMedicationOptions.includes(e.medication)?'<p class="personal-meta">Previous answer. '+safe(e.medication)+'</p>':'')+notes('medication','Details')+'</section>';
     const selectedReasons=recordedWorryReasons(e);
-    const reasons='<fieldset class="records-choice"><legend>Reasons for my worries</legend><div class="day-extra-risk">'+
+    const reasons='<fieldset class="records-choice"><legend>Reasons for my worries</legend><p class="journal-hint">Selected reasons and worries are added to the editable handover email.</p><div class="day-extra-risk">'+
       worryReasonOptions.map(value=>'<label><input type="checkbox" data-worry-reason="'+safe(value)+'" '+(selectedReasons.includes(value)?'checked':'')+'>'+safe(value)+'</label>').join('')+
       '</div></fieldset>';
     const worries='<section class="day-extra"><h3>My worries</h3><div class="day-extra-risk">'+[...new Set([...extraRiskOptions,...recordedRiskOptions(e)])].map(value=>'<label><input type="checkbox" data-extra-risk="'+safe(value)+'" '+(Array.isArray(e.risks)&&e.risks.includes(value)?'checked':'')+'>'+safe(value)+'</label>').join('')+'</div>'+reasons+notes('risks','Anything specific about the reasons')+'</section>';
@@ -1365,13 +1365,19 @@ function automaticHandoverLines(d){
   );
 }
 
-  function automaticHandoverText(d){
-    return [...automaticHandoverLines(d),...handoverNoteBlocks(d)].join('\n\n');
+  function worryHandoverBlock(d){
+    const reasons=recordedWorryReasons(d.extraDay);
+    if(!reasons.length)return '';
+    const worries=[...new Set(recordedRiskOptions(d.extraDay).filter(v=>extraRiskOptions.includes(v)))];
+    return (worries.length?'My worries: '+worries.join(', ')+'\n':'')+'Reasons for my worries: '+reasons.join(', ');
+  }
+  function automaticHandoverText(d,includeWorries=true){
+    return [...automaticHandoverLines(d),...handoverNoteBlocks(d),includeWorries?worryHandoverBlock(d):''].filter(Boolean).join('\n\n');
   }
   function restoredHandoverEdit(d){
     const edit=d.handoverEdit;
     if(!Array.isArray(edit)||edit.length!==3)return '';
-    const [prefix,suffix,insert]=edit,base=automaticHandoverText(d);
+    const [prefix,suffix,insert]=edit,base=automaticHandoverText(d,d.handoverWorriesVersion===1);
     if(!Number.isSafeInteger(prefix)||prefix<0||!Number.isSafeInteger(suffix)||suffix<0||
         prefix+suffix>base.length||typeof insert!=='string'||prefix+insert.length+suffix>8000)return '';
     return base.slice(0,prefix)+insert+base.slice(base.length-suffix);
@@ -1431,6 +1437,9 @@ function automaticHandoverLines(d){
     const next=handoverNoteBlock(path,value);
     if(next&&!fields.includes(path))d.handoverTextFields=[...fields,path];
     if(!next&&fields.includes(path))d.handoverTextFields=fields.filter(field=>field!==path);
+    replaceHandoverBlock(d,previous,next);
+  }
+  function replaceHandoverBlock(d,previous,next){
     if(typeof d.handoverOverride!=='string'||previous===next)return;
     const separator='\n\n',body=d.handoverOverride;
     if(previous){
@@ -1483,7 +1492,7 @@ function automaticHandoverLines(d){
     let prefix=0,suffix=0;
     while(prefix<common&&base[prefix]===edited[prefix])prefix++;
     while(suffix<common-prefix&&base[base.length-1-suffix]===edited[edited.length-1-suffix])suffix++;
-    const compact={...d,handoverEdit:[prefix,suffix,edited.slice(prefix,edited.length-suffix)]};
+    const compact={...d,handoverWorriesVersion:1,handoverEdit:[prefix,suffix,edited.slice(prefix,edited.length-suffix)]};
     delete compact.handoverOverride;
     return dailyPrefix+JSON.stringify(compact);
   }
@@ -2808,14 +2817,16 @@ function automaticHandoverLines(d){
       if(dailyDraft&&!saving&&target.dataset?.worryReason!==undefined){
         const value=target.dataset.worryReason;
         if(worryReasonOptions.includes(value)){
+          const previous=worryHandoverBlock(dailyDraft);
           const e=extraDraft(),selected=recordedWorryReasons(e).filter(v=>v!==value);
           if(target.checked)selected.push(value);
           e.worryReasons=selected;
+          replaceHandoverBlock(dailyDraft,previous,worryHandoverBlock(dailyDraft));
           dayInputChanged();
         }
         return;
       }
-      if(dailyDraft&&!saving&&target.dataset?.extraRisk!==undefined){const e=extraDraft(),value=target.dataset?.extraRisk;if(extraRiskOptions.includes(value)||recordedRiskOptions(e).includes(value)){e.risks=e.risks.filter(v=>v!==value);if(target.checked)e.risks.push(value);dayInputChanged();}return;}
+      if(dailyDraft&&!saving&&target.dataset?.extraRisk!==undefined){const e=extraDraft(),value=target.dataset?.extraRisk;if(extraRiskOptions.includes(value)||recordedRiskOptions(e).includes(value)){const previous=worryHandoverBlock(dailyDraft);e.risks=e.risks.filter(v=>v!==value);if(target.checked)e.risks.push(value);replaceHandoverBlock(dailyDraft,previous,worryHandoverBlock(dailyDraft));dayInputChanged();}return;}
       if(target.matches('[data-support-hours]')){
         const n=supportHoursValue(dailyDraft?.supportHours);
         if(n!==null&&target.dataset.supportHours==='minutes')target.value=String(Math.round(n*60)%60).padStart(2,'0');
