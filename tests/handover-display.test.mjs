@@ -274,7 +274,8 @@ test('worry reasons are independent selectable answers included in the editable 
   const wording='My worries: Pain getting worse\nReasons for my worries: Fatigue or poor sleep, Not enough support';
   assert.equal(api.handoverDraftText(stored),wording);
   assert.equal(summary(record,date).join('\n\n'),wording);
-  assert.doesNotMatch(JSON.stringify(api.previewDayPanel(stored)),/Fatigue or poor sleep|Not enough support|Previously written reason/);
+  assert.match(JSON.stringify(api.previewDayPanel(stored)),/Fatigue or poor sleep, Not enough support/);
+  assert.doesNotMatch(JSON.stringify(api.previewDayPanel(stored)),/Previously written reason/);
   assert.match(api.dayMarkup(),/My worries: Pain getting worse\nReasons for my worries: Fatigue or poor sleep, Not enough support/);
   stored.handoverOverride='A message I wrote.\n\n'+wording;
   choose('Not enough support',false);
@@ -287,7 +288,7 @@ test('worry reasons are independent selectable answers included in the editable 
   assert.equal(api.handoverDraftText(stored),'A message I wrote.\n\nReasons for my worries: Not sure');
   stored.handoverOverride='Only my own words.';
   assert.equal(summary(api.dailyRecord(stored),date).join('\n\n'),'Only my own words.');
-  assert.doesNotMatch(JSON.stringify(api.previewDayPanel(stored)),/Not sure/);
+  assert.match(JSON.stringify(api.previewDayPanel(stored)),/Not sure/);
 });
 
 test('compressed email wording still restores with the correct base for old and new saved records',()=>{
@@ -584,4 +585,23 @@ test('one More about the day control contains both the day panel and worker note
   assert.match(details,/What support enabled[\s\S]*Showered/);
   assert.match(details,/Worker notes[\s\S]*Worker message[\s\S]*Worker observation/);
   assert.doesNotMatch(details,/Unshared formal note|View shift note|View notes/);
+});
+
+test('the shared notes show last night sleep and the selected and deliberately included worry reasons',()=>{
+  const {api,rows}=fixture(),d=api.blankDay(date);
+  d.ratings.sleep='Restless';
+  d.extraDay={risks:['Pain getting worse'],worryReasons:['Fatigue or poor sleep','Too many demands','Other unknown choice'],notes:{risks:'Written reason',medication:'Private answer'}};
+  let panel=panelSummary(api.dailyRecord(d),date);
+  assert.deepEqual(panel.rows.filter(x=>/Worry/.test(x.label)),[{label:'Worry reasons',value:'Fatigue or poor sleep, Too many demands'}]);
+  assert.doesNotMatch(JSON.stringify(panel),/Written reason|Private answer|Other unknown choice/);
+  d.handoverTextFields=['extraDay.notes.risks'];
+  const record=api.dailyRecord(api.dayForHandoverSave(d));
+  panel=panelSummary(record,date);
+  assert.deepEqual(panel.rows.slice(1,4),[{label:'Risks',value:'Pain getting worse'},{label:'Worry reasons',value:'Fatigue or poor sleep, Too many demands'},{label:'Worry details',value:'Written reason'}]);
+  assert.deepEqual(JSON.parse(JSON.stringify(api.panel(d))),panel);
+  rows.push(record);
+  const html=api.messageMarkup(12).split('<summary>More about the day</summary>')[1].split('</details>')[0];
+  assert.match(html,/Last night(?:'|&#39;)s sleep[\s\S]*Restless/);
+  assert.match(html,/Worries[\s\S]*Pain getting worse[\s\S]*Reasons[\s\S]*Fatigue or poor sleep, Too many demands[\s\S]*Written reason/);
+  assert.doesNotMatch(html,/Private answer|Other unknown choice/);
 });

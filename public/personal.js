@@ -2324,6 +2324,8 @@ function automaticHandoverLines(d){
     add('Medication, daytime',pick(['None','Once','Twice or more'],e.medicationDaytime));
     add('Medication, last night',pick(['None','Took at a reasonable time','Took late','Not enough'],e.medicationSleep));
     add('Risks',list(['Physical injury','Not eating or drinking enough','Feeling distressed and existential dread','Isolating myself or not going out','Pain getting worse','Difficulty communicating','Not showering or looking after myself','Unhelpful hyperfixating'],e.risks));
+    add('Worry reasons',recordedWorryReasons(e).join(', '));
+    if(Array.isArray(d.handoverTextFields)&&d.handoverTextFields.includes('extraDay.notes.risks')&&typeof e.notes?.risks==='string')add('Worry details',e.notes.risks.trim());
     const achievement=handoverAchievement(d);
     if(achievement)rows.push({label:'Achieved',...achievement});
     add('To do',list(['Emails, replies and messages','NDIS admin','Food preparation','Groceries','Cleaning and tidying','Professional participation','Organising an appointment','Finances','Making appointments','Domestic chores','Laundry','Dog walk','Self care','Getting out','Showering','Getting dressed','Preparing food','Making calls','Work','Creative projects','Social commitments','Making decisions'],c.priorities));
@@ -2425,7 +2427,8 @@ function automaticHandoverLines(d){
     return 'After seeing Georgia on '+weekday+' ('+stamp+'), ';
   }
   function mailDetails(panel,workers){
-    const fields=(panel?.rows||[]).map(r=>[r.label==='Achieved'?(r.heading||'What I achieved'):r.label,r.value]);
+    const noteLabels={Sleep:"Last night's sleep",Risks:'Worries','Worry reasons':'Reasons','Worry details':'Reason details'};
+    const fields=(panel?.rows||[]).map(r=>[r.label==='Achieved'?(r.heading||'What I achieved'):(noteLabels[r.label]||r.label),r.value]);
     if(!fields.length&&!workers.length)return '';
     const workerRows=workers.map(h=>[h.worker||'Worker not recorded',[h.comment,h.written].filter(Boolean).join('\n\n')]);
     const group=(heading,rows)=>rows.length?'<h4>'+safe(heading)+'</h4><dl class="handover-fields">'+
