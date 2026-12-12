@@ -196,6 +196,8 @@ test('a late preview uses its confirmed recipient and validates the colour',()=>
   const html=api.preview(item);
   assert.match(html,/Hi Original visitor,/);
   assert.match(html,/mail-swatch[^>]*>[\s\S]*#336699/);
+  assert.match(html,/This day&#39;s shade of blue/);
+  assert.doesNotMatch(html,/Today&#39;s shade of blue/);
   assert.match(html,/<p>First<\/p><p>Second<\/p>/);
   assert.doesNotMatch(html,/New visitor|data-handover-recipient/);
   assert.doesNotMatch(api.preview({...item,panel:{shade:'red;background:url(test)',rows:[]}}),/mail-swatch|url\(test\)/);

@@ -2369,7 +2369,7 @@ function automaticHandoverLines(d){
     const notes=workers.length?'<div class="mail-notes">'+workers.map((h,i)=>(i?speaker(h):'')+quote(h.comment)+
       (h.written?'<p>They also wrote in their notes:</p>'+quote(h.written):'')).join('')+'</div>':'';
     const shade=/^#[a-f0-9]{6}$/i.test(panel?.shade)?panel.shade:'';
-    const swatch=shade?'<div class="mail-swatch"><span role="img" aria-label="'+shade+'" style="background-color:'+shade+'"></span>Today&#39;s shade of blue</div>':'';
+    const swatch=shade?'<div class="mail-swatch"><span role="img" aria-label="'+shade+'" style="background-color:'+shade+'"></span>This day&#39;s shade of blue</div>':'';
     const box=swatch||lines.length?'<div class="mail-panel">'+swatch+lines.map(line=>'<p>'+safe(line)+'</p>').join('')+'</div>':'';
     return '<article class="handover-mail"><div class="mail-layout'+(notes&&box?' with-panel':'')+'">'+
       intro+notes+box+'</div>'+mailDetails(panel,workers)+'</article>';
