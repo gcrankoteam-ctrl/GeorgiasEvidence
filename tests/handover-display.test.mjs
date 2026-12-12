@@ -12,7 +12,7 @@ function fixture(handovers=[],notes=[]){
   const rows=[];
   const api=runInNewContext(helpers+`;({
     messageMarkup,lateHandoverMarkup,blankDay,dailyRecord,handoverDates,
-    asDaily,daySections,extraDayLines,recordHandoverInput,handoverDraftText,
+    asDaily,daySections,extraDayLines,recordHandoverInput,handoverDraftText,editableHandoverText,dayForHandoverSave,
     panel:d=>previewDayPanel(d),
     recipient:name=>dayHandoverRecipients.set(today(),{name}),
     editor:d=>{dailyDraft=d;return dayMarkup();},
@@ -304,4 +304,101 @@ test('compressed email wording still restores with the correct base for old and 
   const newRecord=api.dailyRecord(newer);
   assert.equal(api.handoverDraftText(api.asDaily(newRecord)),newBase+'\nNew addition');
   assert.equal(summary(newRecord,date).join('\n\n'),newBase+'\nNew addition');
+});
+
+test('the editable handover uses the support-specific achievement headings',()=>{
+  const {api,rows}=fixture();
+  const d=api.blankDay(date);
+  d.choices.activities=['Showered','Got dressed','Shower','Get dressed','Get up','Breakfast','Glass 1','Private unrecognised answer','Laundry'];
+  d.choices.unmanaged=['Laundry'];
+  for(const [hours,heading] of [[0,'What I achieved without any support'],[6,'What support enabled'],[null,'What I achieved']]){
+    d.supportHours=hours;
+    const record=api.dailyRecord(api.dayForHandoverSave(d)),expectedValue='Showered, Got dressed, Got up, Had breakfast, Glass 1';
+    const expected=heading+':\n'+expectedValue;
+    assert.equal(api.editableHandoverText(d),expected);
+    assert.deepEqual(summary(record,date),[expected]);
+    const panel=panelSummary(record,date);
+    assert.deepEqual(JSON.parse(JSON.stringify(api.panel(d))),panel);
+    const reopened=api.asDaily(record);
+    assert.match(api.editor(reopened),new RegExp(heading+':\n'+expectedValue));
+    assert.equal(Object.hasOwn(reopened,'handoverOverride'),false);
+    assert.equal(api.editableHandoverText(reopened),expected);
+    rows.splice(0,rows.length,record);
+    const preview=api.messageMarkup(12).split('<h2>Last handover</h2>')[0];
+    assert.ok(preview.includes(expected));
+    assert.doesNotMatch(preview.split('<details class="mail-more"')[0],/Private unrecognised answer|Laundry/);
+  }
+});
+
+test('achievement text follows changes to support hours and stays editable',()=>{
+  const handlers=source.slice(source.indexOf('  function wire(el){'),source.indexOf('  async function saveDay(){'));
+  const scope={crypto,safe,today:()=>date,formatDate:String,rows:[],dailyDraft:null,dayOpen:new Set([0,1,2]),dayMessage:'',showDayPreview:false,saving:false,dirty:false,data:null,monthSourceData:null};
+  const api=runInNewContext(helpers+handlers+';({blankDay,wire,dailyRecord,handoverDraftText,setSupportHours})',scope);
+  const d=scope.dailyDraft=api.blankDay(date);
+  d.supportHours=0;
+  d.choices.activities=['Showered'];
+  // The old saved body contains a personal paragraph and the generated block.
+  d.handoverOverride='A message from me.\n\nWhat I achieved without any support:\nShowered';
+  api.setSupportHours(d,4);
+  assert.equal(d.handoverOverride,'A message from me.\n\nWhat support enabled:\nShowered');
+  const root={querySelector:()=>null,querySelectorAll:()=>[]};
+  api.wire(root);
+  const toggle={dataset:{taskToggle:'',value:'Got dressed'},setAttribute(){},closest:()=>row};
+  const row={dataset:{status:'1'},querySelector:s=>s==='[data-task-toggle]'?toggle:{textContent:''}};
+  root.onclick({target:{closest:()=>toggle}});
+  assert.equal(d.handoverOverride,'A message from me.\n\nWhat support enabled:\nShowered, Got dressed');
+  api.setSupportHours(d,0);
+  assert.equal(d.handoverOverride,'A message from me.\n\nWhat I achieved without any support:\nShowered, Got dressed');
+  d.handoverOverride='My own wording';
+  assert.deepEqual(summary(api.dailyRecord(d),date),['My own wording']);
+});
+
+test('previously compressed handover edits are not shifted by the new achievement block',()=>{
+  const {api}=fixture(),d=api.blankDay(date);
+  d.choices.activities=['Showered','Got dressed'];
+  d.supportHours=0;
+  d.notes.maintained='Example';
+  d.handoverTextFields=['notes.maintained'];
+  const oldBase='What support helped maintain for me\nExample';
+  const older={...d,handoverWorriesVersion:1,handoverEdit:[oldBase.length,0,'\nOld addition']};
+  assert.deepEqual(summary(api.dailyRecord(older),date),[oldBase+'\nOld addition']);
+  const full=api.editableHandoverText(d);
+  const newRecord={...api.dayForHandoverSave(d),handoverOverride:full+'\nNew addition'};
+  assert.equal(api.handoverDraftText(api.asDaily(api.dailyRecord(newRecord))),full+'\nNew addition');
+  assert.equal(summary(api.dailyRecord(newRecord),date).join('\n\n'),full+'\nNew addition');
+});
+
+test('a previously edited day adds the new section in the text box only once',()=>{
+  const {api,rows}=fixture(),d=api.blankDay(date);
+  d.supportHours=4;
+  d.choices.activities=['Showered','Got dressed'];
+  d.handoverOverride='A previously typed message.';
+  const prior=api.dailyRecord(d);
+  rows.push(prior);
+  const opened=api.asDaily(prior);
+  const html=api.editor(opened);
+  assert.match(html,/<textarea id="day-handover-text"[^>]*>A previously typed message\.\n\nWhat support enabled:\nShowered, Got dressed<\/textarea>/);
+  assert.equal(summary(prior,date).join('\n\n'),'A previously typed message.');
+  assert.equal(summary(api.dailyRecord(opened),date).join('\n\n'),'A previously typed message.\n\nWhat support enabled:\nShowered, Got dressed');
+  opened.handoverOverride='A shorter message.';
+  const next=api.editor(api.asDaily(api.dailyRecord(opened)));
+  assert.match(next,/<textarea id="day-handover-text"[^>]*>A shorter message\.<\/textarea>/);
+});
+
+test('a long automatically generated achievement email uses the preexisting compact saved wording format',()=>{
+  const {api}=fixture(),d=api.blankDay(date);
+  d.supportHours=0;
+  d.choices.activities=['Showered','Got dressed'];
+  d.notes.support='x'.repeat(3600);
+  d.handoverTextFields=['notes.support'];
+  d.notes.maintained='y'.repeat(1400);
+  d.handoverTextFields.push('notes.maintained');
+  const expected=api.editableHandoverText(d);
+  const record=api.dailyRecord(api.dayForHandoverSave(d));
+  assert.ok(Object.hasOwn(JSON.parse(record.outcome.slice(10)),'handoverEdit'));
+  assert.equal(summary(record,date).join('\n\n'),expected);
+  const reopened=api.asDaily(record);
+  api.editor(reopened);
+  assert.equal(api.editableHandoverText(reopened),expected);
+  assert.equal(Object.hasOwn(reopened,'handoverOverride'),false);
 });

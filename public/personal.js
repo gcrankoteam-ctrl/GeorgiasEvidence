@@ -1365,6 +1365,65 @@ function automaticHandoverLines(d){
   );
 }
 
+  function handoverAchievement(d){
+    // Only report recorded activities, never inferred or unrecorded tasks.
+    const labels={
+      'Get up':'Got up','Shower':'Showered','Showered':'Showered','Brush teeth':'Brushed teeth','Brushed teeth':'Brushed teeth',
+      'Get dressed':'Got dressed','Got dressed':'Got dressed','Choose outfit for tomorrow':'Chose outfit for tomorrow',
+      'Breakfast':'Had breakfast','Lunch':'Had lunch','Dinner':'Had dinner','Glass 1':'Glass 1','Glass 2':'Glass 2','Glass 3':'Glass 3','Glass 4':'Glass 4',
+      'Hang up towel':'Hung up towel','Cleaning and tidying':'Cleaning and tidying','Laundry':'Laundry','Put away clothes':'Put away clothes',
+      'Food preparation':'Food preparation','Sheet change':'Changed sheets','Changed sheets':'Changed sheets','Admin':'Admin',
+      'Feed Myra':'Fed Myra','Dog walk':'Dog walk','Organise something nonessential':'Organised something nonessential','Social connection':'Social connection',
+      'Myra Care':'Myra Care','Communication':'Communication','Socialising':'Socialised','Socialised':'Socialised',
+      'Professional participation':'Work','Self-care':'Self-care','Eat':'Ate','Ate':'Ate','Eating':'Ate','Drink':'Drank','Drank':'Drank','Drinking':'Drank',
+      'Errands':'Errands','Groceries':'Groceries','Appointment':'Attended an appointment','Attended an appointment':'Attended an appointment',
+      'Domestic chores':'Domestic chores','Dishes':'Dishes','Cooked or prepared food':'Cooked or prepared food',
+      'Replied to messages':'Replied to messages','Worked':'Worked','Work':'Work','Writing':'Writing',
+      'Went outside':'Went outside','Rested':'Rested','Creative activity':'Creative activity','Read':'Read','Spent time with Myra':'Spent time with Myra'
+    };
+    const listed=key=>Array.isArray(d.choices?.[key])?d.choices[key].filter(v=>typeof v==='string'&&Object.hasOwn(labels,v)).map(v=>labels[v]):[];
+    const excluded=new Set(listed('unmanaged'));
+    const value=[...new Set(listed('activities'))].filter(v=>!excluded.has(v)).join(', ');
+    if(!value)return null;
+    const hours=supportHoursValue(d.supportHours);
+    const heading=hours===0?'What I achieved without any support':hours===null?'What I achieved':'What support enabled';
+    return {heading,value};
+  }
+  function achievementHandoverBlock(d){
+    const item=handoverAchievement(d);
+    return item?item.heading+':\n'+item.value:'';
+  }
+  function editableHandoverText(d){
+    if(Object.hasOwn(d,'handoverOverride'))return handoverDraftText(d);
+    return [handoverDraftText(d),achievementHandoverBlock(d)].filter(Boolean).join('\n\n');
+  }
+  function dayForHandoverSave(d){
+    const record={...d,handoverActivitiesVersion:1};
+    delete record.handoverAutomaticAchievement;
+    // Save exactly the current editable wording via the existing email field.
+    // The sender already reads that field, including its compact edit format.
+    if(!Object.hasOwn(record,'handoverOverride')&&achievementHandoverBlock(record)){
+      record.handoverOverride=editableHandoverText(record);
+      record.handoverAutomaticAchievement=true;
+    }
+    return record;
+  }
+  function prepareAchievementDraft(d){
+    if(d.handoverAutomaticAchievement===true){
+      const {handoverOverride:original,...automatic}=d;
+      if(typeof original==='string'&&original===editableHandoverText(automatic))delete d.handoverOverride;
+      delete d.handoverAutomaticAchievement;
+    }
+    if(d.handoverActivitiesVersion===1)return;
+    d.handoverActivitiesVersion=1;
+    const block=achievementHandoverBlock(d);
+    // Introduce the new section once in existing edited drafts. Always respect
+    // deletions and edits made with the updated editor, including an empty email.
+    if(block&&typeof d.handoverOverride==='string'&&d.handoverOverride.trim()&&
+        !/(?:^|\n)(?:What I achieved(?: without any support)?|What support enabled):?\s*(?:\n|$)/i.test(d.handoverOverride)){
+      replaceHandoverBlock(d,'',block);
+    }
+  }
   function worryHandoverBlock(d){
     const reasons=recordedWorryReasons(d.extraDay);
     if(!reasons.length)return '';
@@ -1601,13 +1660,18 @@ function automaticHandoverLines(d){
     if(current===value)return false;
     d.notes.supportPerson=value;autoWorkerDrafts.set(d,value);return true;
   }
+  function setSupportHours(d,value){
+    const previous=achievementHandoverBlock(d);
+    d.supportHours=value;
+    replaceHandoverBlock(d,previous,achievementHandoverBlock(d));
+  }
   function prefillSupportHours(d){
     if(!d||d.supportHoursManual===true)return false;
     const current=d.supportHours,previouslyAuto=autoDurationDrafts.has(d)&&autoDurationDrafts.get(d)===current;
     if(current!==null&&current!==undefined&&!previouslyAuto)return false;
     const value=daySupportHours(d.date,calendarForDay(d.date),existingNotes());
     if(value===null&&!previouslyAuto||value===current)return false;
-    d.supportHours=value;autoDurationDrafts.set(d,value);return true;
+    setSupportHours(d,value);autoDurationDrafts.set(d,value);return true;
   }
   function loadDayWorkerCalendar(date){
     const key=date.slice(0,7),calendar=calendarForDay(date);
@@ -1633,6 +1697,9 @@ function automaticHandoverLines(d){
         if(field){field.value=dailyDraft.notes.supportPerson;syncPersonPicker(field);}
       }
       if(prefillSupportHours(dailyDraft)){
+        const email=document.querySelector('#personal-space [data-handover-draft-text]');
+        if(email)email.value=editableHandoverText(dailyDraft);
+        if(showDayPreview)refreshDayMail(document.querySelector('#personal-space [data-day-mail]'));
         const [hours,minutes]=supportDurationParts(dailyDraft.supportHours),n=supportHoursValue(dailyDraft.supportHours);
         const h=document.querySelector('#personal-space [data-support-hours="hours"]'),m=document.querySelector('#personal-space [data-support-hours="minutes"]');
         if(h&&m){h.value=hours;m.value=minutes;h.setCustomValidity('');m.setCustomValidity('');}
@@ -1666,6 +1733,7 @@ function automaticHandoverLines(d){
     const editing=isSavedDay(d);
     if(dayAppointmentSelected(d))prefillDayAppointment(d,calendarForDay(d.date));
     if(!editing){prefillSupportPerson(d);prefillSupportHours(d);}
+    prepareAchievementDraft(d);
     const textField=(key,label,single=false)=>{
       const value=key==='observation'?supportReflection(d.notes):d.notes[key]||'';
       const limit=key==='observation'?1002:500;
@@ -1750,7 +1818,7 @@ function automaticHandoverLines(d){
       '<button type="button" data-clear-pace '+(paceValue?'':'hidden')+'>Clear pace</button></fieldset>';
     const earlierAnswers=editing&&earlierHandoverAnswers(d).length?'<button type="button" class="personal-action" data-add-earlier-answers>Add earlier written answers</button>':'';
     const observations=textField('observation',supportReflectionLabel)+cards('goals','Goal category',dayGoalLabels,[...goals])+textField('goals','Add detail about goals')+textField('outcome','What happened with my goal or support?')+
-      '<h3>Tomorrow</h3>'+pace+priorities+previousPlans+'<div class="records-handover-note day-handover-edit"><h3>Handover email</h3><label id="day-handover-label" for="day-handover-text">'+safe(handoverRecipientLabel(d.date))+'</label><textarea id="day-handover-text" data-handover-draft-text rows="10" aria-describedby="day-handover-help" placeholder="Your summary and written answers will appear here.">'+safe(handoverDraftText(d))+'</textarea><p id="day-handover-help" class="journal-hint">When you save, the handover email and temporary note link for this day use this wording.</p>'+earlierAnswers+'<button type="button" class="personal-action" data-handover-reset '+(typeof d.handoverOverride==='string'?'':'hidden')+'>Use automatic wording</button>'+ (d.notes.handover?textField('handover','Previous note'):'')+'</div>';
+      '<h3>Tomorrow</h3>'+pace+priorities+previousPlans+'<div class="records-handover-note day-handover-edit"><h3>Handover email</h3><label id="day-handover-label" for="day-handover-text">'+safe(handoverRecipientLabel(d.date))+'</label><textarea id="day-handover-text" data-handover-draft-text rows="10" aria-describedby="day-handover-help" placeholder="Your summary and written answers will appear here.">'+safe(editableHandoverText(d))+'</textarea><p id="day-handover-help" class="journal-hint">When you save, the handover email and temporary note link for this day use this wording.</p>'+earlierAnswers+'<button type="button" class="personal-action" data-handover-reset '+(typeof d.handoverOverride==='string'?'':'hidden')+'>Use automatic wording</button>'+ (d.notes.handover?textField('handover','Previous note'):'')+'</div>';
     const dayDateLabel=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(d.date+'T12:00:00Z'));
     const dayDateMarkup='<div class="records-day-date"><span>Date</span><div class="records-date-display"><button type="button" data-day-date-step="-1" aria-label="Previous day">‹</button><button type="button" data-change-day-date aria-label="Choose date, '+safe(dayDateLabel)+'"><time datetime="'+safe(d.date)+'">'+safe(dayDateLabel)+'</time></button><button type="button" data-day-date-step="1" aria-label="Next day">›</button><input type="date" aria-label="Date" tabindex="-1" data-day-date value="'+safe(d.date)+'"></div></div>';
     return '<section class="personal-section records-day"><header><div><h2>My day</h2>'+savedDayPicker(d)+'</div>'+'</header><form data-daily-form><p class="journal-hint">Text you enter in My day is added to the handover email box. You can edit it there before saving.</p><div class="records-day-start">'+dayDateMarkup+hoursMarkup+supportPersonMarkup+'</div>'+panel(0,wellbeing)+'<section class="records-reflect-section" id="journal-reflect">'+capacity+'</section>'+panel(1,support)+panel(2,observations)+previousSharing+'<div class="records-save-row"><p role="status">'+safe(dayMessage)+'</p><button type="button" class="personal-action" data-late-day-open '+(saving||!editing||(typeof dirty!=='undefined'&&dirty)?'disabled title="Save changes first"':'')+'>Send late email</button><button type="button" class="personal-action" data-day-preview aria-expanded="'+showDayPreview+'">'+(showDayPreview?'Close handover preview':'Open handover preview')+'</button><button type="submit" class="personal-action primary" '+(saving?'disabled':'')+'>'+(saving?'Saving…':editing?'Save changes':'Save my day')+'</button></div></form>'+(showLateDayPreview?'<div data-late-day-panel>'+lateHandoverMarkup(d.date)+'</div>':'')+(showDayPreview?'<div class="records-preview"><h3>Handover email preview</h3><p>'+safe(formatDate(d.date))+'. This includes your current edits.</p><div data-day-mail>'+dayMailMarkup(d)+'</div><details class="preview-private"><summary>My private notes and previous selections</summary><div data-private-day-text>'+privateDayTextMarkup(d)+'</div><h3>Previously selected for handover</h3><pre data-draft-for="handover">'+safe(sharedDay(d,'handover')||'Nothing selected.')+'</pre><h3>Sunday email draft</h3><pre data-draft-for="sunday">'+safe(sharedDay(d,'sunday')||'Nothing selected.')+'</pre></details></div>':'')+'</section>';
@@ -2151,7 +2219,7 @@ function automaticHandoverLines(d){
     const shifts=previewShifts?.date===day.date?previewShifts:null;
     const workers=shifts?.workers||handoverWorkers(previewComments().filter(h=>h&&noteDate(h)===day.date),existingNotes());
     const notice=shifts?.message?'<p class="journal-hint" role="status">'+safe(shifts.message)+'</p>':'';
-    return notice+nextHandoverPreview(dayMailItem(day,workers));
+    return notice+nextHandoverPreview(dayMailItem({...day,handoverOverride:editableHandoverText(day)},workers));
   }
   function refreshDayMail(mail){
     if(!mail||!dailyDraft)return;
@@ -2627,7 +2695,9 @@ function automaticHandoverLines(d){
     }
     function updateTask(row,status){
       const toggle=row.querySelector('[data-task-toggle]');
+      const previous=achievementHandoverBlock(dailyDraft);
       setManagedStatus(dailyDraft.choices,toggle.dataset.value,status);
+      replaceHandoverBlock(dailyDraft,previous,achievementHandoverBlock(dailyDraft));
       const isAppointment=toggle.dataset.value==='Appointment';
       if(isAppointment)dailyDraft.appointment=status===2;
       row.dataset.status=String(status);
@@ -2667,14 +2737,14 @@ function automaticHandoverLines(d){
         picker.classList.add('records-picker-visible');picker.tabIndex=0;picker.focus();return;
       }
       if(d.durationStep!==undefined&&dailyDraft){
-        dailyDraft.supportHours=stepSupportDuration(dailyDraft.supportHours,d.unit,Number(d.durationStep));dailyDraft.supportHoursManual=true;autoDurationDrafts.delete(dailyDraft);
+        setSupportHours(dailyDraft,stepSupportDuration(dailyDraft.supportHours,d.unit,Number(d.durationStep)));dailyDraft.supportHoursManual=true;autoDurationDrafts.delete(dailyDraft);
         const [hours,minutes]=supportDurationParts(dailyDraft.supportHours);
         const h=el.querySelector('[data-support-hours="hours"]'),m=el.querySelector('[data-support-hours="minutes"]');
         if(h&&m){h.value=hours;m.value=minutes;h.setCustomValidity('');m.setCustomValidity('');}
         refreshDurationDisplay();return;
       }
-      if(d.dayHours!==undefined&&dailyDraft){const n=supportHoursValue(d.dayHours);if(n!==null){dailyDraft.supportHours=d.hoursSource==='recorded'?n:supportHoursValue(dailyDraft.supportHours)===n?null:n;dailyDraft.supportHoursManual=true;autoDurationDrafts.delete(dailyDraft);dirty=true;dayMessage='';redrawDayControl(b);}return;}
-      if(d.clearHours!==undefined&&dailyDraft){dailyDraft.supportHours=null;dailyDraft.supportHoursManual=true;autoDurationDrafts.delete(dailyDraft);dirty=true;dayMessage='';redrawDayControl(b);return;}
+      if(d.dayHours!==undefined&&dailyDraft){const n=supportHoursValue(d.dayHours);if(n!==null){setSupportHours(dailyDraft,d.hoursSource==='recorded'?n:supportHoursValue(dailyDraft.supportHours)===n?null:n);dailyDraft.supportHoursManual=true;autoDurationDrafts.delete(dailyDraft);dirty=true;dayMessage='';redrawDayControl(b);}return;}
+      if(d.clearHours!==undefined&&dailyDraft){setSupportHours(dailyDraft,null);dailyDraft.supportHoursManual=true;autoDurationDrafts.delete(dailyDraft);dirty=true;dayMessage='';redrawDayControl(b);return;}
       if(dailyDraft&&d.clearPace!==undefined){setDayPace(-1);el.querySelector('[data-day-pace]').focus();return;}
       if(dailyDraft&&d.dayLevel!==undefined){setDayAssistance(Number(d.dayLevel));return;}
       if(dailyDraft&&d.clearAssistance!==undefined){setDayAssistance(-1);el.querySelector('[data-day-assistance]').focus();return;}
@@ -2761,7 +2831,7 @@ function automaticHandoverLines(d){
       if(message)message.textContent='';
       const handoverField=el.querySelector('[data-handover-draft-text]'),reset=el.querySelector('[data-handover-reset]');
       if(handoverField){
-        const wording=typeof dailyDraft.handoverOverride==='string'?dailyDraft.handoverOverride:handoverDraftText(dailyDraft);
+        const wording=typeof dailyDraft.handoverOverride==='string'?dailyDraft.handoverOverride:editableHandoverText(dailyDraft);
         if(handoverField.value!==wording)handoverField.value=wording;
       }
       if(reset)reset.hidden=typeof dailyDraft.handoverOverride!=='string';
@@ -2801,7 +2871,7 @@ function automaticHandoverLines(d){
       const h=el.querySelector('[data-support-hours="hours"]'),m=el.querySelector('[data-support-hours="minutes"]');
       h.setCustomValidity('');m.setCustomValidity('');
       const n=h.validity.badInput||m.validity.badInput?NaN:supportDurationValue(h.value,m.value);
-      dailyDraft.supportHours=n;dailyDraft.supportHoursManual=true;autoDurationDrafts.delete(dailyDraft);
+      setSupportHours(dailyDraft,n);dailyDraft.supportHoursManual=true;autoDurationDrafts.delete(dailyDraft);
       if(Number.isNaN(n))target.setCustomValidity('Enter 0 to 24 hours, with minutes in 15 minute increments.');
       refreshDurationDisplay();return;
     }
@@ -2873,7 +2943,7 @@ function automaticHandoverLines(d){
   async function saveDay(){
     if(saving||!dailyDraft||!allowed)return;
     const ticket=version;let record;
-    try{record=dailyRecord(dailyDraft);}catch(e){error=e.message;draw();return;}
+    try{record=dailyRecord(dayForHandoverSave(dailyDraft));}catch(e){error=e.message;draw();return;}
     saving=true;error='';draw();
     try{const result=await rpc('DaySave',[record]);if(ticket!==version||view!=='personal')return;if(result?.record?.id!==record.id)throw Error('Save was not confirmed.');rows=[result.record,...rows.filter(x=>x.id!==result.record.id)];dailyDraft=asDaily(result.record)||dailyDraft;dirty=false;dayMessage='Saved.';}
     catch(e){if(ticket===version&&view==='personal')error=e.message;}
