@@ -421,7 +421,7 @@ test('specific tasks appear in the same paragraph as the selected priority and s
   d.notes.priorities='Return a library book';
   d.handoverTextFields=['notes.priorities','notes.supportPerson'];
   const wording=api.editableHandoverText(d);
-  assert.match(wording,/They also reluctantly listed getting out as something they’ve been putting off and suggested asking if they feel up to it and setting a timer\. They also specified “Return a library book” as another thing to do\./);
+  assert.match(wording,/They also reluctantly listed getting out as something they’ve been putting off and suggested asking if they feel up to it and setting a timer\. They also specified Return a library book as another thing to do\./);
   assert.doesNotMatch(wording,/Support person|Sample person|Tasks I am putting off/);
   const record=api.dailyRecord(api.dayForHandoverSave(d));
   assert.equal(summary(record,date).join('\n\n'),wording);
@@ -430,14 +430,14 @@ test('specific tasks appear in the same paragraph as the selected priority and s
   assert.equal(reopened.notes.priorities,'Return a library book');
   rows.push(record);
   const ui=api.editor(reopened);
-  assert.match(ui,/<textarea id="day-handover-text"[^>]*>[\s\S]*They also specified “Return a library book” as another thing to do\.<\/textarea>/);
+  assert.match(ui,/<textarea id="day-handover-text"[^>]*>[\s\S]*They also specified Return a library book as another thing to do\.<\/textarea>/);
   assert.equal(Object.hasOwn(reopened,'handoverOverride'),false);
   assert.doesNotMatch(JSON.stringify(api.earlierHandoverAnswers(reopened)),/notes.supportPerson/);
   const earlier=api.blankDay(date);
   earlier.notes.priorities='An earlier private answer';
   assert.equal(api.editableHandoverText(earlier),'');
   api.recordHandoverInput(earlier,'notes.priorities','',earlier.notes.priorities);
-  assert.equal(api.editableHandoverText(earlier),'Georgia specified “An earlier private answer” as something to do.');
+  assert.equal(api.editableHandoverText(earlier),'Georgia specified An earlier private answer as something to do.');
 });
 
 test('existing manual drafts are updated once and typing the specific task updates only its sentence',()=>{
@@ -449,9 +449,9 @@ test('existing manual drafts are updated once and typing the specific task updat
   d.handoverOverride='Georgia reluctantly listed getting out as something they’ve been putting off.\n\nSupport person\nSample person\n\nTasks I am putting off\nOld task\n\nMy other message mentioning Sample person.';
   const old=d.handoverOverride;
   api.editor(d);
-  assert.equal(d.handoverOverride,'Georgia reluctantly listed getting out as something they’ve been putting off. They also specified “Old task” as another thing to do.\n\nMy other message mentioning Sample person.');
+  assert.equal(d.handoverOverride,'Georgia reluctantly listed getting out as something they’ve been putting off. They also specified Old task as another thing to do.\n\nMy other message mentioning Sample person.');
   api.recordHandoverInput(d,'notes.priorities','Old task','New task');d.notes.priorities='New task';
-  assert.match(d.handoverOverride,/They also specified “New task” as another thing to do\./);
+  assert.match(d.handoverOverride,/They also specified New task as another thing to do\./);
   assert.doesNotMatch(d.handoverOverride,/Old task|Support person|Tasks I am putting off/);
   api.recordHandoverInput(d,'notes.supportPerson','Sample person','New person');d.notes.supportPerson='New person';
   assert.doesNotMatch(d.handoverOverride,/New person/);
@@ -542,4 +542,27 @@ test('opening a previously typed handover adds the selected red flags without re
   assert.equal(d.handoverOverride,'Previously typed words.\n\nSleep: Poor\nPain: More');
   api.editor(d);
   assert.equal(d.handoverOverride,'Previously typed words.\n\nSleep: Poor\nPain: More');
+});
+
+test('specific task text uses no generated quotation marks and older drafts retain all other wording',()=>{
+  const {api}=fixture(),d=api.blankDay(date);
+  d.choices.priorities=['Getting out'];
+  d.approach='Ask if I feel up to it and set a timer.';
+  d.ratings.regulation='Usual';
+  d.notes.priorities='Sheet change';
+  d.notes.wellbeing='My written answer';
+  d.handoverTextFields=['notes.priorities','notes.wellbeing'];
+  const expected='They also listed getting out as something they’ve been putting off and suggested asking if they feel up to it and setting a timer. They also specified Sheet change as another thing to do.';
+  const generated=api.editableHandoverText(d);
+  assert.ok(generated.includes(expected));
+  assert.ok(generated.includes('Georgia wrote, “My written answer”'));
+  const legacy=generated.replace('specified Sheet change','specified “Sheet change”');
+  d.handoverOverride=legacy;
+  api.editor(d);
+  assert.equal(d.handoverOverride,generated);
+  assert.equal(summary(api.dailyRecord(api.dayForHandoverSave(d)),date).join('\n\n'),generated);
+  api.recordHandoverInput(d,'notes.priorities','Sheet change','Laundry');
+  d.notes.priorities='Laundry';
+  assert.match(d.handoverOverride,/specified Laundry as another thing to do\./);
+  assert.doesNotMatch(d.handoverOverride,/Sheet change|“Laundry”/);
 });

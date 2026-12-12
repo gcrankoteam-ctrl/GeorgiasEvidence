@@ -1407,11 +1407,11 @@ function automaticHandoverLines(d){
     }
     d.handoverOverride=d.handoverOverride.replace(/(^|\n)What support enabled:[ \t]*\r?\n[^\n]*(?=\n|$)/g,'$1').replace(/\n{3,}/g,'\n\n').trim();
   }
-  function specificTaskSentence(value,hasTask,hasContext){
+  function specificTaskSentence(value,hasTask,hasContext,quoted=false){
     if(typeof value!=='string'||!value.trim())return '';
     const text=value.trim().replace(/\s+/g,' ');
     return (hasTask?'They also specified ':hasContext?'They specified ':'Georgia specified ')+
-      '“'+text+'” as '+(hasTask?'another thing to do.':'something to do.');
+      (quoted?'“'+text+'”':text)+' as '+(hasTask?'another thing to do.':'something to do.');
   }
   function puttingOffSentence(line){return /as something they’ve been putting off/.test(line);}
   function specificTaskDetail(d){
@@ -1429,8 +1429,8 @@ function automaticHandoverLines(d){
     // Only replace the exact generated phrases. Keep user-written paragraphs.
     if(typeof previous==='string'&&previous.trim()){
       replaceHandoverBlock(d,handoverNoteBlock('notes.priorities',previous),'');
-      for(const [hasTask,hasContext] of [[true,true],[false,true],[false,false]]){
-        const sentence=specificTaskSentence(previous,hasTask,hasContext);
+      for(const [hasTask,hasContext,quoted] of [[true,true,true],[false,true,true],[false,false,true],[true,true,false],[false,true,false],[false,false,false]]){
+        const sentence=specificTaskSentence(previous,hasTask,hasContext,quoted);
         if(!sentence)continue;
         if(d.handoverOverride.includes(' '+sentence))d.handoverOverride=d.handoverOverride.replace(' '+sentence,'');
         else replaceHandoverBlock(d,sentence,'');
@@ -1480,10 +1480,10 @@ function automaticHandoverLines(d){
     return String(line).split('\n').map(part=>red.has(part.trim())?
       '<span class="mail-red-rating">'+safe(part)+'</span>':safe(part)).join('\n');
   }
-  function generatedEditableText(d,quoteFeeling=true,includeSupported=false,includeRed=true){
+  function generatedEditableText(d,quoteFeeling=true,includeSupported=false,includeRed=true,quoteSpecific=false){
     const lines=automaticHandoverLines(d);
     const detail=specificTaskDetail(d),index=lines.findIndex(puttingOffSentence);
-    const sentence=specificTaskSentence(detail,index>=0,lines.length>0);
+    const sentence=specificTaskSentence(detail,index>=0,lines.length>0,quoteSpecific);
     if(sentence){
       if(index>=0)lines[index]+=' '+sentence;
       else lines.push(sentence);
@@ -1497,7 +1497,7 @@ function automaticHandoverLines(d){
     return Object.hasOwn(d,'handoverOverride')?handoverDraftText(d):generatedEditableText(d);
   }
   function dayForHandoverSave(d){
-    const record={...d,handoverActivitiesVersion:1,handoverWordingVersion:1,handoverFeelingVersion:2,handoverSupportedActivitiesVersion:1,handoverRedRatingVersion:1};
+    const record={...d,handoverActivitiesVersion:1,handoverWordingVersion:1,handoverFeelingVersion:2,handoverSupportedActivitiesVersion:1,handoverRedRatingVersion:1,handoverSpecificTaskVersion:1};
     if(Array.isArray(record.handoverTextFields))record.handoverTextFields=handoverFieldsWithoutPerson(record);
     delete record.handoverAutomaticAchievement;
     delete record.handoverAutomaticText;
@@ -1515,7 +1515,9 @@ function automaticHandoverLines(d){
     if(d.handoverAutomaticAchievement===true||d.handoverAutomaticText===true){
       const {handoverOverride:original,...automatic}=d;
       const previous=[handoverDraftText(automatic),achievementHandoverBlock(automatic,true)].filter(Boolean).join('\n\n');
-      if(typeof original==='string'&&(original===previous||original===generatedEditableText(automatic,false,true,false)||original===generatedEditableText(automatic,true,true,false)||original===generatedEditableText(automatic,true,false,false)||original===generatedEditableText(automatic)))delete d.handoverOverride;
+      const variants=[[false,true,false],[true,true,false],[true,false,false],[true,false,true]];
+      if(typeof original==='string'&&(original===previous||
+        variants.some(args=>original===generatedEditableText(automatic,...args,true)||original===generatedEditableText(automatic,...args,false))))delete d.handoverOverride;
       delete d.handoverAutomaticAchievement;
       delete d.handoverAutomaticText;
     }
@@ -1529,6 +1531,16 @@ function automaticHandoverLines(d){
       }
       if(Array.isArray(d.handoverTextFields))d.handoverTextFields=handoverFieldsWithoutPerson(d);
       d.handoverWordingVersion=1;
+    }
+    if(d.handoverSpecificTaskVersion!==1){
+      const detail=d.notes?.priorities;
+      if(typeof d.handoverOverride==='string'&&typeof detail==='string'&&detail.trim()){
+        for(const [hasTask,hasContext] of [[true,true],[false,true],[false,false]]){
+          const quoted=specificTaskSentence(detail,hasTask,hasContext,true),plain=specificTaskSentence(detail,hasTask,hasContext);
+          d.handoverOverride=d.handoverOverride.replaceAll(quoted,plain).replaceAll(quoted.replace(/[“”]/g,'"'),plain);
+        }
+      }
+      d.handoverSpecificTaskVersion=1;
     }
     if(d.handoverFeelingVersion!==2){formatWrittenFeeling(d);d.handoverFeelingVersion=2;}
     if(d.handoverSupportedActivitiesVersion!==1){removeSupportedAchievement(d);d.handoverSupportedActivitiesVersion=1;}
