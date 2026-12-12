@@ -514,3 +514,32 @@ test('the written feeling label is removed even in a saved email using a single 
   api.editor(d);
   assert.equal(d.handoverOverride,'Automatic wording.\nGeorgia wrote, “Typed answer.\nAnother paragraph.”\nUnrelated next sentence.');
 });
+
+test('only red selections for the four requested factors are underlined in the personal email box',()=>{
+  const {api,rows}=fixture(),d=api.blankDay(date);
+  d.ratings={regulation:'Harder',sleep:'Poor',fatigue:'More',pain:'More',sensory:'More',communication:'Harder'};
+  d.extraDay={mood:{angle:180,radius:50,darkness:20}};
+  const expected=['Emotional regulation: Harder','Sleep: Poor','Fatigue: More','Pain: More'];
+  const box=api.editableHandoverText(d);
+  for(const value of expected)assert.ok(box.includes(value));
+  assert.doesNotMatch(box,/Sensory sensitivity:|Communication:/);
+  const record=api.dailyRecord(api.dayForHandoverSave(d));
+  assert.equal(summary(record,date).join('\n\n'),box);
+  rows.push(record);
+  const mail=api.messageMarkup(12).split('<h2>Last handover</h2>')[0];
+  const red=[...mail.matchAll(/<span class="mail-red-rating">([^<]+)<\/span>/g)].map(x=>x[1]);
+  assert.deepEqual(red,expected);
+  d.ratings={regulation:'A bit harder',sleep:'Restless',fatigue:'A bit more',pain:'A bit more'};
+  assert.doesNotMatch(api.editableHandoverText(d),/Emotional regulation:|Sleep:|Fatigue:|Pain:/);
+  assert.doesNotMatch(api.preview({date,recipient:'Example',lines:['<script>','Pain: usual','This mentions Pain: More.']}),/mail-red-rating|<script>/);
+});
+
+test('opening a previously typed handover adds the selected red flags without removing custom words',()=>{
+  const {api}=fixture(),d=api.blankDay(date);
+  d.ratings={sleep:'Poor',pain:'More',regulation:'A bit harder'};
+  d.handoverOverride='Previously typed words.';
+  api.editor(d);
+  assert.equal(d.handoverOverride,'Previously typed words.\n\nSleep: Poor\nPain: More');
+  api.editor(d);
+  assert.equal(d.handoverOverride,'Previously typed words.\n\nSleep: Poor\nPain: More');
+});

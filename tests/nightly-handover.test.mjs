@@ -135,11 +135,11 @@ test('Editable email preview matches saved scheduled wording and excludes previo
  const helpers=src.slice(src.indexOf('  const recordTabs='),src.indexOf('  function dayMarkup(){'));
  const events=src.slice(src.indexOf('  function wire(el){'),src.indexOf('  async function saveDay(){'));
  const scope={crypto,formatDate:String,safe:String,rows:[],saving:false,dirty:false,showDayPreview:false,dayMessage:''};
- const api=runInNewContext(helpers+events+';({blankDay,wire,dailyRecord,asDaily,handoverDraftText})',scope);
+ const api=runInNewContext(helpers+events+';({blankDay,wire,dailyRecord,asDaily,handoverDraftText,editableHandoverText,dayForHandoverSave})',scope);
  const d=scope.dailyDraft=api.blankDay(date);d.ratings.regulation='Harder';d.choices.pace=['A slower pace'];d.choices.priorities=['Laundry','Food preparation'];d.approach='Offer to actively help me.';
  d.notes.handover='Previously saved private note';
- const automatic=api.handoverDraftText(d);
- assert.equal(automatic,summary(api.dailyRecord(d),date).join('\n\n'));
+ const automatic=api.editableHandoverText(d);
+ assert.equal(automatic,summary(api.dailyRecord(api.dayForHandoverSave(d)),date).join('\n\n'));
  assert.doesNotMatch(automatic,/private note/);assert.match(automatic,/laundry/);assert.match(automatic,/actively help/);
  const field={value:automatic,dataset:{},matches:q=>q==='[data-handover-draft-text]'};
  const reset={hidden:true};const root={querySelector:q=>q==='[data-handover-draft-text]'?field:q==='[data-handover-reset]'?reset:null,querySelectorAll:()=>[]};

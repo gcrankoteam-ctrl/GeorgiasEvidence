@@ -767,6 +767,7 @@
     #personal-space .handover-mail .mail-panel{box-sizing:border-box;width:100%;max-width:385px;justify-self:end;border:2px solid #146082;border-radius:8px;background:#eef7fa;padding:10px 12px;min-width:0}
     #personal-space .handover-mail .mail-panel p{margin:0}
     #personal-space .handover-mail .mail-panel p+p{margin-top:8px}
+    #personal-space .handover-mail .mail-red-rating{text-decoration:underline;text-decoration-color:#a83a33;text-decoration-thickness:2px;text-underline-offset:3px}
     #personal-space .handover-mail .mail-swatch{display:flex;gap:10px;align-items:center;font-size:15px;color:#243e47}
     #personal-space .handover-mail .mail-swatch:has(+p){margin-bottom:10px}
     #personal-space .handover-mail .mail-swatch span{box-sizing:border-box;width:28px;height:28px;border:1px solid #a6b4bf;border-radius:50%;flex:none}
@@ -1466,7 +1467,20 @@ function automaticHandoverLines(d){
     d.handoverOverride=d.handoverOverride.replace(/(^|\n)How I feel:?\r?\n([^\n]+)(?=\n|$)/g,
       (_,prefix,text)=>prefix+writtenFeelingBlock(text));
   }
-  function generatedEditableText(d,quoteFeeling=true,includeSupported=false){
+  const handoverRedRatings=[
+    ['regulation','Emotional regulation','Harder'],['sleep','Sleep','Poor'],
+    ['fatigue','Fatigue','More'],['pain','Pain','More']
+  ];
+  function redRatingBlock(d){
+    return handoverRedRatings.filter(([key,,value])=>d.ratings?.[key]===value)
+      .map(([,label,value])=>label+': '+value).join('\n');
+  }
+  function handoverPanelText(line){
+    const red=new Set(handoverRedRatings.map(([,label,value])=>label+': '+value));
+    return String(line).split('\n').map(part=>red.has(part.trim())?
+      '<span class="mail-red-rating">'+safe(part)+'</span>':safe(part)).join('\n');
+  }
+  function generatedEditableText(d,quoteFeeling=true,includeSupported=false,includeRed=true){
     const lines=automaticHandoverLines(d);
     const detail=specificTaskDetail(d),index=lines.findIndex(puttingOffSentence);
     const sentence=specificTaskSentence(detail,index>=0,lines.length>0);
@@ -1477,13 +1491,13 @@ function automaticHandoverLines(d){
     const fields=handoverFieldsWithoutPerson(d).filter(path=>path!=='notes.priorities');
     const notes=handoverNoteBlocks({...d,handoverTextFields:fields}).map(block=>
       quoteFeeling&&block.startsWith('How I feel\n')?writtenFeelingBlock(block.slice('How I feel\n'.length)):block);
-    return [...lines,...notes,worryHandoverBlock(d),achievementHandoverBlock(d,includeSupported)].filter(Boolean).join('\n\n');
+    return [...lines,includeRed?redRatingBlock(d):'',...notes,worryHandoverBlock(d),achievementHandoverBlock(d,includeSupported)].filter(Boolean).join('\n\n');
   }
   function editableHandoverText(d){
     return Object.hasOwn(d,'handoverOverride')?handoverDraftText(d):generatedEditableText(d);
   }
   function dayForHandoverSave(d){
-    const record={...d,handoverActivitiesVersion:1,handoverWordingVersion:1,handoverFeelingVersion:2,handoverSupportedActivitiesVersion:1};
+    const record={...d,handoverActivitiesVersion:1,handoverWordingVersion:1,handoverFeelingVersion:2,handoverSupportedActivitiesVersion:1,handoverRedRatingVersion:1};
     if(Array.isArray(record.handoverTextFields))record.handoverTextFields=handoverFieldsWithoutPerson(record);
     delete record.handoverAutomaticAchievement;
     delete record.handoverAutomaticText;
@@ -1501,7 +1515,7 @@ function automaticHandoverLines(d){
     if(d.handoverAutomaticAchievement===true||d.handoverAutomaticText===true){
       const {handoverOverride:original,...automatic}=d;
       const previous=[handoverDraftText(automatic),achievementHandoverBlock(automatic,true)].filter(Boolean).join('\n\n');
-      if(typeof original==='string'&&(original===previous||original===generatedEditableText(automatic,false,true)||original===generatedEditableText(automatic,true,true)||original===generatedEditableText(automatic)))delete d.handoverOverride;
+      if(typeof original==='string'&&(original===previous||original===generatedEditableText(automatic,false,true,false)||original===generatedEditableText(automatic,true,true,false)||original===generatedEditableText(automatic,true,false,false)||original===generatedEditableText(automatic)))delete d.handoverOverride;
       delete d.handoverAutomaticAchievement;
       delete d.handoverAutomaticText;
     }
@@ -1518,6 +1532,13 @@ function automaticHandoverLines(d){
     }
     if(d.handoverFeelingVersion!==2){formatWrittenFeeling(d);d.handoverFeelingVersion=2;}
     if(d.handoverSupportedActivitiesVersion!==1){removeSupportedAchievement(d);d.handoverSupportedActivitiesVersion=1;}
+    if(d.handoverRedRatingVersion!==1){
+      const block=redRatingBlock(d);
+      if(block&&typeof d.handoverOverride==='string'&&d.handoverOverride.trim()&&!d.handoverOverride.includes(block)){
+        replaceHandoverBlock(d,'',block);
+      }
+      d.handoverRedRatingVersion=1;
+    }
     if(d.handoverActivitiesVersion===1)return;
     d.handoverActivitiesVersion=1;
     const block=achievementHandoverBlock(d);
@@ -2412,7 +2433,7 @@ function automaticHandoverLines(d){
       (h.written?'<p>They also wrote in their notes:</p>'+quote(h.written):'')).join('')+'</div>':'';
     const shade=/^#[a-f0-9]{6}$/i.test(panel?.shade)?panel.shade:'';
     const swatch=shade?'<div class="mail-swatch"><span role="img" aria-label="'+shade+'" style="background-color:'+shade+'"></span>This day&#39;s shade of blue</div>':'';
-    const box=swatch||lines.length?'<div class="mail-panel">'+swatch+lines.map(line=>'<p>'+safe(line)+'</p>').join('')+'</div>':'';
+    const box=swatch||lines.length?'<div class="mail-panel">'+swatch+lines.map(line=>'<p>'+handoverPanelText(line)+'</p>').join('')+'</div>':'';
     return '<article class="handover-mail"><div class="mail-layout'+(notes&&box?' with-panel':'')+'">'+
       intro+notes+box+'</div>'+mailDetails(panel,workers)+'</article>';
   }
@@ -2886,7 +2907,12 @@ function automaticHandoverLines(d){
         else dailyDraft.dayRating=d.overallRating;
         dirty=true;dayMessage='';redrawDayControl(b);return;
       }
-      if(d.dayRating&&dailyDraft){dailyDraft.ratings[d.dayRating]=dailyDraft.ratings[d.dayRating]===d.value?'':d.value;dirty=true;dayMessage='';redrawDayControl(b);return;}
+      if(d.dayRating&&dailyDraft){
+        const previous=redRatingBlock(dailyDraft);
+        dailyDraft.ratings[d.dayRating]=dailyDraft.ratings[d.dayRating]===d.value?'':d.value;
+        replaceHandoverBlock(dailyDraft,previous,redRatingBlock(dailyDraft));
+        dirty=true;dayMessage='';redrawDayControl(b);return;
+      }
       if(d.dayEffect&&dailyDraft){dailyDraft.effect=dailyDraft.effect===d.dayEffect?'':d.dayEffect;dirty=true;dayMessage='';redrawDayControl(b);return;}
       if(d.dayApproach&&dailyDraft){dailyDraft.approach=dailyDraft.approach===d.dayApproach?'':d.dayApproach;dirty=true;dayMessage='';redrawDayControl(b);return;}
       if(d.dayMore!==undefined){showFactors=!showFactors;draw();return;}
