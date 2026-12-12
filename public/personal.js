@@ -2626,7 +2626,10 @@ function automaticHandoverLines(d){
       const module=reviewModule||await import('/records/review.js');
       if(!active())return;
       reviewModule=module;
-      module.mountPersonalReview({host,section:reviewSection,notes:dayEntries(),today:today(),month:selectedTrackerMonth(),
+      module.mountPersonalReview({host,section:reviewSection,
+        notes:dayEntries().map(d=>{const parts=daySections(d);return {...d,reviewContext:[parts[0],parts[2],parts[3]].filter(Boolean).join('\n\n')};}),
+        goalRiskRecords:rows.filter(r=>r.kind==='goal'||r.kind==='risk').map(r=>({id:r.id,kind:r.kind,date:r.record_date,title:r.title,notes:r.notes,outcome:r.outcome,status:r.status})),
+        today:today(),month:selectedTrackerMonth(),
         shifts:existingNotes().map(n=>({
           id:Number.isSafeInteger(Number(n.row))&&Number(n.row)>=2?String(n.row):'',date:noteDate(n),worker:String(n.worker||''),text:String(n.text||n.detail||'')
         })),

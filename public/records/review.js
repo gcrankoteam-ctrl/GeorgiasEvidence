@@ -3,7 +3,7 @@ import { personalChartHTML } from './personal-chart.js';
 import { personalTrackerHTML } from './personal-tracker.js';
 import { ratingsHTML, ratingLabels, shadeTimelineHTML } from './personal-ratings.js';
 import { summariesHTML } from './personal-summaries.js';
-import { packHTML, downloadPersonalPack, supportNotesHTML } from './personal-pack.js';
+import { packHTML, downloadPersonalPack, supportNotesHTML, packCandidates } from './personal-pack.js';
 
 const sessions = new WeakMap();
 const sections = {overview:'Overview', summaries:'Notes', pack:'Review pack'};
@@ -15,7 +15,7 @@ const validMonth = month => validDate(month+'-01');
 
 function monthControl(state) {
   const current = new Date(state.today.slice(0,7)+'-01T12:00:00Z');
-  const months = new Set([state.month,...state.rows.map(row => row.date.slice(0,7))]);
+  const months = new Set([state.month,...state.rows.map(row => row.date.slice(0,7)),...(state.goalRiskRecords||[]).map(r=>r.date.slice(0,7)),...(state.shifts||[]).map(r=>r.date.slice(0,7))]);
   for (let i = 0; i < 12; i++) {
     months.add(current.toISOString().slice(0,7));
     current.setUTCMonth(current.getUTCMonth()-1);
@@ -36,7 +36,7 @@ function resetFilter(state) {
 function visibleProps(state) {
   return {rows:state.rows.filter(row=>row.date.startsWith(state.month+'-')), allRows:state.rows,
     month:state.month, today:state.today, week:state.week, rating:state.rating, day:state.day, measure:state.measure,
-    shifts:state.shifts, selectedShifts:state.selectedShifts, table:state.table, ratingsTable:state.ratingsTable, ratingsMode:state.ratingsMode, selectedDates:state.selectedDates, source:'personal'};
+    shifts:state.shifts, selectedShifts:state.selectedShifts, goalRiskRecords:state.goalRiskRecords||[], selectedRecords:state.selectedRecords||new Set(), packQuery:state.packQuery||'',packFilter:state.packFilter||'all',table:state.table, ratingsTable:state.ratingsTable, ratingsMode:state.ratingsMode, selectedDates:state.selectedDates, source:'personal'};
 }
 
 function disclosure(state,key,label,markup) {
@@ -76,9 +76,20 @@ function attachHandlers(state) {
     resetFilter(state);
     state.onMonth?.(value);
   }
+  view.addEventListener('input',event=>{
+    const input=event.target;
+    if(state.section!=='pack'||input.dataset.personal!=='pack-search')return;
+    state.packQuery=String(input.value).slice(0,200);
+    const caret=input.selectionStart;
+    draw(state,'[data-personal="pack-search"]');
+    const next=view.querySelector('[data-personal="pack-search"]');
+    if(Number.isInteger(caret))next?.setSelectionRange(caret,caret);
+  });
   view.addEventListener('change',event=>{
     const {value,dataset}=event.target;
-    if (dataset.personal==='measure') {
+    if(dataset.personal==='pack-filter'&&state.section==='pack'){
+      if(['all','goals','risks','days','shifts','selected'].includes(value)){state.packFilter=value;draw(state,'[data-personal="pack-filter"]');}
+    } else if (dataset.personal==='measure') {
       state.measure=value;
       draw(state,'[data-personal="measure"]');
     } else if (dataset.personal==='month'||dataset.personal==='other-month') {
@@ -153,6 +164,23 @@ function attachHandlers(state) {
       if(control){const details=control.closest('details');if(details)details.open=true;control.focus();}
       else view.querySelector('#pp-title')?.focus();
       view.querySelector('[role="status"]').textContent=state.selectedShifts.has(id)?'Support note added to the pack.':'Support note removed from the pack.';
+    } else if (action==='pack-record-toggle'&&state.section==='pack') {
+      const record=state.goalRiskRecords.find(r=>r.id===button.dataset.record);
+      if(!record)return;
+      if(state.selectedRecords.has(record.id))state.selectedRecords.delete(record.id);else state.selectedRecords.add(record.id);
+      draw(state,'[data-personal="pack-record-toggle"][data-record="'+record.id+'"]');
+      view.querySelector('[role="status"]').textContent=state.selectedRecords.has(record.id)?'Record added to the pack.':'Record removed from the pack.';
+    } else if (['pack-select-shown','pack-remove-shown','pack-clear'].includes(action)&&state.section==='pack') {
+      if(action==='pack-clear'){
+        state.selectedDates.clear();state.selectedRecords.clear();state.selectedShifts.clear();
+      }else{
+        const shown=packCandidates(visibleProps(state)),add=action==='pack-select-shown';
+        for(const r of shown.days){if(add)state.selectedDates.add(r.date);else state.selectedDates.delete(r.date);}
+        for(const r of shown.records){if(add)state.selectedRecords.add(r.id);else state.selectedRecords.delete(r.id);}
+        for(const r of shown.shifts){if(add)state.selectedShifts.set(r.id,r);else state.selectedShifts.delete(r.id);}
+      }
+      draw(state,'#pp-title');
+      view.querySelector('[role="status"]').textContent=action==='pack-clear'?'Pack selection cleared. No source notes were changed.':'Visible evidence selection updated.';
     } else if (action==='pack-download') {
       downloadPersonalPack(visibleProps(state));
     }
@@ -166,7 +194,7 @@ export function clearPersonalReview(host) {
   host.shadowRoot?.replaceChildren();
 }
 
-export function mountPersonalReview({host,notes,shifts=[],month,today,section='overview',onMonth,onOpenDay,onAddDay,onRecordView,onSection}) {
+export function mountPersonalReview({host,notes,shifts=[],goalRiskRecords=[],month,today,section='overview',onMonth,onOpenDay,onAddDay,onRecordView,onSection}) {
   if (!host||!validDate(today)||!validMonth(month)) return;
   let state=sessions.get(host);
   if (!state) {
@@ -180,7 +208,7 @@ export function mountPersonalReview({host,notes,shifts=[],month,today,section='o
     const view=document.createElement('div');
     view.className='pr-view';
     root.replaceChildren(...links,view);
-    state={host,view,section:'overview',openPanels:new Set(),selectedDates:new Set(),selectedShifts:new Map(),unidentifiedShifts:new Map(),week:0,rating:'',day:'',table:false,measure:'all',ratingsTable:false,ratingsMode:'ratings'};
+    state={host,view,section:'overview',openPanels:new Set(),selectedDates:new Set(),selectedRecords:new Set(),selectedShifts:new Map(),packQuery:'',packFilter:'all',unidentifiedShifts:new Map(),week:0,rating:'',day:'',table:false,measure:'all',ratingsTable:false,ratingsMode:'ratings'};
     sessions.set(host,state);
     attachHandlers(state);
   }
@@ -190,6 +218,9 @@ export function mountPersonalReview({host,notes,shifts=[],month,today,section='o
   const rows=adaptPersonalNotes(notes).filter(row=>validDate(row.date)&&row.date<=today);
   const dates=new Set(rows.map(row=>row.date));
   for (const date of state.selectedDates) if (!dates.has(date)) state.selectedDates.delete(date);
+  const records=goalRiskRecords.filter(r=>r&&typeof r.id==='string'&&/^[a-zA-Z0-9_-]{1,120}$/.test(r.id)&&['goal','risk'].includes(r.kind)&&validDate(r.date)&&r.date<=today&&typeof r.title==='string'&&r.title.trim());
+  const recordIds=new Set(records.map(r=>r.id));
+  for(const id of state.selectedRecords)if(!recordIds.has(id))state.selectedRecords.delete(id);
   const validShifts=shifts.filter(s=>validDate(s.date)&&s.date<=today&&typeof s.text==='string'&&s.text.trim()).map(s=>{
     if(/^\d+$/.test(s.id))return s;
     const signature=JSON.stringify([s.date,s.worker,s.text]);
@@ -197,6 +228,6 @@ export function mountPersonalReview({host,notes,shifts=[],month,today,section='o
     return {...s,id:state.unidentifiedShifts.get(signature)};
   }).sort((a,b)=>b.date.localeCompare(a.date)||Number(a.id)-Number(b.id));
   for(const s of validShifts)if(state.selectedShifts.has(s.id))state.selectedShifts.set(s.id,s);
-  Object.assign(state,{rows,shifts:validShifts,month,today,onMonth,onOpenDay,onAddDay,onRecordView,onSection});
+  Object.assign(state,{rows,shifts:validShifts,goalRiskRecords:records,month,today,onMonth,onOpenDay,onAddDay,onRecordView,onSection});
   draw(state);
 }

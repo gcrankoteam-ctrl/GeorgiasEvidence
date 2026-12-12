@@ -82,6 +82,16 @@ function adaptEntry(day) {
     fatigue:increased(ratings.fatigue,severityAnswers), swallow:increased(ratings.swallowing,difficultyAnswers),
     goal:combinedText([answerList(choices.goals).join(', '),supportTasks.includes('Autonomy') && 'Autonomy',notes.goals]),
     outcome:combinedText([notes.outcome, notes.support, appointmentOutcome && 'Appointment outcome: '+appointmentOutcome]),
+    // Keep the separate source fields for the review pack. Do not infer a risk from ratings.
+    goalCategories:[...new Set(answerList(choices.goals))],
+    goalDetails:words(notes.goals),
+    supportEnabled:words(notes.support),
+    supportMaintained:words(notes.maintained),
+    reviewOutcome:combinedText([notes.outcome,appointmentOutcome && 'Appointment outcome: '+appointmentOutcome]),
+    riskChoices:[...new Set(answerList(day.extraDay?.risks))],
+    riskReasons:[...new Set(answerList(day.extraDay?.worryReasons))],
+    riskDetails:words(day.extraDay?.notes?.risks),
+    reviewContext:words(day.reviewContext),
     note:words(notes.wellbeing)
   };
 }
