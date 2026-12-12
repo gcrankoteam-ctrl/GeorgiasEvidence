@@ -748,7 +748,7 @@ test('the personal review mounts only from the unlocked owner list, and a delaye
   let release,imports=0,passed,cleared=null,hostCount=0;
   const module={mountPersonalReview(options){passed=options;},clearPersonalReview(host){cleared=host;}};
   const scope={reviewHost:null,reviewRenderId:0,reviewModule:null,reviewSection:'overview',allowed:true,financeToken:'session',loaded:true,loadedWithFinance:false,recordsTab:'review',view:'personal',
-    existingNotes:()=>[{row:5,date:'2026-12-01',worker:'Test worker',text:'Submitted note'}],noteDate:n=>n.date,
+    existingNotes:()=>[{row:5,date:'2026-12-01',worker:'Test worker',text:'Submitted note'}],noteDate:n=>n.date,noteHoursFor:()=>2,
     today:()=> '2026-12-11',selectedTrackerMonth:()=> '2026-12',dayEntries:()=>[{id:'fixture',date:'2026-12-01'}],daySections:()=>['Written note','','Activities','Observations'],rows:[{id:'goal-1',kind:'goal',record_date:'2026-12-01',title:'Example goal',notes:'Original goal',outcome:'Example outcome',status:'ongoing'}],
     loadReview:()=>{imports++;return new Promise(resolve=>{release=resolve;});},
     document:{createElement(){hostCount++;return {isConnected:false,remove(){this.isConnected=false;}};}}};
@@ -761,7 +761,7 @@ test('the personal review mounts only from the unlocked owner list, and a delaye
   const stale=api.mountPrivateReview(outlet);assert.equal(imports,1);
   scope.financeToken='';api.clearPrivateReview();release(module);await stale;assert.equal(passed,undefined);
   scope.financeToken='second';const active=api.mountPrivateReview(outlet);release(module);await active;
-  assert.equal(passed.shifts[0].text,'Submitted note');assert.equal(passed.shifts[0].worker,'Test worker');assert.equal(passed.notes[0].id,'fixture');assert.equal(passed.notes[0].reviewContext,'Written note\n\nActivities\n\nObservations');assert.equal(passed.goalRiskRecords[0].title,'Example goal');assert.equal(passed.month,'2026-12');assert.equal(passed.host.isConnected,true);
+  assert.equal(passed.shifts[0].text,'Submitted note');assert.equal(passed.shifts[0].worker,'Test worker');assert.equal(passed.shifts[0].minutes,120);assert.equal(passed.notes[0].id,'fixture');assert.equal(passed.notes[0].reviewContext,'Written note\n\nActivities\n\nObservations');assert.equal(passed.goalRiskRecords[0].title,'Example goal');assert.equal(passed.month,'2026-12');assert.equal(passed.host.isConnected,true);
   const host=passed.host;await api.mountPrivateReview(outlet);assert.equal(passed.host,host);assert.equal(hostCount,2);
   api.clearPrivateReview();assert.equal(cleared,host);assert.equal(host.isConnected,false);
 });

@@ -2630,9 +2630,9 @@ function automaticHandoverLines(d){
         notes:dayEntries().map(d=>{const parts=daySections(d);return {...d,reviewContext:[parts[0],parts[2],parts[3]].filter(Boolean).join('\n\n')};}),
         goalRiskRecords:rows.filter(r=>r.kind==='goal'||r.kind==='risk').map(r=>({id:r.id,kind:r.kind,date:r.record_date,title:r.title,notes:r.notes,outcome:r.outcome,status:r.status})),
         today:today(),month:selectedTrackerMonth(),
-        shifts:existingNotes().map(n=>({
-          id:Number.isSafeInteger(Number(n.row))&&Number(n.row)>=2?String(n.row):'',date:noteDate(n),worker:String(n.worker||''),text:String(n.text||n.detail||'')
-        })),
+        shifts:existingNotes().map(n=>{const recordedHours=noteHoursFor([n]);return {
+          id:Number.isSafeInteger(Number(n.row))&&Number(n.row)>=2?String(n.row):'',date:noteDate(n),worker:String(n.worker||''),text:String(n.text||n.detail||''),minutes:recordedHours===null?null:Math.round(recordedHours*60)
+        };}),
         onMonth(value){
           if(!active()||!/^\d{4}-(0[1-9]|1[0-2])$/.test(value)||value>today().slice(0,7)||selectedTrackerMonth()===value)return;
           trackerMonth=value;selectedSavedNote='';trendOffset=0;trendWeek='';draw();loadNdisSummary(true);

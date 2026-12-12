@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {adaptPersonalNotes} from '../public/records-note-adapter.js';
 import {packHTML,packCandidates,selectedEvidence} from '../public/records/personal-pack.js';
-import {reportEditorHTML,reportPreviewHTML,hasReportDraft,reportStatus,newReportDraft,recordedGoalChoices,reportSources,reportSignature,reportReviewed,reportFields,emptyReportGoal} from '../public/records/personal-report.js';
+import {reportEditorHTML,reportPreviewHTML,hasReportDraft,reportStatus,newReportDraft,recordedGoalChoices,reportSources,reportSignature,reportReviewed,reportFields,emptyReportGoal,generateAutomaticReport,syncAutomaticDraft,markReportEdited} from '../public/records/personal-report.js';
 
 const today='2026-12-13',month='2026-12';
 const day=(id,date,patch={})=>({id,date,ratings:{},choices:{},notes:{},share:{},...patch});
@@ -15,7 +15,7 @@ function fixture(){
   day('c','2026-11-20',{notes:{goals:'Earlier goal'},extraDay:{risks:['Earlier risk']}}),
   day('d','2026-12-09',{ratings:{pain:'More'},notes:{wellbeing:'Rating alone is not a risk statement'}}),
  ]);
- const shifts=[{id:'5',date:'2026-12-10',worker:'Example worker',text:'Original shift text <verbatim>'},{id:'6',date:'2026-12-11',worker:'Other worker',text:'Unselected shift'}];
+ const shifts=[{id:'5',date:'2026-12-10',worker:'Example worker',text:'Original shift text <verbatim>',minutes:180},{id:'6',date:'2026-12-11',worker:'Other worker',text:'Unselected shift'}];
  const goalRiskRecords=[{id:'goal-1',kind:'goal',date:'2026-12-03',title:'Saved goal',notes:'Goal text',outcome:'Goal outcome',status:'ongoing'},
   {id:'risk-1',kind:'risk',date:'2026-12-04',title:'Saved risk',notes:'Risk text',outcome:'Risk outcome',status:'review'}];
  return {rows:days.filter(d=>d.date.startsWith(month)),allRows:days,month,today,shifts,goalRiskRecords,selectedDates:new Set(['2026-12-10','2026-11-20']),selectedRecords:new Set(['goal-1','risk-1']),selectedShifts:new Map([['5',shifts[0]]]),packQuery:'',packFilter:'all'};
@@ -163,7 +163,7 @@ test('report editing and source linking update state and invalidate a reviewed d
  const view={innerHTML:'',addEventListener(e,fn){handlers[e]=fn;},querySelector(s){if(s==='[data-report-preview]')return preview;if(s==='[data-report-status]')return status;if(s==='[data-personal="report-reviewed"]')return reviewed;return null;}};
  const state={...props,view,host:{replaceChildren(){},querySelector(){return null;}},section:'pack',rows:props.allRows,goalRiskRecords:props.goalRiskRecords,openPanels:new Set(['report']),reportDraft:draft};
  const src=readFileSync(new URL('../public/records/review.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace(/export function/g,'function');
- const api=runInNewContext(src+';attachHandlers',{packCandidates,packHTML,selectedEvidence,newReportDraft,emptyReportGoal,reportFields,recordedGoalChoices,reportSources,reportSignature,reportReviewed,reportPreviewHTML,reportStatus});
+ const api=runInNewContext(src+';attachHandlers',{packCandidates,packHTML,selectedEvidence,newReportDraft,emptyReportGoal,reportFields,recordedGoalChoices,reportSources,reportSignature,reportReviewed,reportPreviewHTML,reportStatus,syncAutomaticDraft,markReportEdited,hasReportDraft});
  api(state);
  const options=recordedGoalChoices(selection),idx=options.findIndex(c=>c.label==='Home and daily activities');
  handlers.change({target:{value:String(idx),dataset:{personal:'report-use-goal',goal:'g1'}}});
@@ -195,4 +195,84 @@ test('deployed static handler serves the report module imported by the private r
  assert.equal(css.status,200);assert.match(css.headers.get('content-type'),/^text\/css/);
  const privateFile=await route(new Request('https://app.example/lib/api-core.mjs'));
  assert.equal(privateFile.status,404);
+});
+
+test('automatic report assembles each recorded goal with dated evidence, actual support durations and explicit without-support wording',()=>{
+ const props=fixture(),selection=selectedEvidence(props);
+ selection.shifts=selection.shifts.map(s=>({...s,text:'I helped with laundry. Without help, essential tasks might remain unfinished. The participant made progress with the task.'}));
+ const draft=generateAutomaticReport(selection);
+ assert.equal(draft.auto,true);
+ const home=draft.goals.find(g=>g.fields.goal.includes('personal care'));
+ assert.ok(home);
+ assert.match(home.fields.support,/Support enabled laundry/);
+ assert.match(home.fields.support,/I helped with laundry/);
+ assert.match(home.fields.progress,/Maintained a routine/);
+ assert.match(home.fields.barriers,/Physical injury/);
+ assert.match(home.fields.barriers,/Fatigue or poor sleep/);
+ assert.match(home.fields.withoutSupport,/Without help, essential tasks might remain unfinished/);
+ assert.match(home.fields.frequency,/1 of 1 linked My day dates/);
+ assert.match(home.fields.frequency,/Recommended future frequency is not yet confirmed/);
+ assert.match(home.fields.duration,/2 hours/);
+ assert.match(home.fields.duration,/recorded duration, not a recommendation/);
+ assert.match(home.fields.duration,/Worker shift notes separately record 3 hours/);
+ assert.match(home.fields.duration,/Do not add this to the My day total/);
+ assert.deepEqual(home.sources,['day:2026-12-10','shift:5']);
+ assert.match(home.fields.measure,/Suggested tracking/);
+ assert.ok(draft.goals.some(g=>g.kind==='unlinked'&&g.sources.includes('record:risk-1')));
+ const preview=reportPreviewHTML(selection,draft);
+ assert.match(preview,/Automatically assembled from selected recorded evidence/);
+ assert.match(preview,/Other selected evidence/);
+ assert.doesNotMatch(preview,/Unselected goal|Unselected shift|Private unselected note/);
+});
+test('automatic report avoids fabricating a goal, risk, outcome or recommendation when evidence is missing',()=>{
+ const row={date:'2026-12-10',source:'personal',minutes:null,entries:[{minutes:60},{minutes:120}]};
+ const selection={days:[row],records:[],shifts:[],total:1};
+ const draft=generateAutomaticReport(selection),goal=draft.goals[0];
+ assert.equal(goal.kind,'unlinked');
+ assert.match(goal.fields.goal,/NDIS goal wording not recorded/);
+ assert.match(goal.fields.duration,/Conflicting daily durations were excluded/);
+ assert.match(goal.fields.frequency,/Recommended future frequency is not yet confirmed/);
+ assert.match(goal.fields.withoutSupport,/did not identify an explicit without-support statement/);
+ assert.match(goal.fields.progress,/Do not infer improvement/);
+ assert.doesNotMatch(goal.fields.duration,/3 hours/);
+});
+test('automatic draft tracks changes in selected evidence and retains manual edits until explicitly regenerated',()=>{
+ const props=fixture(),draft=newReportDraft(),selection=selectedEvidence(props);
+ syncAutomaticDraft(selection,draft);
+ assert.ok(hasReportDraft(draft));
+ const original=draft.goals.map(g=>g.fields.goal);
+ draft.reviewedSignature=reportSignature(selection,draft);
+ assert.equal(reportReviewed(selection,draft),true);
+ props.selectedDates.delete('2026-11-20');
+ const next=selectedEvidence(props);
+ syncAutomaticDraft(next,draft);
+ assert.equal(reportReviewed(next,draft),false);
+ assert.notDeepEqual(draft.goals.map(g=>g.fields.goal),original);
+ draft.goals[0].fields.support='My edited support recommendation';
+ markReportEdited(draft);
+ props.selectedShifts.clear();
+ syncAutomaticDraft(selectedEvidence(props),draft);
+ assert.equal(draft.goals[0].fields.support,'My edited support recommendation');
+ assert.equal(draft.auto,false);
+ syncAutomaticDraft(selectedEvidence(props),draft,true);
+ assert.equal(draft.auto,true);
+ assert.notEqual(draft.goals[0].fields.support,'My edited support recommendation');
+ props.selectedDates.clear();props.selectedRecords.clear();
+ syncAutomaticDraft(selectedEvidence(props),draft);
+ assert.equal(hasReportDraft(draft),false);
+});
+test('generate from this month automatically selects the current month and creates the report without manual typing',()=>{
+ const props=fixture(),draft=newReportDraft();
+ props.selectedDates.clear();props.selectedRecords.clear();props.selectedShifts.clear();
+ const handlers={},status={textContent:''},view={innerHTML:'',addEventListener(e,fn){handlers[e]=fn;},querySelector(s){return s==='[role="status"]'?status:null;}};
+ const state={...props,view,host:{replaceChildren(){},querySelector(){return null;}},section:'pack',rows:props.allRows,goalRiskRecords:props.goalRiskRecords,openPanels:new Set(),reportDraft:draft,packFilter:'goals',packQuery:'no match'};
+ const src=readFileSync(new URL('../public/records/review.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace(/export function/g,'function');
+ const api=runInNewContext(src+';attachHandlers',{packCandidates,packHTML,selectedEvidence,newReportDraft,emptyReportGoal,reportFields,recordedGoalChoices,reportSources,reportSignature,reportReviewed,reportPreviewHTML,reportStatus,syncAutomaticDraft,markReportEdited,hasReportDraft,confirm:()=>true});
+ api(state);
+ handlers.click({target:{closest(){return {dataset:{personal:'report-generate'}};}}});
+ assert.deepEqual([...state.selectedDates].sort(),['2026-12-09','2026-12-10','2026-12-11']);
+ assert.equal(state.selectedRecords.size,2);assert.equal(state.selectedShifts.size,2);
+ assert.ok(hasReportDraft(draft));assert.match(view.innerHTML,/Automatically assembled from selected recorded evidence/);
+ assert.match(status.textContent,/Automatic report generated/);
+ assert.equal(state.rows.length,4);assert.equal(state.goalRiskRecords.length,2);
 });

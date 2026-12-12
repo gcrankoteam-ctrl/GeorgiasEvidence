@@ -80,7 +80,7 @@
 .pp-report-preview>h2{font-size:1.05rem;border-bottom:2px solid var(--action);padding-bottom:.35rem}
 .pp-report-goal{border-bottom:1px solid var(--line-soft);padding:.85rem 0;overflow-wrap:anywhere}
 .pp-report-goal h3{font-size:1rem;line-height:1.4}
-.pp-report-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(12rem,100%),1fr));gap:.65rem .85rem;margin:.65rem 0}
+.pp-report-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:.65rem .85rem;margin:.65rem 0}
 .pp-report-fields dt{font-weight:650;font-size:.85rem;color:var(--muted)}
 .pp-report-fields dd{white-space:pre-wrap;overflow-wrap:anywhere;margin:.15rem 0 0;font-size:.94rem}
 .pp-report-missing{color:var(--muted);font-size:.86rem}

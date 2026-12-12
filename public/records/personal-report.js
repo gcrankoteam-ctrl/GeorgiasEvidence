@@ -23,7 +23,7 @@ const starters={
   'Professional and creative pursuits':'I want to participate in meaningful work and creative activities while receiving the help I need with daily tasks.'
 };
 export function emptyReportGoal(id){return {id,fields:Object.fromEntries(reportFields.map(([key])=>[key,''])),sources:[]};}
-export function newReportDraft(){return {nextId:2,goals:[emptyReportGoal('g1')],reviewedSignature:''};}
+export function newReportDraft(){return {nextId:2,goals:[emptyReportGoal('g1')],reviewedSignature:'',auto:true,origin:'automatic',evidenceSignature:''};}
 export function reportSources(selection){
   const daily=(selection.days||[]).map(row=>({id:'day:'+row.date,label:dateLabel(row.date)+' · My day note',row}));
   const records=(selection.records||[]).map(row=>({id:'record:'+row.id,label:dateLabel(row.date)+' · '+(row.kind==='goal'?'Goal record':'Risk record')+' · '+row.title,row}));
@@ -49,9 +49,126 @@ export function recordedGoalChoices(selection){
   for(const row of selection.records||[])if(row.kind==='goal')add(row.title,row.title,'record:'+row.id);
   return [...choices.values()].sort((a,b)=>a.label.localeCompare(b.label));
 }
+// Assemble evidence from explicit recorded categories and dated source wording.
+// Same-day worker observations are context, not proof of a particular goal outcome.
+const entriesOf=row=>row.entries?.length?row.entries:[row];
+const unique=values=>[...new Set(values.filter(Boolean))];
+const riskText=entry=>[
+  Array.isArray(entry.riskChoices)&&entry.riskChoices.length?'Worries recorded: '+entry.riskChoices.join(', '):'',
+  Array.isArray(entry.riskReasons)&&entry.riskReasons.length?'Reasons recorded: '+entry.riskReasons.join(', '):'',
+  text(entry.riskDetails)
+].filter(Boolean).join('. ');
+function excerpt(value,limit=380){
+  const clean=text(value).replace(/\s+/g,' ');
+  if(clean.length<=limit)return clean;
+  const end=clean.lastIndexOf(' ',limit);
+  return clean.slice(0,end>limit*.7?end:limit)+' (excerpt)';
+}
+function dated(label,date,value){return text(value)?dateLabel(date)+', '+label+': '+excerpt(value):'';}
+function contextLines(entry){
+  return text(entry.reviewContext).split('\n').map(l=>l.trim()).filter(l=>/^(?:Things I could not manage|Other things I could not manage|Wellbeing):/i.test(l));
+}
+function dayExamples(days,read,limit=4){
+  const lines=[];
+  for(const row of [...days].sort((a,b)=>b.date.localeCompare(a.date)))for(const entry of entriesOf(row)){
+    const value=read(entry);
+    for(const part of Array.isArray(value)?value:[value])if(text(part))lines.push(dated('My day',row.date,part));
+  }
+  return unique(lines).slice(0,limit);
+}
+function matchingSentences(value,pattern){
+  const source=text(value);
+  const sentences=typeof Intl.Segmenter==='function'?Array.from(new Intl.Segmenter('en-AU',{granularity:'sentence'}).segment(source),part=>part.segment):source.split(/(?<=[.!?])\s+|\n+/);
+  return sentences.filter(sentence=>pattern.test(sentence));
+}
+function workerExamples(shifts,pattern,limit=3){
+  const lines=[];
+  for(const note of [...shifts].sort((a,b)=>b.date.localeCompare(a.date))){
+    const source=text(note.text);
+    const sentences=matchingSentences(source,pattern);
+    for(const sentence of sentences)lines.push(dated('Shift note, '+(note.worker||'worker not recorded'),note.date,sentence));
+  }
+  return unique(lines).slice(0,limit);
+}
+function recordExamples(records,read,limit=3){
+  return unique(records.map(row=>dated(row.kind==='goal'?'Saved goal, '+row.title:'Saved risk, '+row.title,row.date,read(row)))).slice(0,limit);
+}
+function paragraph(lead,examples,fallback){
+  return examples.length?lead+'\n'+examples.join('\n'):fallback;
+}
+function hours(minutes){
+  const h=Math.floor(minutes/60),m=minutes%60;
+  return [h?h+' '+(h===1?'hour':'hours'):'',m||!h?m+' '+(m===1?'minute':'minutes'):''].filter(Boolean).join(' ');
+}
+const measureSuggestions={
+  'Home and daily activities':'Track essential personal care and household tasks attempted, completed, or not managed, and the assistance required.',
+  'Physical health':'Track recorded participation, attendance, support required, and changes in functional capacity.',
+  'Communication and autonomy':'Track how I communicate needs and choices, the support used, and situations where I need extra assistance.',
+  'Emotional wellbeing':'Track daily demands, regulation support used, and tasks I can continue or need to stop.',
+  'Relationships and community':'Track community and social activities attempted, support needed, and barriers to participation.',
+  'Professional and creative pursuits':'Track meaningful work or creative activities attempted, assistance needed, and barriers.'
+};
+const impactPattern=/\b(?:difficulty|difficult|harder|could not|unable|needed help|needed assistance|fatigue|pain|unsafe|struggl(?:ed|ing))\b/i;
+const supportPattern=/\b(?:helped|assisted|supported|prompted|reassured|supervised|provided support|support with|completed tasks)\b/i;
+const outcomePattern=/\b(?:made progress|maintained|made some progress|was able|completed|participated|achieved|accomplished)\b/i;
+const barriersPattern=/\b(?:risk|worried|worry|barrier|unsafe|difficulty|fatigue|pain|overwhelmed)\b/i;
+const withoutPattern=/\b(?:without (?:help|support|assistance|this support|the support)|if (?:support|help|assistance) (?:was|were|is) not (?:available|provided))\b/i;
+function automaticGoal(choice,selection,index){
+  const explicit=new Set(choice.sources),days=(selection.days||[]).filter(row=>explicit.has('day:'+row.date));
+  const dates=new Set(days.map(row=>row.date));
+  const goalRecords=(selection.records||[]).filter(row=>row.kind==='goal'&&explicit.has('record:'+row.id));
+  const riskRecords=(selection.records||[]).filter(row=>row.kind==='risk'&&(dates.has(row.date)||explicit.has('record:'+row.id)));
+  const shifts=(selection.shifts||[]).filter(row=>dates.has(row.date)||explicit.has('shift:'+row.id));
+  const goal=emptyReportGoal('g'+(index+1)),f=goal.fields;
+  goal.kind=choice.label==='Unlinked evidence'?'unlinked':'goal';
+  goal.sources=unique([...choice.sources,...riskRecords.map(r=>'record:'+r.id),...shifts.map(r=>'shift:'+r.id)]);
+  f.goal=choice.wording;
+  const impact=[...dayExamples(days,e=>unique([e.note,...contextLines(e)])),...workerExamples(shifts,impactPattern)];
+  f.impact=paragraph('Functional difficulties and context recorded in the linked notes:',impact,'The automatic draft did not identify a specific functional-impact statement for this goal. Review the original evidence.');
+  const support=[...dayExamples(days,e=>unique([e.support,e.assistance&&'Highest assistance recorded: '+e.assistance,e.supportEnabled&&'What support enabled: '+e.supportEnabled,e.supportMaintained&&'What support helped maintain: '+e.supportMaintained])),
+    ...workerExamples(shifts,supportPattern),...recordExamples(goalRecords,r=>r.notes)];
+  f.support=paragraph('Support and goal context recorded in the linked sources:',support,'The automatic draft did not identify a specific assistance description. Review the original evidence.')+
+    '\nConfirm proposed future support and its rationale with the treating team. These records describe observed support, not a prescribed support plan.';
+  const timed=days.filter(row=>Number.isSafeInteger(row.minutes)&&row.minutes>=0),positive=timed.filter(row=>row.minutes>0);
+  const conflicts=days.filter(row=>!Number.isSafeInteger(row.minutes)&&new Set(entriesOf(row).filter(e=>Number.isSafeInteger(e.minutes)&&e.minutes>=0).map(e=>e.minutes)).size>1).length;
+  f.frequency=days.length?'Recorded support time on '+timed.length+' of '+days.length+' linked My day dates; '+positive.length+' recorded more than zero support time. '+(days.length-timed.length)+' have no single recorded duration. Recommended future frequency is not yet confirmed.':'No linked day-level support frequency is available. Recommended future frequency is not yet confirmed.';
+  f.duration=timed.length?'My day records total '+hours(timed.reduce((sum,row)=>sum+row.minutes,0))+' on the linked dates. Daily recorded range: '+hours(Math.min(...timed.map(r=>r.minutes)))+' to '+hours(Math.max(...timed.map(r=>r.minutes)))+'. '+(conflicts?conflicts+' conflicting daily durations excluded. ':'')+'This is recorded duration, not a recommendation.':'No single recorded My day support duration is available.'+(conflicts?' Conflicting daily durations were excluded.':'')+' Proposed duration needs confirmation.';
+  const timedShifts=shifts.filter(row=>Number.isSafeInteger(row.minutes)&&row.minutes>=0);
+  if(shifts.length)f.frequency+=' '+shifts.length+' linked shift note'+(shifts.length===1?'':'s')+' selected, not necessarily the full roster.';
+  if(timedShifts.length)f.duration+=' Worker shift notes separately record '+hours(timedShifts.reduce((sum,row)=>sum+row.minutes,0))+' across '+timedShifts.length+' selected note'+(timedShifts.length===1?'':'s')+'. Do not add this to the My day total.';
+  const progress=[...dayExamples(days,e=>unique([e.supportEnabled&&'What support enabled: '+e.supportEnabled,e.supportMaintained&&'What support helped maintain: '+e.supportMaintained,Object.hasOwn(e,'reviewOutcome')?e.reviewOutcome:e.outcome])),...recordExamples(goalRecords,r=>r.outcome),...workerExamples(shifts,outcomePattern)];
+  f.progress=paragraph('Recorded outcomes, participation and maintenance in dated source notes:',progress,'The automatic draft did not identify an explicit progress or maintenance outcome. Do not infer improvement from attendance or support hours alone.');
+  const barriers=[...dayExamples(days,e=>riskText(e)),...recordExamples(riskRecords,r=>[r.notes,r.outcome].filter(text).join(' ')),...workerExamples(shifts,barriersPattern)];
+  f.barriers=paragraph('Recorded worries, reasons and worker observations on linked dates:',barriers,'The automatic draft did not identify a specific barrier or risk description. This does not establish that risk is absent.');
+  const without=[...workerExamples(shifts,withoutPattern),...recordExamples(riskRecords,r=>[r.notes,r.outcome].filter(v=>withoutPattern.test(text(v))).join(' ')),...dayExamples(days,e=>[...matchingSentences(e.riskDetails,withoutPattern),...matchingSentences(e.reviewContext,withoutPattern)])];
+  f.withoutSupport=paragraph('The selected notes explicitly describe possible consequences without assistance:',without,'The automatic draft did not identify an explicit without-support statement. Review the source notes and confirm likely consequences rather than assuming them.');
+  f.measure='Suggested tracking to agree with the participant and treating team: '+(measureSuggestions[choice.label]||'Compare dated records of functional activities, assistance required, and what is maintained or changes. Confirm a specific functional outcome measure.');
+  return goal;
+}
+export function generateAutomaticReport(selection,draft=newReportDraft()){
+  const choices=recordedGoalChoices(selection);
+  const sources=reportSources(selection);
+  const groups=choices.length?choices:sources.length?[{label:'Unlinked evidence',wording:'NDIS goal wording not recorded in the selected evidence. Confirm the applicable goal.',sources:sources.map(source=>source.id)}]:[];
+  const goals=groups.map((choice,i)=>automaticGoal(choice,selection,i));
+  const linked=new Set(goals.flatMap(goal=>goal.sources));
+  // Source evidence without a recorded goal remains explicitly unlinked, not a fabricated goal.
+  const unlinked=sources.filter(source=>!linked.has(source.id)).map(source=>source.id);
+  if(unlinked.length)goals.push(automaticGoal({label:'Unlinked evidence',wording:'NDIS goal link not recorded for these additional selected sources. Confirm the applicable goal.',sources:unlinked},selection,goals.length));
+  return {...draft,auto:true,origin:'automatic',goals:goals.length?goals:[emptyReportGoal('g1')],nextId:Math.max(2,goals.length+1),unlinked,reviewedSignature:'',evidenceSignature:JSON.stringify([selection.days||[],selection.records||[],selection.shifts||[]])};
+}
+export function syncAutomaticDraft(selection,draft,force=false){
+  if(!draft||(!force&&!draft.auto))return draft;
+  const signature=JSON.stringify([selection.days||[],selection.records||[],selection.shifts||[]]);
+  if(!force&&signature===draft.evidenceSignature)return draft;
+  Object.assign(draft,generateAutomaticReport(selection,draft));
+  return draft;
+}
+export function markReportEdited(draft){
+  draft.auto=false;draft.origin=draft.origin==='automatic'||draft.origin==='automatic-edited'?'automatic-edited':'manual';draft.reviewedSignature='';
+}
 export function hasReportDraft(draft){return !!draft?.goals?.some(goal=>reportFields.some(([key])=>text(goal.fields?.[key])));}
 export function reportSignature(selection,draft){
-  return JSON.stringify([selection.days||[],selection.records||[],selection.shifts||[],(draft?.goals||[]).map(g=>[g.fields,g.sources])]);
+  return JSON.stringify([selection.days||[],selection.records||[],selection.shifts||[],(draft?.goals||[]).map(g=>[g.kind,g.fields,g.sources])]);
 }
 export function reportReviewed(selection,draft){return !!draft?.reviewedSignature&&draft.reviewedSignature===reportSignature(selection,draft);}
 export function reportStatus(selection,draft){return reportReviewed(selection,draft)?'You marked this draft and the selected evidence as reviewed. Nothing has been submitted.':'Draft not marked reviewed. Check the wording and selected evidence before sharing.';}
@@ -62,25 +179,25 @@ function sourceLabels(selection,goal){
 function authoredGoals(draft){return (draft?.goals||[]).filter(goal=>reportFields.some(([key])=>text(goal.fields?.[key])));}
 export function reportPreviewHTML(selection,draft,printable=false){
   const goals=authoredGoals(draft),reviewed=reportReviewed(selection,draft);
-  if(!goals.length)return printable?'':'<p class="pp-hint">No report wording added yet. The download contains your selected source evidence.</p>';
-  return '<section class="pp-report-preview"><h2>Participant review report draft</h2><p class="pp-review-state">'+escape(reviewed?'Participant marked this draft reviewed.':'Draft, not marked reviewed.')+' This is participant-authored wording, not a clinician assessment.</p>'+
+  if(!goals.length)return printable?'':'<p class="pp-hint">Choose evidence below, or generate from this month. The report will be assembled automatically.</p>';
+  return '<section class="pp-report-preview"><h2>Participant review report draft</h2><p class="pp-review-state">'+escape(reviewed?'Participant marked this draft reviewed.':'Draft, not marked reviewed.')+' '+escape(draft?.origin==='automatic'?'Automatically assembled from selected recorded evidence. Examples are dated excerpts, with full selected evidence below. Goal wording and tracking suggestions require confirmation. Same-day worker notes are contextual evidence, not confirmed goal outcomes.':draft?.origin==='automatic-edited'?'Automatically assembled and edited by the participant.':'Participant-authored wording.')+' This is not a clinician assessment.</p>'+
     goals.map((goal,i)=>{
       const labels=sourceLabels(selection,goal);
       const lost=(goal.sources||[]).length-labels.length;
-      return '<article class="pp-report-goal"><h3>Goal '+(i+1)+(text(goal.fields?.goal)?', '+escape(goal.fields.goal):'')+'</h3>'+(!text(goal.fields?.goal)?'<p class="pp-report-missing">No goal wording drafted.</p>':'')+'<dl class="pp-report-fields">'+
+      return '<article class="pp-report-goal"><h3>'+(goal.kind==='unlinked'?'Other selected evidence':'Goal '+(i+1))+(text(goal.fields?.goal)?', '+escape(goal.fields.goal):'')+'</h3>'+(!text(goal.fields?.goal)?'<p class="pp-report-missing">No goal wording drafted.</p>':'')+'<dl class="pp-report-fields">'+
         reportFields.filter(([key])=>key!=='goal').map(([key,label])=>'<div><dt>'+escape(label)+'</dt><dd'+(text(goal.fields?.[key])?'':' class="pp-report-missing"')+'>'+escape(text(goal.fields?.[key])||'Not drafted')+'</dd></div>').join('')+
         '</dl><div class="pp-report-links"><h4>Linked source evidence</h4>'+(labels.length?'<ul>'+labels.map(label=>'<li>'+escape(label)+'</li>').join('')+'</ul>':'<p class="pp-report-missing">No selected source linked to this goal.</p>')+
         (lost?'<p class="pp-report-missing">A previously linked source is no longer selected.</p>':'')+'</div></article>';
-    }).join('')+'</section>';
+    }).join('')+(draft?.unlinked?.length?'<div class="pp-report-links"><p>Evidence without a recorded goal link is included as context, rather than being assigned to an existing goal.</p></div>':'')+'</section>';
 }
 export function reportEditorHTML(selection,draft){
   const state=draft||newReportDraft(),sources=reportSources(selection),choices=recordedGoalChoices(selection);
-  return '<section class="pp-report-editor" aria-labelledby="pp-report-title"><header><div><h2 id="pp-report-title">Review report draft</h2><p class="pp-hint">Use the recorded evidence to describe your support needs. Confirm your plan goal and any proposed frequency or duration. Drafts stay in this unlocked session until you download. <a href="https://ndis.gov.au/providers/working-participants/allied-health-professionals/how-write-plan-reassessment-report" target="_blank" rel="noopener noreferrer">NDIS report guidance</a>.</p></div><button type="button" class="button" data-personal="report-add">Add goal</button></header>'+
+  return '<section class="pp-report-editor" aria-labelledby="pp-report-title"><header><div><h2 id="pp-report-title">Review report draft</h2><p class="pp-hint"><span data-report-mode>'+escape(state.auto?'This draft updates automatically when you select evidence. You can edit any field.':'Your edits are retained. Regenerate the report to replace them with an automatic draft.')+'</span> Confirm plan goals and proposed frequency or duration. Drafts stay in this unlocked session until you download. <a href="https://ndis.gov.au/providers/working-participants/allied-health-professionals/how-write-plan-reassessment-report" target="_blank" rel="noopener noreferrer">NDIS report guidance</a>.</p></div><button type="button" class="button" data-personal="report-add">Add goal</button></header>'+
     state.goals.map((goal,i)=>{
       const starter=choices.length?'<label class="pp-report-starter">Start from a recorded goal<select data-personal="report-use-goal" data-goal="'+escape(goal.id)+'"><option value="">Choose a recorded goal</option>'+choices.map((choice,j)=>'<option value="'+j+'">'+escape(choice.label)+'</option>').join('')+'</select><small>Suggested wording, confirm against your actual plan.</small></label>':'<p class="pp-hint">Select goal evidence in the picker below to see goal starters.</p>';
       const fields=reportFields.map(([key,label,placeholder])=>'<label class="pp-report-field'+(key==='goal'?' pp-report-wide':'')+'"><span>'+escape(label)+'</span><textarea data-personal="report-field" data-goal="'+escape(goal.id)+'" data-field="'+key+'" maxlength="5000" rows="'+(['frequency','duration'].includes(key)?2:3)+'" placeholder="'+escape(placeholder)+'">'+escape(goal.fields?.[key]||'')+'</textarea></label>').join('');
       const links=sources.length?'<details class="pp-report-source-picker"><summary>Link selected evidence to this goal, '+sourceLabels(selection,goal).length+' linked</summary><div>'+sources.map(source=>'<label><input type="checkbox" data-personal="report-source" data-goal="'+escape(goal.id)+'" value="'+escape(source.id)+'" '+((goal.sources||[]).includes(source.id)?'checked':'')+'>'+escape(source.label)+'</label>').join('')+'</div></details>':'<p class="pp-hint">Select dated records or shift notes before linking evidence.</p>';
-      return '<article class="pp-report-edit-card"><header><h3>Goal '+(i+1)+'</h3><button type="button" class="button" data-personal="report-remove" data-goal="'+escape(goal.id)+'">Remove goal draft</button></header>'+starter+'<div class="pp-report-grid">'+fields+'</div>'+links+'</article>';
+      return '<article class="pp-report-edit-card"><header><h3>'+(goal.kind==='unlinked'?'Other selected evidence':'Goal '+(i+1))+'</h3><button type="button" class="button" data-personal="report-remove" data-goal="'+escape(goal.id)+'">Remove goal draft</button></header>'+starter+'<div class="pp-report-grid">'+fields+'</div>'+links+'</article>';
     }).join('')+
     '<label class="pp-report-review"><input type="checkbox" data-personal="report-reviewed" '+(reportReviewed(selection,state)?'checked':'')+' '+(selection.total||hasReportDraft(state)?'':'disabled')+'>I have reviewed this draft and the selected evidence.</label>'+
     '<p class="pp-review-state" data-report-status>'+escape(reportStatus(selection,state))+'</p></section>';
