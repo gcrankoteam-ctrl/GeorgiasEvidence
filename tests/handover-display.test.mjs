@@ -10,9 +10,9 @@ const safe=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;
 function fixture(handovers=[]){
   const rows=[];
   const api=runInNewContext(helpers+`;({
-    messageMarkup,lateHandoverMarkup,blankDay,dailyRecord,
+    messageMarkup,lateHandoverMarkup,blankDay,dailyRecord,handoverDates,
     preview(p,busy=false){lateHandoverPreview=p;lateHandoverBusy=busy;return lateHandoverMarkup();}
-  })`,{rows,crypto,safe,today:()=>date,formatDate:String,monthSourceData:{handovers}});
+  })`,{rows,crypto,safe,today:()=>date,formatDate:String,data:null,monthSourceData:{handovers}});
   return {api,rows};
 }
 
@@ -50,16 +50,52 @@ test('previews escape content, support notes alone and stay on their selected da
   assert.match(api.preview({...item,lines:['<body>\nNext']}),/&lt;body&gt;\nNext/);
 });
 
-test('drafts and recorded handovers do not imply delivery or expose private text',()=>{
-  const {api,rows}=fixture([{date:'9 Dec 2026',worker:'<worker>',comment:'First\n<second>'}]);
+test('the next email, last handover, Sunday draft and history use their own saved content',()=>{
+  const {api,rows}=fixture([
+    {date:'6 Dec 2026',worker:'One',comment:'Older record'},
+    {date:'08/12/2026',worker:'<worker>',comment:'First\n<second>'}
+  ]);
   const day=api.blankDay(date);
-  day.notes={handover:'<draft>',observation:'Private answer'};
-  day.handoverOverride='Separate email wording';
+  day.notes={handover:'<old draft>',observation:'Private answer',support:'Sunday selection'};
+  day.share[1]={sunday:true};
+  day.handoverOverride='Saved <email>';
   rows.push(api.dailyRecord(day));
-  const html=api.messageMarkup();
-  assert.match(html,/&lt;draft&gt;[\s\S]*data-edit-draft/);
-  assert.match(html,/<summary>.*9 Dec 2026.*&lt;worker&gt;.*<\/summary>.*First\n&lt;second&gt;/);
-  assert.doesNotMatch(html,/Private answer|Separate email wording|data-late-confirm|class="handover-status"/);
+  for(const [key,wording] of [['2026-12-08','Yesterday wording'],['2026-12-07','Monday wording']]){
+    rows.push(api.dailyRecord({...api.blankDay(key),handoverOverride:wording}));
+  }
+  const html=api.messageMarkup(12);
+  const headings=['Next handover email','Last handover','Upcoming Sunday email','Handover history'];
+  const starts=headings.map(title=>html.indexOf('<h2>'+title+'</h2>'));
+  assert.ok(starts.every((pos,i)=>pos>=0&&(!i||pos>starts[i-1])));
+  const [next,last,sunday,history]=starts.map((pos,i)=>html.slice(pos,starts[i+1]));
+  assert.match(next,/Saved &lt;email&gt;/);
+  assert.doesNotMatch(next.replace(/<details\b[^>]*>[\s\S]*?<\/details>/g,''),/old draft|Sunday selection|Yesterday wording/);
+  assert.match(html,/<details\b[^>]*>[\s\S]*?&lt;old draft&gt;/);
+  assert.match(last,/Yesterday wording/);
+  assert.match(last,/&lt;worker&gt;/);
+  assert.match(last,/First\n&lt;second&gt;/);
+  assert.doesNotMatch(last,/Monday wording|Older record/);
+  assert.match(sunday,/Sunday selection/);
+  assert.match(history,/Monday wording[\s\S]*Older record/);
+  assert.doesNotMatch(html,/Private answer|<worker>|<email>|<second>|data-late-confirm|class="handover-status"/);
+});
+
+test('history preserves earlier records beyond the first thirty',()=>{
+  const handovers=Array.from({length:35},(_,i)=>({
+    date:new Date(Date.UTC(2026,11,8-i)).toISOString().slice(0,10),worker:'Reader',comment:'Record '+i+'.'
+  }));
+  const history=fixture(handovers).api.messageMarkup(12).split('<h2>Handover history</h2>')[1];
+  assert.match(history,/Record 31\.[\s\S]*Record 34\./);
+});
+
+test('the upcoming dates roll over at the Melbourne cutoffs',()=>{
+  const {api}=fixture();
+  const sunday='2026-12-13';
+  assert.equal(api.handoverDates(sunday,13).sunday,sunday);
+  assert.equal(api.handoverDates(sunday,14).sunday,'2026-12-20');
+  assert.equal(api.handoverDates(sunday,20).next,sunday);
+  assert.equal(api.handoverDates(sunday,21).next,'2026-12-14');
+  assert.equal(api.handoverDates('2026-12-31',21).next,'2027-01-01');
 });
 
 test('the email editor keeps paragraphs and the private preview stays separate',()=>{
