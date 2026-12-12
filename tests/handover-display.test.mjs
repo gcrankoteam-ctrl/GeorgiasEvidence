@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {panelSummary} from '../lib/handover.mjs';
+import {panelSummary,summary} from '../lib/handover.mjs';
 
 const source=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
 const helpers=source.slice(source.indexOf('  const recordTabs='),source.indexOf('  function main(){'));
@@ -12,6 +12,7 @@ function fixture(handovers=[],notes=[]){
   const rows=[];
   const api=runInNewContext(helpers+`;({
     messageMarkup,lateHandoverMarkup,blankDay,dailyRecord,handoverDates,
+    asDaily,daySections,extraDayLines,recordHandoverInput,handoverDraftText,
     panel:d=>previewDayPanel(d),
     recipient:name=>dayHandoverRecipients.set(today(),{name}),
     editor:d=>{dailyDraft=d;return dayMarkup();},
@@ -198,4 +199,76 @@ test('a late preview uses its confirmed recipient and validates the colour',()=>
   assert.match(html,/<p>First<\/p><p>Second<\/p>/);
   assert.doesNotMatch(html,/New visitor|data-handover-recipient/);
   assert.doesNotMatch(api.preview({...item,panel:{shade:'red;background:url(test)',rows:[]}}),/mail-swatch|url\(test\)/);
+});
+
+test('My day separates support outcomes and retains existing worry reasons',()=>{
+  const {api,rows}=fixture();
+  const d=api.blankDay(date);
+  d.notes.support='Prior saved outcome';
+  d.extraDay={risks:['Pain getting worse'],notes:{risks:'Prior saved reason'}};
+  rows.push(api.dailyRecord(d));
+  const html=api.editor(d);
+  assert.match(html,/<textarea[^>]*aria-label="What support enabled" data-day-note="support">Prior saved outcome<\/textarea>/);
+  assert.match(html,/<textarea[^>]*aria-label="What support helped maintain for me" data-day-note="maintained"><\/textarea>/);
+  assert.match(html,/<h3>My worries<\/h3>/);
+  assert.match(html,/data-extra-risk="Pain getting worse" checked/);
+  assert.match(html,/<textarea[^>]*aria-label="Anything specific about the reasons" data-extra-note="risks"[^>]*>Prior saved reason<\/textarea>/);
+  assert.equal(api.handoverDraftText(d),'');
+  api.recordHandoverInput(d,'notes.maintained',undefined,'New outcome');
+  d.notes.maintained='New outcome';
+  const record=api.dailyRecord(d),restored=api.asDaily(record);
+  assert.equal(restored.notes.support,'Prior saved outcome');
+  assert.equal(restored.notes.maintained,'New outcome');
+  assert.equal(restored.extraDay.notes.risks,'Prior saved reason');
+  assert.match(api.daySections(restored)[1],/What support enabled: Prior saved outcome\nWhat support helped maintain for me: New outcome/);
+  assert.match(api.extraDayLines(restored).risks,/My worries: Pain getting worse\nReason details: Prior saved reason/);
+  assert.deepEqual(summary(record,date),['What support helped maintain for me\nNew outcome']);
+  assert.equal(api.handoverDraftText(restored),summary(record,date).join('\n\n'));
+});
+
+test('older enrolled field labels retain their original email wording after relabeling the form',()=>{
+  const {api}=fixture();
+  const d=api.blankDay(date);
+  d.notes.support='Earlier outcome';
+  d.extraDay={notes:{risks:'Earlier reason'}};
+  d.handoverTextFields=['notes.support','extraDay.notes.risks'];
+  const expected=['Something support made possible\nEarlier outcome','Worries, what happened and what helped\nEarlier reason'];
+  assert.deepEqual(summary(api.dailyRecord(d),date),expected);
+  assert.equal(api.handoverDraftText(d),expected.join('\n\n'));
+  d.handoverEdit=[expected.join('\n\n').length,0,'\nEdited'];
+  const saved=api.asDaily(api.dailyRecord(d));
+  assert.equal(api.handoverDraftText(saved),expected.join('\n\n')+'\nEdited');
+  assert.deepEqual(summary(api.dailyRecord(saved),date),[expected[0],expected[1]+'\nEdited']);
+});
+
+test('worry reasons are independent selectable answers, saved privately without changing email content',()=>{
+  const handlers=source.slice(source.indexOf('  function wire(el){'),source.indexOf('  async function saveDay(){'));
+  const scope={crypto,safe,today:()=>date,formatDate:String,rows:[],dailyDraft:null,dayOpen:new Set([0,1,2]),dayMessage:'',showDayPreview:false,saving:false,dirty:false,data:null,monthSourceData:null};
+  const api=runInNewContext(helpers+handlers+';({blankDay,dayMarkup,wire,dailyRecord,asDaily,extraDayLines,handoverDraftText,previewDayPanel})',scope);
+  const day=scope.dailyDraft=api.blankDay(date);
+  day.extraDay={risks:['Pain getting worse'],notes:{risks:'Previously written reason'}};
+  assert.match(api.dayMarkup(),/<legend>Reasons for my worries<\/legend>/);
+  assert.match(api.dayMarkup(),/data-worry-reason="Fatigue or poor sleep" /);
+  const root={querySelector:()=>null,querySelectorAll:()=>[]};
+  api.wire(root);
+  function choose(value,checked){
+    root.onchange({target:{dataset:{worryReason:value},checked}});
+  }
+  const original=api.handoverDraftText(day);
+  choose('Fatigue or poor sleep',true);
+  choose('Not enough support',true);
+  choose('Not sure',true);
+  choose('Not sure',false);
+  choose('Unknown option',true);
+  assert.equal(scope.dirty,true);
+  const record=api.dailyRecord(day),stored=api.asDaily(record);
+  assert.deepEqual([...stored.extraDay.worryReasons],['Fatigue or poor sleep','Not enough support']);
+  assert.deepEqual([...stored.extraDay.risks],['Pain getting worse']);
+  assert.equal(stored.extraDay.notes.risks,'Previously written reason');
+  assert.match(api.extraDayLines(stored).risks,/Reasons for my worries: Fatigue or poor sleep, Not enough support/);
+  scope.dailyDraft=stored;
+  assert.match(api.dayMarkup(),/data-worry-reason="Fatigue or poor sleep" checked/);
+  assert.equal(api.handoverDraftText(stored),original);
+  assert.equal(summary(record,date).join('\n\n'),original);
+  assert.doesNotMatch(JSON.stringify(api.previewDayPanel(stored)),/Fatigue or poor sleep|Not enough support|Previously written reason/);
 });

@@ -1224,7 +1224,7 @@
     const priorities=[add('Priorities',(c.priorities||[]).map((v,i)=>(i+1)+'. '+dayTaskLabel(v)).join('; ')),add('Details',n.priorities),d.anxiety>0?add('Anxiety',anxietyLabels[d.anxiety]):'',add('How to approach this',d.approach)];
     return [
       [...dayFactors.map(f=>add(f[1],r[f[0]])),add('Wellbeing',n.wellbeing)].filter(Boolean).join('\n'),
-      [add('Support person',n.supportPerson),supportHoursValue(d.supportHours)!==null?add('Support hours',supportHoursValue(d.supportHours)+' hrs'):'',add('Support helped with',supportAnswers(c).map(dayTaskLabel).join(', ')),add('Support',n.support),add('Highest level of assistance',d.assistance),add('Assistance details',n.assistance),list('Goal category','goals'),add('Goal details',n.goals),...(dayAppointmentSelected(d)?[add('Appointment',n.appointment||d.appointmentEvent?.title),add('Appointment type',d.appointmentType),add('Effectiveness',effects[d.effect]),list('What changed','appointmentChanges'),add('Outcome',n.appointmentOutcome)]:[])].filter(Boolean).join('\n'),
+      [add('Support person',n.supportPerson),supportHoursValue(d.supportHours)!==null?add('Support hours',supportHoursValue(d.supportHours)+' hrs'):'',add('Support helped with',supportAnswers(c).map(dayTaskLabel).join(', ')),add('What support enabled',n.support),add('What support helped maintain for me',n.maintained),add('Highest level of assistance',d.assistance),add('Assistance details',n.assistance),list('Goal category','goals'),add('Goal details',n.goals),...(dayAppointmentSelected(d)?[add('Appointment',n.appointment||d.appointmentEvent?.title),add('Appointment type',d.appointmentType),add('Effectiveness',effects[d.effect]),list('What changed','appointmentChanges'),add('Outcome',n.appointmentOutcome)]:[])].filter(Boolean).join('\n'),
       [list('Things I managed','activities'),list('Things I could not manage','unmanaged'),add('Other things I could not manage',n.unmanaged),...(d.prioritiesUnderTomorrow?[]:priorities)].filter(Boolean).join('\n'),
       [list('Appreciation','appreciation'),list('Observation','observations'),add(supportReflectionLabel,supportReflection(n)),list('Pace for tomorrow','pace'),...(d.prioritiesUnderTomorrow?priorities:[]),list('Tomorrow','tomorrow'),list('Support tomorrow','tomorrowHelp'),add('Tomorrow details',n.tomorrow)].filter(Boolean).join('\n')
     ];
@@ -1234,6 +1234,14 @@
   const medicationGroups={medicationDaytime:['None','Once','Twice or more'],medicationSleep:['None','Took at a reasonable time','Took late','Not enough']};
   const extraRiskOptions=["Physical injury","Not eating or drinking enough","Feeling distressed and existential dread","Isolating myself or not going out","Pain getting worse","Difficulty communicating","Not showering or looking after myself","Unhelpful hyperfixating"];
   const legacyRiskOptions=["Feeling distressed or experiencing existential dread","Feeling distressed or sensitive","Inadequate food or fluid intake","Emotional distress or sensitivity","Social isolation or reduced outings","Worsening pain","Communication difficulty","Difficulty with showering or self-care","Not eating or drinking enough","Social isolation or not going out","Not showering or looking after myself",'Social isolation','Falls or physical injury','Not eating or drinking enough','Medication management','Emotional distress','Shutdown or overwhelm','Self harm or suicidal thoughts','Difficulty keeping myself safe','Other'];
+  const worryReasonOptions=[
+    'Pain or physical discomfort','Fatigue or poor sleep','Sensory overload','Difficulty communicating or being understood',
+    'Difficulty starting or finishing tasks','Feeling overwhelmed','Changes to my routine or uncertainty',
+    'Too many demands','Not enough support','Something that happened today','Upcoming appointments or commitments','Not sure'
+  ];
+  function recordedWorryReasons(e){
+    return Array.isArray(e?.worryReasons)?[...new Set(e.worryReasons.filter(v=>worryReasonOptions.includes(v)))]:[];
+  }
   function recordedRiskOptions(e){return (Array.isArray(e?.risks)?e.risks:[]).filter(v=>extraRiskOptions.includes(v)||legacyRiskOptions.includes(v));}
   const dayAppointmentTypes={
     'Psychology':['Emotional regulation','Anxiety','Mood','Understanding','Coping strategies','Confidence'],
@@ -1312,7 +1320,7 @@
     return {
       mood:[line('Mood shade',m?moodColor(m):''),line('Mood notes',n.mood)].filter(Boolean).join('\n'),
       medication:[line('Additional or PRN medication',extraMedicationOptions.includes(e.medication)?e.medication:''),line('Daytime medication',medicationGroups.medicationDaytime.includes(e.medicationDaytime)?e.medicationDaytime:''),line('Last night medication',medicationGroups.medicationSleep.includes(e.medicationSleep)?e.medicationSleep:''),line('Medication notes',n.medication)].filter(Boolean).join('\n'),
-      risks:[line('Risks and concerns',recordedRiskOptions(e).join(', ')),line('Risk notes',n.risks)].filter(Boolean).join('\n')
+      risks:[line('My worries',recordedRiskOptions(e).join(', ')),line('Reasons for my worries',recordedWorryReasons(e).join(', ')),line('Reason details',n.risks)].filter(Boolean).join('\n')
     };
   }
   function extraDayMarkup(d,part='all'){
@@ -1321,7 +1329,11 @@
     const mood='<section class="day-extra day-mood-section"><h3>Today&#39;s shade of blue</h3><div class="day-mood-layout"><canvas class="day-mood-wheel" width="220" height="220" tabindex="0" aria-label="Blue mood colour wheel. Tap or use arrow keys to choose a shade." data-mood-wheel></canvas><div class="day-mood-controls"><div class="day-mood-actions"><span class="day-mood-swatch" data-mood-swatch style="background:'+(m?moodColor(m):'transparent')+'"></span> <span data-mood-status>'+(m?'Shade selected':'Not recorded')+'</span><button type="button" class="personal-action" data-mood-clear>Clear</button></div></div></div></section>';
     const medication=
       '<section class="day-extra"><h3>Additional medication</h3>'+Object.entries(medicationGroups).map(([group,options])=>'<fieldset class="records-choice"><legend>'+(group==='medicationDaytime'?'Daytime':'Last night')+'</legend><div class="personal-chips">'+options.map(value=>'<button type="button" class="personal-chip" data-extra-medication="'+safe(value)+'" data-extra-medication-group="'+group+'" aria-pressed="'+(e[group]===value)+'">'+safe(value)+'</button>').join('')+'</div></fieldset>').join('')+(extraMedicationOptions.includes(e.medication)?'<p class="personal-meta">Previous answer. '+safe(e.medication)+'</p>':'')+notes('medication','Details')+'</section>';
-    const worries='<section class="day-extra"><h3>Worries</h3><div class="day-extra-risk">'+[...new Set([...extraRiskOptions,...recordedRiskOptions(e)])].map(value=>'<label><input type="checkbox" data-extra-risk="'+safe(value)+'" '+(Array.isArray(e.risks)&&e.risks.includes(value)?'checked':'')+'>'+safe(value)+'</label>').join('')+'</div>'+notes('risks','What happened, what helped, and any ongoing concerns')+'</section>';
+    const selectedReasons=recordedWorryReasons(e);
+    const reasons='<fieldset class="records-choice"><legend>Reasons for my worries</legend><div class="day-extra-risk">'+
+      worryReasonOptions.map(value=>'<label><input type="checkbox" data-worry-reason="'+safe(value)+'" '+(selectedReasons.includes(value)?'checked':'')+'>'+safe(value)+'</label>').join('')+
+      '</div></fieldset>';
+    const worries='<section class="day-extra"><h3>My worries</h3><div class="day-extra-risk">'+[...new Set([...extraRiskOptions,...recordedRiskOptions(e)])].map(value=>'<label><input type="checkbox" data-extra-risk="'+safe(value)+'" '+(Array.isArray(e.risks)&&e.risks.includes(value)?'checked':'')+'>'+safe(value)+'</label>').join('')+'</div>'+reasons+notes('risks','Anything specific about the reasons')+'</section>';
     return part==='mood'?mood:part==='medication'?medication:part==='worries'?worries:part==='rest'?medication+worries:mood+medication+worries;
   }
 function handoverSentences(mood,pace,priority,approach,anxiety){
@@ -1382,19 +1394,22 @@ function automaticHandoverLines(d){
   const privateDayNoteLabels={
     supportPerson:'Support person',wellbeing:'How I feel',appointment:'Appointment or practitioner',
     appointmentOutcome:'Appointment changes',unmanaged:'Anything I could not manage',
-    support:'Something support made possible',assistance:'Assistance details',
+    support:'What support enabled',maintained:'What support helped maintain for me',assistance:'Assistance details',
     appreciation:'What I appreciated',observation:supportReflectionLabel,goals:'Goal details',
     outcome:'What happened with my goal or support?',priorities:'Tasks I am putting off',
     tomorrow:'Previous notes for tomorrow',handover:'Previous handover note'
   };
-  const privateExtraNoteLabels={mood:'Mood notes',medication:'Medication details',risks:'Worries, what happened and what helped'};
+  const privateExtraNoteLabels={mood:'Mood notes',medication:'Medication details',risks:'Reasons for my worries'};
   function handoverNoteBlock(path,value){
     if(typeof path!=='string'||typeof value!=='string'||!value.trim())return '';
     const extra=path.startsWith('extraDay.notes.');
     if(!extra&&!path.startsWith('notes.'))return '';
     const key=path.slice(extra?'extraDay.notes.'.length:'notes.'.length);
     const labels=extra?privateExtraNoteLabels:privateDayNoteLabels;
-    return Object.hasOwn(labels,key)?labels[key]+'\n'+value.trim():'';
+    // Preserve the original email labels so older saved character-based edits still restore.
+    const label=path==='notes.support'?'Something support made possible':
+      path==='extraDay.notes.risks'?'Worries, what happened and what helped':labels[key];
+    return Object.hasOwn(labels,key)?label+'\n'+value.trim():'';
   }
   function handoverNoteBlocks(d){
     const blocks=[];
@@ -1695,7 +1710,7 @@ function automaticHandoverLines(d){
     const goals=new Set((d.choices.goals||[]).map(goalGroup));
     if(helped.includes('Autonomy'))goals.add(communicationGoal);
     const support=cards('helped','Support received',daySupportTaskLabels,helped.filter(v=>v!=='Autonomy'))+
-      textField('support','Something support made possible.')+assistance+textField('assistance','Add detail about assistance')+
+      textField('support','What support enabled')+textField('maintained','What support helped maintain for me')+assistance+textField('assistance','Add detail about assistance')+
       '<div class="day-wellbeing-extras day-worries-only">'+extraDayMarkup(d,'worries')+'</div>';
     const taskStatus=value=>{
       const status=(value==='Appointment'?dayAppointmentSelected(d):managedStatus(d.choices,value)===2)?2:1;
@@ -1938,7 +1953,7 @@ function automaticHandoverLines(d){
     const month=selectedTrackerMonth(),query=savedNoteQuery.trim().toLowerCase(),entries=dayEntries().filter(d=>d.date.startsWith(month)).reverse().filter(d=>!query||[formatRecordDay(d.date),d.date,...daySections(d),...Object.values(extraDayLines(d))].join(' ').toLowerCase().includes(query));
     const selected=entries.find(d=>d.id===selectedSavedNote),note=selected||entries[0];
     const titles=['Wellbeing','Support','Things I did, helped with or participated in','Observations and tomorrow'];
-    const answerLabels=new Set(['Support person','Support hours','Support helped with','Support','Highest level of assistance','Assistance details','Goal category','Goal details','Appointment','Appointment type','Effectiveness','What changed','Outcome','Things I managed','Things I could not manage','Other things I could not manage','Priorities','Details','Anxiety','How to approach this','Appreciation','Observation',supportReflectionLabel,'Pace for tomorrow','Tomorrow','Support tomorrow','Tomorrow details','Additional or PRN medication','Daytime medication','Last night medication','Medication notes','Risks and concerns','Risk notes']);
+    const answerLabels=new Set(['Support person','Support hours','Support helped with','Support','What support enabled','What support helped maintain for me','Highest level of assistance','Assistance details','Goal category','Goal details','Appointment','Appointment type','Effectiveness','What changed','Outcome','Things I managed','Things I could not manage','Other things I could not manage','Priorities','Details','Anxiety','How to approach this','Appreciation','Observation',supportReflectionLabel,'Pace for tomorrow','Tomorrow','Support tomorrow','Tomorrow details','Additional or PRN medication','Daytime medication','Last night medication','Medication notes','Risks and concerns','Risk notes','My worries','Reasons for my worries','Reason details']);
     const answerText=text=>String(text).split('\n').map(line=>{
       const i=line.indexOf(': '),label=i>=0?line.slice(0,i):'';
       return answerLabels.has(label)?safe(label)+': <strong class="saved-day-answer-value">'+safe(line.slice(i+2))+'</strong>':'<strong class="saved-day-answer-value">'+safe(line)+'</strong>';
@@ -1992,7 +2007,7 @@ function automaticHandoverLines(d){
     const support='<p class="experience-text">'+safe('I recorded support on '+summary.supportDays+' '+(summary.supportDays===1?'day':'days')+'.'+(summary.longestRun>1?' The longest consecutive period in my records was '+summary.longestRun+' days.':'')+(summary.hours===null?' I have not recorded support hours.':' I recorded '+Math.round(summary.hours*100)/100+' hours of support.'))+'</p>';
     const own=(title,i,body)=>'<section class="personal-card experience-story"><h2>'+safe(title)+'</h2><h3>My experience</h3>'+body+'</section>';
     const observations=summary.observations.length?'<section class="personal-section"><h2>My observations</h2>'+summary.observations.map(d=>'<article class="personal-card"><p class="personal-meta">'+safe(formatRecordDay(d.date))+'</p><p class="saved-day-answer">'+safe(d.text)+'</p></article>').join('')+'</section>':'';
-    return '<section class="personal-section experience-breakdown"><h2>Support breakdown</h2><div class="experience-grid">'+cards+'</div><p class="personal-meta">Shift notes count shifts. My day notes count recorded days.</p></section><div class="experience-stories">'+own('Support continuity',0,support+recordedText(d=>d.notes?.support))+own('Goals',1,experienceText(summary.goals,'I recorded goals relating to ','I have not selected any goal categories this month.')+recordedText(d=>d.notes?.goals))+own('Worries',2,experienceText(summary.worries,'I recorded worries about ','I have not selected any worries this month.')+recordedText(d=>d.extraDay?.notes?.risks))+'</div>'+observations;
+    return '<section class="personal-section experience-breakdown"><h2>Support breakdown</h2><div class="experience-grid">'+cards+'</div><p class="personal-meta">Shift notes count shifts. My day notes count recorded days.</p></section><div class="experience-stories">'+own('Support continuity',0,support+recordedText(d=>[d.notes?.support,d.notes?.maintained?'What support helped maintain for me: '+d.notes.maintained:''].filter(Boolean).join('\n\n')))+own('Goals',1,experienceText(summary.goals,'I recorded goals relating to ','I have not selected any goal categories this month.')+recordedText(d=>d.notes?.goals))+own('Worries',2,experienceText(summary.worries,'I recorded worries about ','I have not selected any worries this month.')+recordedText(d=>d.extraDay?.notes?.risks))+'</div>'+observations;
   }
   function trendMarkup(compactTracker=false){
     const month=selectedTrackerMonth(),end=trendMonthEnd(),entries=dayEntries().filter(d=>d.date.startsWith(month)&&d.date<=end),notes=existingNotes().filter(n=>noteDate(n).startsWith(month)&&noteDate(n)<=end),first=weekKey(month+'-01'),monthParts=month.split('-').map(Number),monthEnd=new Date(Date.UTC(monthParts[0],monthParts[1],0)).toISOString().slice(0,10),last=weekKey(monthEnd),span=Math.round((Date.parse(last)-Date.parse(first))/604800000)+1,display=weekKeys(span,monthEnd),weeks=display;
@@ -2790,6 +2805,16 @@ function automaticHandoverLines(d){
       if(target.dataset.dayNote==='supportPerson'){autoWorkerDrafts.delete(dailyDraft);target.setCustomValidity('');syncPersonPicker(target);}const badge=target.closest('[data-day-text]')?.querySelector('.records-note-filled');if(badge)badge.textContent=target.value.trim()?'Has note':'';dayInputChanged();return;}if(dailyDraft&&target.matches('[data-day-anxiety]')){const raw=Number(target.value);if(!Number.isFinite(raw)||raw<0||raw>5)return;rememberSlider(dailyDraft,'anxiety',raw,0,5);dailyDraft.anxiety=Math.max(1,Math.round(raw));target.setAttribute('aria-valuetext',anxietyLabels[dailyDraft.anxiety]);dayInputChanged();const out=document.getElementById('records-anxiety-label');if(out)out.textContent=anxietyLabels[dailyDraft.anxiety];return;}const f=target.closest('form[data-form]');if(f)capture(f);};
     el.onchange=event=>{
       const target=event.target;
+      if(dailyDraft&&!saving&&target.dataset?.worryReason!==undefined){
+        const value=target.dataset.worryReason;
+        if(worryReasonOptions.includes(value)){
+          const e=extraDraft(),selected=recordedWorryReasons(e).filter(v=>v!==value);
+          if(target.checked)selected.push(value);
+          e.worryReasons=selected;
+          dayInputChanged();
+        }
+        return;
+      }
       if(dailyDraft&&!saving&&target.dataset?.extraRisk!==undefined){const e=extraDraft(),value=target.dataset?.extraRisk;if(extraRiskOptions.includes(value)||recordedRiskOptions(e).includes(value)){e.risks=e.risks.filter(v=>v!==value);if(target.checked)e.risks.push(value);dayInputChanged();}return;}
       if(target.matches('[data-support-hours]')){
         const n=supportHoursValue(dailyDraft?.supportHours);
