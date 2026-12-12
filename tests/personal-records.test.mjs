@@ -137,7 +137,7 @@ test('My records has an inline daily form and independent tabs, separate from fi
  const {readFileSync}=await import('node:fs');
  const source=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
  assert.doesNotMatch(source,/data-tab=/);
- assert.match(source,/recordTabs=\[\['review','Records overview'\],\['day','My day'\],\['trends','Trends in wellbeing'\],\['saved','Saved notes'\],\['experience','My experience'\],\['messages','Handovers and emails'\]\]/);
+ assert.match(source,/recordTabs=\[\['review','Overview'\],\['day','My day'\],\['notes','Notes'\],\['messages','Emails'\],\['pack','Review pack'\]\]/);
  assert.doesNotMatch(source,/function sharedFinanceMarkup/);
  assert.match(source,/finance-my-records-link/);
  assert.match(source,/return dayMarkup\(\)/);
@@ -524,7 +524,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.match(chart,/<rect[^>]+stroke-dasharray="2 2"><title>Sleep: Not recorded<\/title>/);
  assert.match(chart,/<rect[^>]+height="2"[^>]*><title>Swallowing: 0 \/ 100<\/title>/);
  assert.match(api.messageMarkup(),/not sent/);assert.match(api.messageMarkup(),/not delivery receipts/);
- const header=api.recordsHeader('day');assert.match(header,/My day/);assert.doesNotMatch(header,/Financial claims/);assert.doesNotMatch(header,/Trends in wellbeing|Saved notes|My experience/);assert.match(api.reviewContent("overview"),/Weekly wellbeing/);assert.match(api.reviewContent("ratings"),/Support breakdown/);assert.match(api.reviewContent("summaries"),/data-saved-note-search/);assert.match(header,/Handovers and emails/);
+ const header=api.recordsHeader('day');assert.match(header,/My day/);assert.doesNotMatch(header,/Financial claims/);assert.doesNotMatch(header,/Trends in wellbeing|My experience/);assert.match(api.reviewContent("overview"),/Weekly wellbeing/);assert.match(api.reviewContent("overview"),/Support breakdown/);assert.match(api.reviewContent("summaries"),/data-saved-note-search/);assert.match(header,/Handovers and emails/);
 });
 
 test('five wellbeing choices retain the original anchors and support hours distinguish missing from zero',async()=>{
@@ -747,7 +747,7 @@ test('the personal review mounts only from the unlocked owner list, and a delaye
   const mount=code.slice(code.indexOf('  async function mountPrivateReview('),code.indexOf('  function main(){')).replace("import('/records/review.js')","loadReview()");
   let release,imports=0,passed,cleared=null,hostCount=0;
   const module={mountPersonalReview(options){passed=options;},clearPersonalReview(host){cleared=host;}};
-  const scope={reviewHost:null,reviewRenderId:0,reviewModule:null,allowed:true,financeToken:'session',loaded:true,loadedWithFinance:false,recordsTab:'review',view:'personal',
+  const scope={reviewHost:null,reviewRenderId:0,reviewModule:null,reviewSection:'overview',allowed:true,financeToken:'session',loaded:true,loadedWithFinance:false,recordsTab:'review',view:'personal',
     existingNotes:()=>[{row:5,date:'2026-12-01',worker:'Test worker',text:'Submitted note'}],noteDate:n=>n.date,
     today:()=> '2026-12-11',selectedTrackerMonth:()=> '2026-12',dayEntries:()=>[{id:'fixture',date:'2026-12-01'}],
     loadReview:()=>{imports++;return new Promise(resolve=>{release=resolve;});},
@@ -773,26 +773,27 @@ test('if the personal review cannot load, the owner can open the original day ed
   const mount=code.slice(code.indexOf('  async function mountPrivateReview('),code.indexOf('  function main(){')).replace("import('/records/review.js')","Promise.reject(Error('unavailable'))");
   const element=()=>({children:[],append(...children){this.children.push(...children);},setAttribute(){},remove(){this.isConnected=false;}});
   const body=element();let opened='';
-  const scope={reviewHost:null,reviewRenderId:0,reviewModule:null,allowed:true,financeToken:'session',loaded:true,loadedWithFinance:true,view:'personal',recordsTab:'review',draw(){},switchRecordsTab(tab){opened=tab;},document:{createElement:element,getElementById:()=>body}};
+  const scope={reviewHost:null,reviewRenderId:0,reviewModule:null,reviewSection:'overview',allowed:true,financeToken:'session',loaded:true,loadedWithFinance:true,view:'personal',recordsTab:'review',draw(){},switchRecordsTab(tab){opened=tab;},document:{createElement:element,getElementById:()=>body}};
   const render=runInNewContext(clear+mount+';mountPrivateReview',scope);
   await render({replaceWith(host){host.isConnected=true;}});
   const message=body.children[0];assert.match(message.textContent,/could not be loaded/);
   message.children.find(child=>child.textContent==='Open My day').onclick();assert.equal(opened,'day');
 });
 
-test('records navigation keeps three primary buttons visible on every unlocked view',async()=>{
+test('records navigation has five distinct pages with no submenu and legacy links use the consolidated pages',async()=>{
   const {readFileSync}=await import('node:fs');
   const {runInNewContext}=await import('node:vm');
   const source=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
-  const menu=source.slice(source.indexOf('  function recordsMainTab('),source.indexOf('  function switchRecordsTab('));
-  const scope={financeToken:'unlocked',safe:String};
-  const {recordsHeader}=runInNewContext(menu+';({recordsHeader})',scope);
-  for(const active of ['review','day','messages','trends','saved','experience']){
-    const header=recordsHeader(active);
-    assert.deepEqual([...header.matchAll(/data-record-tab="([^"]+)"/g)].map(m=>m[1]),['review','day','messages']);
-    assert.deepEqual([...header.matchAll(/<button[^>]+>([^<]+)<\/button>/g)].map(m=>m[1]),['Overview','My day','Emails']);
+  const menu=source.slice(source.indexOf('  const recordTabs='),source.indexOf('  let trackerMonth='))+
+    source.slice(source.indexOf('  function recordsMainTab('),source.indexOf('  function switchRecordsTab('));
+  const scope={financeToken:'unlocked',safe:String,recordsTab:'review',reviewSection:'overview'};
+  const {recordsHeader,selectRecordsPage}=runInNewContext(menu+';({recordsHeader,selectRecordsPage})',scope);
+  for(const [input,expected] of [['review','review'],['day','day'],['messages','messages'],['notes','notes'],['pack','pack'],['trends','review'],['saved','notes'],['experience','review']]){
+    selectRecordsPage(input);
+    const header=recordsHeader(scope.recordsTab);
+    assert.deepEqual([...header.matchAll(/data-record-tab="([^"]+)"/g)].map(m=>m[1]),['review','day','notes','messages','pack']);
+    assert.deepEqual([...header.matchAll(/<button[^>]+>([^<]+)<\/button>/g)].map(m=>m[1]),['Overview','My day','Notes','Emails','Review pack']);
     assert.equal((header.match(/aria-current="page"/g)||[]).length,1);
-    const expected=['day','messages'].includes(active)?active:'review';
     assert.match(header,new RegExp('data-record-tab="'+expected+'"[^>]*aria-current="page"'));
   }
   scope.financeToken='';
@@ -800,37 +801,56 @@ test('records navigation keeps three primary buttons visible on every unlocked v
   assert.equal(recordsHeader('day'),'');
 });
 
-test('overview uses a single view selector, retains all record sections and changes views without losing pack selections',async()=>{
+test('overlapping chart, day ratings and shade pages share one tracker, while Notes and Review pack remain distinct',async()=>{
   const {readFileSync}=await import('node:fs');
   const {runInNewContext}=await import('node:vm');
   const source=readFileSync(new URL('../public/records/review.js',import.meta.url),'utf8');
   const isolated=source.replace(/^import .*;\n/gm,'').replace(/export function/g,'function');
   let selected='',focussed=false;
   const handlers={};
-  const view={innerHTML:'',querySelector(selector){return selector.includes('data-personal="section"')?{focus(){focussed=true;}}:null;},addEventListener(event,handler){handlers[event]=handler;}};
-  const state={view,host:{replaceChildren(){},querySelector(){return null;}},month:'2026-12',today:'2026-12-12',rows:[],selectedDates:new Set(['2026-12-01']),selectedShifts:new Map([['1',{}]]),section:'overview',week:2,rating:'harder',day:'2026-12-01',onSection(section){selected=section;}};
-  const scope={personalChartHTML:()=>'<p>Chart</p>',weekSummariesHTML:()=>'<p>Week summaries</p>',personalTrackerHTML:()=>'<p>Tracker</p>',ratingsHTML:()=>'<p>Day ratings</p>',shadeTimelineHTML:()=>'<p>Shades</p>',summariesHTML:()=>'<p>Summaries</p>',supportNotesHTML:()=>'<p>Support notes</p>',packHTML:()=>'<p>Review pack</p>'};
+  const view={innerHTML:'',querySelector(selector){return selector.includes('personal-day-detail')?{focus(){focussed=true;}}:null;},addEventListener(event,handler){handlers[event]=handler;}};
+  const state={view,host:{replaceChildren(){},querySelector(){return null;}},month:'2026-12',today:'2026-12-12',rows:[{date:'2026-12-01'}],openPanels:new Set(),selectedDates:new Set(['2026-12-01']),selectedShifts:new Map([['1',{}]]),section:'overview',week:2,rating:'harder',day:'2026-12-01',onSection(section){selected=section;}};
+  const scope={personalChartHTML:()=>'<p>Chart</p>',personalTrackerHTML:()=>'<p>Tracker</p>',ratingsHTML:()=>'<p>Day ratings</p>',shadeTimelineHTML:()=>'<p>Shades</p>',summariesHTML:()=>'<p>Summaries</p>',supportNotesHTML:()=>'<p>Support notes</p>',packHTML:()=>'<p>Review pack</p>'};
   const api=runInNewContext(isolated+';({draw,attachHandlers})',scope);
   api.attachHandlers(state);
   api.draw(state);
-  assert.match(view.innerHTML,/<select data-personal="section">/);
-  assert.doesNotMatch(view.innerHTML,/data-personal="record-view"|class="pr-tabs"/);
-  assert.match(view.innerHTML,/<option value="pack">Review pack \(2\)<\/option>/);
-  assert.match(view.innerHTML,/Today’s note/);
-  for(const [section,content] of [['ratings','Day ratings'],['shades','Shades'],['summaries','Support notes'],['pack','Review pack'],['overview','Tracker']]){
-    handlers.change({target:{value:section,dataset:{personal:'section'}}});
-    assert.equal(state.section,section);
-    assert.equal(selected,section);
-    assert.ok(view.innerHTML.includes('<option value="'+section+'" selected>'));
-    assert.ok(view.innerHTML.includes('<p>'+content+'</p>'));
-    assert.equal(state.week,0);
-    assert.equal(state.day,'');
-    assert.equal(state.rating,'');
-    assert.equal(state.selectedDates.size,1);
-    assert.equal(state.selectedShifts.size,1);
-    assert.equal(focussed,true);
-  }
-  const target={value:'unknown',dataset:{personal:'section'}};
-  handlers.change({target});
-  assert.equal(target.value,'overview');
+  assert.doesNotMatch(view.innerHTML,/data-personal="section"|data-personal="record-view"|class="pr-tabs"/);
+  assert.equal((view.innerHTML.match(/<p>Tracker<\/p>/g)||[]).length,1);
+  for(const text of ['Chart','Day ratings','Shades'])assert.ok(view.innerHTML.includes('<p>'+text+'</p>'));
+  handlers.toggle({target:{dataset:{prDetail:'wellbeing'},isConnected:true,open:true}});
+  api.draw(state);
+  assert.match(view.innerHTML,/data-pr-detail="wellbeing" open/);
+  state.section='summaries';api.draw(state);
+  assert.ok(view.innerHTML.includes('<p>Summaries</p>'));
+  assert.ok(view.innerHTML.includes('<p>Support notes</p>'));
+  assert.doesNotMatch(view.innerHTML,/<p>Tracker<\/p>/);
+  state.section='pack';api.draw(state);
+  assert.ok(view.innerHTML.includes('<p>Review pack</p>'));
+  handlers.click({target:{closest(){return {dataset:{personal:'open-day',date:'2026-12-01'}};}}});
+  assert.equal(state.section,'overview');assert.equal(selected,'overview');assert.equal(focussed,true);
+  assert.equal(state.day,'2026-12-01');
+  assert.equal(state.selectedDates.size,1);assert.equal(state.selectedShifts.size,1);
+});
+
+test('actual Sunday preview is owner-only, requires finance unlock and forwards only a valid upcoming Sunday',async()=>{
+ const zone='Australia/Melbourne',today=new Intl.DateTimeFormat('sv-SE',{timeZone:zone}).format(new Date());
+ const date=new Date(today+'T12:00:00Z');date.setUTCDate(date.getUTCDate()+((7-date.getUTCDay())%7));
+ const sunday=date.toISOString().slice(0,10);
+ let actualCalls=0;
+ const result={date:sunday,messages:[{recipient:'Example worker',subject:'Example subject',htmlBody:'<div style="color:#16465A">Actual email</div>'}],reviewCount:0};
+ const make=(email,allowed=true)=>async(url,options)=>{
+   if(url.endsWith('/auth/v1/user'))return Response.json({id:userId,email,email_confirmed_at:'2026-11-01'});
+   if(url!==env.APPS_SCRIPT_URL)throw Error('Unexpected request');
+   const p=JSON.parse(JSON.parse(options.body).payload);
+   if(p.action==='SUPPORT_APP_financeKeepAlive')return Response.json(allowed?{ok:true,result:{}}:{ok:false,error:'Locked'});
+   assert.equal(p.action,'SUPPORT_APP_personalWeeklyPreview');assert.deepEqual(p.args,[sunday]);actualCalls++;
+   return Response.json({ok:true,result});
+ };
+ assert.equal((await handle(request('WeeklyPreview',[sunday]),env,make(worker))).status,403);
+ assert.equal((await handle(request('WeeklyPreview',[sunday]),env,make(owner,false))).status,403);
+ assert.equal((await handle(request('WeeklyPreview',['2026-01-01']),env,make(owner))).status,400);
+ assert.equal(actualCalls,0);
+ const response=await handle(request('WeeklyPreview',[sunday]),env,make(owner));
+ assert.equal(response.status,200);
+ assert.deepEqual((await response.json()).result,result);assert.equal(actualCalls,1);
 });

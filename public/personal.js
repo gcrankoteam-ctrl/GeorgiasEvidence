@@ -36,7 +36,7 @@
     const passwordSession=protectedAction?financeToken:'';
     if(protectedAction&&!passwordSession)throw Error('Unlock My records with your finance password.');
     const token=await a.accessToken();
-    const res=await fetch('/api/rpc',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'SUPPORT_APP_personal'+action,args:protectedAction?[passwordSession,...args]:args}),signal:AbortSignal.timeout(action==='LateHandoverSend'||action==='LateHandoverPreview'?60000:20000)});
+    const res=await fetch('/api/rpc',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'SUPPORT_APP_personal'+action,args:protectedAction?[passwordSession,...args]:args}),signal:AbortSignal.timeout(['LateHandoverSend','LateHandoverPreview','WeeklyPreview'].includes(action)?60000:20000)});
     const body=await res.json();
     if(!res.ok){
       if(protectedAction&&[401,403].includes(res.status)&&financeToken===passwordSession)lockFinanceSession();
@@ -122,6 +122,9 @@
     .records-tabs button{background:transparent;color:#24484c;border:1px solid transparent;border-radius:7px;padding:8px 18px;min-height:44px;font:inherit;cursor:pointer;font-weight:600;white-space:nowrap}
     .records-tabs button:hover:not([aria-current=page]){background:#fff}
     .records-full-link{text-align:right}.records-tabs button[aria-current=page]{border-color:#a6c4c6;background:#fff;color:#154d54}
+    #personal-space .records-review-detail{border:1px solid #c5d7d7;background:#fff;border-radius:10px;padding:12px 14px}
+    #personal-space .records-review-detail>summary{font-weight:650;cursor:pointer;color:#24484c;line-height:1.5;min-height:28px}
+    #personal-space .records-review-detail>div{display:grid;gap:12px;margin-top:12px;min-width:0}
     #records-shared-claims,#records-tab-content{display:grid;gap:13px;min-width:0}
     #personal-space .records-inline{display:flex;align-items:center;gap:7px;font-size:14px;color:#24484c}
     #personal-space input[type=checkbox]{width:20px;height:20px;min-height:20px;flex:none}
@@ -799,7 +802,8 @@
     #personal-space .handover-options>summary{padding:12px 0;cursor:pointer;color:#21676d;font-weight:600}
     #personal-space .handover-options>.handover-section{padding:0;border:0}
     #personal-space .handover-agenda h3{font-size:18px!important}
-    #personal-space .sunday-preview{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));gap:18px;align-items:start}
+    #personal-space .weekly-preview{display:grid;gap:12px;min-width:0}
+    #personal-space .weekly-email-frame{display:block;width:100%;max-width:800px;min-height:160px;border:0;background:#fff}
     #personal-space .sunday-reminder{display:grid;gap:14px;min-width:0}
     #personal-space .sunday-reminder label{display:grid;gap:6px;font-size:15px;font-weight:600;color:#245d62}
     #personal-space .sunday-reminder select{font-size:16px;max-width:100%;width:fit-content}
@@ -861,7 +865,7 @@
     if(reviewModule)reviewModule.clearPersonalReview(reviewHost);
     reviewHost=null;
   }
-  function wipe(){clearPrivateReview();previewShifts=null;previewDate='';showLateDayPreview=false;lateHandoverDate='';lateHandoverPreview=null;lateHandoverBusy=false;lateHandoverMessage='';lateHandoverMode='late';document.getElementById('records-month-control')?.remove();trackerMonth='';selectedSavedNote='';savedNoteQuery='';loadedWithFinance=false;dailyDraft=null;recordsTab='day';dayOpen=new Set([0,1,2]);dayTextOpen.clear();dayWorkerCalendars.clear();dayWorkerPending.clear();dayHandoverRecipients.clear();dayHandoverPending.clear();showFactors=false;showDayPreview=false;dayMessage='';trendPeriod=4;trendOffset=0;trendWeek='';evidenceDisplay=[];excludedExport=new Set();excludedDays=new Set();exportPrivateObservations=false;version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
+  function wipe(){clearPrivateReview();reviewDetailOpen.clear();weeklyPreview=null;weeklyRecipient=0;previewShifts=null;previewDate='';showLateDayPreview=false;lateHandoverDate='';lateHandoverPreview=null;lateHandoverBusy=false;lateHandoverMessage='';lateHandoverMode='late';document.getElementById('records-month-control')?.remove();trackerMonth='';selectedSavedNote='';savedNoteQuery='';loadedWithFinance=false;dailyDraft=null;recordsTab='day';dayOpen=new Set([0,1,2]);dayTextOpen.clear();dayWorkerCalendars.clear();dayWorkerPending.clear();dayHandoverRecipients.clear();dayHandoverPending.clear();showFactors=false;showDayPreview=false;dayMessage='';trendPeriod=4;trendOffset=0;trendWeek='';evidenceDisplay=[];excludedExport=new Set();excludedDays=new Set();exportPrivateObservations=false;version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
   const previousGo=window.go;
   const isRecordsView=v=>v==='personal';
   window.go=function(dest,requestedTab){
@@ -869,7 +873,7 @@
     if(inside&&saving)return;
     if(inside&&!next&&dirty&&!confirm('Leave this unsaved private record?'))return;
     if(dest==='personal'&&(!inside||requestedTab)){
-      recordsTab=requestedTab==='trends'?'trends':(requestedTab==='review'||(!requestedTab&&firstAppNavigation&&openLinkedReview))?'review':'day';
+      selectRecordsPage(requestedTab||((firstAppNavigation&&openLinkedReview)?'review':'day'));
     }
     firstAppNavigation=false;
     if(dest==='finances'||dest==='invoicehistory'){ndisRequest++;ndisLoading=false;if(loading){version++;loading=false;}}
@@ -888,7 +892,7 @@
   window.addEventListener('beforeunload',event=>{if(isRecordsView(view)&&(dirty||saving)){event.preventDefault();event.returnValue='';}});
   async function refresh(){
     if(view!=='personal'||loading||saving||form)return;
-    const request=++version;loading=true;error='';draw();
+    const request=++version;loading=true;error='';if(recordsTab==='messages')weeklyPreview=null;draw();
     try{
       const account=await rpc('Access');if(request!==version||view!=='personal')return;
       allowed=account.allowed===true;if(!allowed){renderGeorgiaNotesNavigation();throw Error('This area is private.');}
@@ -970,9 +974,15 @@
       '<label>Find '+safe(groups[kind].toLowerCase())+' <input type="search" data-search="'+kind+'" value="'+safe(filters[kind]||'')+'" placeholder="Search records"></label></div>'+
       (form?.kind===kind?editMarkup():'')+list(items)+'</section>';
   }
-  const recordTabs=[['review','Records overview'],['day','My day'],['trends','Trends in wellbeing'],['saved','Saved notes'],['experience','My experience'],['messages','Handovers and emails']];
+  const recordTabs=[['review','Overview'],['day','My day'],['notes','Notes'],['messages','Emails'],['pack','Review pack']];
+  const reviewDetailOpen=new Set();
+  function selectRecordsPage(key){
+    key=({trends:'review',experience:'review',saved:'notes'})[key]||key;
+    if(key==='day'||key==='messages'){recordsTab=key;return;}
+    recordsTab='review';reviewSection=key==='notes'?'summaries':key==='pack'?'pack':'overview';
+  }
   let trackerMonth='',selectedSavedNote='',savedNoteQuery='',lateHandoverDate='',lateHandoverPreview=null,lateHandoverBusy=false,lateHandoverMessage='',showLateDayPreview=false,lateHandoverMode='late';
-  let dayTextOpen=new Set(),previewShifts=null,previewDate='';
+  let dayTextOpen=new Set(),previewShifts=null,previewDate='',weeklyPreview=null,weeklyRecipient=0;
   const dayRatingLabels={easier:'Easier than usual',usual:'About usual',harder:'Harder than usual'};
   const autoWorkerDrafts=new WeakMap(),autoDurationDrafts=new WeakMap(),dayWorkerCalendars=new Map(),dayWorkerPending=new Map(),dayHandoverRecipients=new Map(),dayHandoverPending=new Map();
   const sections=['Wellbeing','Support','Observations and handover'];
@@ -1836,11 +1846,7 @@ function automaticHandoverLines(d){
       if(dayWorkerPending.get(key)!==request)return;dayWorkerPending.delete(key);
       if(view!=='personal'||!allowed||financeToken!==token||!result||result.monthKey!==key||!Array.isArray(result.days))return;
       dayWorkerCalendars.set(key,result);
-      if(recordsTab==='messages'){
-        const agenda=document.querySelector('#personal-space [data-sunday-agenda]');
-        if(agenda)agenda.innerHTML=sundayAgenda(agenda.dataset.sundayAgenda);
-        return;
-      }
+      if(recordsTab==='messages')return;
       if(saving||dailyDraft?.date.slice(0,7)!==key||recordsTab!=='day')return;
       if(prefillDayAppointment(dailyDraft,result)){
         const field=document.querySelector('#personal-space [data-day-note="appointment"]'),type=document.querySelector('#personal-space [data-day-appointment-type]');
@@ -2464,45 +2470,46 @@ function automaticHandoverLines(d){
     return '<article class="handover-mail"><div class="mail-layout'+(notes&&box?' with-panel':'')+'">'+
       intro+notes+box+'</div>'+mailDetails(panel,workers)+'</article>';
   }
-  function sundayAgenda(sunday){
-    const days=[];let missing=false;
-    for(let i=1;i<=7;i++){
-      const date=handoverDatePlus(sunday,i),calendar=calendarForDay(date);
-      if(!calendar||(!Array.isArray(calendar.events)&&!Array.isArray(calendar.days))){missing=true;continue;}
-      const events=new Map();
-      function add(e,line=''){
-        const title=String(e.title||line.split(/[·•]/)[0]||'').trim(),type=String(e.type||'');
-        const time=String(e.time||'').trim();
-        if(!title||/cancel|missed|not needed|did not happen/i.test(type+' '+title))return;
-        const away=/away/i.test(type+' '+title);
-        if(!away&&(e.isShift===true||!/appointment|activity|activities|outing|^other$/i.test(type)))return;
-        const label=away&&!/\baway\b/i.test(title)?title+' away':title;
-        const key=e.eventId||e.id||label+'|'+time;
-        if(!events.has(key))events.set(key,{label,time,away});
-        else if(!events.get(key).time)events.get(key).time=time;
-      }
-      for(const e of calendar.events||[])if(e.day&&date>=e.day&&date<=(e.until||e.day))add(e);
-      const day=calendar.days?.find(d=>Number(d.number)===Number(date.slice(-2)));
-      for(const [line,m] of Object.entries(day?.lineMetadata||{}))if(m&&!/cancel|missed|not needed|did not happen/i.test(line))add(m,line);
-      if(!events.size)continue;
-      days.push('<div><strong>'+safe(formatRecordDay(date))+'</strong><ul>'+[...events.values()].map(e=>
-        '<li'+(e.away?' class="away"':'')+'>'+safe(e.label)+(e.time?', '+safe(e.time):'')+'</li>').join('')+'</ul></div>');
-    }
-    return days.join('')+(missing?'<p class="handover-help">The full week is unavailable. Refresh to check the calendar.</p>':
-      days.length?'':'<p>No appointments, activities or absences are listed for this week.</p>');
+  // Render the actual sender's HTML, in an isolated, script-disabled email frame.
+  function weeklyFrameHTML(html){
+    const doc='<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0">'+html+'</body></html>';
+    const attr=doc.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    return '<iframe class="weekly-email-frame" title="Actual Sunday email preview" sandbox="allow-same-origin" srcdoc="'+attr+'"></iframe>';
   }
   function sundayEmailPreview(sunday){
-    // The weekly sender verifies each worker separately. Show the two templates
-    // without inferring an individual's outstanding shifts from this dashboard.
-    return '<article class="sunday-preview"><div class="sunday-reminder">'+
-      '<label>Preview the message for workers with<select data-sunday-version><option value="clear">No outstanding notes</option><option value="missing">Outstanding notes</option></select></label>'+
-      '<div data-reminder="clear"><p><strong>A nudge toward the upcoming week from Georgia</strong></p>'+
-      '<p>Well done for getting through the week, and for having no outstanding shift notes. 🩵</p></div>'+
-      '<div data-reminder="missing" hidden><p><strong>An annoying nudge to catch up on writing notes for Georgia</strong></p>'+
-      '<p>Just a reminder that you still need to fill in your shift notes for these shifts.</p>'+
-      '<p>Also, a more important reminder that Georgia appreciates everything you do, including taking the time to write these silly notes. 🩵</p></div></div>'+
-      '<div class="handover-agenda"><h3>Upcoming Week</h3><p>'+safe(formatRecordDay(handoverDatePlus(sunday,1)))+' to '+safe(formatRecordDay(handoverDatePlus(sunday,7)))+'</p>'+
-      '<div data-sunday-agenda="'+sunday+'">'+sundayAgenda(sunday)+'</div></div></article>';
+    const p=weeklyPreview?.date===sunday?weeklyPreview:null;
+    const messages=Array.isArray(p?.messages)?p.messages:[];
+    const selected=messages[weeklyRecipient]||messages[0];
+    const refresh='<button type="button" class="personal-action" data-weekly-refresh="'+safe(sunday)+'" '+(p?.loading?'disabled':'')+'>Refresh preview</button>';
+    const selector=selected?'<label>Preview for <select data-weekly-recipient>'+messages.map((m,i)=>'<option value="'+i+'" '+(m===selected?'selected':'')+'>'+safe(m.recipient)+'</option>').join('')+'</select></label>':'';
+    const tools='<div class="handover-tools">'+selector+refresh+'</div>';
+    const body=selected?'<p><strong>Subject</strong> '+safe(selected.subject)+'</p>'+weeklyFrameHTML(selected.htmlBody):
+      '<p role="status">'+safe(p?.error||(!p||p.loading?'Loading actual Sunday email preview…':'No verified recipients for this Sunday.'))+'</p>';
+    const warning=p?.reviewCount?'<p class="handover-warning">Some shift records need review. The preview includes only the sender’s verified information.</p>':'';
+    return '<article class="weekly-preview" data-weekly-preview-date="'+safe(sunday)+'">'+tools+warning+body+'</article>';
+  }
+  async function loadWeeklyPreview(date,force=false){
+    if(loading||!financeToken||recordsTab!=='messages'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||(!force&&weeklyPreview?.date===date)||weeklyPreview?.loading)return;
+    const session=financeToken,requestVersion=version,request={date,loading:true},old=weeklyPreview;
+    if(old?.date!==date)weeklyRecipient=0;
+    weeklyPreview=request;
+    const outlet=document.querySelector('#personal-space [data-weekly-preview-date]');
+    if(outlet?.dataset.weeklyPreviewDate===date)draw();
+    try{
+      const result=await rpc('WeeklyPreview',[date]);
+      if(weeklyPreview!==request||session!==financeToken||requestVersion!==version)return;
+      if(result?.date!==date||!Array.isArray(result.messages))throw Error('The actual Sunday email could not be verified.');
+      weeklyPreview={...result,loading:false};
+      if(weeklyRecipient>=result.messages.length)weeklyRecipient=0;
+    }catch(error){
+      if(weeklyPreview===request&&session===financeToken&&requestVersion===version)weeklyPreview={date,error:error.message||'Preview unavailable.',loading:false};
+    }
+    if(view==='personal'&&recordsTab==='messages'&&session===financeToken&&requestVersion===version)draw();
+  }
+  function sizeWeeklyFrame(frame){
+    if(!frame)return;
+    const resize=()=>{try{const body=frame.contentDocument?.body;if(body)frame.style.height=Math.max(160,body.scrollHeight+8)+'px';}catch{}};
+    frame.addEventListener('load',resize,{once:true});resize();
   }
   function canSendHandoverDate(date,day,hour){
     return date===handoverDatePlus(day,-1)||(date===day&&hour>=21);
@@ -2553,7 +2560,7 @@ function automaticHandoverLines(d){
       (last?'<p class="handover-help">Saved for '+safe(formatDate(last.date))+'. The sent email may differ.</p>'+handoverEmailActions(last,day,hour,true)+nextHandoverPreview(last,true):'<p>No previous handover is loaded.</p>')+
       sent+'<details class="handover-options"'+(lateOpen?' open':'')+'><summary>Check delivery or send a late email</summary>'+lateHandoverMarkup()+'</details></section>'+
       '<section class="personal-section handover-section"><header><h2>Upcoming Sunday email</h2><button type="button" class="personal-action" data-add-email-event="'+safe(handoverDatePlus(sunday,1))+'">Add event</button></header>'+
-      '<p class="handover-help">'+safe(formatRecordDay(sunday))+'. The sender checks each worker separately and adds their shift links.</p>'+
+      '<p class="handover-help">'+safe(formatRecordDay(sunday))+'. Preview uses the actual sender and current verified records, not a delivery receipt.</p>'+
       sundayEmailPreview(sunday)+selections('sunday')+'</section>'+
       '<section class="personal-section handover-section"><h2>Handover history</h2>'+
       '<p class="handover-help">Earlier saved handovers, newest first. These are not delivery receipts.</p>'+
@@ -2572,20 +2579,25 @@ function automaticHandoverLines(d){
     const html='<!doctype html><meta charset="utf-8"><title>My NDIS review evidence</title><style>body{font-family:system-ui;color:#24484c;max-width:1000px;margin:2rem auto;padding:1rem}article,section{break-inside:avoid;margin:1rem 0}pre,p,blockquote{white-space:pre-wrap}.records-chart-row{display:grid;grid-template-columns:170px 1fr;gap:8px}.records-chart-track{height:14px;position:relative;background:#f0f4f3;margin:3px}.records-bar{position:absolute;height:10px;top:2px}.records-chart-legend{display:flex;gap:12px}.records-chart-legend i{display:inline-block;width:10px;height:10px}.records-chart-axis{display:none}.records-chart-missing{font-size:10px}.trend-plot{display:block;width:100%;height:auto}.trend-legend{display:flex;flex-wrap:wrap;gap:8px;font-size:12px}.trend-legend i{display:inline-block;width:10px;height:10px;margin-right:4px}</style><h1>My NDIS review evidence</h1><p>Period: '+safe(formatDate(weekKeys(trendPeriod)[0]))+' to '+safe(formatDate(today()))+'</p>'+charts+'<h2>Selected evidence extracts</h2>'+extracts+own;
     const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='My NDIS review evidence.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
-  function recordsMainTab(active){return active==='day'||active==='messages'?active:'review';}
+  function recordsMainTab(active){
+    if(active==='day'||active==='messages')return active;
+    if(active==='notes'||active==='saved'||(active==='review'&&reviewSection==='summaries'))return 'notes';
+    if(active==='pack'||(active==='review'&&reviewSection==='pack'))return 'pack';
+    return 'review';
+  }
   function tabsMarkup(active){
-    const main=recordsMainTab(active),items=[['review','Overview','Records overview'],['day','My day','My day'],['messages','Emails','Handovers and emails']];
-    return '<nav class="records-tabs" aria-label="Georgia’s Records">'+items.map(([key,label,title])=>
-      '<button type="button" data-record-tab="'+key+'" title="'+safe(title)+'" '+(main===key?'aria-current="page"':'')+'>'+safe(label)+'</button>').join('')+'</nav>';
+    const main=recordsMainTab(active),titles={review:'Records overview',notes:'Saved notes and summaries',messages:'Handovers and emails'};
+    return '<nav class="records-tabs" aria-label="Georgia’s Records">'+recordTabs.map(([key,label])=>
+      '<button type="button" data-record-tab="'+key+'" title="'+safe(titles[key]||label)+'" '+(main===key?'aria-current="page"':'')+'>'+safe(label)+'</button>').join('')+'</nav>';
   }
   function recordsHeader(active){
     if(!financeToken)return '';
     return '<div class="records-shared-header">'+tabsMarkup(active)+'</div>';
   }
   function switchRecordsTab(key){
-    if(!financeToken||!recordTabs.some(t=>t[0]===key)||saving)return;
-    
-    recordsTab=key;if(view!=='personal'){window.go('personal');return;}draw();if(key==='experience'||key==='trends')loadNdisSummary();
+    if(!financeToken||(!recordTabs.some(t=>t[0]===key)&&!['trends','saved','experience'].includes(key))||saving)return;
+    if(view!=='personal'){window.go('personal',key);return;}
+    selectRecordsPage(key);draw();if(recordsTab==='review')loadNdisSummary();
   }
   function bindRecordsHeader(root){
     root.querySelectorAll('[data-record-tab]').forEach(b=>b.onclick=()=>{
@@ -2614,7 +2626,7 @@ function automaticHandoverLines(d){
       const module=reviewModule||await import('/records/review.js');
       if(!active())return;
       reviewModule=module;
-      module.mountPersonalReview({host,notes:dayEntries(),today:today(),month:selectedTrackerMonth(),
+      module.mountPersonalReview({host,section:reviewSection,notes:dayEntries(),today:today(),month:selectedTrackerMonth(),
         shifts:existingNotes().map(n=>({
           id:Number.isSafeInteger(Number(n.row))&&Number(n.row)>=2?String(n.row):'',date:noteDate(n),worker:String(n.worker||''),text:String(n.text||n.detail||'')
         })),
@@ -2632,6 +2644,9 @@ function automaticHandoverLines(d){
           area.dataset.section=section;
           area.innerHTML=reviewContent(section);
           area.hidden=!area.childElementCount;
+          bindReviewDetails(area);
+          const header=document.getElementById('records-personal-header');
+          if(header){header.innerHTML=recordsHeader('review');bindRecordsHeader(header);}
         }});
     }catch{
       if(!active())return;
@@ -2645,10 +2660,16 @@ function automaticHandoverLines(d){
     }
   }
   function reviewContent(section){
-    if(section==='overview')return trendMarkup(true);
-    if(section==='ratings')return experienceMarkup();
+    const detail=(key,label,html)=>'<details class="records-review-detail" data-review-detail="'+key+'"'+(reviewDetailOpen.has(key)?' open':'')+'><summary>'+label+'</summary><div>'+html+'</div></details>';
+    if(section==='overview')return detail('trends','Detailed trends and comparisons',trendMarkup(true))+detail('experience','Support and experience',experienceMarkup());
     if(section==='summaries')return '<h2>Saved notes</h2>'+savedNotesMarkup();
     return '';
+  }
+  function bindReviewDetails(root){
+    root.querySelectorAll('[data-review-detail]').forEach(p=>p.addEventListener('toggle',()=>{
+      if(!p.isConnected)return;
+      if(p.open)reviewDetailOpen.add(p.dataset.reviewDetail);else reviewDetailOpen.delete(p.dataset.reviewDetail);
+    }));
   }
   function main(){
     if(recordsTab==='review'){
@@ -2656,10 +2677,7 @@ function automaticHandoverLines(d){
       const sectionBody=reviewContent(reviewSection);
       return '<div data-personal-review-outlet></div><div data-review-content data-section="'+reviewSection+'" '+(sectionBody?'':'hidden')+'>'+sectionBody+'</div>';
     }
-    if(recordsTab==='trends')return trendMarkup();
     if(recordsTab==='messages')return messageMarkup();
-    if(recordsTab==='saved')return savedNotesMarkup();
-    if(recordsTab==='experience')return experienceMarkup();
     return dayMarkup();
   }
   const checkinSteps=['Day and support','Out and about','Goals and context','Wellbeing','Finish'];
@@ -2753,7 +2771,7 @@ function automaticHandoverLines(d){
     body.innerHTML=notice+
       (limited?'<p role="status" class="personal-alert">Showing the newest 1,000 records. Earlier entries may not be included.</p>':'')+
       (loading?'<p role="status">Refreshing…</p>':'')+main();
-    wire(el);el.querySelectorAll('[data-day-panel]').forEach(p=>p.addEventListener('toggle',()=>{if(!p.isConnected)return;const i=Number(p.dataset.dayPanel);if(p.open)dayOpen.add(i);else dayOpen.delete(i);}));
+    wire(el);bindReviewDetails(el);el.querySelectorAll('[data-day-panel]').forEach(p=>p.addEventListener('toggle',()=>{if(!p.isConnected)return;const i=Number(p.dataset.dayPanel);if(p.open)dayOpen.add(i);else dayOpen.delete(i);}));
     el.querySelectorAll('[data-day-text]').forEach(p=>p.addEventListener('toggle',()=>{if(!p.isConnected)return;const key=p.dataset.dayText;if(p.open)dayTextOpen.add(key);else dayTextOpen.delete(key);}));
     if(recordsTab==='review')mountPrivateReview(body.querySelector('[data-personal-review-outlet]'));
     if(recordsTab==='day'&&dailyDraft){loadDayWorkerCalendar(dailyDraft.date);loadDayHandoverRecipient(dailyDraft.date);}
@@ -2762,8 +2780,9 @@ function automaticHandoverLines(d){
     if(recordsTab==='messages'&&financeToken){
       const date=body.querySelector('[data-handover-recipient]')?.dataset.handoverRecipient;
       if(date)loadDayHandoverRecipient(date);
-      const sunday=body.querySelector('[data-sunday-agenda]')?.dataset.sundayAgenda;
-      if(sunday)for(const offset of [1,7])loadDayWorkerCalendar(handoverDatePlus(sunday,offset));
+      const sunday=body.querySelector('[data-weekly-preview-date]')?.dataset.weeklyPreviewDate;
+      sizeWeeklyFrame(body.querySelector('.weekly-email-frame'));
+      if(sunday)loadWeeklyPreview(sunday);
     }
   }
   function capture(f,markDirty=true){
@@ -2997,10 +3016,14 @@ function automaticHandoverLines(d){
         if(field){const section=el.querySelector('#journal-section-2');if(section)section.open=true;field.scrollIntoView({block:'center'});field.focus({preventScroll:true});}
         return;
       }
+      if(d.weeklyRefresh!==undefined){loadWeeklyPreview(d.weeklyRefresh,true);return;}
       if(d.addEmailEvent!==undefined){
         if(recordsTab!=='messages'||!financeToken||!/^\d{4}-\d{2}-\d{2}$/.test(d.addEmailEvent))return;
-        if(typeof window.openGoogleCalendarInput==='function'){window.openGoogleCalendarInput(d.addEmailEvent);}
-        else window.go('calendar');
+        if(typeof window.openGoogleCalendarInput==='function'){
+          window.openGoogleCalendarInput(d.addEmailEvent);
+          const modal=document.getElementById('calendar-entry');
+          modal?.addEventListener('close',()=>{if(recordsTab==='messages'&&weeklyPreview)loadWeeklyPreview(weeklyPreview.date,true);},{once:true});
+        }else window.go('calendar');
         return;
       }
       if(d.latePreview!==undefined){lateHandoverAction(false);return;}
@@ -3143,8 +3166,9 @@ function automaticHandoverLines(d){
       if(target.matches('[data-preview-date]')){
         previewDate=target.value;draw();el.querySelector('[data-preview-date]')?.focus({preventScroll:true});return;
       }
-      if(target.matches('[data-sunday-version]')){
-        el.querySelectorAll('[data-reminder]').forEach(note=>{note.hidden=note.dataset.reminder!==target.value;});
+      if(target.matches('[data-weekly-recipient]')){
+        const index=Number(target.value);
+        if(Number.isSafeInteger(index)&&index>=0&&index<(weeklyPreview?.messages?.length||0)){weeklyRecipient=index;draw();el.querySelector('[data-weekly-recipient]')?.focus({preventScroll:true});}
         return;
       }
       if(target.matches('[data-late-date]')){lateHandoverDate=target.value;lateHandoverPreview=null;lateHandoverMessage='';draw();return;}

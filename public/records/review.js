@@ -2,11 +2,11 @@ import { adaptPersonalNotes } from '../records-note-adapter.js';
 import { personalChartHTML } from './personal-chart.js';
 import { personalTrackerHTML } from './personal-tracker.js';
 import { ratingsHTML, ratingLabels, shadeTimelineHTML } from './personal-ratings.js';
-import { summariesHTML, weekSummariesHTML } from './personal-summaries.js';
+import { summariesHTML } from './personal-summaries.js';
 import { packHTML, downloadPersonalPack, supportNotesHTML } from './personal-pack.js';
 
 const sessions = new WeakMap();
-const sections = {overview:'Chart and tracker', ratings:'Day ratings', shades:'Shade of blue', summaries:'Summaries', pack:'Review pack'};
+const sections = {overview:'Overview', summaries:'Notes', pack:'Review pack'};
 const styles = ['shell','personal-chart','personal-tracker','personal-ratings','personal-summaries','personal-pack'];
 const monthName = new Intl.DateTimeFormat('en-AU',{month:'long',year:'numeric',timeZone:'UTC'});
 const validDate = date => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) &&
@@ -39,26 +39,24 @@ function visibleProps(state) {
     shifts:state.shifts, selectedShifts:state.selectedShifts, table:state.table, ratingsTable:state.ratingsTable, ratingsMode:state.ratingsMode, selectedDates:state.selectedDates, source:'personal'};
 }
 
-function contents(section,props) {
-  if (section === 'summaries') return summariesHTML(props)+supportNotesHTML(props);
-  if (section === 'pack') return packHTML(props);
-  const left = section === 'ratings' ? ratingsHTML(props) : section === 'shades' ? shadeTimelineHTML(props)
-    : '<div class="pr-weekly">'+personalChartHTML(props)+weekSummariesHTML(props)+'</div>';
-  return '<div class="pr-columns"><div class="pr-primary">'+left+'</div>'+personalTrackerHTML(props)+'</div>';
+function disclosure(state,key,label,markup) {
+  return '<details class="pr-disclosure" data-pr-detail="'+key+'"'+(state.openPanels.has(key)?' open':'')+'><summary>'+label+'</summary><div>'+markup+'</div></details>';
 }
 
-function sectionControl(state) {
-  const count=state.selectedDates.size+state.selectedShifts.size;
-  const options=Object.entries(sections).map(([key,title])=>'<option value="'+key+'"'+
-    (state.section===key?' selected':'')+'>'+title+(key==='pack'&&count?' ('+count+')':'')+'</option>').join('');
-  return '<label class="pr-view-picker"><span>View</span><select data-personal="section">'+options+'</select></label>';
+function contents(state,props) {
+  if (state.section === 'summaries') return disclosure(state,'summary','Monthly summary',summariesHTML(props))+disclosure(state,'workers','Worker support notes',supportNotesHTML(props));
+  if (state.section === 'pack') return packHTML(props);
+  // The chart, ratings and shade all use this one tracker, instead of repeating it on three pages.
+  const left='<div class="pr-weekly">'+personalChartHTML(props)+'</div>'+
+    disclosure(state,'wellbeing','Day ratings and shade of blue',ratingsHTML(props)+shadeTimelineHTML(props));
+  return '<div class="pr-columns"><div class="pr-primary">'+left+'</div>'+personalTrackerHTML(props)+'</div>';
 }
 
 function draw(state,selector='',scroll=false) {
   const props=visibleProps(state);
-  state.view.innerHTML='<header class="pr-hero"><div class="pr-heading">'+monthControl(state)+sectionControl(state)+'</div>'+
-    '<div class="pr-actions"><button type="button" class="button primary pr-add" data-personal="today">Today’s note</button></div></header>'+
-    contents(state.section,props)+
+  state.view.innerHTML='<header class="pr-hero"><div class="pr-heading">'+monthControl(state)+'</div>'+
+    (state.section==='overview'?'<div class="pr-actions"><button type="button" class="button primary pr-add" data-personal="today">Today’s note</button></div>':'')+'</header>'+
+    contents(state,props)+
     '<p class="sr-only" role="status" aria-live="polite"></p>';
   // Project the grid into the page so both trackers use the same application stylesheet.
   const grid=state.view.querySelector('slot[name="monthly-grid"] > .support-records');
@@ -66,7 +64,7 @@ function draw(state,selector='',scroll=false) {
   else state.host.replaceChildren();
   state.onSection?.(state.section);
   if (selector) {
-    const el=state.view.querySelector(selector) || state.host.querySelector(selector) || state.view.querySelector('[data-personal="section"]');
+    const el=state.view.querySelector(selector) || state.host.querySelector(selector) || state.view.querySelector('[data-personal="month"]');
     el?.focus({preventScroll:!scroll});
   }
 }
@@ -80,13 +78,7 @@ function attachHandlers(state) {
   }
   view.addEventListener('change',event=>{
     const {value,dataset}=event.target;
-    if (dataset.personal==='section') {
-      if (Object.hasOwn(sections,value)&&state.section!==value) {
-        state.section=value;
-        resetFilter(state);
-        draw(state,'[data-personal="section"]');
-      } else event.target.value=state.section;
-    } else if (dataset.personal==='measure') {
+    if (dataset.personal==='measure') {
       state.measure=value;
       draw(state,'[data-personal="measure"]');
     } else if (dataset.personal==='month'||dataset.personal==='other-month') {
@@ -103,6 +95,11 @@ function attachHandlers(state) {
       }
     }
   });
+  view.addEventListener('toggle',event=>{
+    const panel=event.target,key=panel.dataset?.prDetail;
+    if(!key||!panel.isConnected)return;
+    if(panel.open)state.openPanels.add(key);else state.openPanels.delete(key);
+  },true);
   view.addEventListener('click',event=>{
     const button=event.target.closest('button[data-personal]');
     if (!button||button.disabled) return;
@@ -132,12 +129,12 @@ function attachHandlers(state) {
       const last=state.week;
       resetFilter(state);
       state.week=action==='week'?Number(button.dataset.week):0;
-      state.section=state.section==='ratings'?'ratings':'overview';
+      state.section='overview';
       draw(state,action==='week'?'#personal-tracker-title':'[data-personal="week"][data-week="'+last+'"]',true);
     } else if (['timeline-day','open-day','day'].includes(action)&&validDate(date)&&date<=state.today) {
       if (state.month!==date.slice(0,7)) changeMonth(date.slice(0,7));
       if (action!=='day') resetFilter(state);
-      if (!['overview','shades','ratings'].includes(state.section)) state.section='overview';
+      if (state.section!=='overview') state.section='overview';
       state.day=date;
       draw(state,'#personal-day-detail',true);
     } else if (action==='pack-toggle'&&row) {
@@ -169,7 +166,7 @@ export function clearPersonalReview(host) {
   host.shadowRoot?.replaceChildren();
 }
 
-export function mountPersonalReview({host,notes,shifts=[],month,today,onMonth,onOpenDay,onAddDay,onRecordView,onSection}) {
+export function mountPersonalReview({host,notes,shifts=[],month,today,section='overview',onMonth,onOpenDay,onAddDay,onRecordView,onSection}) {
   if (!host||!validDate(today)||!validMonth(month)) return;
   let state=sessions.get(host);
   if (!state) {
@@ -183,11 +180,13 @@ export function mountPersonalReview({host,notes,shifts=[],month,today,onMonth,on
     const view=document.createElement('div');
     view.className='pr-view';
     root.replaceChildren(...links,view);
-    state={host,view,section:'overview',selectedDates:new Set(),selectedShifts:new Map(),unidentifiedShifts:new Map(),week:0,rating:'',day:'',table:false,measure:'all',ratingsTable:false,ratingsMode:'ratings'};
+    state={host,view,section:'overview',openPanels:new Set(),selectedDates:new Set(),selectedShifts:new Map(),unidentifiedShifts:new Map(),week:0,rating:'',day:'',table:false,measure:'all',ratingsTable:false,ratingsMode:'ratings'};
     sessions.set(host,state);
     attachHandlers(state);
   }
-  if (month!==state.month) resetFilter(state);
+  const target=Object.hasOwn(sections,section)?section:'overview';
+  if (month!==state.month||target!==state.section) resetFilter(state);
+  state.section=target;
   const rows=adaptPersonalNotes(notes).filter(row=>validDate(row.date)&&row.date<=today);
   const dates=new Set(rows.map(row=>row.date));
   for (const date of state.selectedDates) if (!dates.has(date)) state.selectedDates.delete(date);

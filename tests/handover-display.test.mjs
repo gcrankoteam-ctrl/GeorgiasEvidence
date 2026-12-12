@@ -12,6 +12,7 @@ function fixture(handovers=[],notes=[]){
   const rows=[];
   const api=runInNewContext(helpers+`;({
     messageMarkup,lateHandoverMarkup,blankDay,dailyRecord,handoverDates,canSendHandoverDate,handoverEmailActions,
+    weekly(p,index=0){weeklyPreview=p;weeklyRecipient=index;return sundayEmailPreview(p.date);},
     asDaily,daySections,extraDayLines,recordHandoverInput,handoverDraftText,editableHandoverText,dayForHandoverSave,earlierHandoverAnswers,
     panel:d=>previewDayPanel(d),
     recipient:name=>dayHandoverRecipients.set(today(),{name}),
@@ -666,4 +667,24 @@ test('resending opens the existing confirmation preview and preserves delivery p
   assert.match(source,/lateHandoverMode=d.emailSend;lateHandoverDate=selected;lateHandoverPreview=null;lateHandoverMessage='';\s*lateHandoverAction\(false\)/);
   assert.match(source,/if\(d.lateConfirm!==undefined\)\{lateHandoverAction\(true\)/);
   assert.match(source,/window\.openGoogleCalendarInput\(d\.addEmailEvent\)/);
+});
+
+test('Sunday preview uses the actual recipient-specific email HTML and never fabricates the schedule',()=>{
+ const {api}=fixture();
+ const sunday='2026-12-13';
+ const result={date:sunday,messages:[{recipient:'Reader one',subject:'Actual subject',htmlBody:'<div style="background:#EEF6F8"><a href="https://calendar.google.com/calendar/event?eid=example">Appointment: Example</a><div>2:30pm to 3pm</div></div>'},{recipient:'Reader two',subject:'Reminder subject',htmlBody:'<p>Actual reminder</p>'}]};
+ const first=api.weekly(result);
+ assert.match(first,/data-weekly-recipient/);
+ assert.match(first,/Actual subject/);
+ assert.match(first,/sandbox="allow-same-origin"/);
+ assert.match(first,/Appointment: Example/);
+ assert.match(first,/2:30pm to 3pm/);
+ assert.doesNotMatch(first,/Actual reminder|data-sunday-agenda/);
+ const second=api.weekly(result,1);
+ assert.match(second,/Reminder subject/);
+ assert.match(second,/Actual reminder/);
+ assert.doesNotMatch(second,/Appointment: Example/);
+ const blocked=api.weekly({date:sunday,error:'Preview unavailable'});
+ assert.match(blocked,/Preview unavailable/);
+ assert.doesNotMatch(blocked,/iframe|data-sunday-agenda|Upcoming Week/);
 });
