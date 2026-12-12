@@ -416,7 +416,6 @@
     .records-preview .day-preview-notes{margin:12px 0 20px}
     .day-preview-notes dt{font-weight:700;margin-top:12px}
     .day-preview-notes dd{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
-    .day-email-paragraph{white-space:pre-wrap;overflow-wrap:anywhere}
     .records-preview pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
     .day-extra{border-top:1px solid #abc8cb;padding:14px 0;display:grid;gap:8px}
     .day-wellbeing-layout{display:grid;gap:14px;min-width:0}\n    .day-wellbeing-ratings{min-width:0}\n    .day-wellbeing-layout .day-mood-section{border-top:0;padding-top:0;align-content:start}\n    @container (min-width:900px){.day-wellbeing-layout{grid-template-columns:minmax(220px,26%) minmax(0,1fr);align-items:start}.day-wellbeing-ratings{grid-column:2;grid-row:1}.day-wellbeing-layout .day-mood-section{grid-column:1;grid-row:1}.day-wellbeing-layout .day-mood-layout{grid-template-columns:1fr}.day-wellbeing-layout .day-mood-wheel{margin:auto}}\n    .day-extra h3{margin:0;font-size:16px}
@@ -717,12 +716,50 @@
     }
     @container(max-width:540px){#personal-space .records-day .records-day-section>summary,#personal-space .records-day .records-task-matrix>legend,#personal-space .records-day .records-day-section[data-day-panel="2"]>.records-section-body>h3{font-size:17px!important}}
 
-    #personal-space .records-day .day-handover-edit{display:grid;gap:8px;background:#f6f8f8;border:1px solid #dce7e8;border-radius:12px;padding:12px}
-    #personal-space .records-day .day-handover-edit label{font-size:15px;font-weight:650;color:var(--ink)}
+    #personal-space .records-day .day-handover-edit{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;background:#f2f8f7;border:1px solid #c4dbd8;border-radius:12px;padding:clamp(12px,2vw,20px)}
+    #personal-space .records-day .day-handover-edit label{font-size:16px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
     #personal-space .records-day .day-handover-edit textarea{width:100%;min-height:110px;resize:vertical;line-height:1.5;box-sizing:border-box}
+    #personal-space .records-day #day-handover-text{min-height:15rem;field-sizing:content;max-height:max(20rem,65vh);font-size:16px;line-height:1.6;color:#203d43;background:#fff;padding:14px;border:1px solid #87aba9;border-radius:8px}
+    #personal-space .records-day #day-handover-help{margin:0;font-size:15px;color:#3c595f}
+    #personal-space .records-day .records-preview{font-size:16px;line-height:1.6;color:#203d43;background:#f2f8f7;border-radius:12px;min-width:0}
+    #personal-space .records-preview :is(dd,pre,p){max-width:74ch;margin:4px 0 0}
+    #personal-space .records-preview h3:not(:first-child){border-top:1px solid #c4dbd8;margin-top:18px;padding-top:14px}
     #personal-space .records-day .day-handover-edit [data-handover-reset]{justify-self:start}
     #personal-space .records-day .day-handover-edit [data-handover-reset][hidden]{display:none}
 
+    #personal-space .handover-section{grid-template-columns:minmax(0,1fr);align-content:start;font-size:16px;line-height:1.55;color:#203d43;overflow-wrap:anywhere}
+    #personal-space .handover-section :is(p,dl,dd,h3){margin:0}
+    #personal-space .handover-section .handover-help{font-size:15px;color:#425f65;max-width:76ch}
+    #personal-space .handover-tools{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+    #personal-space .handover-tools label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:600;max-width:100%}
+    #personal-space .handover-tools select{width:auto;max-width:100%;min-height:44px;padding:8px 12px;font:inherit;background:#fff;color:#203d43;border:1px solid #87aba9;border-radius:8px}
+    #personal-space .handover-section .personal-action{justify-self:start;max-width:100%;white-space:normal;font-weight:600}
+    #personal-space .handover-section .personal-action:disabled{cursor:default}
+    #personal-space .handover-section [role=status]:empty{display:none}
+    #personal-space .handover-section [role=status]:not(:empty){font-weight:600}
+    #personal-space .handover-status,#personal-space .handover-drafts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:12px;min-width:0}
+    #personal-space .handover-status>div{padding:12px 16px;border-radius:9px;background:#eef3f6;color:#304e61}
+    #personal-space .handover-status .sent{background:#e2f3eb;color:#185745}
+    #personal-space .handover-status .check,#personal-space .handover-warning{background:#fff2db;color:#714609}
+    #personal-space .handover-status dt{font-size:15px}
+    #personal-space .handover-status dd{font-weight:700;font-size:18px}
+    #personal-space .handover-warning{padding:10px 15px;border-left:4px solid #be7818;border-radius:4px}
+    #personal-space .handover-text{white-space:pre-wrap;overflow-wrap:anywhere;max-width:74ch;line-height:1.65}
+    #personal-space .handover-draft,#personal-space .handover-preview{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;border-top:1px solid #c4dbd8;padding-top:15px}
+    #personal-space :is(.handover-preview,.day-handover-edit,.records-preview,.handover-draft) h3{font-size:18px!important;line-height:1.4!important;font-weight:700!important}
+    #personal-space .handover-fields>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:2px 16px;border-bottom:1px solid #dde9e7;padding:9px 0}
+    #personal-space .handover-fields dt{font-weight:600}
+    #personal-space .handover-fields dd{white-space:pre-wrap}
+    #personal-space .handover-list details{border-top:1px solid #cbdedc}
+    #personal-space .handover-list summary{display:flex;align-items:center;gap:12px;cursor:pointer;padding:13px 8px;border-radius:5px;min-height:48px}
+    #personal-space .handover-list summary::-webkit-details-marker{display:none}
+    #personal-space .handover-list summary::before{content:"";flex:none;width:8px;height:8px;border:solid #21676d;border-width:0 2px 2px 0;transform:rotate(-45deg)}
+    #personal-space .handover-list details[open] summary::before{transform:rotate(45deg)}
+    #personal-space .handover-list summary:is(:hover,:focus-visible),#personal-space .handover-list details[open] summary{background:#edf6f4}
+    #personal-space .handover-list summary>span{display:flex;flex:1;min-width:0;align-items:baseline;gap:2px 12px;flex-wrap:wrap}
+    #personal-space .handover-list summary strong{flex:0 1 9rem;color:#235d61}
+    #personal-space .handover-list .handover-text{margin:12px 8px 18px 28px}
+    #personal-space :is(.handover-section,.day-handover-edit) :focus-visible{outline:3px solid #166c84;outline-offset:2px}
   `;
   document.head.append(style);
   let accountChecked=false,checkingShortcut=false,loadedWithFinance=false;
@@ -1631,7 +1668,7 @@ function automaticHandoverLines(d){
       '<button type="button" data-clear-pace '+(paceValue?'':'hidden')+'>Clear pace</button></fieldset>';
     const earlierAnswers=editing&&earlierHandoverAnswers(d).length?'<button type="button" class="personal-action" data-add-earlier-answers>Add earlier written answers</button>':'';
     const observations=textField('observation',supportReflectionLabel)+cards('goals','Goal category',dayGoalLabels,[...goals])+textField('goals','Add detail about goals')+textField('outcome','What happened with my goal or support?')+
-      '<h3>Tomorrow</h3>'+pace+priorities+previousPlans+'<div class="records-handover-note day-handover-edit"><label id="day-handover-label" for="day-handover-text">'+safe(handoverRecipientLabel(d.date))+'</label><textarea id="day-handover-text" data-handover-draft-text rows="7" aria-describedby="day-handover-help" placeholder="Your summary and written answers will appear here.">'+safe(handoverDraftText(d))+'</textarea><p id="day-handover-help" class="journal-hint">When you save, this wording is used for the handover email and the temporary note link for this date.</p>'+earlierAnswers+'<button type="button" class="personal-action" data-handover-reset '+(typeof d.handoverOverride==='string'?'':'hidden')+'>Use automatic wording</button>'+ (d.notes.handover?textField('handover','Previous note'):'')+'</div>';
+      '<h3>Tomorrow</h3>'+pace+priorities+previousPlans+'<div class="records-handover-note day-handover-edit"><h3>Handover email</h3><label id="day-handover-label" for="day-handover-text">'+safe(handoverRecipientLabel(d.date))+'</label><textarea id="day-handover-text" data-handover-draft-text rows="10" aria-describedby="day-handover-help" placeholder="Your summary and written answers will appear here.">'+safe(handoverDraftText(d))+'</textarea><p id="day-handover-help" class="journal-hint">When you save, the handover email and temporary note link for this day use this wording.</p>'+earlierAnswers+'<button type="button" class="personal-action" data-handover-reset '+(typeof d.handoverOverride==='string'?'':'hidden')+'>Use automatic wording</button>'+ (d.notes.handover?textField('handover','Previous note'):'')+'</div>';
     const dayDateLabel=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(d.date+'T12:00:00Z'));
     const dayDateMarkup='<div class="records-day-date"><span>Date</span><div class="records-date-display"><button type="button" data-day-date-step="-1" aria-label="Previous day">‹</button><button type="button" data-change-day-date aria-label="Choose date, '+safe(dayDateLabel)+'"><time datetime="'+safe(d.date)+'">'+safe(dayDateLabel)+'</time></button><button type="button" data-day-date-step="1" aria-label="Next day">›</button><input type="date" aria-label="Date" tabindex="-1" data-day-date value="'+safe(d.date)+'"></div></div>';
     return '<section class="personal-section records-day"><header><div><h2>My day</h2>'+savedDayPicker(d)+'</div>'+'</header><form data-daily-form><p class="journal-hint">Text you enter in My day is added to the handover email box. You can edit it there before saving.</p><div class="records-day-start">'+dayDateMarkup+hoursMarkup+supportPersonMarkup+'</div>'+panel(0,wellbeing)+'<section class="records-reflect-section" id="journal-reflect">'+capacity+'</section>'+panel(1,support)+panel(2,observations)+previousSharing+'<div class="records-save-row"><p role="status">'+safe(dayMessage)+'</p><button type="button" class="personal-action" data-late-day-open '+(saving||!editing||(typeof dirty!=='undefined'&&dirty)?'disabled title="Save changes first"':'')+'>Send late email</button><button type="button" class="personal-action" data-day-preview aria-expanded="'+showDayPreview+'">'+(showDayPreview?'Close handover preview':'Open handover preview')+'</button><button type="submit" class="personal-action primary" '+(saving?'disabled':'')+'>'+(saving?'Saving…':editing?'Save changes':'Save my day')+'</button></div></form>'+(showLateDayPreview?'<div data-late-day-panel>'+lateHandoverMarkup(d.date)+'</div>':'')+(showDayPreview?'<div class="records-preview"><h3>Private handover preview</h3><p>My day, '+safe(formatDate(d.date))+'. The handover email uses the wording in the editable box above.</p><div data-private-day-text>'+privateDayTextMarkup(d)+'</div><h3>Previously selected for handover</h3><pre data-draft-for="handover">'+safe(sharedDay(d,'handover')||'Nothing selected.')+'</pre><h3>Sunday email draft</h3><pre data-draft-for="sunday">'+safe(sharedDay(d,'sunday')||'Nothing selected.')+'</pre></div>':'')+'</section>';
@@ -1919,12 +1956,35 @@ function automaticHandoverLines(d){
       '<section class="personal-section trend-right"><h2>Support hours</h2>'+barChart(['My recorded hours','Hours in worker notes'],display.map(formatDate),supportHours,false)+'</section>'+
       '<section class="personal-section"><h2>Appointment effectiveness</h2>'+(names.length?barChart(['Helpful','Partly helpful','Not helpful or harder','Too early to tell'],names.map(x=>x),names.map(name=>({values:['helpful','partly','not_helpful','unknown'].map(k=>appointments.filter(a=>a.name===name&&(k==='not_helpful'?['not_helpful','worse'].includes(a.effect):a.effect===k)).length)})),false)+appointments.map(a=>'<details><summary>'+safe(formatDate(a.date))+' · '+safe(a.name)+' · '+safe(effects[a.effect]||effects.unknown)+'</summary><p>'+safe(a.outcome)+'</p></details>').join(''):'<p class="personal-meta">No recorded appointment outcomes in this period.</p>')+'</section>';
   }
+  function handoverPreviewMarkup(p){
+    const scheduledSent=p.scheduled==='sent',checkScheduled=p.scheduled==='check_delivery';
+    const checkLate=p.deliveryUncertain,blocked=p.alreadySent||checkLate||checkScheduled;
+    const scheduled=scheduledSent?'Sent':checkScheduled?'Check delivery':p.scheduled==='completed'?'Sending not confirmed':'Status unknown';
+    const late=p.alreadySent?'Already sent':checkLate?'Check delivery':'Preview only';
+    const warning=checkScheduled||checkLate?'Delivery is uncertain. Check the earlier email before trying again.':
+      p.alreadySent?'':scheduledSent?'This will send a second handover.':
+      'The scheduled handover may already have gone out. Check before sending another email.';
+    const status='<dl class="handover-status">'+
+      '<div class="'+(scheduledSent?'sent':checkScheduled?'check':'')+'"><dt>Scheduled email</dt><dd>'+scheduled+'</dd></div>'+
+      '<div class="'+(p.alreadySent?'sent':checkLate?'check':'')+'"><dt>Late email</dt><dd>'+late+'</dd></div></dl>';
+    const fields=p.panel?'<h3>Included in View notes</h3><dl class="handover-fields">'+
+      (p.panel.shade?'<div><dt>Recorded shade of blue</dt><dd><span class="tracker-swatch" role="img" aria-label="'+safe(p.panel.shade)+'" style="background:'+safe(p.panel.shade)+'"></span></dd></div>':'')+
+      p.panel.rows.map(r=>'<div><dt>'+safe(r.label)+'</dt><dd>'+safe(r.value)+'</dd></div>').join('')+'</dl>':'';
+    return status+(warning?'<p class="handover-warning" role="alert">'+warning+'</p>':'')+
+      '<div class="handover-preview"><h3>Late email preview</h3><p>To <strong>'+safe(p.recipient)+'</strong></p>'+
+      p.lines.map(line=>'<p class="handover-text">'+safe(line)+'</p>').join('')+fields+
+      '<button type="button" class="personal-action primary" data-late-confirm '+(lateHandoverBusy||blocked?'disabled':'')+'>Send late email</button></div>';
+  }
   function lateHandoverMarkup(fixedDate=''){
     const date=fixedDate||lateHandoverDate||today(),p=lateHandoverPreview&&lateHandoverPreview.date===date?lateHandoverPreview:null;
     const previous=new Date(today()+'T12:00:00Z');previous.setUTCDate(previous.getUTCDate()-1);
     const yesterday=previous.toISOString().slice(0,10);
-    const preview=p?'<div class="personal-card"><h3>To '+safe(p.recipient)+'</h3><p role="alert">'+safe(p.scheduled==='sent'?'Warning. A scheduled handover has already been sent. This will be an additional email.':p.scheduled==='check_delivery'?'Warning. The earlier email delivery is uncertain. Check it before sending.':'Warning. This sends an additional handover if the scheduled email has already gone out.')+'</p>'+p.lines.map(l=>'<p class="day-email-paragraph">'+safe(l)+'</p>').join('')+(p.panel?'<h3>Included in View notes</h3>'+(p.panel.shade?'<p><span class="tracker-swatch" style="background:'+safe(p.panel.shade)+'"></span> Recorded shade of blue</p>':'')+p.panel.rows.map(r=>'<p>'+safe(r.label)+': '+safe(r.value)+'</p>').join(''):'')+'<button type="button" class="personal-action primary" data-late-confirm '+(lateHandoverBusy||p.alreadySent||p.deliveryUncertain||p.scheduled==='check_delivery'?'disabled':'')+'>Send late email</button></div>':'';
-    return '<section class="personal-section"><h2>Late handover email</h2>'+(fixedDate?'<p>'+safe(formatRecordDay(fixedDate))+'</p>':'<label>Date<select data-late-date><option value="'+safe(today())+'" '+(date===today()?'selected':'')+'>'+safe(formatRecordDay(today()))+'</option><option value="'+safe(yesterday)+'" '+(date===yesterday?'selected':'')+'>'+safe(formatRecordDay(yesterday))+'</option></select></label>')+'<button type="button" class="personal-action" data-late-preview '+(lateHandoverBusy?'disabled':'')+'>Preview late email</button><p role="status">'+safe(lateHandoverMessage)+'</p>'+preview+'</section>';
+    const picker=fixedDate?'<strong>'+safe(formatRecordDay(fixedDate))+'</strong>':
+      '<label>Date<select data-late-date>'+[today(),yesterday].map(day=>'<option value="'+safe(day)+'" '+(date===day?'selected':'')+'>'+safe(formatRecordDay(day))+'</option>').join('')+'</select></label>';
+    return '<section class="personal-section handover-section"><h2>Sent and scheduled</h2>'+
+      (p?'':'<p class="handover-help">The preview checks whether the scheduled handover was sent. You can check yesterday at any time and today from 9 pm Melbourne time.</p>')+
+      '<div class="handover-tools">'+picker+'<button type="button" class="personal-action" data-late-preview '+(lateHandoverBusy?'disabled':'')+'>Preview late email</button></div>'+
+      '<p role="status">'+(p&&!lateHandoverBusy?'':safe(lateHandoverMessage))+'</p>'+(p?handoverPreviewMarkup(p):'')+'</section>';
   }
   async function lateHandoverAction(send){
     if(lateHandoverBusy)return;
@@ -1945,9 +2005,19 @@ function automaticHandoverLines(d){
     const entries=dayEntries(),current=weekKey(today()),recent=entries.filter(d=>d.date>=current&&d.date<=today());
     const drafts=target=>recent.map(d=>({id:d.id,date:d.date,text:sharedDay(d,target)})).filter(x=>x.text);
     const next=drafts('handover'),sunday=drafts('sunday');
-    const renderDraft=(name,items,target)=>'<section class="personal-section"><h2>'+safe(name)+'</h2><p class="personal-meta">Pending content from approved selections, not sent.</p>'+(items.length?items.map(x=>'<article class="personal-card"><caption>'+safe(formatDate(x.date))+'</caption><p>'+safe(x.text)+'</p><button type="button" class="personal-action" data-edit-draft="'+safe(x.id)+'">Edit saved day</button></article>').join(''):'<p class="personal-meta">Nothing selected.</p>')+'<button type="button" class="personal-action" data-copy-draft="'+target+'" '+(!items.length?'disabled':'')+'>Copy draft</button></section>';
+    const renderDraft=(name,items,target)=>'<section class="personal-section handover-section"><h2>'+safe(name)+'</h2>'+
+      '<p class="handover-help">Draft only, not sent.</p>'+
+      (items.length?items.map(x=>'<article class="handover-draft"><h3>'+safe(formatDate(x.date))+'</h3>'+
+        '<p class="handover-text">'+safe(x.text)+'</p><button type="button" class="personal-action" data-edit-draft="'+safe(x.id)+'">Edit saved day</button></article>').join(''):
+        '<p>Nothing selected this week.</p>')+
+      '<button type="button" class="personal-action" data-copy-draft="'+target+'" '+(!items.length?'disabled':'')+'>Copy draft</button></section>';
     const handovers=monthSourceData?.handovers||data?.handovers||[];
-    return lateHandoverMarkup()+renderDraft('Next handover',next,'handover')+renderDraft('Sunday email',sunday,'sunday')+'<section class="personal-section"><h2>Recorded handovers</h2>'+(handovers.length?handovers.slice(0,30).map(h=>'<details><summary>'+safe(h.date||'')+' · '+safe(h.worker||'')+'</summary><p>'+safe(h.comment||'')+'</p></details>').join(''):'<p class="personal-meta">No handover records loaded.</p>')+'<p class="personal-meta">Existing handover records are not delivery receipts. Sent email history and automatic inclusion of private sections have not yet been connected.</p></section>';
+    const history=handovers.slice(0,30).map(h=>'<details><summary><span><strong>'+safe(h.date||'Date not recorded')+'</strong>'+
+      ' <span>'+safe(h.worker||'Worker not recorded')+'</span></span></summary><p class="handover-text">'+safe(h.comment||'No comment recorded.')+'</p></details>').join('');
+    return lateHandoverMarkup()+'<div class="handover-drafts">'+renderDraft('Next handover',next,'handover')+renderDraft('Sunday email',sunday,'sunday')+'</div>'+
+      '<section class="personal-section handover-section"><h2>Recorded handovers</h2>'+
+      '<p class="handover-help">These are saved notes, not delivery receipts. This list does not track sent emails or automatically include private sections.</p>'+
+      (history?'<div class="handover-list">'+history+'</div>':'<p>No handover records loaded.</p>')+'</section>';
   }
   function exportReview(){
     const entries=dayEntries().filter(d=>d.date>=weekKeys(trendPeriod)[0]&&!excludedDays.has(d.id));
