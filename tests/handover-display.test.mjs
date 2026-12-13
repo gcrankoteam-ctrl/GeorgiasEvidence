@@ -244,10 +244,10 @@ test('older enrolled field labels retain their original email wording after rela
   assert.deepEqual(summary(api.dailyRecord(saved),date),[expected[0],expected[1]+'\nEdited']);
 });
 
-test('worry reasons are independent selectable answers included in the editable email',()=>{
+test('worry reasons remain selectable and saved but are left out of the handover email',()=>{
   const handlers=source.slice(source.indexOf('  function wire(el){'),source.indexOf('  async function saveDay(){'));
   const scope={crypto,safe,today:()=>date,formatDate:String,rows:[],dailyDraft:null,dayOpen:new Set([0,1,2]),dayMessage:'',showDayPreview:false,saving:false,dirty:false,data:null,monthSourceData:null};
-  const api=runInNewContext(helpers+handlers+';({blankDay,dayMarkup,wire,dailyRecord,asDaily,extraDayLines,handoverDraftText,previewDayPanel})',scope);
+  const api=runInNewContext(helpers+handlers+';({blankDay,dayMarkup,wire,dailyRecord,asDaily,extraDayLines,handoverDraftText,editableHandoverText,dayForHandoverSave,previewDayPanel})',scope);
   const day=scope.dailyDraft=api.blankDay(date);
   day.extraDay={risks:['Pain getting worse'],notes:{risks:'Previously written reason'}};
   assert.match(api.dayMarkup(),/<legend>Reasons for my worries<\/legend>/);
@@ -277,16 +277,18 @@ test('worry reasons are independent selectable answers included in the editable 
   assert.equal(summary(record,date).join('\n\n'),wording);
   assert.match(JSON.stringify(api.previewDayPanel(stored)),/Fatigue or poor sleep, Not enough support/);
   assert.doesNotMatch(JSON.stringify(api.previewDayPanel(stored)),/Previously written reason/);
-  assert.match(api.dayMarkup(),/My worries: Pain getting worse\nReasons for my worries: Fatigue or poor sleep, Not enough support/);
+  assert.doesNotMatch(api.dayMarkup().match(/<textarea id="day-handover-text"[^>]*>([\s\S]*?)<\/textarea>/)[1],/My worries:|Reasons for my worries:/);
+  assert.equal(summary(api.dailyRecord(api.dayForHandoverSave(stored)),date).join('\n\n'),'');
   stored.handoverOverride='A message I wrote.\n\n'+wording;
   choose('Not enough support',false);
-  assert.equal(api.handoverDraftText(stored),'A message I wrote.\n\nMy worries: Pain getting worse\nReasons for my worries: Fatigue or poor sleep');
+  assert.equal(api.handoverDraftText(stored),'A message I wrote.');
   choose('Fatigue or poor sleep',false);
   assert.equal(api.handoverDraftText(stored),'A message I wrote.');
   choose('Not sure',true);
-  assert.equal(api.handoverDraftText(stored),'A message I wrote.\n\nMy worries: Pain getting worse\nReasons for my worries: Not sure');
+  assert.equal(api.handoverDraftText(stored),'A message I wrote.');
   root.onchange({target:{dataset:{extraRisk:'Pain getting worse'},checked:false}});
-  assert.equal(api.handoverDraftText(stored),'A message I wrote.\n\nReasons for my worries: Not sure');
+  assert.equal(api.handoverDraftText(stored),'A message I wrote.');
+  assert.deepEqual([...stored.extraDay.worryReasons],['Not sure']);
   stored.handoverOverride='Only my own words.';
   assert.equal(summary(api.dailyRecord(stored),date).join('\n\n'),'Only my own words.');
   assert.match(JSON.stringify(api.previewDayPanel(stored)),/Not sure/);
@@ -588,7 +590,7 @@ test('one More about the day control contains both the day panel and worker note
   assert.doesNotMatch(details,/Unshared formal note|View shift note|View notes/);
 });
 
-test('the shared notes show last night sleep and the selected and deliberately included worry reasons',()=>{
+test('the shared note preview shows last night sleep but leaves worries and reasons private',()=>{
   const {api,rows}=fixture(),d=api.blankDay(date);
   d.ratings.sleep='Restless';
   d.extraDay={risks:['Pain getting worse'],worryReasons:['Fatigue or poor sleep','Too many demands','Other unknown choice'],notes:{risks:'Written reason',medication:'Private answer'}};
@@ -603,7 +605,8 @@ test('the shared notes show last night sleep and the selected and deliberately i
   rows.push(record);
   const html=api.messageMarkup(12).split('<summary>More about the day</summary>')[1].split('</details>')[0];
   assert.match(html,/Last night(?:'|&#39;)s sleep[\s\S]*Restless/);
-  assert.match(html,/Worries[\s\S]*Pain getting worse[\s\S]*Reasons[\s\S]*Fatigue or poor sleep, Too many demands[\s\S]*Written reason/);
+  assert.doesNotMatch(html,/Worries|Pain getting worse|Reasons|Fatigue or poor sleep|Too many demands|Written reason/);
+  assert.doesNotMatch(summary(record,date).join('\n\n'),/Worries|Reasons|Written reason/);
   assert.doesNotMatch(html,/Private answer|Other unknown choice/);
 });
 
@@ -717,4 +720,62 @@ test('new automatic wording ends with selected red ratings while older manual wo
   assert.match(api.editableHandoverText(d),/Georgia wrote, “I typed this\.”[\s\S]*\n\nFatigue\nPain$/);
   d.handoverOverride='My own custom order.\n\nPain\n\nMy exact last words.';
   assert.equal(api.editableHandoverText(d),'My own custom order.\n\nPain\n\nMy exact last words.');
+});
+
+
+test('multiline tasks stay on their own lines, typed medication notes become quotes and worries stay private',()=>{
+  const {api}=fixture(),d=api.blankDay(date);
+  d.choices.priorities=['Emails, replies and messages'];
+  d.notes.priorities='Sweep floor.\nFollow up\nShop for groceries\nContact family';
+  d.extraDay={notes:{medication:'My own written observation.',risks:'A private reason.'},risks:['Pain getting worse'],worryReasons:['Sensory overload']};
+  d.handoverTextFields=['notes.priorities','extraDay.notes.medication','extraDay.notes.risks'];
+  d.ratings.pain='More';
+  const draft=api.editableHandoverText(d);
+  assert.match(draft,/putting off[\s\S]*\n\nOther things to do:\n• Sweep floor\.\n• Follow up\n• Shop for groceries\n• Contact family/);
+  assert.match(draft,/Georgia wrote, “My own written observation\.”/);
+  assert.match(draft,/\n\nPain$/);
+  assert.doesNotMatch(draft,/Medication details|as another thing to do|My worries|Reasons for my worries|A private reason/);
+  const record=api.dailyRecord(api.dayForHandoverSave(d));
+  assert.equal(summary(record,date).join('\n\n'),draft);
+  const stored=api.asDaily(record);
+  assert.equal(stored.extraDay.notes.medication,'My own written observation.');
+  assert.equal(stored.extraDay.notes.risks,'A private reason.');
+  assert.deepEqual([...stored.extraDay.worryReasons],['Sensory overload']);
+  assert.equal(stored.notes.priorities,d.notes.priorities);
+});
+
+test('opening a legacy edited draft repairs exact generated blocks without touching original note fields or custom text',()=>{
+  const {api}=fixture(),d=api.blankDay(date);
+  d.notes.priorities='Sweep floor.\nFollow up';
+  d.extraDay={notes:{medication:'A written note',risks:'A private reason'},risks:['Pain getting worse'],worryReasons:['Sensory overload']};
+  d.handoverTextFields=['notes.priorities','extraDay.notes.medication','extraDay.notes.risks'];
+  d.handoverSpecificTaskVersion=1;
+  d.handoverOverride='They also listed getting out as something they’ve been putting off. They also specified Sweep floor. Follow up as another thing to do.\n\nMedication details\nA written note\n\nMy worries: Pain getting worse\nReasons for my worries: Sensory overload\n\nWorries, what happened and what helped\nA private reason\n\nKeep this wording.';
+  api.editor(d);
+  assert.match(d.handoverOverride,/putting off\.\n\nOther things to do:\n• Sweep floor\.\n• Follow up/);
+  assert.match(d.handoverOverride,/Georgia wrote, “A written note”/);
+  assert.doesNotMatch(d.handoverOverride,/Medication details|My worries|Reasons for my worries|A private reason|as another thing to do/);
+  assert.match(d.handoverOverride,/Keep this wording\.$/);
+  assert.equal(d.extraDay.notes.medication,'A written note');
+  assert.deepEqual([...d.extraDay.risks],['Pain getting worse']);
+  api.recordHandoverInput(d,'notes.priorities',d.notes.priorities,'Another task\nAnd another');
+  d.notes.priorities='Another task\nAnd another';
+  assert.match(d.handoverOverride,/Other things to do:\n• Another task\n• And another/);
+  assert.doesNotMatch(d.handoverOverride,/Sweep floor|Follow up/);
+  api.recordHandoverInput(d,'extraDay.notes.medication','A written note','Updated words');
+  d.extraDay.notes.medication='Updated words';
+  assert.match(d.handoverOverride,/Georgia wrote, “Updated words”/);
+  assert.doesNotMatch(d.handoverOverride,/A written note/);
+  api.recordHandoverInput(d,'extraDay.notes.risks','A private reason','Private updated reason');
+  assert.doesNotMatch(d.handoverOverride,/Private updated reason/);
+});
+
+
+test('stale generated worries are removed without deleting custom sentences',()=>{
+  const {api}=fixture(),d=api.blankDay(date);
+  d.extraDay={risks:['Pain getting worse'],worryReasons:['Sensory overload']};
+  d.handoverOverride='Keep my own note.\n\nMy worries: Physical injury\nReasons for my worries: Not sure\n\nMy personal sentence about worries.';
+  const stored=api.asDaily(api.dailyRecord(api.dayForHandoverSave(d)));
+  assert.equal(stored.handoverOverride,'Keep my own note.\n\nMy personal sentence about worries.');
+  assert.deepEqual([...stored.extraDay.worryReasons],['Sensory overload']);
 });
