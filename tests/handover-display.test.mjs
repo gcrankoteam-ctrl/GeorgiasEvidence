@@ -629,9 +629,11 @@ test('the red fatigue and pain labels have no More suffix, including older edite
 
 test('the personal email panel is compact while the worker text keeps its readable font',()=>{
   assert.match(source,/\.handover-mail\{[^}]*font:400 16px\/1\.55/);
-  assert.match(source,/\.handover-mail \.mail-panel\{[^}]*max-width:315px[^}]*padding:8px 10px[^}]*font-size:14px;line-height:1\.45/);
+  assert.match(source,/\.handover-mail \.mail-panel\{[^}]*max-width:315px[^}]*border:1px solid #d5d9dc;background:#f0f5f8;padding:12px 14px[^}]*font-size:14px;line-height:1\.5/);
   assert.match(source,/grid-template-columns:minmax\(0,68fr\) minmax\(0,32fr\)/);
-  assert.match(source,/\.mail-swatch span\{[^}]*width:22px;height:22px/);
+  assert.match(source,/\.mail-panel-title\{font-weight:700;margin-bottom:12px/);
+  assert.match(source,/\.mail-swatch\{[^}]*flex-direction:column;gap:8px;align-items:flex-start/);
+  assert.match(source,/\.mail-swatch span\{[^}]*width:40px;height:40px/);
   assert.match(source,/\.mail-red-rating\{[^}]*border-bottom:2px solid #a83a33/);
 });
 
@@ -706,7 +708,7 @@ test('the greeting spans the email while the personal box lines up with the firs
   rows.push(api.dailyRecord(api.dayForHandoverSave(d)));
   const html=api.messageMarkup(12).split('<h2>Last handover</h2>')[0];
   assert.match(html,/<div class="mail-intro"><p[^>]*>Hi Reader,[^<]*<\/p><\/div><div class="mail-notes"><p>After seeing Georgia/);
-  assert.match(html,/<div class="mail-panel"><div class="mail-swatch"><span[^>]*style="--mail-shade:#[0-9a-f]{6}"/i);
+  assert.match(html,/<div class="mail-panel"><div class="mail-panel-title">Georgia recorded<\/div><div class="mail-swatch"><div>This day&#39;s shade of blue<\/div><span[^>]*style="--mail-shade:#[0-9a-f]{6}"/i);
   assert.match(html,/Georgia wrote, “My original words\.”/);
   assert.ok(html.indexOf('Georgia wrote')<html.indexOf('<span class="mail-red-rating">Fatigue'));
   assert.match(source,/\.mail-intro\{grid-column:1\/-1;min-width:0;max-width:none/);
@@ -805,7 +807,7 @@ test('a written-only shift note is readable separately without claiming it will 
   const html=api.messageMarkup(12).split('<h2>Last handover</h2>')[0];
   const reference=html.split('<section class="handover-note-reference">')[1].split('</section>')[0];
   assert.match(html,/class="mail-layout with-panel"/);
-  assert.match(html,/<div class="mail-notes"><section class="handover-note-reference">[\s\S]*<\/section><\/div><div class="mail-panel"><p>My handover message/);
+  assert.match(html,/<div class="mail-notes"><section class="handover-note-reference">[\s\S]*<\/section><\/div><div class="mail-panel"><div class="mail-panel-title">Georgia recorded<\/div><p>My handover message/);
   assert.match(reference,/not included in the email preview/);
   assert.match(reference,/Sample wrote in their notes:[\s\S]*Things worth noting text/);
   assert.doesNotMatch(html,/Other date text|Full formal note not requested/);
@@ -827,7 +829,7 @@ test('the handover preview matches the actual sender width, column proportions, 
   assert.match(source,/\.mail-layout\.with-panel\{grid-template-columns:minmax\(0,68fr\) minmax\(0,32fr\);column-gap:0/);
   assert.match(source,/\.mail-quote\{[^}]*padding:8px 12px[^}]*margin:6px 0 10px/);
   assert.match(source,/\.with-panel \.mail-notes\{grid-column:1;padding:0 12px 8px 0/);
-  assert.match(source,/\.mail-panel p\+p\{margin-top:6px/);
+  assert.match(source,/\.mail-panel p\+p\{margin-top:10px/);
   assert.match(source,/@container mail \(max-width:565px\)/);
   assert.match(source,/\.handover-note-reference blockquote\{[^}]*margin:6px 0 10px;padding:8px 12px;border-left:4px solid #146082;background:#f7fafa/);
 });

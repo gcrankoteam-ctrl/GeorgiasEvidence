@@ -768,13 +768,13 @@
     #personal-space .handover-mail .mail-layout{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
     #personal-space .handover-mail .mail-layout p{font:inherit;color:inherit;max-width:none;margin:0 0 8px;white-space:pre-wrap}
     #personal-space .handover-mail .mail-quote{font:inherit;padding:8px 12px;border-left:4px solid #146082;background:#f7fafa;margin:6px 0 10px;white-space:pre-wrap}
-    #personal-space .handover-mail .mail-panel{box-sizing:border-box;width:100%;max-width:315px;justify-self:end;border:2px solid #146082;border-radius:7px;background:#eef7fa;padding:8px 10px;min-width:0;font-size:14px;line-height:1.45}
+    #personal-space .handover-mail .mail-panel{box-sizing:border-box;width:100%;max-width:315px;justify-self:end;border:1px solid #d5d9dc;background:#f0f5f8;padding:12px 14px;min-width:0;font-size:14px;line-height:1.5;color:#252525}
+    #personal-space .handover-mail .mail-panel-title{font-weight:700;margin-bottom:12px}
     #personal-space .handover-mail .mail-panel p{margin:0}
-    #personal-space .handover-mail .mail-panel p+p{margin-top:6px}
+    #personal-space .handover-mail .mail-panel p+p{margin-top:10px}
     #personal-space .handover-mail .mail-red-rating{border-bottom:2px solid #a83a33;padding-bottom:1px}
-    #personal-space .handover-mail .mail-swatch{display:flex;gap:8px;align-items:center;font-size:13px;color:#243e47}
-    #personal-space .handover-mail .mail-swatch:has(+p){margin-bottom:7px}
-    #personal-space .handover-mail .mail-swatch span{box-sizing:border-box;width:22px;height:22px;border:1px solid #a6b4bf;border-radius:50%;background-color:var(--mail-shade);flex:none}
+    #personal-space .handover-mail .mail-swatch{display:flex;flex-direction:column;gap:8px;align-items:flex-start;font-size:14px;color:#252525;margin-bottom:12px}
+    #personal-space .handover-mail .mail-swatch span{box-sizing:border-box;width:40px;height:40px;border:1px solid #a6b4bf;border-radius:50%;background-color:var(--mail-shade);flex:none}
     #personal-space .handover-note-reference{margin:14px 0 0;padding:12px 0;background:#fff;border-top:1px solid #c2d7da;max-width:780px;font:400 16px/1.55 Arial,Helvetica,sans-serif;color:#222}
     #personal-space .handover-note-reference h4{margin:0 0 5px;color:#174f5b;font-size:16px}
     #personal-space .handover-mail .handover-note-reference>.handover-help{font:400 12px/1.45 Arial,Helvetica,sans-serif;color:#536e70;margin:0 0 8px}
@@ -797,7 +797,6 @@
       #personal-space .handover-mail .mail-layout.with-panel{grid-template-columns:minmax(0,68fr) minmax(0,32fr);column-gap:0}
       #personal-space .handover-mail .with-panel .mail-notes{grid-column:1;padding:0 12px 8px 0}
       #personal-space .handover-mail .with-panel .mail-panel{grid-column:2;max-width:none;font-size:14px}
-      #personal-space .handover-mail .with-panel .mail-swatch{font-size:13px}
     }
     @container mail (max-width:565px){
       #personal-space .handover-mail .with-panel .mail-notes{padding:0 12px 8px 0}
@@ -2571,8 +2570,8 @@ function automaticHandoverLines(d){
       (h.written?'<p>They also wrote in their notes:</p>'+quote(h.written):'')).join('');
     const notes=workerMarkup||reference?'<div class="mail-notes">'+workerMarkup+reference+'</div>':'';
     const shade=/^#[a-f0-9]{6}$/i.test(panel?.shade)?panel.shade:'';
-    const swatch=shade?'<div class="mail-swatch"><span role="img" aria-label="'+shade+'" style="--mail-shade:'+shade+'"></span>This day&#39;s shade of blue</div>':'';
-    const box=swatch||lines.length?'<div class="mail-panel">'+swatch+lines.map(line=>'<p>'+handoverPanelText(line)+'</p>').join('')+'</div>':'';
+    const swatch=shade?'<div class="mail-swatch"><div>This day&#39;s shade of blue</div><span role="img" aria-label="'+shade+'" style="--mail-shade:'+shade+'"></span></div>':'';
+    const box=swatch||lines.length?'<div class="mail-panel"><div class="mail-panel-title">Georgia recorded</div>'+swatch+lines.map(line=>'<p>'+handoverPanelText(line)+'</p>').join('')+'</div>':'';
     return '<article class="handover-mail"><div class="mail-layout'+(notes&&box?' with-panel':'')+'">'+
       intro+notes+box+'</div>'+mailDetails(panel,workers)+'</article>';
   }
