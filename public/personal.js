@@ -1514,7 +1514,7 @@ function automaticHandoverLines(d){
   function handoverPanelMarkup(lines,swatch){
     const written=[];
     let mood='';
-    const remaining=lines.map(String).join('\n\n').replace(/(^|\n\n)(Georgia wrote, “[^]*?”)(?=\n\n|$)/g,(_,prefix,quote)=>{written.push(quote);return '';}).replace(/(^|\n\n)(?:Georgia recorded that )?(their mood was (?:a bit harder to manage than usual|harder to manage than usual|about the same as usual|a bit easier to manage than usual|easier to manage than usual))(?: and (flagged (?:a slower pace|their usual pace|a faster pace) as potentially needed|suggested deciding on the pace on the day))?\.(?=\s|$)/i,(_,prefix,feeling,pace)=>{mood=feeling[0].toUpperCase()+feeling.slice(1)+'.';return pace?prefix+'They '+pace+'.': '';}).trim();
+    const remaining=lines.map(String).join('\n\n').replace(/(^|\n\n)(Georgia wrote, “[^]*?”)(?=\n\n|$)/g,(_,prefix,quote)=>{written.push(quote.replace(/^Georgia wrote, /,''));return '';}).replace(/(^|\n\n)(?:Georgia recorded that )?(their mood was (?:a bit harder to manage than usual|harder to manage than usual|about the same as usual|a bit easier to manage than usual|easier to manage than usual))(?: and (flagged (?:a slower pace|their usual pace|a faster pace) as potentially needed|suggested deciding on the pace on the day))?\.(?=\s|$)/i,(_,prefix,feeling,pace)=>{mood=feeling[0].toUpperCase()+feeling.slice(1)+'.';return pace?prefix+'They '+pace+'.': '';}).trim();
     const paragraphs=written.length||mood?(remaining?[remaining]:[]):lines;
     return (mood?'<p class="mail-mood">'+safe(mood)+'</p>':'')+swatch+written.map(quote=>'<p class="mail-personal-quote">'+safe(quote)+'</p>').join('')+
       paragraphs.map(line=>'<p>'+handoverPanelText(line)+'</p>').join('');

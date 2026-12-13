@@ -486,7 +486,7 @@ test('the written feeling answer is clearly attributed without a heading, preser
   rows.push(record);
   const restored=api.asDaily(record),html=api.editor(restored);
   assert.equal(restored.notes.wellbeing,d.notes.wellbeing);
-  assert.match(html,/Georgia wrote, “A &lt;sample&gt; answer\.\n\nMy second paragraph\.”/);
+  assert.match(html,/<p class="mail-personal-quote">“A &lt;sample&gt; answer\.\n\nMy second paragraph\.”/);
   assert.equal(Object.hasOwn(restored,'handoverOverride'),false);
   const prior={...d,handoverOverride:'Previous paragraph.\n\nHow I feel\n'+d.notes.wellbeing+'\n\nExtra paragraph.',handoverFeelingVersion:undefined};
   api.editor(prior);
@@ -709,8 +709,8 @@ test('the greeting spans the email while the personal box lines up with the firs
   const html=api.messageMarkup(12).split('<h2>Last handover</h2>')[0];
   assert.match(html,/<div class="mail-intro"><p[^>]*>Hi Reader,[^<]*<\/p><\/div><div class="mail-notes"><p>After seeing Georgia/);
   assert.match(html,/<div class="mail-panel"><div class="mail-panel-title">Georgia recorded<\/div><div class="mail-swatch"><div>This day&#39;s shade of blue<\/div><span[^>]*style="--mail-shade:#[0-9a-f]{6}"/i);
-  assert.match(html,/Georgia wrote, “My original words\.”/);
-  assert.ok(html.indexOf('Georgia wrote')<html.indexOf('<span class="mail-red-rating">Fatigue'));
+  assert.match(html,/<p class="mail-personal-quote">“My original words\.”/);
+  assert.ok(html.indexOf('mail-personal-quote')<html.indexOf('<span class="mail-red-rating">Fatigue'));
   assert.match(source,/\.mail-intro\{grid-column:1\/-1;min-width:0;max-width:none/);
   assert.match(source,/\.with-panel \.mail-panel\{grid-column:2;max-width:none;font-size:14px/);
   assert.doesNotMatch(source,/\.with-panel \.mail-panel\{[^}]*grid-row:2/);
@@ -842,7 +842,8 @@ test('Georgia’s own complete written note is prominent ahead of generated deta
   d.handoverOverride=wording;
   rows.push(api.dailyRecord(d));
   const draft=api.messageMarkup(12).split('<h2>Last handover</h2>')[0];
-  assert.match(draft,/<p class="mail-personal-quote">Georgia wrote, “My original &lt;note&gt;\.\n\nAnother paragraph\.\nFatigue: More”<\/p>/);
+  assert.match(draft,/<p class="mail-personal-quote">“My original &lt;note&gt;\.\n\nAnother paragraph\.\nFatigue: More”<\/p>/);
+  assert.doesNotMatch(draft,/Georgia wrote, “My original/);
   assert.ok(draft.indexOf('mail-personal-quote')<draft.indexOf('Generated summary.'));
   assert.ok(draft.indexOf('Generated summary.')<draft.indexOf('<span class="mail-red-rating">Pain</span>'));
   assert.equal(api.editableHandoverText(d),wording);
