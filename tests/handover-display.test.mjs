@@ -847,7 +847,7 @@ test('Georgia’s own complete written note is prominent ahead of generated deta
   assert.ok(draft.indexOf('mail-personal-quote')<draft.indexOf('Generated summary.'));
   assert.ok(draft.indexOf('Generated summary.')<draft.indexOf('<span class="mail-red-rating">Pain</span>'));
   assert.equal(api.editableHandoverText(d),wording);
-  assert.match(source,/\.mail-panel p\.mail-personal-quote\{[^}]*background:#fff;border-left:4px solid #146082;font-size:15px/);
+  assert.match(source,/\.mail-panel p\.mail-personal-quote\{[^}]*background:#fff;border-left:4px solid #aeb6bc;font-size:15px/);
 });
 
 

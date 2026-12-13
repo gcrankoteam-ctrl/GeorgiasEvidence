@@ -773,7 +773,7 @@
     #personal-space .handover-mail .mail-panel p{margin:0}
     #personal-space .handover-mail .mail-panel p+p{margin-top:10px}
     #personal-space .handover-mail .mail-panel p.mail-mood{margin:0 0 12px}
-    #personal-space .handover-mail .mail-panel p.mail-personal-quote{margin:0 0 10px;padding:10px 12px;background:#fff;border-left:4px solid #146082;font-size:15px;line-height:1.5;font-weight:500;overflow-wrap:anywhere}
+    #personal-space .handover-mail .mail-panel p.mail-personal-quote{margin:0 0 10px;padding:10px 12px;background:#fff;border-left:4px solid #aeb6bc;font-size:15px;line-height:1.5;font-weight:500;overflow-wrap:anywhere}
     #personal-space .handover-mail .mail-red-rating{border-bottom:2px solid #a83a33;padding-bottom:1px}
     #personal-space .handover-mail .mail-swatch{display:flex;flex-direction:column;gap:8px;align-items:flex-start;font-size:14px;color:#252525;margin-bottom:12px}
     #personal-space .handover-mail .mail-swatch span{box-sizing:border-box;width:40px;height:40px;border:1px solid #a6b4bf;border-radius:50%;background-color:var(--mail-shade);flex:none}
