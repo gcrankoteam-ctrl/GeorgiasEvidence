@@ -49,8 +49,8 @@ test('every elapsed day has its weekday and ordinal date, including Sundays and 
   const html=shadeTimelineHTML({month:'2026-12',today:'2026-12-31',rows:[]});
   const ticks=[...html.matchAll(/class="pr-shade-tick" aria-hidden="true"><span>([^<]+)<\/span><span>([^<]+)<\/span>/g)].map(m=>[m[1],m[2]]);
   assert.equal(ticks.length,31);
-  assert.deepEqual(ticks.slice(0,6),[['tue','1st'],['wed','2nd'],['thu','3rd'],['fri','4th'],['sat','5th'],['sun','6th']]);
+  assert.deepEqual(ticks.slice(0,6),[['Tue','1st'],['Wed','2nd'],['Thu','3rd'],['Fri','4th'],['Sat','5th'],['Sun','6th']]);
   assert.deepEqual(ticks.slice(10,13).map(t=>t[1]),['11th','12th','13th']);
   assert.deepEqual(ticks.slice(20,23).map(t=>t[1]),['21st','22nd','23rd']);
-  assert.deepEqual(ticks[30],['thu','31st']);
+  assert.deepEqual(ticks[30],['Thu','31st']);
 });

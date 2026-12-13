@@ -126,7 +126,7 @@ export function shadeTimelineHTML({rows, month, today, day}) {
     const swatch = color ? ' style="--shade-color:' + color + ';--shade-start:' + (previous ? shadeMidpoint(previous,color) : color) + ';--shade-end:' + (next ? shadeMidpoint(color,next) : color) + '"' : '';
     const description = dateText + ', ' + label + (kind === 'label-only' ? ', colour unavailable' : '');
     const content = '<span class="sr-only">' + escape(description) + '</span>';
-    const weekday = weekdayFormat.format(new Date(date + 'T12:00:00Z')).toLowerCase().slice(0,3);
+    const weekday = weekdayFormat.format(new Date(date + 'T12:00:00Z')).slice(0,3);
     const tick = '<span>' + weekday + '</span><span>' + ordinalDay(number) + '</span>';
     return '<li data-kind="' + kind + '"' + swatch + '>'
       + (hasNote ? '<button class="pr-shade-segment" type="button" data-personal="timeline-day" data-date="' + date
