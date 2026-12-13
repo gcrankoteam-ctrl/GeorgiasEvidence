@@ -774,6 +774,7 @@
     #personal-space .handover-mail .mail-panel p+p{margin-top:10px}
     #personal-space .handover-mail .mail-panel p.mail-mood{margin:0 0 12px}
     #personal-space .handover-mail .mail-tomorrow-title{font-weight:700;margin:12px 0 8px}
+    #personal-space .handover-mail .mail-subheading{font-weight:600}
     #personal-space .handover-mail .mail-panel p.mail-personal-quote{margin:0 0 10px;padding:10px 12px;background:#fff;border-left:4px solid #aeb6bc;font-size:15px;line-height:1.5;font-weight:500;overflow-wrap:anywhere}
     #personal-space .handover-mail .mail-red-rating{border-bottom:2px solid #a83a33;padding-bottom:1px}
     #personal-space .handover-mail .mail-swatch{display:flex;flex-direction:column;gap:8px;align-items:flex-start;font-size:14px;color:#252525;margin-bottom:12px}
@@ -1509,7 +1510,7 @@ function automaticHandoverLines(d){
   }
   function handoverPanelText(line){
     const red=new Set(handoverRedRatings.map(redRatingLabel));
-    return removeRedMore(line).split('\n').map(part=>red.has(part.trim())?
+    return removeRedMore(line).split('\n').map(part=>part.trim()==='Other things to do:'?'<span class="mail-subheading">'+safe(part)+'</span>':red.has(part.trim())?
       '<span class="mail-red-rating">'+safe(part)+'</span>':safe(part)).join('\n');
   }
   function handoverPanelMarkup(lines,swatch){
@@ -2587,7 +2588,7 @@ function automaticHandoverLines(d){
       (h.written?'<p>They also wrote in their notes:</p>'+quote(h.written):'')).join('');
     const notes=workerMarkup||reference?'<div class="mail-notes">'+workerMarkup+reference+'</div>':'';
     const shade=/^#[a-f0-9]{6}$/i.test(panel?.shade)?panel.shade:'';
-    const swatch=shade?'<div class="mail-swatch"><div>This day&#39;s shade of blue</div><span role="img" aria-label="'+shade+'" style="--mail-shade:'+shade+'"></span></div>':'';
+    const swatch=shade?'<div class="mail-swatch"><div class="mail-subheading">This day&#39;s shade of blue</div><span role="img" aria-label="'+shade+'" style="--mail-shade:'+shade+'"></span></div>':'';
     const box=swatch||lines.length?'<div class="mail-panel"><div class="mail-panel-title">Georgia recorded</div>'+handoverPanelMarkup(lines,swatch)+'</div>':'';
     return '<article class="handover-mail"><div class="mail-layout'+(notes&&box?' with-panel':'')+'">'+
       intro+notes+box+'</div>'+mailDetails(panel,workers)+'</article>';

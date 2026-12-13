@@ -708,7 +708,7 @@ test('the greeting spans the email while the personal box lines up with the firs
   rows.push(api.dailyRecord(api.dayForHandoverSave(d)));
   const html=api.messageMarkup(12).split('<h2>Last handover</h2>')[0];
   assert.match(html,/<div class="mail-intro"><p[^>]*>Hi Reader,[^<]*<\/p><\/div><div class="mail-notes"><p>After seeing Georgia/);
-  assert.match(html,/<div class="mail-panel"><div class="mail-panel-title">Georgia recorded<\/div><div class="mail-swatch"><div>This day&#39;s shade of blue<\/div><span[^>]*style="--mail-shade:#[0-9a-f]{6}"/i);
+  assert.match(html,/<div class="mail-panel"><div class="mail-panel-title">Georgia recorded<\/div><div class="mail-swatch"><div class="mail-subheading">This day&#39;s shade of blue<\/div><span[^>]*style="--mail-shade:#[0-9a-f]{6}"/i);
   assert.match(html,/<p class="mail-personal-quote">“My original words\.”/);
   assert.ok(html.indexOf('mail-personal-quote')<html.indexOf('<span class="mail-red-rating">Fatigue'));
   assert.match(source,/\.mail-intro\{grid-column:1\/-1;min-width:0;max-width:none/);
@@ -880,6 +880,8 @@ test('Tomorrow heads upcoming tasks, preserving their wording and leaving curren
   assert.match(html,/<div class="mail-tomorrow-title">Tomorrow<\/div><p>They also reluctantly listed/);
   assert.ok(html.indexOf('mail-personal-quote')<html.indexOf('mail-tomorrow-title'));
   assert.ok(html.indexOf('<span class="mail-red-rating">Pain</span>')<html.indexOf('mail-tomorrow-title'));
-  assert.ok(html.includes(list));
+  assert.ok(html.includes(list.replace("Other things to do:",'<span class="mail-subheading">Other things to do:</span>')));
+  assert.match(html,/<div class="mail-subheading">This day&#39;s shade of blue<\/div>/);
+  assert.match(source,/\.mail-subheading\{font-weight:600/);
   assert.equal(api.editableHandoverText(d),wording);
 });
