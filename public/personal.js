@@ -773,6 +773,7 @@
     #personal-space .handover-mail .mail-panel p{margin:0}
     #personal-space .handover-mail .mail-panel p+p{margin-top:10px}
     #personal-space .handover-mail .mail-panel p.mail-mood{margin:0 0 12px}
+    #personal-space .handover-mail .mail-tomorrow-title{font-weight:700;margin:12px 0 8px}
     #personal-space .handover-mail .mail-panel p.mail-personal-quote{margin:0 0 10px;padding:10px 12px;background:#fff;border-left:4px solid #aeb6bc;font-size:15px;line-height:1.5;font-weight:500;overflow-wrap:anywhere}
     #personal-space .handover-mail .mail-red-rating{border-bottom:2px solid #a83a33;padding-bottom:1px}
     #personal-space .handover-mail .mail-swatch{display:flex;flex-direction:column;gap:8px;align-items:flex-start;font-size:14px;color:#252525;margin-bottom:12px}
@@ -1516,8 +1517,14 @@ function automaticHandoverLines(d){
     let mood='';
     const remaining=lines.map(String).join('\n\n').replace(/(^|\n\n)(Georgia wrote, “[^]*?”)(?=\n\n|$)/g,(_,prefix,quote)=>{written.push(quote.replace(/^Georgia wrote, /,''));return '';}).replace(/(^|\n\n)(?:Georgia recorded that )?(their mood was (?:a bit harder to manage than usual|harder to manage than usual|about the same as usual|a bit easier to manage than usual|easier to manage than usual))(?: and (flagged (?:a slower pace|their usual pace|a faster pace) as potentially needed|suggested deciding on the pace on the day))?\.(?=\s|$)/i,(_,prefix,feeling,pace)=>{mood=feeling[0].toUpperCase()+feeling.slice(1)+'.';return pace?prefix+'They '+pace+'.': '';}).trim();
     const paragraphs=written.length||mood?(remaining?[remaining]:[]):lines;
+    const pieces=paragraphs.join('\n\n').split(/\n\n+/).filter(Boolean);
+    const tomorrowAt=pieces.findIndex(s=>/^(?:Tomorrow\s*:?(?:\n|$)|Other things to do:|(?:They(?: also)?|Georgia)(?: reluctantly| tentatively)? listed\b|(?:They(?: also)?|Georgia) specified\b|(?:They|Georgia) (?:flagged\b|suggested deciding\b))/i.test(s.trim()));
+    const isRed=s=>removeRedMore(s).split(/\r\n?|\n/).every(part=>/^(?:Emotional regulation: Harder|Sleep: Poor|Fatigue|Pain)$/.test(part.trim()));
+    const tomorrow=tomorrowAt<0?[]:pieces.slice(tomorrowAt).filter(s=>!isRed(s)).map(s=>s.replace(/^Tomorrow\s*:?(?:\n|$)/i,'').trim()).filter(Boolean);
+    const today=tomorrowAt<0?paragraphs:pieces.slice(0,tomorrowAt).concat(pieces.slice(tomorrowAt).filter(isRed));
+    const render=parts=>parts.map(line=>'<p>'+handoverPanelText(line)+'</p>').join('');
     return (mood?'<p class="mail-mood">'+safe(mood)+'</p>':'')+swatch+written.map(quote=>'<p class="mail-personal-quote">'+safe(quote)+'</p>').join('')+
-      paragraphs.map(line=>'<p>'+handoverPanelText(line)+'</p>').join('');
+      render(today)+(tomorrow.length?'<div class="mail-tomorrow-title">Tomorrow</div>'+render(tomorrow):'');
   }
   function generatedEditableText(d,quoteFeeling=true,includeSupported=false,includeRed=true,quoteSpecific=false,redLast=true,legacyFormat=false){
     const lines=automaticHandoverLines(d);

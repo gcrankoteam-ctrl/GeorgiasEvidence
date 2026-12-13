@@ -865,3 +865,21 @@ test('the recorded mood sentence precedes the shade and personal quote while the
   assert.match(html,/<span class="mail-red-rating">Pain<\/span>/);
   assert.equal(api.editableHandoverText(d),wording);
 });
+
+
+test('Tomorrow heads upcoming tasks, preserving their wording and leaving current red ratings above the heading',()=>{
+  const {api,rows}=fixture([{worker:'Sample',date,comment:'Worker message'}],[]);
+  const d=api.blankDay(date);
+  d.extraDay={mood:{angle:180,radius:50,darkness:20}};
+  const task='They also reluctantly listed replying to messages as something they’ve been putting off.';
+  const list='Other things to do:\n• Example task\n• Example second task';
+  const wording=['Georgia recorded that their mood was about the same as usual.',task,list,'Georgia wrote, “My original words.”','Pain'].join('\n\n');
+  d.handoverOverride=wording;
+  rows.push(api.dailyRecord(d));
+  const html=api.messageMarkup(12).split('<h2>Last handover</h2>')[0];
+  assert.match(html,/<div class="mail-tomorrow-title">Tomorrow<\/div><p>They also reluctantly listed/);
+  assert.ok(html.indexOf('mail-personal-quote')<html.indexOf('mail-tomorrow-title'));
+  assert.ok(html.indexOf('<span class="mail-red-rating">Pain</span>')<html.indexOf('mail-tomorrow-title'));
+  assert.ok(html.includes(list));
+  assert.equal(api.editableHandoverText(d),wording);
+});
