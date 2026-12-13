@@ -90,36 +90,50 @@ export function ratingsHTML({rows, month, today, rating, week, ratingsTable = fa
     + '<p class="chart-note">Select a ' + (time ? 'week' : 'rating') + ' to see its dated entries in the tracker.</p></section>';
 }
 
+// The midpoint colour gives neighbouring recorded days a continuous transition.
+// A missing colour never borrows a neighbouring day's shade.
+function shadeMidpoint(first, second) {
+  return '#' + [1,3,5].map(i => Math.round((parseInt(first.slice(i,i+2),16) + parseInt(second.slice(i,i+2),16))/2).toString(16).padStart(2,'0')).join('');
+}
+
 export function shadeTimelineHTML({rows, month, today, day}) {
-  const days = monthDays(month);
+  const days = monthDays(month).filter(date => date <= today);
   const dateSet = new Set(days);
   const notes = new Map(rows.filter(row => dateSet.has(row.date) && row.date <= today).map(row => [row.date, row]));
   const monthDate = new Date(month + '-01T12:00:00Z');
   const name = shortMonthFormat.format(monthDate);
-  const groups = [];
-  let shaded = 0;
-  for (const date of days) {
+  const entries = days.map(date => {
     const note = notes.get(date);
     const color = typeof note?.shadeColor === 'string' && /^#[0-9a-f]{6}$/i.test(note.shadeColor) ? note.shadeColor : '';
     const label = typeof note?.shade === 'string' && note.shade.trim() ? note.shade.trim() : color;
-    const kind = date > today ? 'upcoming' : !note ? 'absent' : label ? 'recorded' : 'blank';
-    const last = groups.at(-1);
-    if ((kind === 'absent' || kind === 'upcoming') && last?.kind === kind) last.end = date;
-    else groups.push({kind, label, color, start:date, end:date});
-    if (kind === 'recorded') shaded++;
-  }
-  const list = groups.map(g => {
-    const date = dayRange(g.start,g.end,name);
-    const hasNote = g.kind === 'recorded' || g.kind === 'blank';
-    const label = g.label || {blank:'Shade unrecorded', absent:'No note', upcoming:'Upcoming'}[g.kind];
-    const swatch = g.color ? ' style="--shade-color:' + g.color + '"' : '';
-    const content = '<span class="pr-shade-date">' + date + '</span><span class="pr-shade-stroke" aria-hidden="true"></span>'
-      + '<span class="pr-shade-name">' + escape(label) + '</span>';
-    return '<li data-kind="' + g.kind + '"' + swatch + '>' + (hasNote ? '<button type="button" data-personal="timeline-day" data-date="'
-      + g.start + '" aria-controls="personal-tracker" aria-pressed="' + (g.start === day) + '" aria-label="' + escape(date + ', ' + label + '. Open day note.')
-      + '">' + content + '</button>' : '<div>' + content + '</div>') + '</li>';
+    const kind = !note ? 'absent' : color ? 'recorded' : label ? 'label-only' : 'blank';
+    return {date, color, label, kind};
+  });
+  const meanings = {blank:'Shade unrecorded', absent:'No note', 'label-only':'Colour unavailable'};
+  const shaded = entries.filter(e => e.kind === 'recorded' || e.kind === 'label-only').length;
+  const list = entries.map((entry, i) => {
+    const {date, color, kind} = entry, number = i + 1;
+    const dateText = number + ' ' + name;
+    const label = entry.label || meanings[kind];
+    const hasNote = kind !== 'absent';
+    const previous = entries[i-1]?.color, next = entries[i+1]?.color;
+    const swatch = color ? ' style="--shade-color:' + color + ';--shade-start:' + (previous ? shadeMidpoint(previous,color) : color) + ';--shade-end:' + (next ? shadeMidpoint(color,next) : color) + '"' : '';
+    const description = dateText + ', ' + label + (kind === 'label-only' ? ', colour unavailable' : '');
+    const content = '<span class="sr-only">' + escape(description) + '</span>';
+    const tick = number === 1 || number === days.length || (number % 5 === 0 && days.length-number >= 3) ? String(number) : '';
+    return '<li data-kind="' + kind + '"' + swatch + '>'
+      + (hasNote ? '<button class="pr-shade-segment" type="button" data-personal="timeline-day" data-date="' + date
+        + '" aria-controls="personal-tracker" aria-pressed="' + (date === day) + '" aria-label="' + escape(description + '. Open day note.') + '" title="' + escape(description) + '">' + content + '</button>'
+        : '<div class="pr-shade-segment" title="' + escape(description) + '">' + content + '</div>')
+      + '<span class="pr-shade-tick" aria-hidden="true">' + tick + '</span></li>';
   }).join('');
+  const legend = Object.entries(meanings).filter(([kind]) => entries.some(e => e.kind === kind)).map(([kind,label]) =>
+    '<span class="pr-shade-legend-item" data-kind="' + kind + '"><span class="pr-shade-legend-swatch" aria-hidden="true"></span>' + label + '</span>').join('');
+  const selected = entries.find(e => e.date === day);
   return '<section class="pr-shades" id="personal-shade-timeline" aria-labelledby="pr-shades-title"><h2 id="pr-shades-title">Shade of blue timeline</h2>'
     + '<p class="pr-shade-coverage">' + count(shaded,'day') + ' with a recorded shade in ' + monthFormat.format(monthDate) + '.</p>'
-    + '<ol aria-label="Daily shades in date order">' + list + '</ol></section>';
+    + (days.length ? '<div class="pr-shade-scroll" tabindex="0" role="region" aria-label="Monthly shade timeline, scroll horizontally if needed"><ol class="pr-shade-ribbon" style="--shade-days:' + days.length + '" aria-label="Daily shades in date order">' + list + '</ol></div>' : '')
+    + (legend ? '<div class="pr-shade-legend" aria-label="Timeline key">' + legend + '</div>' : '')
+    + (selected ? '<p class="pr-shade-selection">' + Number(selected.date.slice(8)) + ' ' + name + ', ' + escape(selected.label || meanings[selected.kind]) + '</p>' : '')
+    + '</section>';
 }
