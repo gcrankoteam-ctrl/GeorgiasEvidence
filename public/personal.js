@@ -768,13 +768,13 @@
     #personal-space .handover-mail .mail-layout{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
     #personal-space .handover-mail .mail-layout p{font:inherit;color:inherit;max-width:none;margin:0 0 8px;white-space:pre-wrap}
     #personal-space .handover-mail .mail-quote{font:inherit;padding:8px 12px;border-left:4px solid #146082;background:#f7fafa;margin:0 0 10px;white-space:pre-wrap}
-    #personal-space .handover-mail .mail-panel{box-sizing:border-box;width:100%;max-width:315px;justify-self:end;border:2px solid #146082;border-radius:7px;background:#eef7fa;padding:8px 10px;min-width:0;font-size:14px;line-height:1.45}
+    #personal-space .handover-mail .mail-panel{box-sizing:border-box;width:100%;max-width:300px;justify-self:end;border:2px solid #146082;border-radius:8px;background:#eef7fa;padding:11px 12px;min-width:0;font-size:14px;line-height:1.52}
     #personal-space .handover-mail .mail-panel p{margin:0}
-    #personal-space .handover-mail .mail-panel p+p{margin-top:6px}
+    #personal-space .handover-mail .mail-panel p+p{margin-top:8px}
     #personal-space .handover-mail .mail-red-rating{text-decoration:underline;text-decoration-color:#a83a33;text-decoration-thickness:2px;text-underline-offset:3px}
-    #personal-space .handover-mail .mail-swatch{display:flex;gap:8px;align-items:center;font-size:13px;color:#243e47}
-    #personal-space .handover-mail .mail-swatch:has(+p){margin-bottom:7px}
-    #personal-space .handover-mail .mail-swatch span{box-sizing:border-box;width:22px;height:22px;border:1px solid #a6b4bf;border-radius:50%;flex:none}
+    #personal-space .handover-mail .mail-swatch{display:flex;gap:9px;align-items:center;font-size:14px;color:#243e47}
+    #personal-space .handover-mail .mail-swatch:has(+p){margin-bottom:9px}
+    #personal-space .handover-mail .mail-swatch span{box-sizing:border-box;width:30px;height:30px;border:1px solid #a6b4bf;background:radial-gradient(circle closest-side,var(--mail-shade) 98%,transparent 100%);flex:none}
     #personal-space .handover-mail .mail-more{margin:12px 0 0;padding:0;border:none;background:none}
     #personal-space .handover-mail .mail-more>summary{display:inline-block;list-style:none;cursor:pointer;background:#127f91;color:#fff;padding:10px 16px;border-radius:6px;font:bold 16px/1.4 Arial,Helvetica,sans-serif}
     #personal-space .handover-mail .mail-more>summary::-webkit-details-marker{display:none}
@@ -782,16 +782,17 @@
     #personal-space .handover-mail .mail-more>summary:focus-visible{outline:3px solid #146082;outline-offset:3px}
     #personal-space .handover-mail .mail-more dl{margin:12px 0 0;max-width:780px}
     #personal-space .handover-mail .mail-more dd{margin:0;overflow-wrap:anywhere}
-    #personal-space .handover-mail .mail-intro,#personal-space .handover-mail .mail-notes{max-width:780px;min-width:0}
+    #personal-space .handover-mail .mail-intro{grid-column:1/-1;min-width:0;max-width:none}
+    #personal-space .handover-mail .mail-notes{min-width:0;max-width:none}
     #personal-space .records-day .records-preview{background:#fff;padding:14px 0}
     #personal-space .records-preview [data-day-mail]{margin:16px 0 24px}
     #personal-space .records-preview .preview-private{border-top:1px solid #c4dbd8;padding-top:12px}
     #personal-space .records-preview .preview-private>summary{cursor:pointer;font-weight:600}
     @container mail (min-width:660px){
-      #personal-space .handover-mail .mail-layout.with-panel{grid-template-columns:minmax(0,1fr) max(220px,25%);column-gap:12px}
-      #personal-space .handover-mail .with-panel .mail-notes{grid-column:1;grid-row:2}
-      #personal-space .handover-mail .with-panel .mail-panel{grid-column:2;grid-row:2;font-size:14px}
-      #personal-space .handover-mail .with-panel .mail-swatch{font-size:13px}
+      #personal-space .handover-mail .mail-layout.with-panel{grid-template-columns:minmax(0,1fr) clamp(220px,32%,300px);column-gap:14px}
+      #personal-space .handover-mail .with-panel .mail-notes{grid-column:1}
+      #personal-space .handover-mail .with-panel .mail-panel{grid-column:2;font-size:14px}
+      #personal-space .handover-mail .with-panel .mail-swatch{font-size:14px}
     }
     @container mail (max-width:659px){
       #personal-space .handover-mail .mail-panel{max-width:none}
@@ -1495,7 +1496,7 @@ function automaticHandoverLines(d){
     return removeRedMore(line).split('\n').map(part=>red.has(part.trim())?
       '<span class="mail-red-rating">'+safe(part)+'</span>':safe(part)).join('\n');
   }
-  function generatedEditableText(d,quoteFeeling=true,includeSupported=false,includeRed=true,quoteSpecific=false){
+  function generatedEditableText(d,quoteFeeling=true,includeSupported=false,includeRed=true,quoteSpecific=false,redLast=true){
     const lines=automaticHandoverLines(d);
     const detail=specificTaskDetail(d),index=lines.findIndex(puttingOffSentence);
     const sentence=specificTaskSentence(detail,index>=0,lines.length>0,quoteSpecific);
@@ -1506,7 +1507,8 @@ function automaticHandoverLines(d){
     const fields=handoverFieldsWithoutPerson(d).filter(path=>path!=='notes.priorities');
     const notes=handoverNoteBlocks({...d,handoverTextFields:fields}).map(block=>
       quoteFeeling&&block.startsWith('How I feel\n')?writtenFeelingBlock(block.slice('How I feel\n'.length)):block);
-    return [...lines,includeRed?redRatingBlock(d):'',...notes,worryHandoverBlock(d),achievementHandoverBlock(d,includeSupported)].filter(Boolean).join('\n\n');
+    const red=includeRed?redRatingBlock(d):'';
+    return [...lines,redLast?'':red,...notes,worryHandoverBlock(d),achievementHandoverBlock(d,includeSupported),redLast?red:''].filter(Boolean).join('\n\n');
   }
   function editableHandoverText(d){
     return Object.hasOwn(d,'handoverOverride')?handoverDraftText(d):generatedEditableText(d);
@@ -1532,7 +1534,7 @@ function automaticHandoverLines(d){
       const previous=[handoverDraftText(automatic),achievementHandoverBlock(automatic,true)].filter(Boolean).join('\n\n');
       const variants=[[false,true,false],[true,true,false],[true,false,false],[true,false,true]];
       if(typeof original==='string'&&(original===previous||
-        variants.some(args=>removeRedMore(original)===generatedEditableText(automatic,...args,true)||removeRedMore(original)===generatedEditableText(automatic,...args,false))))delete d.handoverOverride;
+        variants.some(args=>[true,false].some(quoteSpecific=>[true,false].some(redLast=>removeRedMore(original)===generatedEditableText(automatic,...args,quoteSpecific,redLast))))))delete d.handoverOverride;
       delete d.handoverAutomaticAchievement;
       delete d.handoverAutomaticText;
     }
@@ -2461,11 +2463,11 @@ function automaticHandoverLines(d){
     const quote=value=>'<div class="mail-quote">'+safe(String(value).trim())+'</div>';
     const byline=workers.length?mailShiftLabel(date):'';
     const speaker=h=>'<p>'+safe(byline+(h.worker||'Worker not recorded'))+' wanted to mention:</p>';
-    const intro='<div class="mail-intro">'+greeting+(workers.length?speaker(workers[0]):'')+'</div>';
-    const notes=workers.length?'<div class="mail-notes">'+workers.map((h,i)=>(i?speaker(h):'')+quote(h.comment)+
+    const intro=greeting?'<div class="mail-intro">'+greeting+'</div>':'';
+    const notes=workers.length?'<div class="mail-notes">'+workers.map(h=>speaker(h)+quote(h.comment)+
       (h.written?'<p>They also wrote in their notes:</p>'+quote(h.written):'')).join('')+'</div>':'';
     const shade=/^#[a-f0-9]{6}$/i.test(panel?.shade)?panel.shade:'';
-    const swatch=shade?'<div class="mail-swatch"><span role="img" aria-label="'+shade+'" style="background-color:'+shade+'"></span>This day&#39;s shade of blue</div>':'';
+    const swatch=shade?'<div class="mail-swatch"><span role="img" aria-label="'+shade+'" style="--mail-shade:'+shade+'"></span>This day&#39;s shade of blue</div>':'';
     const box=swatch||lines.length?'<div class="mail-panel">'+swatch+lines.map(line=>'<p>'+handoverPanelText(line)+'</p>').join('')+'</div>':'';
     return '<article class="handover-mail"><div class="mail-layout'+(notes&&box?' with-panel':'')+'">'+
       intro+notes+box+'</div>'+mailDetails(panel,workers)+'</article>';

@@ -624,9 +624,9 @@ test('the red fatigue and pain labels have no More suffix, including older edite
 
 test('the personal email panel is compact while the worker text keeps its readable font',()=>{
   assert.match(source,/\.handover-mail\{[^}]*font:400 16px\/1\.55/);
-  assert.match(source,/\.handover-mail \.mail-panel\{[^}]*max-width:315px[^}]*padding:8px 10px[^}]*font-size:14px;line-height:1\.45/);
-  assert.match(source,/max\(220px,25%\)/);
-  assert.match(source,/\.mail-swatch span\{[^}]*width:22px;height:22px/);
+  assert.match(source,/\.handover-mail \.mail-panel\{[^}]*max-width:300px[^}]*padding:11px 12px[^}]*font-size:14px;line-height:1\.52/);
+  assert.match(source,/clamp\(220px,32%,300px\)/);
+  assert.match(source,/\.mail-swatch span\{[^}]*width:30px;height:30px/);
   assert.match(source,/\.mail-red-rating\{[^}]*text-decoration-color:#a83a33/);
 });
 
@@ -687,4 +687,34 @@ test('Sunday preview uses the actual recipient-specific email HTML and never fab
  const blocked=api.weekly({date:sunday,error:'Preview unavailable'});
  assert.match(blocked,/Preview unavailable/);
  assert.doesNotMatch(blocked,/iframe|data-sunday-agenda|Upcoming Week/);
+});
+
+
+test('the greeting spans the email while the personal box lines up with the first worker introduction',()=>{
+  const {api,rows}=fixture([{worker:'Sample',date,comment:'Worker comment'}],[]);
+  api.recipient('Reader');
+  const d=api.blankDay(date);
+  d.extraDay={mood:{angle:180,radius:50,darkness:20}};
+  d.notes.wellbeing='My original words.';
+  d.handoverTextFields=['notes.wellbeing'];
+  d.ratings={fatigue:'More',pain:'More'};
+  rows.push(api.dailyRecord(api.dayForHandoverSave(d)));
+  const html=api.messageMarkup(12).split('<h2>Last handover</h2>')[0];
+  assert.match(html,/<div class="mail-intro"><p[^>]*>Hi Reader,[^<]*<\/p><\/div><div class="mail-notes"><p>After seeing Georgia/);
+  assert.match(html,/<div class="mail-panel"><div class="mail-swatch"><span[^>]*style="--mail-shade:#[0-9a-f]{6}"/i);
+  assert.match(html,/Georgia wrote, “My original words\.”/);
+  assert.ok(html.indexOf('Georgia wrote')<html.indexOf('<span class="mail-red-rating">Fatigue'));
+  assert.match(source,/\.mail-intro\{grid-column:1\/-1;min-width:0;max-width:none/);
+  assert.match(source,/\.with-panel \.mail-panel\{grid-column:2;font-size:14px/);
+  assert.doesNotMatch(source,/\.with-panel \.mail-panel\{[^}]*grid-row:2/);
+});
+
+test('new automatic wording ends with selected red ratings while older manual wording remains intact',()=>{
+  const {api}=fixture(),d=api.blankDay(date);
+  d.notes.wellbeing='I typed this.';
+  d.handoverTextFields=['notes.wellbeing'];
+  d.ratings={fatigue:'More',pain:'More'};
+  assert.match(api.editableHandoverText(d),/Georgia wrote, “I typed this\.”[\s\S]*\n\nFatigue\nPain$/);
+  d.handoverOverride='My own custom order.\n\nPain\n\nMy exact last words.';
+  assert.equal(api.editableHandoverText(d),'My own custom order.\n\nPain\n\nMy exact last words.');
 });
