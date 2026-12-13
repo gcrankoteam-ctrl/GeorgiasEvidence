@@ -872,7 +872,7 @@
     if(reviewModule)reviewModule.clearPersonalReview(reviewHost);
     reviewHost=null;
   }
-  function wipe(){clearPrivateReview();reviewDetailOpen.clear();weeklyPreview=null;weeklyRecipient=0;previewShifts=null;previewDate='';showLateDayPreview=false;lateHandoverDate='';lateHandoverPreview=null;lateHandoverBusy=false;lateHandoverMessage='';lateHandoverMode='late';document.getElementById('records-month-control')?.remove();trackerMonth='';selectedSavedNote='';savedNoteQuery='';loadedWithFinance=false;dailyDraft=null;recordsTab='day';dayOpen=new Set([0,1,2]);dayTextOpen.clear();dayWorkerCalendars.clear();dayWorkerPending.clear();dayHandoverRecipients.clear();dayHandoverPending.clear();showFactors=false;showDayPreview=false;dayMessage='';trendPeriod=4;trendOffset=0;trendWeek='';evidenceDisplay=[];excludedExport=new Set();excludedDays=new Set();exportPrivateObservations=false;version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
+  function wipe(){clearPrivateReview();reviewDetailOpen.clear();weeklyPreview=null;weeklyRecipient=0;weeklyTaskEditor=null;previewShifts=null;previewDate='';showLateDayPreview=false;lateHandoverDate='';lateHandoverPreview=null;lateHandoverBusy=false;lateHandoverMessage='';lateHandoverMode='late';document.getElementById('records-month-control')?.remove();trackerMonth='';selectedSavedNote='';savedNoteQuery='';loadedWithFinance=false;dailyDraft=null;recordsTab='day';dayOpen=new Set([0,1,2]);dayTextOpen.clear();dayWorkerCalendars.clear();dayWorkerPending.clear();dayHandoverRecipients.clear();dayHandoverPending.clear();showFactors=false;showDayPreview=false;dayMessage='';trendPeriod=4;trendOffset=0;trendWeek='';evidenceDisplay=[];excludedExport=new Set();excludedDays=new Set();exportPrivateObservations=false;version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
   const previousGo=window.go;
   const isRecordsView=v=>v==='personal';
   window.go=function(dest,requestedTab){
@@ -989,7 +989,7 @@
     recordsTab='review';reviewSection=key==='notes'?'summaries':key==='pack'?'pack':'overview';
   }
   let trackerMonth='',selectedSavedNote='',savedNoteQuery='',lateHandoverDate='',lateHandoverPreview=null,lateHandoverBusy=false,lateHandoverMessage='',showLateDayPreview=false,lateHandoverMode='late';
-  let dayTextOpen=new Set(),previewShifts=null,previewDate='',weeklyPreview=null,weeklyRecipient=0;
+  let dayTextOpen=new Set(),previewShifts=null,previewDate='',weeklyPreview=null,weeklyRecipient=0,weeklyTaskEditor=null;
   const dayRatingLabels={easier:'Easier than usual',usual:'About usual',harder:'Harder than usual'};
   const autoWorkerDrafts=new WeakMap(),autoDurationDrafts=new WeakMap(),dayWorkerCalendars=new Map(),dayWorkerPending=new Map(),dayHandoverRecipients=new Map(),dayHandoverPending=new Map();
   const sections=['Wellbeing','Support','Observations and handover'];
@@ -2582,6 +2582,29 @@ function automaticHandoverLines(d){
     const attr=doc.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     return '<iframe class="weekly-email-frame" title="Actual Sunday email preview" sandbox="allow-same-origin" srcdoc="'+attr+'"></iframe>';
   }
+  function weeklyTaskEditorMarkup(sunday,p){
+    const task=weeklyTaskEditor;
+    if(!task||task.date!==sunday)return '';
+    const list=Array.isArray(task.tasks)?task.tasks:Array.isArray(p?.tasks)?p.tasks:[];
+    const items=list.map(item=>'<li style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0"><span>'+safe(item.text)+'</span><button type="button" class="personal-action" data-remove-weekly-task="'+safe(item.id)+'" '+(task.busy?'disabled':'')+'>Remove</button></li>').join('');
+    return '<section class="handover-options" style="padding:12px;border:1px solid #bdd4dc;border-radius:8px"><h3>Tasks for the upcoming week</h3><div class="handover-help">Only included in the Sunday email, not in Google Calendar.</div>'+
+      (items?'<ul style="padding:0;list-style:none;margin:8px 0">'+items+'</ul>':'')+
+      '<form data-weekly-task-form class="personal-form"><label>Task<input data-weekly-task-text type="text" maxlength="240" required value="'+safe(task.text)+'" '+(task.busy?'disabled':'')+'></label><div class="handover-tools"><button type="submit" class="personal-action primary" '+(task.busy?'disabled':'')+'>'+(task.busy?'Saving…':'Add task')+'</button><button type="button" class="personal-action" data-close-weekly-task '+(task.busy?'disabled':'')+'>Close</button></div></form>'+
+      (task.message?'<p role="status">'+safe(task.message)+'</p>':'')+'</section>';
+  }
+  async function saveWeeklyTask(change){
+    const task=weeklyTaskEditor;if(!task||task.busy||!financeToken||recordsTab!=='messages')return;
+    const session=financeToken,requestVersion=version;
+    task.busy=true;task.message='';draw();
+    try{
+      const result=await rpc('WeeklyTaskSave',[task.date,change]);
+      if(weeklyTaskEditor!==task||session!==financeToken||requestVersion!==version)return;
+      if(result?.date!==task.date||result.saved!==true||!Array.isArray(result.tasks))throw Error('The task save could not be confirmed.');
+      task.tasks=result.tasks;task.text='';task.id=crypto.randomUUID();task.message='Saved. The Sunday email preview is being refreshed.';
+      weeklyPreview=null;
+    }catch(error){if(weeklyTaskEditor===task)task.message=error.message||'Task not saved.';}
+    finally{if(weeklyTaskEditor===task&&session===financeToken&&requestVersion===version){task.busy=false;draw();if(!weeklyPreview)loadWeeklyPreview(task.date,true);}}
+  }
   function sundayEmailPreview(sunday){
     const p=weeklyPreview?.date===sunday?weeklyPreview:null;
     const messages=Array.isArray(p?.messages)?p.messages:[];
@@ -2592,7 +2615,7 @@ function automaticHandoverLines(d){
     const body=selected?'<p><strong>Subject</strong> '+safe(selected.subject)+'</p>'+weeklyFrameHTML(selected.htmlBody):
       '<p role="status">'+safe(p?.error||(!p||p.loading?'Loading actual Sunday email preview…':'No verified recipients for this Sunday.'))+'</p>';
     const warning=p?.reviewCount?'<p class="handover-warning">Some shift records need review. The preview includes only the sender’s verified information.</p>':'';
-    return '<article class="weekly-preview" data-weekly-preview-date="'+safe(sunday)+'">'+tools+warning+body+'</article>';
+    return '<article class="weekly-preview" data-weekly-preview-date="'+safe(sunday)+'">'+tools+weeklyTaskEditorMarkup(sunday,p)+warning+body+'</article>';
   }
   async function loadWeeklyPreview(date,force=false){
     if(loading||!financeToken||recordsTab!=='messages'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||(!force&&weeklyPreview?.date===date)||weeklyPreview?.loading)return;
@@ -2606,6 +2629,7 @@ function automaticHandoverLines(d){
       if(weeklyPreview!==request||session!==financeToken||requestVersion!==version)return;
       if(result?.date!==date||!Array.isArray(result.messages))throw Error('The actual Sunday email could not be verified.');
       weeklyPreview={...result,loading:false};
+      if(weeklyTaskEditor?.date===date&&Array.isArray(result.tasks)){weeklyTaskEditor.tasks=result.tasks;if(weeklyTaskEditor.message.startsWith('Saved.'))weeklyTaskEditor.message='Saved. Preview updated.';}
       if(weeklyRecipient>=result.messages.length)weeklyRecipient=0;
     }catch(error){
       if(weeklyPreview===request&&session===financeToken&&requestVersion===version)weeklyPreview={date,error:error.message||'Preview unavailable.',loading:false};
@@ -2665,7 +2689,7 @@ function automaticHandoverLines(d){
       '<section class="personal-section handover-section"><h2>Last handover</h2>'+
       (last?'<p class="handover-help">Saved for '+safe(formatDate(last.date))+'. The sent email may differ.</p>'+handoverEmailActions(last,day,hour,true)+nextHandoverPreview(last,true):'<p>No previous handover is loaded.</p>')+
       sent+'<details class="handover-options"'+(lateOpen?' open':'')+'><summary>Check delivery or send a late email</summary>'+lateHandoverMarkup()+'</details></section>'+
-      '<section class="personal-section handover-section"><header><h2>Upcoming Sunday email</h2><button type="button" class="personal-action" data-add-email-event="'+safe(handoverDatePlus(sunday,1))+'">Add event</button></header>'+
+      '<section class="personal-section handover-section"><header><h2>Upcoming Sunday email</h2><div class="handover-tools"><button type="button" class="personal-action" data-add-email-event="'+safe(handoverDatePlus(sunday,1))+'">Add event</button><button type="button" class="personal-action" data-add-email-task="'+safe(sunday)+'">Add task</button></div></header>'+
       '<p class="handover-help">'+safe(formatRecordDay(sunday))+'. Preview uses the actual sender and current verified records, not a delivery receipt.</p>'+
       sundayEmailPreview(sunday)+selections('sunday')+'</section>'+
       '<section class="personal-section handover-section"><h2>Handover history</h2>'+
@@ -3125,6 +3149,13 @@ function automaticHandoverLines(d){
         if(field){const section=el.querySelector('#journal-section-2');if(section)section.open=true;field.scrollIntoView({block:'center'});field.focus({preventScroll:true});}
         return;
       }
+      if(d.addEmailTask!==undefined){
+        if(recordsTab!=='messages'||!financeToken||!/^\d{4}-\d{2}-\d{2}$/.test(d.addEmailTask))return;
+        if(weeklyTaskEditor?.date!==d.addEmailTask)weeklyTaskEditor={date:d.addEmailTask,id:crypto.randomUUID(),text:'',busy:false,message:''};
+        draw();el.querySelector('[data-weekly-task-text]')?.focus();return;
+      }
+      if(d.closeWeeklyTask!==undefined){if(!weeklyTaskEditor?.busy){weeklyTaskEditor=null;draw();el.querySelector('[data-add-email-task]')?.focus();}return;}
+      if(d.removeWeeklyTask!==undefined){if(weeklyTaskEditor&&!weeklyTaskEditor.busy)saveWeeklyTask({id:d.removeWeeklyTask,remove:true});return;}
       if(d.weeklyRefresh!==undefined){loadWeeklyPreview(d.weeklyRefresh,true);return;}
       if(d.addEmailEvent!==undefined){
         if(recordsTab!=='messages'||!financeToken||!/^\d{4}-\d{2}-\d{2}$/.test(d.addEmailEvent))return;
@@ -3212,6 +3243,7 @@ function automaticHandoverLines(d){
       if(!saving&&dailyDraft&&!dailyDraft.assistance&&event.target.matches('[data-day-assistance]'))setDayAssistance(Math.round(Number(event.target.value))-1,Number(event.target.value));
     }
     el.oninput=event=>{if(saving)return;const target=event.target;
+    if(target.matches('[data-weekly-task-text]')&&weeklyTaskEditor){weeklyTaskEditor.text=target.value;return;}
     if(target.matches('[data-saved-note-search]')){const pos=target.selectionStart;savedNoteQuery=target.value;selectedSavedNote='';draw();const input=el.querySelector('[data-saved-note-search]');input?.focus();try{input?.setSelectionRange(pos,pos);}catch{}return;}
     if(dailyDraft&&target.matches('[data-handover-draft-text]')){dailyDraft.handoverOverride=target.value;dayInputChanged();return;}
     if(dailyDraft&&target.dataset?.moodRange){const e=extraDraft(),v=moodSelection(e.mood)||{angle:180,radius:50,darkness:15};v[target.dataset?.moodRange]=Number(target.value);e.mood=v;renderMood();dayInputChanged();return;}
@@ -3289,7 +3321,7 @@ function automaticHandoverLines(d){
       if(target.matches('[data-export-part]')){if(target.checked)exportParts.add(target.dataset.exportPart);else exportParts.delete(target.dataset.exportPart);draw();return;}
       if(target.matches('[data-month]')){month=target.value;draw();}else if(target.matches('[data-search]')){filters[target.dataset.search]=target.value;draw();}else{const f=target.closest('form[data-form]');if(f)capture(f);}
     };
-    el.onsubmit=event=>{if(event.target.matches('form[data-daily-form]')){event.preventDefault();saveDay();return;}if(!event.target.matches('form[data-form]'))return;event.preventDefault();if(form?.kind==='checkin'&&form.step!==4)return;capture(event.target);save();};
+    el.onsubmit=event=>{if(event.target.matches('form[data-weekly-task-form]')){event.preventDefault();const task=weeklyTaskEditor,text=task?.text.trim();if(text&&!task.busy)saveWeeklyTask({id:task.id,text});return;}if(event.target.matches('form[data-daily-form]')){event.preventDefault();saveDay();return;}if(!event.target.matches('form[data-form]'))return;event.preventDefault();if(form?.kind==='checkin'&&form.step!==4)return;capture(event.target);save();};
   }
   async function saveDay(){
     if(saving||!dailyDraft||!allowed)return;

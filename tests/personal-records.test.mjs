@@ -854,3 +854,23 @@ test('actual Sunday preview is owner-only, requires finance unlock and forwards 
  assert.equal(response.status,200);
  assert.deepEqual((await response.json()).result,result);assert.equal(actualCalls,1);
 });
+
+test('weekly tasks use the verified owner and finance session and only accept a valid upcoming Sunday',async()=>{
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Australia/Melbourne'}).format(new Date());
+ const d=new Date(today+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+((7-d.getUTCDay())%7));const sunday=d.toISOString().slice(0,10);
+ const task={id:recordId,text:'Fold laundry'},result={date:sunday,saved:true,tasks:[task]};let writes=0;
+ const mock=(email,approved=true)=>async(url,options)=>{
+  if(url.endsWith('/auth/v1/user'))return Response.json({id:userId,email,email_confirmed_at:'yes'});
+  const p=JSON.parse(JSON.parse(options.body).payload);
+  if(p.action==='SUPPORT_APP_financeKeepAlive')return Response.json(approved?{ok:true,result:{}}:{ok:false,error:'Locked'});
+  assert.equal(p.action,'SUPPORT_APP_personalWeeklyTaskSave');assert.equal(p.args[0],sunday);assert.equal(p.args[1].id,recordId);writes++;
+  return Response.json({ok:true,result});
+ };
+ assert.equal((await handle(request('WeeklyTaskSave',[sunday,task]),env,mock(worker))).status,403);
+ assert.equal((await handle(request('WeeklyTaskSave',[sunday,task]),env,mock(owner,false))).status,403);
+ assert.equal((await handle(request('WeeklyTaskSave',[sunday,{...task,text:'   '}]),env,mock(owner))).status,400);
+ assert.equal((await handle(request('WeeklyTaskSave',['2020-01-01',task]),env,mock(owner))).status,400);
+ assert.equal(writes,0);
+ let response=await handle(request('WeeklyTaskSave',[sunday,task]),env,mock(owner));assert.equal(response.status,200);assert.deepEqual((await response.json()).result,result);
+ assert.equal(writes,1);
+});

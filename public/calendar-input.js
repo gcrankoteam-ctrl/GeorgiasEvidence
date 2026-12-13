@@ -414,16 +414,51 @@ function openCalendarCancellation(id,isShift=false){
  };
 }
 
+// The email tracker already has the actual sender's verified upcoming-week list.
+// Copy only its visible event names and times, never the email's other content.
+function calendarEmailUpcomingTracker(day){
+ if(view!=='personal'||!/^\d{4}-\d{2}-\d{2}$/.test(String(day||'')))return null;
+ const tracker=document.querySelector('#personal-space [data-weekly-preview-date]');
+ const sunday=tracker?.dataset.weeklyPreviewDate;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(String(sunday||'')))return null;
+ const next=new Date(Date.parse(sunday)+86400000);
+ return Number.isFinite(next.getTime())&&next.toISOString().slice(0,10)===day?tracker:null;
+}
+function calendarEmailUpcomingRows(tracker){
+ const frame=tracker?.querySelector('iframe.weekly-email-frame');
+ if(!frame)return null;
+ // A template is inert. Use it if the preview iframe has not finished loading.
+ let root=frame.contentDocument;
+ const heading=doc=>Array.from(doc?.querySelectorAll('div')||[]).find(el=>el.children.length===0&&el.textContent.trim()==='Upcoming Week');
+ let title=heading(root);
+ if(!title&&frame.getAttribute('srcdoc')){const template=document.createElement('template');template.innerHTML=frame.getAttribute('srcdoc');title=heading(template.content);}
+ if(!title)return null;
+ const groups=[];
+ for(const group of Array.from(title.parentElement.children).slice(1)){
+  if(group.tagName==='P'&&group.textContent.trim()==='No upcoming events listed.')return [];
+  const events=Array.from(group.querySelectorAll('table a')).map(a=>({title:a.textContent.trim(),time:a.nextElementSibling?.textContent.trim()||''})).filter(event=>event.title);
+  if(events.length)groups.push({day:group.firstElementChild?.textContent.trim()||'',events});
+ }
+ return groups.length?groups:null;
+}
+function calendarEmailUpcomingMarkup(day,groups){
+ const fmt=new Intl.DateTimeFormat('en-AU',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
+ const end=new Date(Date.parse(day)+6*86400000);
+ const range=fmt.format(new Date(day+'T12:00:00Z'))+' to '+fmt.format(end);
+ const list=groups===null?'<p role="status">Upcoming email preview is not available yet. You can still add an event.</p>':!groups.length?'<p>No upcoming events listed.</p>':groups.map(group=>'<div style="padding:5px 0;border-top:1px solid #c9dbe1"><strong>'+esc(group.day)+'</strong>'+group.events.map(event=>'<div style="padding-left:8px">'+esc(event.title)+(event.time?', '+esc(event.time):'')+'</div>').join('')+'</div>').join('');
+ return '<section aria-label="Upcoming events" style="margin:0 0 15px;padding:10px;background:#eef6f8;border:1px solid #bdd4dc;border-radius:7px;font-size:14px"><strong>'+esc(range)+'</strong><div style="max-height:170px;overflow:auto;margin-top:4px">'+list+'</div></section>';
+}
 function openGoogleCalendarInput(day,id,options={}){
  const item=id?(data?.calendar?.events||[]).find(e=>e.id===id):null;if(id&&(!item||!item.canEdit))return;
- const draftKey=id||'new',cached=calendarEventDrafts.get(draftKey);
- const draft=cached?{...cached}:item?{...item,sourceType:item.type,requestId:crypto.randomUUID()}:{day:day||melbourneToday(),until:day||melbourneToday(),title:'',type:'Appointment',allDay:false,time:'09:00',hours:1,description:'',requestId:crypto.randomUUID()};
- if(day&&!id){draft.day=day;draft.until=day;}
+ const emailWeek=!id&&!options.inline?calendarEmailUpcomingTracker(day):null;
+ const draftKey=id||(emailWeek?'email-week:'+day:'new'),cached=calendarEventDrafts.get(draftKey);
+ const draft=cached?{...cached}:item?{...item,sourceType:item.type,requestId:crypto.randomUUID()}:{day:day||melbourneToday(),until:day||melbourneToday(),title:'',type:emailWeek?'Activity':'Appointment',allDay:false,time:'09:00',hours:1,description:'',requestId:crypto.randomUUID()};
+ if(day&&!id&&(!emailWeek||!cached)){draft.day=day;draft.until=day;}
  draft.type=calendarEntryType(draft.type);calendarEventDrafts.set(draftKey,draft);persistCalendarEventDrafts();
  const body=`<form id="${options.inline?'calendar-event-form':'direct-event-form'}" class="form-grid calendar-event-form"><label class="form-field wide"><span>Event label</span><select name="type">${Object.entries(calendarEventLabels).map(([value,label])=>`<option value="${value}" ${draft.type===value?'selected':''}>${label}</option>`).join('')}</select></label>${calendarEventDateField('day','Date',draft.day)}<label class="consent wide" data-field="covering"><input name="covering" type="checkbox" ${draft.covering?'checked':''}><span>Covering another person's shift</span></label><label class="form-field"><span data-field="title-label">Name</span><div class="event-name-control"><span class="event-name-badge" aria-hidden="true">?</span><select name="title" required></select><input name="titleText" type="text" maxlength="200" hidden disabled></div></label><label class="form-field wide" data-field="new-person" hidden><span>Name</span><input name="newPerson" type="text" maxlength="200" value="${esc(draft.newPerson||draft.title||'')}" placeholder="Name" disabled></label><label class="form-field wide" data-field="new-appointment" hidden><span>New appointment name</span><input name="newAppointment" maxlength="200" value="${esc(draft.title||'')}" disabled></label><label class="consent wide"><input name="allDay" type="checkbox" ${draft.allDay?'checked':''}><span>All day</span></label><label class="form-field wide" data-field="cover-shift"><span>Shift being covered</span><select name="coverEventId"><option value="">Choose the original shift</option></select></label>${calendarEventDateField('until','Until, inclusive',draft.until||draft.day)}<label class="form-field" data-field="time"><span>Start time</span><input name="time" type="time" step="900" value="${esc(draft.time||'09:00')}"></label><label class="form-field" data-field="hours"><span>Hours</span><input name="hours" type="number" min="0.25" max="24" step="0.25" value="${esc(draft.hours||'')}"></label><label class="form-field wide" data-field="support"><span>During a support shift?</span><select name="support"><option value="">Not recorded</option><option ${draft.support==='Supported'?'selected':''}>Supported</option><option ${draft.support==='Unsupported'?'selected':''}>Unsupported</option></select></label>${calendarEventDateField('originalDate','Original shift date',draft.originalDate||draft.day)}<details class="calendar-event-details wide"><summary>Add details</summary><label class="form-field"><span class="sr-only">Details</span><textarea name="description" maxlength="12000">${esc(draft.description||'')}</textarea></label></details><p class="wide" role="status" id="direct-result"></p><button class="button" type="submit">Save event</button></form>`;
  let host;
  if(options.inline&&document.getElementById('calendar-inline-host')){document.getElementById('calendar-day-detail')?.close();document.getElementById('calendar-input-panel').open=true;host=document.getElementById('calendar-inline-host');host.innerHTML='<h2>Add event or time away</h2>'+body;}
- else host=calendarInputDialog(item?'Edit calendar event':'Add calendar event',body);
+ else host=calendarInputDialog(item?'Edit calendar event':emailWeek?'Upcoming events':'Add calendar event',emailWeek?'<div data-email-upcoming-list>'+calendarEmailUpcomingMarkup(day,calendarEmailUpcomingRows(emailWeek))+'</div><h3 style="margin:0 0 12px">Add event</h3>'+body:body);
  const form=host.querySelector('form'),field=name=>form.elements.namedItem(name),section=name=>form.querySelector('[data-field="'+name+'"]');
  const title=()=>field('type').value==='Activity'?field('titleText').value:calendarChoiceValue(field('title').value).title==='__new_person__'?field('newPerson').value:calendarChoiceValue(field('title').value).title==='__new__'?field('newAppointment').value:calendarChoiceValue(field('title').value).title;
  const remember=()=>{const values=Object.fromEntries(new FormData(form));calendarEventDrafts.set(draftKey,{...draft,...values,title:title(),allDay:field('allDay').checked,covering:field('covering').checked,coverEventId:field('coverEventId').value,requestId:draft.requestId});persistCalendarEventDrafts();};
@@ -444,6 +479,15 @@ function openGoogleCalendarInput(day,id,options={}){
  field('type').onchange=()=>{if(field('type').value==='Away')field('allDay').checked=true;else if(form.dataset.lastType==='Away')field('allDay').checked=false;updateTitle(false);form.dataset.lastType=field('type').value;updateCover();remember();};
  field('title').onchange=()=>{updateOther();paintName();updateCover();remember();};field('newPerson').oninput=()=>{paintName();updateCover();remember();};field('newAppointment').oninput=paintName;field('titleText').oninput=paintName;field('allDay').onchange=()=>{updateTimes();remember();};field('covering').onchange=()=>{updateCover();if(field('covering').checked&&field('coverEventId').value)applyCover();remember();};field('coverEventId').onchange=applyCover;field('day').onchange=()=>{if(field('type').value==='Changed'&&!item)field('originalDate').value=field('day').value;updateCover();remember();};
  form.oninput=remember;form.dataset.lastType=draft.type;updateTitle(true);updateCover();updateTimes();remember();
+ if(emailWeek){
+  (field('titleText').disabled?field('title'):field('titleText')).focus({preventScroll:true});
+  const root=document.getElementById('personal-space'),outlet=host.querySelector('[data-email-upcoming-list]');
+  if(root&&outlet&&calendarEmailUpcomingRows(emailWeek)===null){
+   const observer=new MutationObserver(()=>{const groups=calendarEmailUpcomingRows(calendarEmailUpcomingTracker(day));if(groups!==null){outlet.innerHTML=calendarEmailUpcomingMarkup(day,groups);observer.disconnect();}});
+   observer.observe(root,{childList:true,subtree:true});
+   host.addEventListener('close',()=>observer.disconnect(),{once:true});
+  }
+ }
  form.onsubmit=event=>{event.preventDefault();if(!form.reportValidity())return;remember();const values=Object.fromEntries(new FormData(form)),choice=calendarChoiceValue(field('title').value),cover=(data?.calendar?.events||[]).find(e=>e.id===field('coverEventId').value);
   const canonicalType=field('type').value,sourceType=item?.type==='Missed'&&canonicalType==='Cancelled'?'Missed':canonicalType;
   values.title=title();values.type=sourceType;values.allDay=field('allDay').checked;values.covering=canonicalType==='Additional'&&field('covering').checked;values.coverEventId=values.covering?cover?.id||'':'';values.coverEtag=values.covering?draft.coverEtag||'':'';values.originalPerson=draft.originalPerson||item?.title||values.title;values.originalEventType=canonicalType==='Cancelled'?(choice.kind==='appointment'?'Appointment':choice.kind==='activity'?'Activity':''):'';
