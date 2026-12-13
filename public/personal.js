@@ -775,6 +775,10 @@
     #personal-space .handover-mail .mail-swatch{display:flex;gap:9px;align-items:center;font-size:14px;color:#243e47}
     #personal-space .handover-mail .mail-swatch:has(+p){margin-bottom:9px}
     #personal-space .handover-mail .mail-swatch span{box-sizing:border-box;width:30px;height:30px;border:1px solid #a6b4bf;background:radial-gradient(circle closest-side,var(--mail-shade) 98%,transparent 100%);flex:none}
+    #personal-space .handover-note-reference{margin:14px 0 0;padding:12px 14px;background:#f5f9fa;border:1px solid #c2d7da;border-radius:8px;max-width:1080px}
+    #personal-space .handover-note-reference h4{margin:0 0 5px;color:#174f5b;font-size:16px}
+    #personal-space .handover-note-reference>div{margin-top:10px}
+    #personal-space .handover-note-reference blockquote{white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0 0;padding:8px 12px;border-left:4px solid #146082;background:white}
     #personal-space .handover-mail .mail-more{margin:12px 0 0;padding:0;border:none;background:none}
     #personal-space .handover-mail .mail-more>summary{display:inline-block;list-style:none;cursor:pointer;background:#127f91;color:#fff;padding:10px 16px;border-radius:6px;font:bold 16px/1.4 Arial,Helvetica,sans-serif}
     #personal-space .handover-mail .mail-more>summary::-webkit-details-marker{display:none}
@@ -2068,7 +2072,7 @@ function automaticHandoverLines(d){
     return null;
   }
   const mean=values=>values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
-  function noteDate(n){return dateKey(n.dateKey)||dateKey(n.day)||dateKey(n.date);}
+  function noteDate(n){return dateKey(n.dateKey)||dateKey(n.day)||dateKey(n.date)||dateKey(n.serviceDate);}
   function existingNotes(){
     const sources=[...(monthSourceData?.notes||[]),...(data?.notes||[]),...(monthSourceData?.calendar?.supportNotes||[]),...(data?.calendar?.supportNotes||[])];
     const byId=new Map(),unidentified=new Map();
@@ -2406,41 +2410,73 @@ function automaticHandoverLines(d){
     add('Approach',pick(["Wait until I bring it up, or write for the next person.","Wait until I bring it up.","Offer to actively help me.","Mention it, expect hesitation.","Ask if I feel up to it and set a timer.","Bring enthusiasm and support."],d.approach));
     return shade||rows.length?{date,shade,rows}:null;
   }
-  function handoverWorkers(records,notes){
-    const key=n=>noteDate(n)+'|'+dayWorkerKey(n.worker);
-    const id=n=>String(n.submissionId||n.submissionID||'').trim();
-    const denied=n=>/^(false|no|0)$/i.test(String(n.consent??n.sendToNext??'').trim());
-    const byShift=new Map(),counts=new Map();
+  const handoverNoteId=n=>String(n?.submissionId||n?.submissionID||'').trim();
+  const handoverNoteRow=n=>String(n?.row??'').trim();
+  const handoverDenied=n=>[n?.consent,n?.sendToNext,n?.shareHandover].some(v=>/^(false|no|0)$/i.test(String(v??'').trim()));
+  const worthyText=n=>{const value=typeof n?.worthNoting==='string'?n.worthNoting.trim():'';return /^n\/a$/i.test(value)?'':value;};
+  const workerDateKey=n=>noteDate(n)+'|'+dayWorkerKey(n.worker);
+  function previewNoteSource(source){
+    return [...(Array.isArray(source?.notes)?source.notes:[]),...(Array.isArray(source?.calendar?.supportNotes)?source.calendar.supportNotes:[])];
+  }
+  function mergeHandoverNotes(notes){
+    const identified=new Map(),other=new Map();
     for(const n of notes){
       if(!n||!noteDate(n)||!dayWorkerKey(n.worker))continue;
-      const k=key(n);
+      const identity=handoverNoteRow(n)?'row:'+handoverNoteRow(n):handoverNoteId(n)?'id:'+handoverNoteId(n):'';
+      const key=workerDateKey(n)+'|'+(identity||JSON.stringify([n.hours??'',worthyText(n),n.text||n.detail||'']));
+      const map=identity?identified:other,prior=map.get(key);
+      if(!prior){map.set(key,{...n});continue;}
+      const a=worthyText(prior),b=worthyText(n);
+      // Never choose between conflicting note texts or submission IDs.
+      const conflict=prior.previewConflict||!!(a&&b&&a!==b)||!!(handoverNoteId(prior)&&handoverNoteId(n)&&handoverNoteId(prior)!==handoverNoteId(n));
+      map.set(key,{...n,...prior,submissionId:handoverNoteId(prior)||handoverNoteId(n),worthNoting:conflict?'':a||b,previewConflict:conflict,shareHandover:handoverDenied(prior)||handoverDenied(n)?false:(prior.shareHandover??n.shareHandover)});
+    }
+    // Unidentified copies cannot displace a uniquely identified original.
+    const found=[...identified.values()],signatures=new Set(found.map(n=>JSON.stringify([workerDateKey(n),n.hours??'',worthyText(n),n.text||n.detail||''])));
+    return [...found,...[...other.values()].filter(n=>!signatures.has(JSON.stringify([workerDateKey(n),n.hours??'',worthyText(n),n.text||n.detail||''])))];
+  }
+  function handoverPreviewNotes(){return mergeHandoverNotes([...previewNoteSource(monthSourceData),...previewNoteSource(data)]);}
+  function handoverWorkers(records,notes){
+    const byShift=new Map(),counts=new Map();
+    for(const n of mergeHandoverNotes(notes)){
+      const k=workerDateKey(n);
       if(!byShift.has(k))byShift.set(k,[]);
       byShift.get(k).push(n);
     }
-    for(const h of records)if(h)counts.set(key(h),(counts.get(key(h))||0)+1);
+    for(const h of records)if(h)counts.set(workerDateKey(h),(counts.get(workerDateKey(h))||0)+1);
     return records.flatMap(h=>{
-      if(!h||denied(h)||!String(h.comment||'').trim())return [];
-      const k=key(h),candidates=byShift.get(k)||[];
-      // Older dashboard rows omit submission IDs. Do not guess between shifts.
-      const matched=id(h)&&candidates.some(id)?candidates.filter(n=>id(n)===id(h)):
-        counts.get(k)===1?candidates:[];
+      if(!h||handoverDenied(h)||!String(h.comment||'').trim())return [];
+      const k=workerDateKey(h),candidates=byShift.get(k)||[];
+      // Match the sender's verified submission first. Older snapshots omit IDs;
+      // a date/author fallback is allowed only when the pairing is unique.
+      const row=String(h.noteRow??h.shiftNoteRow??'').trim();
+      const identified=handoverNoteId(h)&&candidates.some(handoverNoteId);
+      const matched=identified?candidates.filter(n=>handoverNoteId(n)===handoverNoteId(h)):
+        row?candidates.filter(n=>handoverNoteRow(n)===row):counts.get(k)===1?candidates:[];
       const note=matched.length===1?matched[0]:null;
-      if(note&&denied(note))return [];
-      const written=String(h.worthNoting||note?.worthNoting||'').trim();
-      return [{...h,written:/^n\/a$/i.test(written)?'':written}];
+      if(note&&handoverDenied(note))return [];
+      const written=note?.previewConflict?'':worthyText(note)||worthyText(h);
+      return [{...h,written,previewNoteRow:note?handoverNoteRow(note):'',previewNoteId:note?handoverNoteId(note):''}];
     });
+  }
+  function unmatchedWorthNoting(date,notes,workers){
+    if(!date)return [];
+    return mergeHandoverNotes(notes).filter(n=>noteDate(n)===date&&!handoverDenied(n)&&!n.previewConflict&&worthyText(n)&&
+      !workers.some(h=>(h.previewNoteRow&&h.previewNoteRow===handoverNoteRow(n))||(h.previewNoteId&&h.previewNoteId===handoverNoteId(n))||
+        (workerDateKey(h)===workerDateKey(n)&&h.written===worthyText(n))));
   }
   function previewComments(){
     return monthSourceData?.handovers||data?.handovers||[];
   }
-  function dayMailItem(day,workers){
-    return {day,date:day.date,lines:editedHandoverLines(day),panel:previewDayPanel(day),workers};
+  function dayMailItem(day,workers,notes=[]){
+    return {day,date:day.date,lines:editedHandoverLines(day),panel:previewDayPanel(day),workers,noteReference:unmatchedWorthNoting(day.date,notes,workers)};
   }
   function dayMailMarkup(day){
     const shifts=previewShifts?.date===day.date?previewShifts:null;
-    const workers=shifts?.workers||handoverWorkers(previewComments().filter(h=>h&&noteDate(h)===day.date),existingNotes());
+    const notes=shifts?.notes||handoverPreviewNotes();
+    const workers=shifts?.workers||handoverWorkers(previewComments().filter(h=>h&&noteDate(h)===day.date),notes);
     const notice=shifts?.message?'<p class="journal-hint" role="status">'+safe(shifts.message)+'</p>':'';
-    return notice+nextHandoverPreview(dayMailItem({...day,handoverOverride:editableHandoverText(day)},workers));
+    return notice+nextHandoverPreview(dayMailItem({...day,handoverOverride:editableHandoverText(day)},workers,notes));
   }
   function refreshDayMail(mail){
     if(!mail||!dailyDraft)return;
@@ -2451,16 +2487,18 @@ function automaticHandoverLines(d){
   }
   function loadPreviewShifts(date){
     if(!window.google?.script?.run||!allowed||previewShifts?.date===date)return;
-    const request={date,message:'Checking for worker messages.'};
+    const request={date,message:'Checking worker messages and shift notes.'};
     previewShifts=request;
     refreshDayMail(document.querySelector('#personal-space [data-day-mail]'));
     const finish=result=>{
       if(previewShifts!==request||!allowed||view!=='personal'||recordsTab!=='day'||!showDayPreview||dailyDraft?.date!==date)return;
-      if(Array.isArray(result?.handovers)){
-        const comments=result.handovers.filter(h=>h&&noteDate(h)===date);
-        request.workers=handoverWorkers(comments,result.notes||[]);
-        request.message='';
-      }else request.message='Worker messages could not be checked. This preview may be incomplete.';
+      const hasComments=Array.isArray(result?.handovers),hasNotes=Array.isArray(result?.notes)||Array.isArray(result?.calendar?.supportNotes);
+      if(hasComments||hasNotes){
+        const comments=hasComments?result.handovers.filter(h=>h&&noteDate(h)===date):[];
+        request.notes=hasNotes?mergeHandoverNotes(previewNoteSource(result)):handoverPreviewNotes();
+        request.workers=handoverWorkers(comments,request.notes);
+        request.message=hasComments&&hasNotes?'':'Some worker messages or shift notes could not be verified. This preview may be incomplete.';
+      }else request.message='Worker messages and shift notes could not be checked. This preview may be incomplete.';
       refreshDayMail(document.querySelector('#personal-space [data-day-mail]'));
     };
     try{google.script.run.withSuccessHandler(finish).withFailureHandler(()=>finish(null)).SUPPORT_APP_data('',date.slice(0,7));}
@@ -2468,7 +2506,7 @@ function automaticHandoverLines(d){
   }
   function hasHandover(item){return !!(item.lines?.length||item.panel||item.workers?.length);}
   function savedHandovers(next){
-    const groups=new Map(),undated=[];
+    const groups=new Map(),undated=[],notes=handoverPreviewNotes();
     function group(date){
       if(!groups.has(date))groups.set(date,{date,workers:[],lines:[]});
       return groups.get(date);
@@ -2477,14 +2515,16 @@ function automaticHandoverLines(d){
       if(day.date>next||groups.has(day.date))continue;
       groups.set(day.date,dayMailItem(day,[]));
     }
-    for(const record of handoverWorkers(previewComments(),existingNotes())){
+    for(const record of handoverWorkers(previewComments(),notes)){
       const day=noteDate(record);
       if(!day){undated.push({date:'',workers:[record],lines:[]});continue;}
       if(day<=next)group(day).workers.push(record);
     }
+    const upcoming=group(next);
+    for(const item of groups.values())item.noteReference=unmatchedWorthNoting(item.date,notes,item.workers);
     const past=[...groups.values()].filter(item=>item.date<next&&hasHandover(item))
       .sort((a,b)=>b.date.localeCompare(a.date));
-    return {upcoming:group(next),last:past[0],older:past.slice(1).concat(undated)};
+    return {upcoming,last:past[0],older:past.slice(1).concat(undated)};
   }
   function mailGreeting(name){
     const plural=/,| and /.test(name);
@@ -2508,9 +2548,16 @@ function automaticHandoverLines(d){
     return '<details class="mail-more"><summary>More about the day</summary>'+
       group('Day notes',fields)+group('Worker notes',workerRows)+'</details>';
   }
+  function shiftNoteReferenceHTML(item){
+    const notes=item.noteReference||[];
+    if(!notes.length)return '';
+    return '<section class="handover-note-reference"><h4>Things worth noting</h4><p class="handover-help">No matching handover message was verified for these shift notes. They are visible here for you, not included in the email preview.</p>'+
+      notes.map(n=>'<div><p>'+safe(mailShiftLabel(item.date)+(n.worker||'Worker not recorded')+' wrote in their notes:')+'</p><blockquote>'+safe(worthyText(n))+'</blockquote></div>').join('')+'</section>';
+  }
   function nextHandoverPreview(item,archived=false){
     const {date,workers=[],lines=[],panel}=item;
-    if(!hasHandover(item))return '<p class="handover-help">No handover text has been saved for this date.</p>';
+    const reference=shiftNoteReferenceHTML(item);
+    if(!hasHandover(item))return '<p class="handover-help">No handover text has been saved for this date.</p>'+reference;
     const name=item.recipient??dayHandoverRecipients.get(date)?.name??'';
     const live=!archived&&item.recipient==null;
     const greeting=archived?'':'<p'+(live?' data-handover-recipient="'+safe(date)+'"':'')+'>'+safe(mailGreeting(name))+'</p>';
@@ -2524,7 +2571,7 @@ function automaticHandoverLines(d){
     const swatch=shade?'<div class="mail-swatch"><span role="img" aria-label="'+shade+'" style="--mail-shade:'+shade+'"></span>This day&#39;s shade of blue</div>':'';
     const box=swatch||lines.length?'<div class="mail-panel">'+swatch+lines.map(line=>'<p>'+handoverPanelText(line)+'</p>').join('')+'</div>':'';
     return '<article class="handover-mail"><div class="mail-layout'+(notes&&box?' with-panel':'')+'">'+
-      intro+notes+box+'</div>'+mailDetails(panel,workers)+'</article>';
+      intro+notes+box+'</div>'+mailDetails(panel,workers)+'</article>'+reference;
   }
   // Render the actual sender's HTML, in an isolated, script-disabled email frame.
   function weeklyFrameHTML(html){

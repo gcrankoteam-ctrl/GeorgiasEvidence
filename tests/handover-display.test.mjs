@@ -8,7 +8,7 @@ const source=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8
 const helpers=source.slice(source.indexOf('  const recordTabs='),source.indexOf('  function main(){'));
 const date='2026-12-09';
 const safe=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-function fixture(handovers=[],notes=[]){
+function fixture(handovers=[],notes=[],calendarNotes=[]){
   const rows=[];
   const api=runInNewContext(helpers+`;({
     messageMarkup,lateHandoverMarkup,blankDay,dailyRecord,handoverDates,canSendHandoverDate,handoverEmailActions,
@@ -18,7 +18,7 @@ function fixture(handovers=[],notes=[]){
     recipient:name=>dayHandoverRecipients.set(today(),{name}),
     editor:d=>{dailyDraft=d;return dayMarkup();},
     preview(p,busy=false,mode='late'){lateHandoverMode=mode;lateHandoverPreview=p;lateHandoverBusy=busy;return lateHandoverMarkup();}
-  })`,{rows,crypto,safe,today:()=>date,formatDate:String,data:null,monthSourceData:{handovers,notes},
+  })`,{rows,crypto,safe,today:()=>date,formatDate:String,data:null,monthSourceData:{handovers,notes,calendar:{supportNotes:calendarNotes}},
     dailyDraft:null,dayOpen:new Set([0,1,2]),dayMessage:'',showDayPreview:true,saving:false,dirty:false});
   return {api,rows};
 }
@@ -171,8 +171,10 @@ test('worker quotes require an unambiguous matching date, author and submission'
   ]){
     const {api}=fixture([record],notes);
     const next=api.messageMarkup(12).split('<h2>Last handover</h2>')[0];
-    assert.match(next,/Example message/);
-    assert.doesNotMatch(next,/Excluded|N\/A|They also wrote in their notes/);
+    const email=next.split('<section class="handover-note-reference">')[0];
+    assert.match(email,/Example message/);
+    assert.doesNotMatch(email,/Excluded|N\/A|They also wrote in their notes/);
+    if(next.includes('handover-note-reference'))assert.match(next,/not included in the email preview/);
   }
 });
 
@@ -778,4 +780,43 @@ test('stale generated worries are removed without deleting custom sentences',()=
   const stored=api.asDaily(api.dailyRecord(api.dayForHandoverSave(d)));
   assert.equal(stored.handoverOverride,'Keep my own note.\n\nMy personal sentence about worries.');
   assert.deepEqual([...stored.extraDay.worryReasons],['Sensory overload']);
+});
+
+
+test('matching noteworthy text from the calendar shift-note source appears in the actual handover mockup',()=>{
+  const h={worker:'Sample',date,comment:'Practical message',submissionId:'verified-shift'};
+  const shallow={worker:'Sample',date,row:12,submissionId:'verified-shift',worthNoting:'',text:'Unshared full shift note'};
+  const complete={...shallow,worthNoting:'Original <worker> observation.',shareHandover:true};
+  const {api}=fixture([h],[shallow],[complete]);
+  const html=api.messageMarkup(12).split('<h2>Last handover</h2>')[0];
+  assert.match(html,/They also wrote in their notes:<\/p><div class="mail-quote">Original &lt;worker&gt; observation\.<\/div>/);
+  assert.doesNotMatch(html,/Unshared full shift note|handover-note-reference/);
+  const editor=api.editor(api.blankDay(date)).split('data-day-mail')[1].split('data-private-day-text')[0];
+  assert.match(editor,/They also wrote in their notes:[\s\S]*Original &lt;worker&gt; observation/);
+  assert.doesNotMatch(editor,/Unshared full shift note/);
+});
+
+test('a written-only shift note is readable separately without claiming it will be emailed',()=>{
+  const {api,rows}=fixture([],[],[
+    {worker:'Sample',serviceDate:date,row:5,shareHandover:true,worthNoting:'Things worth noting text',text:'Full formal note not requested'},
+    {worker:'Other',date:'2026-12-08',row:6,worthNoting:'Other date text'}
+  ]);
+  const d=api.blankDay(date);d.handoverOverride='My handover message.';rows.push(api.dailyRecord(d));
+  const html=api.messageMarkup(12).split('<h2>Last handover</h2>')[0];
+  const [email,reference]=html.split('<section class="handover-note-reference">');
+  assert.match(email,/My handover message/);
+  assert.doesNotMatch(email,/Things worth noting text/);
+  assert.match(reference,/not included in the email preview/);
+  assert.match(reference,/Sample wrote in their notes:[\s\S]*Things worth noting text/);
+  assert.doesNotMatch(html,/Other date text|Full formal note not requested/);
+});
+
+test('duplicate shift representations cannot override a refusal to share or introduce conflicting text',()=>{
+  const h={worker:'Sample',date,comment:'Practical message',submissionId:'same'};
+  const note={worker:'Sample',date,row:8,submissionId:'same',worthNoting:'Private observation',shareHandover:true};
+  const denied=fixture([h],[note],[{...note,shareHandover:false}]).api.messageMarkup(12).split('<h2>Last handover</h2>')[0];
+  assert.doesNotMatch(denied,/Private observation|Practical message/);
+  const conflict=fixture([h],[note],[{...note,worthNoting:'Different observation'}]).api.messageMarkup(12).split('<h2>Last handover</h2>')[0];
+  assert.match(conflict,/Practical message/);
+  assert.doesNotMatch(conflict,/Private observation|Different observation|They also wrote in their notes/);
 });
