@@ -774,7 +774,7 @@
     #personal-space .handover-mail .mail-panel p+p{margin-top:10px}
     #personal-space .handover-mail .mail-panel p.mail-mood{margin:0 0 12px}
     #personal-space .handover-mail .mail-tomorrow-title{font-weight:700;margin:12px 0 8px}
-    #personal-space .handover-mail .mail-subheading{font-weight:600}
+    #personal-space .handover-mail .mail-subheading{font-weight:600;font-size:12px}
     #personal-space .handover-mail .mail-panel p.mail-personal-quote{margin:0 0 10px;padding:10px 12px;background:#fff;border-left:4px solid #aeb6bc;font-size:15px;line-height:1.5;font-weight:500;overflow-wrap:anywhere}
     #personal-space .handover-mail .mail-red-rating{border-bottom:2px solid #a83a33;padding-bottom:1px}
     #personal-space .handover-mail .mail-swatch{display:flex;flex-direction:column;gap:8px;align-items:flex-start;font-size:14px;color:#252525;margin-bottom:12px}
@@ -1510,21 +1510,24 @@ function automaticHandoverLines(d){
   }
   function handoverPanelText(line){
     const red=new Set(handoverRedRatings.map(redRatingLabel));
-    return removeRedMore(line).split('\n').map(part=>part.trim()==='Other things to do:'?'<span class="mail-subheading">'+safe(part)+'</span>':red.has(part.trim())?
+    return removeRedMore(line).split('\n').map(part=>/^Pace: /.test(part)?'<span class="mail-subheading">Pace:</span> '+safe(part.slice(6)):part.trim()==='Other things to do:'?'<span class="mail-subheading">'+safe(part)+'</span>':red.has(part.trim())?
       '<span class="mail-red-rating">'+safe(part)+'</span>':safe(part)).join('\n');
   }
   function handoverPanelMarkup(lines,swatch){
     const written=[];
     let mood='';
-    const remaining=lines.map(String).join('\n\n').replace(/(^|\n\n)(Georgia wrote, “[^]*?”)(?=\n\n|$)/g,(_,prefix,quote)=>{written.push(quote.replace(/^Georgia wrote, /,''));return '';}).replace(/(^|\n\n)(?:Georgia recorded that )?(their mood was (?:a bit harder to manage than usual|harder to manage than usual|about the same as usual|a bit easier to manage than usual|easier to manage than usual))(?: and (flagged (?:a slower pace|their usual pace|a faster pace) as potentially needed|suggested deciding on the pace on the day))?\.(?=\s|$)/i,(_,prefix,feeling,pace)=>{mood=feeling[0].toUpperCase()+feeling.slice(1)+'.';return pace?prefix+'They '+pace+'.': '';}).trim();
+    const remaining=lines.map(String).join('\n\n').replace(/(^|\n\n)(Georgia wrote, “[^]*?”)(?=\n\n|$)/g,(_,prefix,quote)=>{written.push(quote.replace(/^Georgia wrote, /,''));return '';}).replace(/(^|\n\n)(?:Georgia recorded that )?(their mood was (?:a bit harder to manage than usual|harder to manage than usual|about the same as usual|a bit easier to manage than usual|easier to manage than usual))(?: and (flagged (?:a slower pace|their usual pace|a faster pace) as potentially needed|suggested deciding on the pace on the day))?\.(?=\s|$)/i,(_,prefix,feeling,pace)=>{mood=feeling[0].toLowerCase()+feeling.slice(1)+'.';return pace?prefix+'They '+pace+'.': '';}).trim();
     const paragraphs=written.length||mood?(remaining?[remaining]:[]):lines;
     const pieces=paragraphs.join('\n\n').split(/\n\n+/).filter(Boolean);
-    const tomorrowAt=pieces.findIndex(s=>/^(?:Tomorrow\s*:?(?:\n|$)|Other things to do:|(?:They(?: also)?|Georgia)(?: reluctantly| tentatively)? listed\b|(?:They(?: also)?|Georgia) specified\b|(?:They|Georgia) (?:flagged\b|suggested deciding\b))/i.test(s.trim()));
+    const tomorrowAt=pieces.findIndex(s=>/^(?:Tomorrow\s*:?(?:\n|$)|Other things to do:|Pace:|(?:(?:They|Georgia)(?: also)?)(?: reluctantly| tentatively)? listed\b|(?:They(?: also)?|Georgia) specified\b|(?:They|Georgia) (?:flagged\b|suggested deciding\b))/i.test(s.trim()));
     const isRed=s=>removeRedMore(s).split(/\r\n?|\n/).every(part=>/^(?:Emotional regulation: Harder|Sleep: Poor|Fatigue|Pain)$/.test(part.trim()));
-    const tomorrow=tomorrowAt<0?[]:pieces.slice(tomorrowAt).filter(s=>!isRed(s)).map(s=>s.replace(/^Tomorrow\s*:?(?:\n|$)/i,'').trim()).filter(Boolean);
+    const tomorrow=tomorrowAt<0?[]:pieces.slice(tomorrowAt).filter(s=>!isRed(s)).map(s=>s.replace(/^Tomorrow\s*:?(?:\n|$)/i,'').trim().replace(/^They also reluctantly\b/,'Georgia also reluctantly')).filter(Boolean);
+    const paceText=s=>s.replace(/^(?:They|Georgia) flagged (a slower pace|their usual pace|a faster pace) as potentially needed\.$/i,(_,value)=>'Pace: '+value[0].toUpperCase()+value.slice(1)).replace(/^(?:They|Georgia) suggested deciding on the pace on the day\.$/i,'Pace: Decide on the day');
+    for(let i=0;i<tomorrow.length;i++)tomorrow[i]=paceText(tomorrow[i]);
+    tomorrow.sort((a,b)=>Number(/^Pace: /i.test(b))-Number(/^Pace: /i.test(a)));
     const today=tomorrowAt<0?paragraphs:pieces.slice(0,tomorrowAt).concat(pieces.slice(tomorrowAt).filter(isRed));
     const render=parts=>parts.map(line=>'<p>'+handoverPanelText(line)+'</p>').join('');
-    return (mood?'<p class="mail-mood">'+safe(mood)+'</p>':'')+swatch+written.map(quote=>'<p class="mail-personal-quote">'+safe(quote)+'</p>').join('')+
+    return (mood?'<p class="mail-mood"><strong>Georgia recorded that '+safe(mood)+'</strong></p>':'<div class="mail-panel-title">Georgia recorded</div>')+swatch+written.map(quote=>'<p class="mail-personal-quote">'+safe(quote)+'</p>').join('')+
       render(today)+(tomorrow.length?'<div class="mail-tomorrow-title">Tomorrow</div>'+render(tomorrow):'');
   }
   function generatedEditableText(d,quoteFeeling=true,includeSupported=false,includeRed=true,quoteSpecific=false,redLast=true,legacyFormat=false){
@@ -2589,7 +2592,7 @@ function automaticHandoverLines(d){
     const notes=workerMarkup||reference?'<div class="mail-notes">'+workerMarkup+reference+'</div>':'';
     const shade=/^#[a-f0-9]{6}$/i.test(panel?.shade)?panel.shade:'';
     const swatch=shade?'<div class="mail-swatch"><div class="mail-subheading">This day&#39;s shade of blue</div><span role="img" aria-label="'+shade+'" style="--mail-shade:'+shade+'"></span></div>':'';
-    const box=swatch||lines.length?'<div class="mail-panel"><div class="mail-panel-title">Georgia recorded</div>'+handoverPanelMarkup(lines,swatch)+'</div>':'';
+    const box=swatch||lines.length?'<div class="mail-panel">'+handoverPanelMarkup(lines,swatch)+'</div>':'';
     return '<article class="handover-mail"><div class="mail-layout'+(notes&&box?' with-panel':'')+'">'+
       intro+notes+box+'</div>'+mailDetails(panel,workers)+'</article>';
   }

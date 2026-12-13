@@ -859,9 +859,10 @@ test('the recorded mood sentence precedes the shade and personal quote while the
   d.handoverOverride=wording;
   rows.push(api.dailyRecord(d));
   const html=api.messageMarkup(12).split('<h2>Last handover</h2>')[0];
-  assert.match(html,/<p class="mail-mood">Their mood was a bit harder to manage than usual\.<\/p><div class="mail-swatch">/);
+  assert.match(html,/<p class="mail-mood"><strong>Georgia recorded that their mood was a bit harder to manage than usual\.<\/strong><\/p><div class="mail-swatch">/);
   assert.ok(html.indexOf('mail-swatch')<html.indexOf('mail-personal-quote'));
-  assert.ok(html.indexOf('mail-personal-quote')<html.indexOf('They flagged a slower pace as potentially needed.'));
+  assert.ok(html.indexOf('mail-personal-quote')<html.indexOf('<span class="mail-subheading">Pace:</span> A slower pace'));
+  assert.match(html,/<div class="mail-tomorrow-title">Tomorrow<\/div><p><span class="mail-subheading">Pace:<\/span> A slower pace<\/p>/);
   assert.match(html,/<span class="mail-red-rating">Pain<\/span>/);
   assert.equal(api.editableHandoverText(d),wording);
 });
@@ -877,11 +878,11 @@ test('Tomorrow heads upcoming tasks, preserving their wording and leaving curren
   d.handoverOverride=wording;
   rows.push(api.dailyRecord(d));
   const html=api.messageMarkup(12).split('<h2>Last handover</h2>')[0];
-  assert.match(html,/<div class="mail-tomorrow-title">Tomorrow<\/div><p>They also reluctantly listed/);
+  assert.match(html,/<div class="mail-tomorrow-title">Tomorrow<\/div><p>Georgia also reluctantly listed/);
   assert.ok(html.indexOf('mail-personal-quote')<html.indexOf('mail-tomorrow-title'));
   assert.ok(html.indexOf('<span class="mail-red-rating">Pain</span>')<html.indexOf('mail-tomorrow-title'));
   assert.ok(html.includes(list.replace("Other things to do:",'<span class="mail-subheading">Other things to do:</span>')));
   assert.match(html,/<div class="mail-subheading">This day&#39;s shade of blue<\/div>/);
-  assert.match(source,/\.mail-subheading\{font-weight:600/);
+  assert.match(source,/\.mail-subheading\{font-weight:600;font-size:12px/);
   assert.equal(api.editableHandoverText(d),wording);
 });
