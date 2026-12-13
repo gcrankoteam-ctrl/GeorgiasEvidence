@@ -276,3 +276,37 @@ test('generate from this month automatically selects the current month and creat
  assert.match(status.textContent,/Automatic report generated/);
  assert.equal(state.rows.length,4);assert.equal(state.goalRiskRecords.length,2);
 });
+
+test('readable report places the report above the raw evidence and formats dated excerpts and manual paragraphs separately',()=>{
+ const props=fixture(),selection=selectedEvidence(props),draft=newReportDraft(),goal=draft.goals[0];
+ goal.fields.goal='Example goal';
+ goal.fields.impact='Functional impact is described here.\n10 Dec 2026, My day: Original <dated> wording.\n10 Dec 2026, Shift note, Example worker: Original worker text.\nMy final written paragraph.';
+ goal.sources=['day:2026-12-10','shift:5'];props.reportDraft=draft;
+ const html=packHTML(props);
+ assert.ok(html.indexOf('class="pp-report-page"')<html.indexOf('class="pp-layout"'));
+ assert.ok(html.includes('Selected source evidence'));
+ const preview=reportPreviewHTML(selection,draft);
+ assert.match(preview,/class="pp-report-goal-head"/);
+ assert.match(preview,/<p>Functional impact is described here\.<\/p><ul class="pp-report-examples">/);
+ assert.match(preview,/class="pp-report-evidence-label">10 Dec 2026, My day<\/span><p>Original &lt;dated&gt; wording\./);
+ assert.match(preview,/class="pp-report-evidence-label">10 Dec 2026, Shift note, Example worker<\/span>/);
+ assert.match(preview,/<\/ul><p>My final written paragraph\.<\/p>/);
+ assert.match(preview,/<details class="pp-report-links"><summary>Linked source evidence, 2/);
+ const print=reportPreviewHTML(selection,draft,true);
+ assert.match(print,/class="pp-report-examples"/);
+ assert.match(print,/<div class="pp-report-links"><h4>Linked source evidence<\/h4>/);
+ assert.doesNotMatch(print,/<details/);
+});
+test('automatic report groups examples by date and keeps the complete source notes in the pack',()=>{
+ const days=adaptPersonalNotes([1,2,3,4].map(index=>day('x'+index,'2026-12-0'+index,{
+   choices:{goals:['Home and daily activities'],helped:['Laundry']},notes:{wellbeing:'Original daily note number '+index,support:'Support record '+index,maintained:'Routine '+index},
+   reviewContext:'Wellbeing: Original daily note number '+index+'\nThings I could not manage: Task '+index
+ })));
+ const props={rows:days,allRows:days,month,today,goalRiskRecords:[],shifts:[],selectedDates:new Set(days.map(row=>row.date)),selectedRecords:new Set(),selectedShifts:new Map(),packQuery:'',packFilter:'all'};
+ const draft=generateAutomaticReport(selectedEvidence(props)),goal=draft.goals[0];props.reportDraft=draft;
+ const datedLines=goal.fields.impact.split('\n').filter(line=>/My day:/.test(line));
+ assert.equal(datedLines.length,3);
+ assert.match(datedLines[0],/4 Dec 2026, My day:.*Original daily note number 4.*Task 4/);
+ const html=packHTML(props),sourceSection=html.slice(html.indexOf('class="pp-preview"'));
+ for(let i=1;i<=4;i++)assert.ok(sourceSection.includes('Original daily note number '+i),String(i));
+});
