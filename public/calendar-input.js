@@ -436,21 +436,28 @@ function calendarEmailUpcomingRows(tracker){
  const groups=[];
  for(const group of Array.from(title.parentElement.children).slice(1)){
   if(group.tagName==='P'&&group.textContent.trim()==='No upcoming events listed.')return [];
-  const events=Array.from(group.querySelectorAll('table a')).map(a=>({title:a.textContent.trim(),time:a.nextElementSibling?.textContent.trim()||''})).filter(event=>event.title);
+  const events=Array.from(group.querySelectorAll('table a')).map(a=>({title:a.textContent.trim(),time:a.nextElementSibling?.textContent.trim()||'',url:a.getAttribute?.('href')||''})).filter(event=>event.title);
   if(events.length)groups.push({day:group.firstElementChild?.textContent.trim()||'',events});
  }
  return groups.length?groups:null;
 }
-function calendarEmailUpcomingMarkup(day,groups){
+function calendarEmailUpcomingMarkup(day,groups,items=[],editable=false){
  const fmt=new Intl.DateTimeFormat('en-AU',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
  const end=new Date(Date.parse(day)+6*86400000);
  const range=fmt.format(new Date(day+'T12:00:00Z'))+' to '+fmt.format(end);
- const list=groups===null?'<p role="status">Upcoming email preview is not available yet. You can still add an event.</p>':!groups.length?'<p>No upcoming events listed.</p>':groups.map(group=>'<div style="padding:5px 0;border-top:1px solid #c9dbe1"><strong>'+esc(group.day)+'</strong>'+group.events.map(event=>'<div style="padding-left:8px">'+esc(event.title)+(event.time?', '+esc(event.time):'')+'</div>').join('')+'</div>').join('');
- return '<section aria-label="Upcoming events" style="margin:0 0 15px;padding:10px;background:#eef6f8;border:1px solid #bdd4dc;border-radius:7px;font-size:14px"><strong>'+esc(range)+'</strong><div style="max-height:170px;overflow:auto;margin-top:4px">'+list+'</div></section>';
+ const input=(group,event)=>{
+  if(!editable||!event.url)return '';
+  const previous=items.find(item=>item.eventUrl===event.url&&item.dayLabel===group.day)?.text||'';
+  return '<details style="margin:4px 0 8px"><summary style="cursor:pointer">'+(previous?'Edit prelude':'Add prelude')+'</summary><label class="form-field" style="margin:8px 0"><span>Text before this event in Sunday email only</span><textarea rows="3" maxlength="400" data-email-prelude-text>'+esc(previous)+'</textarea></label><button type="button" class="button secondary" data-save-email-prelude data-event-url="'+esc(event.url)+'" data-event-day="'+esc(group.day)+'">Save prelude</button><p role="status" data-prelude-status style="margin:4px 0;font-size:12px"></p></details>';
+ };
+ const list=groups===null?'<p role="status">Upcoming email preview is not available yet. You can still add an event.</p>':!groups.length?'<p>No upcoming events listed.</p>':groups.map(group=>'<div style="padding:5px 0;border-top:1px solid #c9dbe1"><strong>'+esc(group.day)+'</strong>'+group.events.map(event=>'<div style="padding-left:8px">'+esc(event.title)+(event.time?', '+esc(event.time):'')+input(group,event)+'</div>').join('')+'</div>').join('');
+ return '<section aria-label="Upcoming events" style="margin:0 0 15px;padding:10px;background:#eef6f8;border:1px solid #bdd4dc;border-radius:7px;font-size:14px"><strong>'+esc(range)+'</strong><div style="max-height:280px;overflow:auto;margin-top:4px">'+list+'</div></section>';
 }
 function openGoogleCalendarInput(day,id,options={}){
  const item=id?(data?.calendar?.events||[]).find(e=>e.id===id):null;if(id&&(!item||!item.canEdit))return;
  const emailWeek=!id&&!options.inline?calendarEmailUpcomingTracker(day):null;
+ const preludeOptions=emailWeek&&typeof options.emailPrelude?.save==='function'?options.emailPrelude:null;
+ const upcomingMarkup=groups=>calendarEmailUpcomingMarkup(day,groups,preludeOptions?.getItems?.()||[],!!preludeOptions);
  const draftKey=id||(emailWeek?'email-week:'+day:'new'),cached=calendarEventDrafts.get(draftKey);
  const draft=cached?{...cached}:item?{...item,sourceType:item.type,requestId:crypto.randomUUID()}:{day:day||melbourneToday(),until:day||melbourneToday(),title:'',type:emailWeek?'Activity':'Appointment',allDay:false,time:'09:00',hours:1,description:'',requestId:crypto.randomUUID()};
  if(day&&!id&&(!emailWeek||!cached)){draft.day=day;draft.until=day;}
@@ -458,7 +465,7 @@ function openGoogleCalendarInput(day,id,options={}){
  const body=`<form id="${options.inline?'calendar-event-form':'direct-event-form'}" class="form-grid calendar-event-form"><label class="form-field wide"><span>Event label</span><select name="type">${Object.entries(calendarEventLabels).map(([value,label])=>`<option value="${value}" ${draft.type===value?'selected':''}>${label}</option>`).join('')}</select></label>${calendarEventDateField('day','Date',draft.day)}<label class="consent wide" data-field="covering"><input name="covering" type="checkbox" ${draft.covering?'checked':''}><span>Covering another person's shift</span></label><label class="form-field"><span data-field="title-label">Name</span><div class="event-name-control"><span class="event-name-badge" aria-hidden="true">?</span><select name="title" required></select><input name="titleText" type="text" maxlength="200" hidden disabled></div></label><label class="form-field wide" data-field="new-person" hidden><span>Name</span><input name="newPerson" type="text" maxlength="200" value="${esc(draft.newPerson||draft.title||'')}" placeholder="Name" disabled></label><label class="form-field wide" data-field="new-appointment" hidden><span>New appointment name</span><input name="newAppointment" maxlength="200" value="${esc(draft.title||'')}" disabled></label><label class="consent wide"><input name="allDay" type="checkbox" ${draft.allDay?'checked':''}><span>All day</span></label><label class="form-field wide" data-field="cover-shift"><span>Shift being covered</span><select name="coverEventId"><option value="">Choose the original shift</option></select></label>${calendarEventDateField('until','Until, inclusive',draft.until||draft.day)}<label class="form-field" data-field="time"><span>Start time</span><input name="time" type="time" step="900" value="${esc(draft.time||'09:00')}"></label><label class="form-field" data-field="hours"><span>Hours</span><input name="hours" type="number" min="0.25" max="24" step="0.25" value="${esc(draft.hours||'')}"></label><label class="form-field wide" data-field="support"><span>During a support shift?</span><select name="support"><option value="">Not recorded</option><option ${draft.support==='Supported'?'selected':''}>Supported</option><option ${draft.support==='Unsupported'?'selected':''}>Unsupported</option></select></label>${calendarEventDateField('originalDate','Original shift date',draft.originalDate||draft.day)}<details class="calendar-event-details wide"><summary>Add details</summary><label class="form-field"><span class="sr-only">Details</span><textarea name="description" maxlength="12000">${esc(draft.description||'')}</textarea></label></details><p class="wide" role="status" id="direct-result"></p><button class="button" type="submit">Save event</button></form>`;
  let host;
  if(options.inline&&document.getElementById('calendar-inline-host')){document.getElementById('calendar-day-detail')?.close();document.getElementById('calendar-input-panel').open=true;host=document.getElementById('calendar-inline-host');host.innerHTML='<h2>Add event or time away</h2>'+body;}
- else host=calendarInputDialog(item?'Edit calendar event':emailWeek?'Upcoming events':'Add calendar event',emailWeek?'<div data-email-upcoming-list>'+calendarEmailUpcomingMarkup(day,calendarEmailUpcomingRows(emailWeek))+'</div><h3 style="margin:0 0 12px">Add event</h3>'+body:body);
+ else host=calendarInputDialog(item?'Edit calendar event':emailWeek?'Upcoming events':'Add calendar event',emailWeek?'<div data-email-upcoming-list>'+upcomingMarkup(calendarEmailUpcomingRows(emailWeek))+'</div><h3 style="margin:0 0 12px">Add event</h3>'+body:body);
  const form=host.querySelector('form'),field=name=>form.elements.namedItem(name),section=name=>form.querySelector('[data-field="'+name+'"]');
  const title=()=>field('type').value==='Activity'?field('titleText').value:calendarChoiceValue(field('title').value).title==='__new_person__'?field('newPerson').value:calendarChoiceValue(field('title').value).title==='__new__'?field('newAppointment').value:calendarChoiceValue(field('title').value).title;
  const remember=()=>{const values=Object.fromEntries(new FormData(form));calendarEventDrafts.set(draftKey,{...draft,...values,title:title(),allDay:field('allDay').checked,covering:field('covering').checked,coverEventId:field('coverEventId').value,requestId:draft.requestId});persistCalendarEventDrafts();};
@@ -482,8 +489,19 @@ function openGoogleCalendarInput(day,id,options={}){
  if(emailWeek){
   (field('titleText').disabled?field('title'):field('titleText')).focus({preventScroll:true});
   const root=document.getElementById('personal-space'),outlet=host.querySelector('[data-email-upcoming-list]');
+  if(outlet&&preludeOptions)outlet.onclick=async event=>{
+   const button=event.target.closest('[data-save-email-prelude]');if(!button||button.disabled)return;
+   const details=button.closest('details'),field=details.querySelector('[data-email-prelude-text]'),status=details.querySelector('[data-prelude-status]');
+   button.disabled=true;field.disabled=true;status.textContent='Saving…';
+   try{
+    const result=await preludeOptions.save({eventUrl:button.dataset.eventUrl,dayLabel:button.dataset.eventDay,text:field.value});
+    if(!result?.saved)throw Error('Prelude save was not confirmed.');
+    status.textContent='Saved to Sunday email only.';details.querySelector('summary').textContent=field.value.trim()?'Edit prelude':'Add prelude';
+   }catch(error){status.textContent=error.message||'Prelude not saved.';}
+   finally{button.disabled=false;field.disabled=false;}
+  };
   if(root&&outlet&&calendarEmailUpcomingRows(emailWeek)===null){
-   const observer=new MutationObserver(()=>{const groups=calendarEmailUpcomingRows(calendarEmailUpcomingTracker(day));if(groups!==null){outlet.innerHTML=calendarEmailUpcomingMarkup(day,groups);observer.disconnect();}});
+   const observer=new MutationObserver(()=>{const groups=calendarEmailUpcomingRows(calendarEmailUpcomingTracker(day));if(groups!==null){outlet.innerHTML=upcomingMarkup(groups);observer.disconnect();}});
    observer.observe(root,{childList:true,subtree:true});
    host.addEventListener('close',()=>observer.disconnect(),{once:true});
   }

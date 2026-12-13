@@ -36,7 +36,7 @@
     const passwordSession=protectedAction?financeToken:'';
     if(protectedAction&&!passwordSession)throw Error('Unlock My records with your finance password.');
     const token=await a.accessToken();
-    const res=await fetch('/api/rpc',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'SUPPORT_APP_personal'+action,args:protectedAction?[passwordSession,...args]:args}),signal:AbortSignal.timeout(['LateHandoverSend','LateHandoverPreview','WeeklyPreview'].includes(action)?60000:20000)});
+    const res=await fetch('/api/rpc',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'SUPPORT_APP_personal'+action,args:protectedAction?[passwordSession,...args]:args}),signal:AbortSignal.timeout(['LateHandoverSend','LateHandoverPreview','WeeklyPreview','WeeklyPreludeSave'].includes(action)?60000:20000)});
     const body=await res.json();
     if(!res.ok){
       if(protectedAction&&[401,403].includes(res.status)&&financeToken===passwordSession)lockFinanceSession();
@@ -872,7 +872,7 @@
     if(reviewModule)reviewModule.clearPersonalReview(reviewHost);
     reviewHost=null;
   }
-  function wipe(){clearPrivateReview();reviewDetailOpen.clear();weeklyPreview=null;weeklyRecipient=0;weeklyTaskEditor=null;previewShifts=null;previewDate='';showLateDayPreview=false;lateHandoverDate='';lateHandoverPreview=null;lateHandoverBusy=false;lateHandoverMessage='';lateHandoverMode='late';document.getElementById('records-month-control')?.remove();trackerMonth='';selectedSavedNote='';savedNoteQuery='';loadedWithFinance=false;dailyDraft=null;recordsTab='day';dayOpen=new Set([0,1,2]);dayTextOpen.clear();dayWorkerCalendars.clear();dayWorkerPending.clear();dayHandoverRecipients.clear();dayHandoverPending.clear();showFactors=false;showDayPreview=false;dayMessage='';trendPeriod=4;trendOffset=0;trendWeek='';evidenceDisplay=[];excludedExport=new Set();excludedDays=new Set();exportPrivateObservations=false;version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
+  function wipe(){const eventDialog=document.getElementById('calendar-entry');if(eventDialog?.open&&eventDialog.querySelector('[data-email-upcoming-list]')){eventDialog.close();eventDialog.replaceChildren();}clearPrivateReview();reviewDetailOpen.clear();weeklyPreview=null;weeklyRecipient=0;weeklyTaskEditor=null;previewShifts=null;previewDate='';showLateDayPreview=false;lateHandoverDate='';lateHandoverPreview=null;lateHandoverBusy=false;lateHandoverMessage='';lateHandoverMode='late';document.getElementById('records-month-control')?.remove();trackerMonth='';selectedSavedNote='';savedNoteQuery='';loadedWithFinance=false;dailyDraft=null;recordsTab='day';dayOpen=new Set([0,1,2]);dayTextOpen.clear();dayWorkerCalendars.clear();dayWorkerPending.clear();dayHandoverRecipients.clear();dayHandoverPending.clear();showFactors=false;showDayPreview=false;dayMessage='';trendPeriod=4;trendOffset=0;trendWeek='';evidenceDisplay=[];excludedExport=new Set();excludedDays=new Set();exportPrivateObservations=false;version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
   const previousGo=window.go;
   const isRecordsView=v=>v==='personal';
   window.go=function(dest,requestedTab){
@@ -3160,7 +3160,19 @@ function automaticHandoverLines(d){
       if(d.addEmailEvent!==undefined){
         if(recordsTab!=='messages'||!financeToken||!/^\d{4}-\d{2}-\d{2}$/.test(d.addEmailEvent))return;
         if(typeof window.openGoogleCalendarInput==='function'){
-          window.openGoogleCalendarInput(d.addEmailEvent);
+          const sunday=handoverDatePlus(d.addEmailEvent,-1),session=financeToken;
+          window.openGoogleCalendarInput(d.addEmailEvent,'',{emailPrelude:{
+            getItems:()=>weeklyPreview?.date===sunday&&Array.isArray(weeklyPreview.preludes)?weeklyPreview.preludes:[],
+            save:async change=>{
+              if(!session||financeToken!==session||recordsTab!=='messages')throw Error('Unlock My records again.');
+              const result=await rpc('WeeklyPreludeSave',[sunday,change]);
+              if(financeToken!==session||recordsTab!=='messages')throw Error('Your session changed. Refresh the preview.');
+              if(result?.date!==sunday||result.saved!==true||!Array.isArray(result.preludes))throw Error('The prelude save could not be confirmed.');
+              if(weeklyPreview?.date===sunday)weeklyPreview.preludes=result.preludes;
+              weeklyPreview=null;loadWeeklyPreview(sunday,true);
+              return result;
+            }
+          }});
           const modal=document.getElementById('calendar-entry');
           modal?.addEventListener('close',()=>{if(recordsTab==='messages'&&weeklyPreview)loadWeeklyPreview(weeklyPreview.date,true);},{once:true});
         }else window.go('calendar');

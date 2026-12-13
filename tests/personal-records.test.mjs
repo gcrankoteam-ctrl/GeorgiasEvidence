@@ -874,3 +874,21 @@ test('weekly tasks use the verified owner and finance session and only accept a 
  let response=await handle(request('WeeklyTaskSave',[sunday,task]),env,mock(owner));assert.equal(response.status,200);assert.deepEqual((await response.json()).result,result);
  assert.equal(writes,1);
 });
+
+test('event preludes are separate owner-only weekly email edits, not calendar saves',async()=>{
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Australia/Melbourne'}).format(new Date());
+ const d=new Date(today+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+((7-d.getUTCDay())%7));const sunday=d.toISOString().slice(0,10);
+ const prelude={eventUrl:'https://calendar.google.com/calendar/event?eid=example',dayLabel:'Wed, 16 Dec',text:'A short prelude.\nAnother line.'},result={date:sunday,saved:true,preludes:[prelude]};let writes=0;
+ const mock=(email,allowed=true)=>async(url,options)=>{
+  if(url.endsWith('/auth/v1/user'))return Response.json({id:userId,email,email_confirmed_at:'yes'});
+  const body=JSON.parse(JSON.parse(options.body).payload);
+  if(body.action==='SUPPORT_APP_financeKeepAlive')return Response.json(allowed?{ok:true,result:{}}:{ok:false,error:'Locked'});
+  assert.equal(body.action,'SUPPORT_APP_personalWeeklyPreludeSave');assert.deepEqual(body.args,[sunday,prelude]);writes++;return Response.json({ok:true,result});
+ };
+ assert.equal((await handle(request('WeeklyPreludeSave',[sunday,prelude]),env,mock(worker))).status,403);
+ assert.equal((await handle(request('WeeklyPreludeSave',[sunday,prelude]),env,mock(owner,false))).status,403);
+ assert.equal((await handle(request('WeeklyPreludeSave',[sunday,{...prelude,eventUrl:'https://example.com/event?eid=fake'}]),env,mock(owner))).status,400);
+ assert.equal((await handle(request('WeeklyPreludeSave',[sunday,{...prelude,text:'x'.repeat(401)}]),env,mock(owner))).status,400);
+ const response=await handle(request('WeeklyPreludeSave',[sunday,prelude]),env,mock(owner));
+ assert.equal(response.status,200);assert.deepEqual((await response.json()).result,result);assert.equal(writes,1);
+});

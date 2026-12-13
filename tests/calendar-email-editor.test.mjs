@@ -27,3 +27,17 @@ test('upcoming event editor uses the exact email week and contains only event na
  assert.match(personal,/data-add-email-task=/);
  assert.match(personal,/rpc\('WeeklyTaskSave',\[task.date,change\]\)/);
 });
+
+test('prelude fields attach to individual verified URL and day pairs without editing the calendar event',()=>{
+ const ctx={view:'personal',document:{querySelector:()=>null},esc:escape};
+ const api=runInNewContext(body+';({calendarEmailUpcomingMarkup})',ctx);
+ const url='https://calendar.google.com/calendar/event?eid=example';
+ const groups=[{day:'Wed, 16 Dec',events:[{title:'Example appointment',time:'2:30pm',url}]},{day:'Thu, 17 Dec',events:[{title:'Example appointment',time:'2:30pm',url}]}];
+ const html=api.calendarEmailUpcomingMarkup('2026-12-14',groups,[{eventUrl:url,dayLabel:'Wed, 16 Dec',text:'<Existing note>'}],true);
+ assert.equal((html.match(/data-save-email-prelude/g)||[]).length,2);
+ assert.equal((html.match(/&lt;Existing note&gt;/g)||[]).length,1);
+ assert.match(html,/Sunday email only/);
+ assert.doesNotMatch(html,/<Existing note>/);
+ assert.match(source,/preludeOptions\.save\(\{eventUrl:button.dataset.eventUrl,dayLabel:button.dataset.eventDay,text:field.value\}\)/);
+ assert.match(personal,/rpc\('WeeklyPreludeSave',\[sunday,change\]\)/);
+});

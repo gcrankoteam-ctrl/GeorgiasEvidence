@@ -671,7 +671,7 @@ test('resending opens the existing confirmation preview and preserves delivery p
   assert.match(api.preview(p,true,'resend'),/data-late-confirm disabled/);
   assert.match(source,/lateHandoverMode=d.emailSend;lateHandoverDate=selected;lateHandoverPreview=null;lateHandoverMessage='';\s*lateHandoverAction\(false\)/);
   assert.match(source,/if\(d.lateConfirm!==undefined\)\{lateHandoverAction\(true\)/);
-  assert.match(source,/window\.openGoogleCalendarInput\(d\.addEmailEvent\)/);
+  assert.match(source,/window\.openGoogleCalendarInput\(d\.addEmailEvent,'',\{emailPrelude:/);
 });
 
 test('Sunday preview uses the actual recipient-specific email HTML and never fabricates the schedule',()=>{
