@@ -205,22 +205,22 @@ test('automatic report assembles each recorded goal with dated evidence, actual 
  const home=draft.goals.find(g=>g.fields.goal.includes('personal care'));
  assert.ok(home);
  assert.match(home.fields.support,/Support enabled laundry/);
- assert.match(home.fields.support,/Support recorded: Laundry/);
+ assert.match(home.fields.support,/Tasks with support: Laundry/);
  assert.match(home.fields.progress,/Maintained a routine/);
  assert.match(home.fields.barriers,/Physical injury/);
  assert.match(home.fields.barriers,/Fatigue or poor sleep/);
  assert.match(home.fields.withoutSupport,/Without help, essential tasks might remain unfinished/);
- assert.match(home.fields.frequency,/1 of 1 linked My day dates/);
- assert.match(home.fields.frequency,/Recommended future frequency is not yet confirmed/);
+ assert.match(home.fields.frequency,/1 of 1 dates/);
+ assert.match(home.fields.frequency,/Future frequency not confirmed/);
  assert.match(home.fields.duration,/2 hours/);
- assert.match(home.fields.duration,/recorded duration, not a recommendation/i);
- assert.match(home.fields.duration,/Worker shift notes separately record 3 hours/);
- assert.match(home.fields.duration,/Do not add this to the My day total/);
+ assert.match(home.fields.duration,/Future duration not confirmed/i);
+ assert.match(home.fields.duration,/Worker notes: 3 hours/);
+ assert.match(home.fields.duration,/Totals may overlap/);
  assert.deepEqual(home.sources,['day:2026-12-10','shift:5']);
- assert.match(home.fields.measure,/Suggested tracking/);
+ assert.match(home.fields.measure,/Suggested measure/);
  assert.ok(draft.goals.some(g=>g.kind==='unlinked'&&g.sources.includes('record:risk-1')));
  const preview=reportPreviewHTML(selection,draft);
- assert.match(preview,/Automatically assembled from selected recorded evidence/);
+ assert.match(preview,/Automatic summary of the selected notes/);
  assert.match(preview,/Other selected evidence/);
  assert.doesNotMatch(preview,/Unselected goal|Unselected shift|Private unselected note/);
 });
@@ -229,11 +229,11 @@ test('automatic report avoids fabricating a goal, risk, outcome or recommendatio
  const selection={days:[row],records:[],shifts:[],total:1};
  const draft=generateAutomaticReport(selection),goal=draft.goals[0];
  assert.equal(goal.kind,'unlinked');
- assert.match(goal.fields.goal,/NDIS goal wording not recorded/);
- assert.match(goal.fields.duration,/Conflicting daily durations were excluded/);
- assert.match(goal.fields.frequency,/Recommended future frequency is not yet confirmed/);
- assert.match(goal.fields.withoutSupport,/did not identify an explicit without-support statement/);
- assert.match(goal.fields.progress,/Do not infer improvement/);
+ assert.match(goal.fields.goal,/NDIS goal not recorded/);
+ assert.match(goal.fields.duration,/Days with conflicting hours omitted/);
+ assert.match(goal.fields.frequency,/Future frequency not confirmed/);
+ assert.match(goal.fields.withoutSupport,/No description of what happens without support/);
+ assert.match(goal.fields.progress,/Attendance and hours alone do not establish improvement/);
  assert.doesNotMatch(goal.fields.duration,/3 hours/);
 });
 test('automatic draft tracks changes in selected evidence and retains manual edits until explicitly regenerated',()=>{
@@ -272,7 +272,7 @@ test('generate from this month automatically selects the current month and creat
  handlers.click({target:{closest(){return {dataset:{personal:'report-generate'}};}}});
  assert.deepEqual([...state.selectedDates].sort(),['2026-12-09','2026-12-10','2026-12-11']);
  assert.equal(state.selectedRecords.size,2);assert.equal(state.selectedShifts.size,2);
- assert.ok(hasReportDraft(draft));assert.match(view.innerHTML,/Automatically assembled from selected recorded evidence/);
+ assert.ok(hasReportDraft(draft));assert.match(view.innerHTML,/Automatic summary of the selected notes/);
  assert.match(status.textContent,/Automatic report generated/);
  assert.equal(state.rows.length,4);assert.equal(state.goalRiskRecords.length,2);
 });
@@ -307,6 +307,7 @@ test('automatic report groups examples by date and keeps the complete source not
  const datedLines=goal.fields.impact.split('\n').filter(line=>/My day:/.test(line));
  assert.equal(datedLines.length,1);
  assert.match(datedLines[0],/4 Dec 2026, My day:.*Original daily note number 4.*Task 4/);
+ assert.equal((datedLines[0].match(/Original daily note number 4/g)||[]).length,1);
  const html=packHTML(props),sourceSection=html.slice(html.indexOf('class="pp-preview"'));
  for(let i=1;i<=4;i++)assert.ok(sourceSection.includes('Original daily note number '+i),String(i));
 });
@@ -329,4 +330,20 @@ test('short report summarises explicit recurring tasks and worries once per date
  assert.match(full,/Original support detail on day one/);
  assert.match(full,/A second original note/);
  assert.match(full,/Support detail on day two/);
+});
+
+test('automatic report uses plain draft wording while preserving the participant’s original punctuation',()=>{
+ const days=adaptPersonalNotes([day('plain','2026-12-12',{
+   choices:{goals:['Home and daily activities'],helped:['Laundry'],unmanaged:['Meal preparation']},
+   notes:{wellbeing:'I was tired; the noise was a lot.',support:'Helped with laundry.'},
+   reviewContext:'Wellbeing: I was tired; the noise was a lot.'
+ })]);
+ const props={rows:days,allRows:days,month,today,goalRiskRecords:[],shifts:[],selectedDates:new Set(days.map(row=>row.date)),selectedRecords:new Set(),selectedShifts:new Map(),packQuery:'',packFilter:'all'};
+ const draft=generateAutomaticReport(selectedEvidence(props)),goal=draft.goals[0];props.reportDraft=draft;
+ assert.match(goal.fields.impact,/Tasks I could not manage: Meal preparation/);
+ assert.match(goal.fields.impact,/I was tired; the noise was a lot\./);
+ assert.equal((goal.fields.impact.match(/I was tired/g)||[]).length,1);
+ assert.doesNotMatch([goal.fields.frequency,goal.fields.duration,goal.fields.measure,goal.fields.barriers].join(' '),/[;\u2013\u2014]/);
+ assert.match(goal.fields.frequency,/Future frequency not confirmed/);
+ assert.match(packHTML(props),/I was tired; the noise was a lot\./);
 });
