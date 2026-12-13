@@ -772,6 +772,7 @@
     #personal-space .handover-mail .mail-panel-title{font-weight:700;margin-bottom:12px}
     #personal-space .handover-mail .mail-panel p{margin:0}
     #personal-space .handover-mail .mail-panel p+p{margin-top:10px}
+    #personal-space .handover-mail .mail-panel p.mail-personal-quote{margin:0 0 10px;padding:10px 12px;background:#fff;border-left:4px solid #146082;font-size:15px;line-height:1.5;font-weight:500;overflow-wrap:anywhere}
     #personal-space .handover-mail .mail-red-rating{border-bottom:2px solid #a83a33;padding-bottom:1px}
     #personal-space .handover-mail .mail-swatch{display:flex;flex-direction:column;gap:8px;align-items:flex-start;font-size:14px;color:#252525;margin-bottom:12px}
     #personal-space .handover-mail .mail-swatch span{box-sizing:border-box;width:40px;height:40px;border:1px solid #a6b4bf;border-radius:50%;background-color:var(--mail-shade);flex:none}
@@ -1508,6 +1509,13 @@ function automaticHandoverLines(d){
     const red=new Set(handoverRedRatings.map(redRatingLabel));
     return removeRedMore(line).split('\n').map(part=>red.has(part.trim())?
       '<span class="mail-red-rating">'+safe(part)+'</span>':safe(part)).join('\n');
+  }
+  function handoverPanelMarkup(lines){
+    const written=[];
+    const remaining=lines.map(String).join('\n\n').replace(/(^|\n\n)(Georgia wrote, “[^]*?”)(?=\n\n|$)/g,(_,prefix,quote)=>{written.push(quote);return '';}).trim();
+    const paragraphs=written.length?(remaining?[remaining]:[]):lines;
+    return written.map(quote=>'<p class="mail-personal-quote">'+safe(quote)+'</p>').join('')+
+      paragraphs.map(line=>'<p>'+handoverPanelText(line)+'</p>').join('');
   }
   function generatedEditableText(d,quoteFeeling=true,includeSupported=false,includeRed=true,quoteSpecific=false,redLast=true,legacyFormat=false){
     const lines=automaticHandoverLines(d);
@@ -2571,7 +2579,7 @@ function automaticHandoverLines(d){
     const notes=workerMarkup||reference?'<div class="mail-notes">'+workerMarkup+reference+'</div>':'';
     const shade=/^#[a-f0-9]{6}$/i.test(panel?.shade)?panel.shade:'';
     const swatch=shade?'<div class="mail-swatch"><div>This day&#39;s shade of blue</div><span role="img" aria-label="'+shade+'" style="--mail-shade:'+shade+'"></span></div>':'';
-    const box=swatch||lines.length?'<div class="mail-panel"><div class="mail-panel-title">Georgia recorded</div>'+swatch+lines.map(line=>'<p>'+handoverPanelText(line)+'</p>').join('')+'</div>':'';
+    const box=swatch||lines.length?'<div class="mail-panel"><div class="mail-panel-title">Georgia recorded</div>'+swatch+handoverPanelMarkup(lines)+'</div>':'';
     return '<article class="handover-mail"><div class="mail-layout'+(notes&&box?' with-panel':'')+'">'+
       intro+notes+box+'</div>'+mailDetails(panel,workers)+'</article>';
   }

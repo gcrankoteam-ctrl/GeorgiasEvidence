@@ -833,3 +833,18 @@ test('the handover preview matches the actual sender width, column proportions, 
   assert.match(source,/@container mail \(max-width:565px\)/);
   assert.match(source,/\.handover-note-reference blockquote\{[^}]*margin:6px 0 10px;padding:8px 12px;border-left:4px solid #146082;background:#f7fafa/);
 });
+
+
+test('Georgia’s own complete written note is prominent ahead of generated details without changing the saved text',()=>{
+  const {api,rows}=fixture([{worker:'Sample',date,comment:'Worker message'}],[]);
+  const d=api.blankDay(date);
+  const wording='Generated summary.\n\nGeorgia wrote, “My original <note>.\n\nAnother paragraph.\nFatigue: More”\n\nPain';
+  d.handoverOverride=wording;
+  rows.push(api.dailyRecord(d));
+  const draft=api.messageMarkup(12).split('<h2>Last handover</h2>')[0];
+  assert.match(draft,/<p class="mail-personal-quote">Georgia wrote, “My original &lt;note&gt;\.\n\nAnother paragraph\.\nFatigue: More”<\/p>/);
+  assert.ok(draft.indexOf('mail-personal-quote')<draft.indexOf('Generated summary.'));
+  assert.ok(draft.indexOf('Generated summary.')<draft.indexOf('<span class="mail-red-rating">Pain</span>'));
+  assert.equal(api.editableHandoverText(d),wording);
+  assert.match(source,/\.mail-panel p\.mail-personal-quote\{[^}]*background:#fff;border-left:4px solid #146082;font-size:15px/);
+});
