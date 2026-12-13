@@ -764,21 +764,22 @@
     #personal-space .handover-list>details>summary strong{flex:0 1 9rem;color:#235d61}
     #personal-space .handover-archive{display:grid;gap:12px;margin:12px 8px 18px 24px}
     #personal-space .handover-section .handover-options[open]{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
-    #personal-space .handover-mail{container:mail / inline-size;display:block;width:100%;max-width:1080px;min-width:0;box-sizing:border-box;background:#fff;color:#222;font:400 16px/1.55 Arial,Helvetica,sans-serif;text-align:left;letter-spacing:normal;overflow-wrap:anywhere}
+    #personal-space .handover-mail{container:mail / inline-size;display:block;width:100%;max-width:780px;min-width:0;box-sizing:border-box;background:#fff;color:#222;font:400 16px/1.55 Arial,Helvetica,sans-serif;text-align:left;letter-spacing:normal;overflow-wrap:anywhere}
     #personal-space .handover-mail .mail-layout{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
     #personal-space .handover-mail .mail-layout p{font:inherit;color:inherit;max-width:none;margin:0 0 8px;white-space:pre-wrap}
-    #personal-space .handover-mail .mail-quote{font:inherit;padding:8px 12px;border-left:4px solid #146082;background:#f7fafa;margin:0 0 10px;white-space:pre-wrap}
-    #personal-space .handover-mail .mail-panel{box-sizing:border-box;width:100%;max-width:300px;justify-self:end;border:2px solid #146082;border-radius:8px;background:#eef7fa;padding:11px 12px;min-width:0;font-size:14px;line-height:1.52}
+    #personal-space .handover-mail .mail-quote{font:inherit;padding:8px 12px;border-left:4px solid #146082;background:#f7fafa;margin:6px 0 10px;white-space:pre-wrap}
+    #personal-space .handover-mail .mail-panel{box-sizing:border-box;width:100%;max-width:315px;justify-self:end;border:2px solid #146082;border-radius:7px;background:#eef7fa;padding:8px 10px;min-width:0;font-size:14px;line-height:1.45}
     #personal-space .handover-mail .mail-panel p{margin:0}
-    #personal-space .handover-mail .mail-panel p+p{margin-top:8px}
-    #personal-space .handover-mail .mail-red-rating{text-decoration:underline;text-decoration-color:#a83a33;text-decoration-thickness:2px;text-underline-offset:3px}
-    #personal-space .handover-mail .mail-swatch{display:flex;gap:9px;align-items:center;font-size:14px;color:#243e47}
-    #personal-space .handover-mail .mail-swatch:has(+p){margin-bottom:9px}
-    #personal-space .handover-mail .mail-swatch span{box-sizing:border-box;width:30px;height:30px;border:1px solid #a6b4bf;background:radial-gradient(circle closest-side,var(--mail-shade) 98%,transparent 100%);flex:none}
-    #personal-space .handover-note-reference{margin:14px 0 0;padding:12px 14px;background:#f5f9fa;border:1px solid #c2d7da;border-radius:8px;max-width:1080px}
+    #personal-space .handover-mail .mail-panel p+p{margin-top:6px}
+    #personal-space .handover-mail .mail-red-rating{border-bottom:2px solid #a83a33;padding-bottom:1px}
+    #personal-space .handover-mail .mail-swatch{display:flex;gap:8px;align-items:center;font-size:13px;color:#243e47}
+    #personal-space .handover-mail .mail-swatch:has(+p){margin-bottom:7px}
+    #personal-space .handover-mail .mail-swatch span{box-sizing:border-box;width:22px;height:22px;border:1px solid #a6b4bf;border-radius:50%;background-color:var(--mail-shade);flex:none}
+    #personal-space .handover-note-reference{margin:14px 0 0;padding:12px 0;background:#fff;border-top:1px solid #c2d7da;max-width:780px;font:400 16px/1.55 Arial,Helvetica,sans-serif;color:#222}
     #personal-space .handover-note-reference h4{margin:0 0 5px;color:#174f5b;font-size:16px}
+    #personal-space .handover-mail .handover-note-reference>.handover-help{font:400 12px/1.45 Arial,Helvetica,sans-serif;color:#536e70;margin:0 0 8px}
     #personal-space .handover-note-reference>div{margin-top:10px}
-    #personal-space .handover-note-reference blockquote{white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0 0;padding:8px 12px;border-left:4px solid #146082;background:white}
+    #personal-space .handover-note-reference blockquote{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 10px;padding:8px 12px;border-left:4px solid #146082;background:#f7fafa}
     #personal-space .handover-mail .mail-more{margin:12px 0 0;padding:0;border:none;background:none}
     #personal-space .handover-mail .mail-more>summary{display:inline-block;list-style:none;cursor:pointer;background:#127f91;color:#fff;padding:10px 16px;border-radius:6px;font:bold 16px/1.4 Arial,Helvetica,sans-serif}
     #personal-space .handover-mail .mail-more>summary::-webkit-details-marker{display:none}
@@ -792,14 +793,15 @@
     #personal-space .records-preview [data-day-mail]{margin:16px 0 24px}
     #personal-space .records-preview .preview-private{border-top:1px solid #c4dbd8;padding-top:12px}
     #personal-space .records-preview .preview-private>summary{cursor:pointer;font-weight:600}
-    @container mail (min-width:660px){
-      #personal-space .handover-mail .mail-layout.with-panel{grid-template-columns:minmax(0,1fr) clamp(220px,32%,300px);column-gap:14px}
-      #personal-space .handover-mail .with-panel .mail-notes{grid-column:1}
-      #personal-space .handover-mail .with-panel .mail-panel{grid-column:2;font-size:14px}
-      #personal-space .handover-mail .with-panel .mail-swatch{font-size:14px}
+    @container mail (min-width:566px){
+      #personal-space .handover-mail .mail-layout.with-panel{grid-template-columns:minmax(0,68fr) minmax(0,32fr);column-gap:0}
+      #personal-space .handover-mail .with-panel .mail-notes{grid-column:1;padding:0 12px 8px 0}
+      #personal-space .handover-mail .with-panel .mail-panel{grid-column:2;max-width:none;font-size:14px}
+      #personal-space .handover-mail .with-panel .mail-swatch{font-size:13px}
     }
-    @container mail (max-width:659px){
-      #personal-space .handover-mail .mail-panel{max-width:none}
+    @container mail (max-width:565px){
+      #personal-space .handover-mail .with-panel .mail-notes{padding:0 12px 8px 0}
+      #personal-space .handover-mail .with-panel .mail-panel{max-width:none}
     }
     #personal-space .handover-agenda{max-width:78ch;padding:14px 16px;background:#eef7fa;color:#203d43;border-left:4px solid #146082;border-radius:6px}
     #personal-space .handover-link{justify-self:start;text-underline-offset:3px;color:#15606b;font-weight:600}
@@ -2565,13 +2567,14 @@ function automaticHandoverLines(d){
     const byline=workers.length?mailShiftLabel(date):'';
     const speaker=h=>'<p>'+safe(byline+(h.worker||'Worker not recorded'))+' wanted to mention:</p>';
     const intro=greeting?'<div class="mail-intro">'+greeting+'</div>':'';
-    const notes=workers.length?'<div class="mail-notes">'+workers.map(h=>speaker(h)+quote(h.comment)+
-      (h.written?'<p>They also wrote in their notes:</p>'+quote(h.written):'')).join('')+'</div>':'';
+    const workerMarkup=workers.map(h=>speaker(h)+quote(h.comment)+
+      (h.written?'<p>They also wrote in their notes:</p>'+quote(h.written):'')).join('');
+    const notes=workerMarkup||reference?'<div class="mail-notes">'+workerMarkup+reference+'</div>':'';
     const shade=/^#[a-f0-9]{6}$/i.test(panel?.shade)?panel.shade:'';
     const swatch=shade?'<div class="mail-swatch"><span role="img" aria-label="'+shade+'" style="--mail-shade:'+shade+'"></span>This day&#39;s shade of blue</div>':'';
     const box=swatch||lines.length?'<div class="mail-panel">'+swatch+lines.map(line=>'<p>'+handoverPanelText(line)+'</p>').join('')+'</div>':'';
     return '<article class="handover-mail"><div class="mail-layout'+(notes&&box?' with-panel':'')+'">'+
-      intro+notes+box+'</div>'+mailDetails(panel,workers)+'</article>'+reference;
+      intro+notes+box+'</div>'+mailDetails(panel,workers)+'</article>';
   }
   // Render the actual sender's HTML, in an isolated, script-disabled email frame.
   function weeklyFrameHTML(html){

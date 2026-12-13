@@ -629,10 +629,10 @@ test('the red fatigue and pain labels have no More suffix, including older edite
 
 test('the personal email panel is compact while the worker text keeps its readable font',()=>{
   assert.match(source,/\.handover-mail\{[^}]*font:400 16px\/1\.55/);
-  assert.match(source,/\.handover-mail \.mail-panel\{[^}]*max-width:300px[^}]*padding:11px 12px[^}]*font-size:14px;line-height:1\.52/);
-  assert.match(source,/clamp\(220px,32%,300px\)/);
-  assert.match(source,/\.mail-swatch span\{[^}]*width:30px;height:30px/);
-  assert.match(source,/\.mail-red-rating\{[^}]*text-decoration-color:#a83a33/);
+  assert.match(source,/\.handover-mail \.mail-panel\{[^}]*max-width:315px[^}]*padding:8px 10px[^}]*font-size:14px;line-height:1\.45/);
+  assert.match(source,/grid-template-columns:minmax\(0,68fr\) minmax\(0,32fr\)/);
+  assert.match(source,/\.mail-swatch span\{[^}]*width:22px;height:22px/);
+  assert.match(source,/\.mail-red-rating\{[^}]*border-bottom:2px solid #a83a33/);
 });
 
 
@@ -710,7 +710,7 @@ test('the greeting spans the email while the personal box lines up with the firs
   assert.match(html,/Georgia wrote, “My original words\.”/);
   assert.ok(html.indexOf('Georgia wrote')<html.indexOf('<span class="mail-red-rating">Fatigue'));
   assert.match(source,/\.mail-intro\{grid-column:1\/-1;min-width:0;max-width:none/);
-  assert.match(source,/\.with-panel \.mail-panel\{grid-column:2;font-size:14px/);
+  assert.match(source,/\.with-panel \.mail-panel\{grid-column:2;max-width:none;font-size:14px/);
   assert.doesNotMatch(source,/\.with-panel \.mail-panel\{[^}]*grid-row:2/);
 });
 
@@ -803,9 +803,9 @@ test('a written-only shift note is readable separately without claiming it will 
   ]);
   const d=api.blankDay(date);d.handoverOverride='My handover message.';rows.push(api.dailyRecord(d));
   const html=api.messageMarkup(12).split('<h2>Last handover</h2>')[0];
-  const [email,reference]=html.split('<section class="handover-note-reference">');
-  assert.match(email,/My handover message/);
-  assert.doesNotMatch(email,/Things worth noting text/);
+  const reference=html.split('<section class="handover-note-reference">')[1].split('</section>')[0];
+  assert.match(html,/class="mail-layout with-panel"/);
+  assert.match(html,/<div class="mail-notes"><section class="handover-note-reference">[\s\S]*<\/section><\/div><div class="mail-panel"><p>My handover message/);
   assert.match(reference,/not included in the email preview/);
   assert.match(reference,/Sample wrote in their notes:[\s\S]*Things worth noting text/);
   assert.doesNotMatch(html,/Other date text|Full formal note not requested/);
@@ -819,4 +819,15 @@ test('duplicate shift representations cannot override a refusal to share or intr
   const conflict=fixture([h],[note],[{...note,worthNoting:'Different observation'}]).api.messageMarkup(12).split('<h2>Last handover</h2>')[0];
   assert.match(conflict,/Practical message/);
   assert.doesNotMatch(conflict,/Private observation|Different observation|They also wrote in their notes/);
+});
+
+
+test('the handover preview matches the actual sender width, column proportions, quote spacing and compact panel',()=>{
+  assert.match(source,/\.handover-mail\{[^}]*max-width:780px[^}]*font:400 16px\/1\.55 Arial/);
+  assert.match(source,/\.mail-layout\.with-panel\{grid-template-columns:minmax\(0,68fr\) minmax\(0,32fr\);column-gap:0/);
+  assert.match(source,/\.mail-quote\{[^}]*padding:8px 12px[^}]*margin:6px 0 10px/);
+  assert.match(source,/\.with-panel \.mail-notes\{grid-column:1;padding:0 12px 8px 0/);
+  assert.match(source,/\.mail-panel p\+p\{margin-top:6px/);
+  assert.match(source,/@container mail \(max-width:565px\)/);
+  assert.match(source,/\.handover-note-reference blockquote\{[^}]*margin:6px 0 10px;padding:8px 12px;border-left:4px solid #146082;background:#f7fafa/);
 });
