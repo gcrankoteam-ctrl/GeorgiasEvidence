@@ -6,6 +6,7 @@ export const ratingLabels = {
 
 const monthFormat = new Intl.DateTimeFormat('en-AU', {month:'long', year:'numeric', timeZone:'UTC'});
 const shortMonthFormat = new Intl.DateTimeFormat('en-AU', {month:'short', timeZone:'UTC'});
+const weekdayFormat = new Intl.DateTimeFormat('en-AU', {weekday:'short', timeZone:'UTC'});
 const escape = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[ch]));
 const count = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 const duration = minutes => minutes < 60 ? minutes + ' min' : Math.floor(minutes / 60) + ' h' + (minutes % 60 ? ' ' + minutes % 60 + ' min' : '');
@@ -96,6 +97,11 @@ function shadeMidpoint(first, second) {
   return '#' + [1,3,5].map(i => Math.round((parseInt(first.slice(i,i+2),16) + parseInt(second.slice(i,i+2),16))/2).toString(16).padStart(2,'0')).join('');
 }
 
+function ordinalDay(number) {
+  const ending = number % 100;
+  return number + (ending >= 11 && ending <= 13 ? 'th' : ({1:'st',2:'nd',3:'rd'}[number % 10] || 'th'));
+}
+
 export function shadeTimelineHTML({rows, month, today, day}) {
   const days = monthDays(month).filter(date => date <= today);
   const dateSet = new Set(days);
@@ -120,7 +126,8 @@ export function shadeTimelineHTML({rows, month, today, day}) {
     const swatch = color ? ' style="--shade-color:' + color + ';--shade-start:' + (previous ? shadeMidpoint(previous,color) : color) + ';--shade-end:' + (next ? shadeMidpoint(color,next) : color) + '"' : '';
     const description = dateText + ', ' + label + (kind === 'label-only' ? ', colour unavailable' : '');
     const content = '<span class="sr-only">' + escape(description) + '</span>';
-    const tick = number === 1 || number === days.length || (number % 5 === 0 && days.length-number >= 3) ? String(number) : '';
+    const weekday = weekdayFormat.format(new Date(date + 'T12:00:00Z')).toLowerCase().slice(0,3);
+    const tick = '<span>' + weekday + '</span><span>' + ordinalDay(number) + '</span>';
     return '<li data-kind="' + kind + '"' + swatch + '>'
       + (hasNote ? '<button class="pr-shade-segment" type="button" data-personal="timeline-day" data-date="' + date
         + '" aria-controls="personal-tracker" aria-pressed="' + (date === day) + '" aria-label="' + escape(description + '. Open day note.') + '" title="' + escape(description) + '">' + content + '</button>'

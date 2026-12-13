@@ -174,8 +174,8 @@
 }
 .pr-shades .pr-shade-ribbon {
   display: grid;
-  grid-template-columns: repeat(var(--shade-days), minmax(24px,1fr));
-  min-width: calc(var(--shade-days) * 24px);
+  grid-template-columns: repeat(var(--shade-days), minmax(32px,1fr));
+  min-width: calc(var(--shade-days) * 32px);
   gap: 0;
   margin: 0;
   padding: 0;
@@ -184,7 +184,7 @@
 .pr-shades .pr-shade-ribbon li {
   min-width: 0;
   display: grid;
-  grid-template-rows: 44px 1.45rem;
+  grid-template-rows: 44px 2.05rem;
 }
 .pr-shades .pr-shade-segment {
   display: block;
@@ -225,10 +225,13 @@
   box-shadow: inset 0 0 0 5px var(--ink);
 }
 .pr-shades .pr-shade-tick {
-  padding-top: .26rem;
+  display: grid;
+  align-content: start;
+  gap: .05rem;
+  padding-top: .28rem;
   color: var(--muted);
   text-align: center;
-  font: 600 .73rem/1.15 var(--sans);
+  font: 600 .7rem/1.15 var(--sans);
   font-variant-numeric: tabular-nums;
 }
 .pr-shades .pr-shade-legend {

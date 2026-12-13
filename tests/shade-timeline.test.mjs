@@ -42,3 +42,15 @@ test('a completed month keeps every date and a future month invents no days', as
   const future = shadeTimelineHTML({month:'2027-01',today:'2026-12-13',rows:[]});
   assert.doesNotMatch(future,/pr-shade-ribbon|<li data-kind=/);
 });
+
+
+test('every elapsed day has its weekday and ordinal date, including Sundays and teen dates', async () => {
+  const {shadeTimelineHTML} = await import('../public/records/personal-ratings.js');
+  const html=shadeTimelineHTML({month:'2026-12',today:'2026-12-31',rows:[]});
+  const ticks=[...html.matchAll(/class="pr-shade-tick" aria-hidden="true"><span>([^<]+)<\/span><span>([^<]+)<\/span>/g)].map(m=>[m[1],m[2]]);
+  assert.equal(ticks.length,31);
+  assert.deepEqual(ticks.slice(0,6),[['tue','1st'],['wed','2nd'],['thu','3rd'],['fri','4th'],['sat','5th'],['sun','6th']]);
+  assert.deepEqual(ticks.slice(10,13).map(t=>t[1]),['11th','12th','13th']);
+  assert.deepEqual(ticks.slice(20,23).map(t=>t[1]),['21st','22nd','23rd']);
+  assert.deepEqual(ticks[30],['thu','31st']);
+});
