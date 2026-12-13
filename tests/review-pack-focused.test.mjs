@@ -205,7 +205,7 @@ test('automatic report assembles each recorded goal with dated evidence, actual 
  const home=draft.goals.find(g=>g.fields.goal.includes('personal care'));
  assert.ok(home);
  assert.match(home.fields.support,/Support enabled laundry/);
- assert.match(home.fields.support,/I helped with laundry/);
+ assert.match(home.fields.support,/Support recorded: Laundry/);
  assert.match(home.fields.progress,/Maintained a routine/);
  assert.match(home.fields.barriers,/Physical injury/);
  assert.match(home.fields.barriers,/Fatigue or poor sleep/);
@@ -213,7 +213,7 @@ test('automatic report assembles each recorded goal with dated evidence, actual 
  assert.match(home.fields.frequency,/1 of 1 linked My day dates/);
  assert.match(home.fields.frequency,/Recommended future frequency is not yet confirmed/);
  assert.match(home.fields.duration,/2 hours/);
- assert.match(home.fields.duration,/recorded duration, not a recommendation/);
+ assert.match(home.fields.duration,/recorded duration, not a recommendation/i);
  assert.match(home.fields.duration,/Worker shift notes separately record 3 hours/);
  assert.match(home.fields.duration,/Do not add this to the My day total/);
  assert.deepEqual(home.sources,['day:2026-12-10','shift:5']);
@@ -305,8 +305,28 @@ test('automatic report groups examples by date and keeps the complete source not
  const props={rows:days,allRows:days,month,today,goalRiskRecords:[],shifts:[],selectedDates:new Set(days.map(row=>row.date)),selectedRecords:new Set(),selectedShifts:new Map(),packQuery:'',packFilter:'all'};
  const draft=generateAutomaticReport(selectedEvidence(props)),goal=draft.goals[0];props.reportDraft=draft;
  const datedLines=goal.fields.impact.split('\n').filter(line=>/My day:/.test(line));
- assert.equal(datedLines.length,3);
+ assert.equal(datedLines.length,1);
  assert.match(datedLines[0],/4 Dec 2026, My day:.*Original daily note number 4.*Task 4/);
  const html=packHTML(props),sourceSection=html.slice(html.indexOf('class="pp-preview"'));
  for(let i=1;i<=4;i++)assert.ok(sourceSection.includes('Original daily note number '+i),String(i));
+});
+
+test('short report summarises explicit recurring tasks and worries once per date while keeping complete evidence',()=>{
+ const days=adaptPersonalNotes([
+  day('a1','2026-12-01',{choices:{goals:['Home and daily activities'],helped:['Laundry'],unmanaged:['Meal preparation']},notes:{support:'Original support detail on day one'},extraDay:{risks:['Physical injury'],worryReasons:['Fatigue or poor sleep']}}),
+  day('a2','2026-12-01',{choices:{goals:['Home and daily activities'],helped:['Laundry'],unmanaged:['Meal preparation']},notes:{support:'A second original note'},extraDay:{risks:['Physical injury'],worryReasons:['Fatigue or poor sleep']}}),
+  day('b','2026-12-02',{choices:{goals:['Home and daily activities'],helped:['Laundry','Cleaning'],unmanaged:['Meal preparation']},notes:{support:'Support detail on day two',maintained:'Daily routine maintained'},extraDay:{risks:['Physical injury'],worryReasons:['Fatigue or poor sleep']}})
+ ]);
+ const props={rows:days,allRows:days,month,today,goalRiskRecords:[],shifts:[],selectedDates:new Set(days.map(row=>row.date)),selectedRecords:new Set(),selectedShifts:new Map(),packQuery:'',packFilter:'all'};
+ const draft=generateAutomaticReport(selectedEvidence(props)),goal=draft.goals[0];props.reportDraft=draft;
+ assert.match(goal.fields.impact,/Meal preparation \(2 dates\)/);
+ assert.match(goal.fields.support,/Laundry \(2 dates\)/);
+ assert.match(goal.fields.barriers,/Physical injury \(2 dates\)/);
+ assert.match(goal.fields.barriers,/Fatigue or poor sleep \(2 dates\)/);
+ assert.doesNotMatch([goal.fields.impact,goal.fields.support,goal.fields.barriers].join(' '),/\(3 dates\)/);
+ assert.equal(goal.fields.support.split('\n').filter(line=>/My day:/.test(line)).length,1);
+ const full=packHTML(props).split('class="pp-preview"')[1];
+ assert.match(full,/Original support detail on day one/);
+ assert.match(full,/A second original note/);
+ assert.match(full,/Support detail on day two/);
 });

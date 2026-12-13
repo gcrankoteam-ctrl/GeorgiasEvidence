@@ -53,12 +53,7 @@ export function recordedGoalChoices(selection){
 // Same-day worker observations are context, not proof of a particular goal outcome.
 const entriesOf=row=>row.entries?.length?row.entries:[row];
 const unique=values=>[...new Set(values.filter(Boolean))];
-const riskText=entry=>[
-  Array.isArray(entry.riskChoices)&&entry.riskChoices.length?'Worries recorded: '+entry.riskChoices.join(', '):'',
-  Array.isArray(entry.riskReasons)&&entry.riskReasons.length?'Reasons recorded: '+entry.riskReasons.join(', '):'',
-  text(entry.riskDetails)
-].filter(Boolean).join('. ');
-function excerpt(value,limit=380){
+function excerpt(value,limit=240){
   const clean=text(value).replace(/\s+/g,' ');
   if(clean.length<=limit)return clean;
   const end=clean.lastIndexOf(' ',limit);
@@ -68,7 +63,7 @@ function dated(label,date,value){return text(value)?dateLabel(date)+', '+label+'
 function contextLines(entry){
   return text(entry.reviewContext).split('\n').map(l=>l.trim()).filter(l=>/^(?:Things I could not manage|Other things I could not manage|Wellbeing):/i.test(l));
 }
-function dayExamples(days,read,limit=3){
+function dayExamples(days,read,limit=1){
   // One concise dated example per day. The selected source notes remain in the appendix.
   const lines=[];
   for(const row of [...days].sort((a,b)=>b.date.localeCompare(a.date))){
@@ -82,7 +77,7 @@ function matchingSentences(value,pattern){
   const sentences=typeof Intl.Segmenter==='function'?Array.from(new Intl.Segmenter('en-AU',{granularity:'sentence'}).segment(source),part=>part.segment):source.split(/(?<=[.!?])\s+|\n+/);
   return sentences.filter(sentence=>pattern.test(sentence));
 }
-function workerExamples(shifts,pattern,limit=2){
+function workerExamples(shifts,pattern,limit=1){
   const lines=[];
   for(const note of [...shifts].sort((a,b)=>b.date.localeCompare(a.date))){
     const source=text(note.text);
@@ -91,11 +86,23 @@ function workerExamples(shifts,pattern,limit=2){
   }
   return unique(lines).slice(0,limit);
 }
-function recordExamples(records,read,limit=2){
+function recordExamples(records,read,limit=1){
   return unique(records.map(row=>dated(row.kind==='goal'?'Saved goal, '+row.title:'Saved risk, '+row.title,row.date,read(row)))).slice(0,limit);
 }
-function paragraph(lead,examples,fallback){
-  return examples.length?lead+'\n'+examples.join('\n'):fallback;
+function recordedPatterns(days,read,limit=4){
+  const counts=new Map();
+  for(const row of days){
+    const labels=unique(entriesOf(row).flatMap(entry=>{const value=read(entry);return (Array.isArray(value)?value:[value]).map(text).filter(Boolean);}));
+    for(const label of labels)counts.set(label,(counts.get(label)||0)+1);
+  }
+  const ordered=[...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+  return ordered.slice(0,limit).map(([label,count])=>label+(count>1?' ('+count+' dates)':'')).join(', ')+(ordered.length>limit?'; '+(ordered.length-limit)+' other recorded items':'');
+}
+function datesWith(days,read){return days.filter(row=>entriesOf(row).some(entry=>!!text(read(entry)))).length;}
+function compactSummary(parts,example,fallback){
+  const lines=parts.filter(Boolean);
+  if(example)lines.push(example);
+  return lines.length?lines.join('\n'):fallback;
 }
 function hours(minutes){
   const h=Math.floor(minutes/60),m=minutes%60;
@@ -124,26 +131,49 @@ function automaticGoal(choice,selection,index){
   goal.kind=choice.label==='Unlinked evidence'?'unlinked':'goal';
   goal.sources=unique([...choice.sources,...riskRecords.map(r=>'record:'+r.id),...shifts.map(r=>'shift:'+r.id)]);
   f.goal=choice.wording;
-  const impact=[...dayExamples(days,e=>unique([e.note,...contextLines(e)])),...workerExamples(shifts,impactPattern)];
-  f.impact=paragraph('Recorded difficulties:',impact,'No explicit functional-impact statement identified. Check the original notes.');
-  const support=[...dayExamples(days,e=>unique([e.support,e.assistance&&'Highest assistance recorded: '+e.assistance,e.supportEnabled&&'What support enabled: '+e.supportEnabled,e.supportMaintained&&'What support helped maintain: '+e.supportMaintained])),
-    ...workerExamples(shifts,supportPattern),...recordExamples(goalRecords,r=>r.notes)];
-  f.support=paragraph('Recorded assistance and goal context:',support,'No specific assistance description identified. Check the original notes.')+
-    '\nRecorded support, not a prescription. Confirm future support and its rationale.';
+  const unmanaged=recordedPatterns(days,e=>e.unmanagedTasks||[]);
+  const impactExample=dayExamples(days,e=>unique([e.note,...contextLines(e)]))[0]||workerExamples(shifts,impactPattern)[0];
+  f.impact=compactSummary([unmanaged?'Tasks recorded as not managed: '+unmanaged+'.':''],impactExample,'No explicit functional impact identified. Check the source notes.');
+
+  const supportTasks=recordedPatterns(days,e=>e.supportTasks||[]);
+  const assistance=recordedPatterns(days,e=>e.assistance);
+  const supportExample=dayExamples(days,e=>e.supportEnabled||(!supportTasks?e.support:e.supportMaintained))[0]||
+    workerExamples(shifts,supportPattern)[0]||recordExamples(goalRecords,r=>r.notes)[0];
+  const supportSummary=compactSummary([supportTasks?'Support recorded: '+supportTasks+'.':'',assistance?'Assistance recorded: '+assistance+'.':''],supportExample,'No specific assistance identified.');
+  f.support=supportSummary+'\nFuture support and rationale need confirmation.';
+
   const timed=days.filter(row=>Number.isSafeInteger(row.minutes)&&row.minutes>=0),positive=timed.filter(row=>row.minutes>0);
   const conflicts=days.filter(row=>!Number.isSafeInteger(row.minutes)&&new Set(entriesOf(row).filter(e=>Number.isSafeInteger(e.minutes)&&e.minutes>=0).map(e=>e.minutes)).size>1).length;
-  f.frequency=days.length?'Recorded support time on '+timed.length+' of '+days.length+' linked My day dates, positive on '+positive.length+'. '+(days.length>timed.length?(days.length-timed.length)+' without a single recorded duration. ':'')+'Recommended future frequency is not yet confirmed.':'No linked day-level support frequency is available. Recommended future frequency is not yet confirmed.';
-  f.duration=timed.length?'My day total: '+hours(timed.reduce((sum,row)=>sum+row.minutes,0))+'. '+(Math.min(...timed.map(r=>r.minutes))!==Math.max(...timed.map(r=>r.minutes))?'Daily range: '+hours(Math.min(...timed.map(r=>r.minutes)))+' to '+hours(Math.max(...timed.map(r=>r.minutes)))+'. ':'')+(conflicts?conflicts+' conflicting daily durations excluded. ':'')+'This is recorded duration, not a recommendation.':'No single recorded My day support duration is available.'+(conflicts?' Conflicting daily durations were excluded.':'')+' Proposed duration needs confirmation.';
   const timedShifts=shifts.filter(row=>Number.isSafeInteger(row.minutes)&&row.minutes>=0);
-  if(shifts.length)f.frequency+=' '+shifts.length+' linked shift note'+(shifts.length===1?'':'s')+' selected, not necessarily the full roster.';
-  if(timedShifts.length)f.duration+=' Worker shift notes separately record '+hours(timedShifts.reduce((sum,row)=>sum+row.minutes,0))+' across '+timedShifts.length+' selected note'+(timedShifts.length===1?'':'s')+'. Do not add this to the My day total.';
-  const progress=[...dayExamples(days,e=>unique([e.supportEnabled&&'What support enabled: '+e.supportEnabled,e.supportMaintained&&'What support helped maintain: '+e.supportMaintained,Object.hasOwn(e,'reviewOutcome')?e.reviewOutcome:e.outcome])),...recordExamples(goalRecords,r=>r.outcome),...workerExamples(shifts,outcomePattern)];
-  f.progress=paragraph('Recorded outcomes and maintenance:',progress,'No explicit progress or maintenance outcome identified. Do not infer improvement from attendance or support hours alone.');
-  const barriers=[...dayExamples(days,e=>riskText(e)),...recordExamples(riskRecords,r=>[r.notes,r.outcome].filter(text).join(' ')),...workerExamples(shifts,barriersPattern)];
-  f.barriers=paragraph('Recorded worries, reasons and observations:',barriers,'No specific barrier or risk description identified. This does not establish that risk is absent.');
-  const without=[...workerExamples(shifts,withoutPattern),...recordExamples(riskRecords,r=>[r.notes,r.outcome].filter(v=>withoutPattern.test(text(v))).join(' ')),...dayExamples(days,e=>[...matchingSentences(e.riskDetails,withoutPattern),...matchingSentences(e.reviewContext,withoutPattern)])];
-  f.withoutSupport=paragraph('Possible consequences described in the notes:',without,'The automatic draft did not identify an explicit without-support statement. Confirm likely consequences from the source notes.');
-  f.measure='Suggested tracking to agree with the participant and treating team: '+(measureSuggestions[choice.label]||'Compare dated records of functional activities, assistance required, and what is maintained or changes. Confirm a specific functional outcome measure.');
+  f.frequency=compactSummary([
+    days.length?'Support time recorded on '+timed.length+' of '+days.length+' linked My day dates, more than zero on '+positive.length+'.':'',
+    shifts.length?shifts.length+' selected shift note'+(shifts.length===1?'':'s')+', not the full roster.':'',
+    'Recommended future frequency is not yet confirmed.'
+  ],'','No recorded frequency available.');
+  f.duration=compactSummary([
+    timed.length?'My day total: '+hours(timed.reduce((sum,row)=>sum+row.minutes,0))+'.':'No single recorded My day duration.',
+    conflicts?'Conflicting daily durations were excluded.':'',
+    timedShifts.length?'Worker shift notes separately record '+hours(timedShifts.reduce((sum,row)=>sum+row.minutes,0))+' in '+timedShifts.length+' note'+(timedShifts.length===1?'':'s')+'. Do not add this to the My day total.':'',
+    'Recorded duration, not a recommendation.'
+  ],'','No duration recorded.');
+
+  const enabled=datesWith(days,e=>e.supportEnabled),maintained=datesWith(days,e=>e.supportMaintained),outcomes=datesWith(days,e=>Object.hasOwn(e,'reviewOutcome')?e.reviewOutcome:e.outcome);
+  const progressExample=dayExamples(days,e=>unique([e.supportEnabled&&'What support enabled: '+e.supportEnabled,e.supportMaintained&&'What support helped maintain: '+e.supportMaintained,Object.hasOwn(e,'reviewOutcome')?e.reviewOutcome:e.outcome]))[0]||
+    recordExamples(goalRecords,r=>r.outcome)[0]||workerExamples(shifts,outcomePattern)[0];
+  f.progress=compactSummary([
+    enabled?'Support enabled, recorded on '+enabled+' date'+(enabled===1?'':'s')+'.':'',
+    maintained?'Maintenance recorded on '+maintained+' date'+(maintained===1?'':'s')+'.':'',
+    outcomes?'Outcomes recorded on '+outcomes+' date'+(outcomes===1?'':'s')+'.':''
+  ],progressExample,'No explicit progress or maintenance outcome identified. Do not infer improvement from attendance or hours.');
+
+  const worries=recordedPatterns(days,e=>Array.isArray(e.riskChoices)?e.riskChoices:[]);
+  const reasons=recordedPatterns(days,e=>Array.isArray(e.riskReasons)?e.riskReasons:[]);
+  const riskExample=dayExamples(days,e=>e.riskDetails)[0]||recordExamples(riskRecords,r=>[r.notes,r.outcome].filter(text).join(' '))[0]||(!worries&&!reasons?workerExamples(shifts,barriersPattern)[0]:'');
+  f.barriers=compactSummary([worries?'Worries recorded: '+worries+'.':'',reasons?'Reasons recorded: '+reasons+'.':''],riskExample,'No specific barrier or risk identified. This does not establish that risk is absent.');
+  const without=workerExamples(shifts,withoutPattern)[0]||recordExamples(riskRecords,r=>[r.notes,r.outcome].filter(v=>withoutPattern.test(text(v))).join(' '))[0]||
+    dayExamples(days,e=>[...matchingSentences(e.riskDetails,withoutPattern),...matchingSentences(e.reviewContext,withoutPattern)])[0];
+  f.withoutSupport=without||'The automatic draft did not identify an explicit without-support statement. Confirm from the source notes.';
+  f.measure='Suggested tracking: '+(measureSuggestions[choice.label]||'Compare dated functional activities, assistance required, and what was maintained or changed.');
   return goal;
 }
 export function generateAutomaticReport(selection,draft=newReportDraft()){
@@ -192,7 +222,7 @@ function reportFieldHTML(value){
 export function reportPreviewHTML(selection,draft,printable=false){
   const goals=authoredGoals(draft),reviewed=reportReviewed(selection,draft);
   if(!goals.length)return printable?'':'<p class="pp-hint">Choose evidence below, or generate from this month. The report will be assembled automatically.</p>';
-  return '<section class="pp-report-preview"><h2>Participant review report draft</h2><div class="pp-report-disclaimer"><p class="pp-review-state">'+escape(reviewed?'Participant marked this draft reviewed.':'Draft, not marked reviewed.')+'</p><p>'+escape(draft?.origin==='automatic'?'Automatically assembled from selected recorded evidence. Dated excerpts are examples; full source evidence follows. Confirm goal wording, proposed support and tracking. Same-day worker notes provide context, not confirmed goal outcomes.':draft?.origin==='automatic-edited'?'Automatically assembled and edited by the participant.':'Participant-authored wording.')+' This is not a clinician assessment.</p></div>'+
+  return '<section class="pp-report-preview"><h2>Participant review report draft</h2><div class="pp-report-disclaimer"><p class="pp-review-state">'+escape(reviewed?'Participant marked this draft reviewed.':'Draft, not marked reviewed.')+'</p><p>'+escape(draft?.origin==='automatic'?'Automatically assembled from selected recorded evidence. Common recorded patterns and brief dated examples are summarised. Full source evidence follows. Confirm goal wording, proposed support and tracking. Same-day worker notes provide context, not confirmed goal outcomes.':draft?.origin==='automatic-edited'?'Automatically assembled and edited by the participant.':'Participant-authored wording.')+' This is not a clinician assessment.</p></div>'+
     goals.map((goal,i)=>{
       const labels=sourceLabels(selection,goal);
       const lost=(goal.sources||[]).length-labels.length;

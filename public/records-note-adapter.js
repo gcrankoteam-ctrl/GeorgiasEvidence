@@ -83,6 +83,8 @@ function adaptEntry(day) {
     goal:combinedText([answerList(choices.goals).join(', '),supportTasks.includes('Autonomy') && 'Autonomy',notes.goals]),
     outcome:combinedText([notes.outcome, notes.support, appointmentOutcome && 'Appointment outcome: '+appointmentOutcome]),
     // Keep the separate source fields for the review pack. Do not infer a risk from ratings.
+    supportTasks:supportTasks.filter(v=>v!=='Autonomy'),
+    unmanagedTasks:[...new Set(answerList(choices.unmanaged))],
     goalCategories:[...new Set(answerList(choices.goals))],
     goalDetails:words(notes.goals),
     supportEnabled:words(notes.support),
