@@ -848,3 +848,19 @@ test('Georgia’s own complete written note is prominent ahead of generated deta
   assert.equal(api.editableHandoverText(d),wording);
   assert.match(source,/\.mail-panel p\.mail-personal-quote\{[^}]*background:#fff;border-left:4px solid #146082;font-size:15px/);
 });
+
+
+test('the recorded mood sentence precedes the shade and personal quote while the pace and other details follow',()=>{
+  const {api,rows}=fixture([{worker:'Sample',date,comment:'Worker message'}],[]);
+  const d=api.blankDay(date);
+  d.extraDay={mood:{angle:180,radius:50,darkness:20}};
+  const wording='Georgia recorded that their mood was a bit harder to manage than usual and flagged a slower pace as potentially needed.\n\nGeorgia wrote, “My original words.”\n\nPain';
+  d.handoverOverride=wording;
+  rows.push(api.dailyRecord(d));
+  const html=api.messageMarkup(12).split('<h2>Last handover</h2>')[0];
+  assert.match(html,/<p class="mail-mood">Their mood was a bit harder to manage than usual\.<\/p><div class="mail-swatch">/);
+  assert.ok(html.indexOf('mail-swatch')<html.indexOf('mail-personal-quote'));
+  assert.ok(html.indexOf('mail-personal-quote')<html.indexOf('They flagged a slower pace as potentially needed.'));
+  assert.match(html,/<span class="mail-red-rating">Pain<\/span>/);
+  assert.equal(api.editableHandoverText(d),wording);
+});
