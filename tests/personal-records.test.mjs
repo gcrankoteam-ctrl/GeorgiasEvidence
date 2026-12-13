@@ -817,9 +817,9 @@ test('overlapping chart, day ratings and shade pages share one tracker, while No
   assert.doesNotMatch(view.innerHTML,/data-personal="section"|data-personal="record-view"|class="pr-tabs"/);
   assert.equal((view.innerHTML.match(/<p>Tracker<\/p>/g)||[]).length,1);
   for(const text of ['Chart','Day ratings','Shades'])assert.ok(view.innerHTML.includes('<p>'+text+'</p>'));
-  handlers.toggle({target:{dataset:{prDetail:'wellbeing'},isConnected:true,open:true}});
-  api.draw(state);
-  assert.match(view.innerHTML,/data-pr-detail="wellbeing" open/);
+  assert.ok(view.innerHTML.indexOf('<p>Shades</p>') < view.innerHTML.indexOf('class="pr-columns"'));
+  assert.match(view.innerHTML,/class="pr-month-summary"/);
+  assert.doesNotMatch(view.innerHTML,/data-pr-detail="wellbeing"/);
   state.section='summaries';api.draw(state);
   assert.ok(view.innerHTML.includes('<p>Summaries</p>'));
   assert.ok(view.innerHTML.includes('<p>Support notes</p>'));

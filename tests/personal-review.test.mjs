@@ -32,8 +32,8 @@ function withReview(t) {
   globalThis.document = {createElement:() => new Element()};
   t.after(() => { if (originalDocument) globalThis.document = originalDocument; else delete globalThis.document; });
   const host = new Element(), opened = [], added = [], months = [];
-  function mount(notes) {
-    mountPersonalReview({host,notes,month:'2026-12',today:'2026-12-11',
+  function mount(notes,section='overview') {
+    mountPersonalReview({host,notes,section,month:'2026-12',today:'2026-12-11',
       onMonth:value => months.push(value), onOpenDay:(date,id) => opened.push([date,id]), onAddDay:date => added.push(date)});
     return host.shadowRoot.children.at(-1);
   }
@@ -48,7 +48,6 @@ test('recorded values, week and rating selections, shade dates and original note
   assert.doesNotMatch(view.innerHTML, /Example notes|data-personal="source"|2 h 30 min/);
   view.action('week',{week:'1'});
   assert.match(view.innerHTML, /1 to 7 Dec/);
-  view.action('section',{section:'ratings'});
   assert.match(view.innerHTML, /2 days rated in December 2026/);
   view.action('rating',{rating:'harder'});
   assert.match(view.innerHTML, /Clear rating/);
@@ -56,7 +55,6 @@ test('recorded values, week and rating selections, shade dates and original note
   assert.doesNotMatch(view.innerHTML, /Later attempt completed/);
   view.action('ratings-mode',{mode:'time'});
   assert.match(view.innerHTML, /2 days with recorded support time/);
-  view.action('section',{section:'shades'});
   assert.match(view.innerHTML,/data-personal="timeline-day" data-date="2026-12-03"/);
   view.action('timeline-day',{date:first.date});
   assert.match(view.innerHTML, /Open original note 2/);
@@ -64,7 +62,7 @@ test('recorded values, week and rating selections, shade dates and original note
   assert.deepEqual(opened, [[first.date,second.id]]);
   view.action('today');
   assert.deepEqual(added,['2026-12-11']);
-  view.action('section',{section:'summaries'});
+  mount([first,second,other],'summaries');
   assert.match(view.innerHTML, /Practise a task/);
   view.action('open-day',{date:other.date});
   assert.match(view.innerHTML, /Later attempt completed/);
@@ -75,24 +73,22 @@ test('recorded values, week and rating selections, shade dates and original note
 
 test('a refresh uses current saved notes and relocking drops selections across sessions', t => {
   const {host,mount} = withReview(t);
-  const view = mount([first,other]);
-  view.action('section',{section:'pack'});
+  const view = mount([first,other],'pack');
   view.action('pack-toggle',{date:first.date});
   assert.match(view.innerHTML, /class="pp-evidence"/);
   assert.match(view.innerHTML, /First attempt completed/);
-  mount([{...first, notes:{outcome:'Updated outcome'}}]);
+  mount([{...first, notes:{outcome:'Updated outcome'}}],'pack');
   assert.match(view.innerHTML, /Updated outcome/);
   assert.doesNotMatch(view.innerHTML, /First attempt completed|2026-12-08/);
-  mount([other]);
+  mount([other],'pack');
   assert.doesNotMatch(view.innerHTML, /class="pp-evidence"|Updated outcome/);
   view.action('pack-toggle',{date:other.date});
   clearPersonalReview(host);
   assert.deepEqual(host.shadowRoot.children, []);
-  const next = mount([other]);
-  next.action('section',{section:'pack'});
+  const next = mount([other],'pack');
   assert.doesNotMatch(next.innerHTML, /class="pp-evidence"/);
   assert.match(next.innerHTML, /data-personal="pack-download" disabled/);
-  mount([]);
+  mount([],'pack');
   assert.doesNotMatch(next.innerHTML, /Later attempt completed|2026-12-08|class="pp-choice"/);
 });
 

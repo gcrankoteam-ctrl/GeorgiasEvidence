@@ -44,20 +44,47 @@ function disclosure(state,key,label,markup) {
   return '<details class="pr-disclosure" data-pr-detail="'+key+'"'+(state.openPanels.has(key)?' open':'')+'><summary>'+label+'</summary><div>'+markup+'</div></details>';
 }
 
+const noteDateName = new Intl.DateTimeFormat('en-AU',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
+const escapeNote = value => String(value ?? '').replace(/[&<>"']/g,ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+
+function monthlyRecordsHTML({rows,month,today}) {
+  // The adapter produces one row per date, with conflicting hours left unrecorded.
+  const entries=[...new Map(rows.filter(row=>row.date.startsWith(month+'-')&&row.date<=today).map(row=>[row.date,row])).values()];
+  const daysInMonth=new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7)),0)).getUTCDate();
+  const elapsed=month===today.slice(0,7)?Number(today.slice(8)):month<today.slice(0,7)?daysInMonth:0;
+  const timed=entries.filter(row=>Number.isSafeInteger(row.minutes)&&row.minutes>=0);
+  const minutes=timed.reduce((sum,row)=>sum+row.minutes,0);
+  const hours=timed.length?(Math.floor(minutes/60)+' h'+(minutes%60?' '+minutes%60+' min':'')):'Not recorded';
+  const coverage=elapsed?Math.min(100,entries.length/elapsed*100):0;
+  return '<section class="pr-month-summary" aria-labelledby="pr-month-summary-title"><h2 id="pr-month-summary-title">Monthly records</h2><div class="pr-month-stats">'
+    + '<div><span>Recorded support</span><strong>'+hours+'</strong><small>'+timed.length+' '+(timed.length===1?'day':'days')+' with hours recorded</small></div>'
+    + '<div><span>Day notes</span><strong>'+entries.length+' of '+elapsed+' days</strong><span class="pr-month-progress" aria-hidden="true"><i style="width:'+coverage+'%"></i></span></div>'
+    + '</div></section>';
+}
+
+function recentDayNotesHTML({rows,today}) {
+  const notes=[...rows].filter(row=>row.date<=today&&typeof row.note==='string'&&row.note.trim()).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
+  return '<section class="pr-notable" aria-labelledby="pr-notable-title"><h2 id="pr-notable-title">My day notes</h2>'
+    + (notes.length?'<div class="pr-note-list" role="region" aria-label="Recent written day notes" tabindex="0">'+notes.map(row=>
+      '<button type="button" class="pr-note-card" data-personal="open-day" data-date="'+row.date+'" aria-controls="personal-tracker"><strong>'
+      +noteDateName.format(new Date(row.date+'T12:00:00Z'))+'</strong><span>'+escapeNote(row.note)+'</span></button>').join('')+'</div>'
+      :'<p class="pr-empty">No written day notes for this month.</p>')+'</section>';
+}
+
 function contents(state,props) {
   if (state.section === 'summaries') return disclosure(state,'summary','Monthly summary',summariesHTML(props))+disclosure(state,'workers','Worker support notes',supportNotesHTML(props));
   if (state.section === 'pack') return packHTML(props);
-  // The chart, ratings and shade all use this one tracker, instead of repeating it on three pages.
-  const left='<div class="pr-weekly">'+personalChartHTML(props)+'</div>'+
-    disclosure(state,'wellbeing','Day ratings and shade of blue',ratingsHTML(props)+shadeTimelineHTML(props));
-  return '<div class="pr-columns"><div class="pr-primary">'+left+'</div>'+personalTrackerHTML(props)+'</div>';
+  // Keep the shade ribbon at full width and use the same chart/tracker layout as Support and Funding.
+  const left='<div class="pr-weekly">'+personalChartHTML(props)+'</div>'+recentDayNotesHTML(props)+ratingsHTML(props);
+  return '<div class="pr-dashboard">'+shadeTimelineHTML(props)+'<div class="pr-columns"><div class="pr-primary">'+left+'</div>'+personalTrackerHTML(props)+'</div></div>';
 }
 
 function draw(state,selector='',scroll=false) {
   if(state.section==='pack'&&state.reportDraft?.auto)syncAutomaticDraft(selectedEvidence(visibleProps(state)),state.reportDraft);
   const props=visibleProps(state);
-  state.view.innerHTML='<header class="pr-hero"><div class="pr-heading">'+monthControl(state)+'</div>'+
-    (state.section==='overview'?'<div class="pr-actions"><button type="button" class="button primary pr-add" data-personal="today">Today’s note</button></div>':'')+'</header>'+
+  state.view.innerHTML='<header class="pr-hero"><div class="pr-heading">'+monthControl(state)+
+    (state.section==='overview'?'<button type="button" class="button primary pr-add" data-personal="today">Today’s note</button>':'')+'</div>'+
+    (state.section==='overview'?monthlyRecordsHTML(props):'')+'</header>'+
     contents(state,props)+
     '<p class="sr-only" role="status" aria-live="polite"></p>';
   // Project the grid into the page so both trackers use the same application stylesheet.

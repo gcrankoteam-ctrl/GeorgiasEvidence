@@ -1,14 +1,14 @@
 .personal-chart {
   --pc-gutter: clamp(.9rem, 1.85vw, 1.3rem);
   min-width: 0;
-  padding: 0 var(--pc-gutter) var(--pc-gutter);
+  padding: var(--pc-gutter);
   border: 1px solid var(--stroke);
   border-radius: 12px;
   background: var(--surface);
   color: var(--text);
 }
-.personal-chart .pc-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .4rem .7rem; margin-inline: calc(-1 * var(--pc-gutter)); padding: .5rem var(--pc-gutter); background: var(--deep); border-radius: 11px 11px 0 0; color: white; }
-.personal-chart .pc-head h2 { flex: 1 1 11rem; margin: 0; font: 700 clamp(1.2rem, 2vw, 1.5rem)/1.2 "Segoe UI", system-ui, sans-serif; letter-spacing: -.025em; color: white; }
+.personal-chart .pc-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .4rem .7rem; margin: 0; padding: .4rem .7rem; background: var(--deep); border-radius: 6px; color: white; }
+.personal-chart .pc-head h2 { flex: 1 1 11rem; margin: 0; font: 700 clamp(1.2rem, 2vw, 1.5rem)/1.2 var(--sans); letter-spacing: -.025em; color: white; }
 .personal-chart .pc-display, .personal-chart .pc-picker select {
   border: 1px solid var(--stroke); border-radius: 7px; min-height: 44px;
   background-color: var(--surface); color: var(--action); padding: .45rem .7rem; font: inherit; font-size: .9rem; font-weight: 650;
@@ -44,8 +44,8 @@
 .personal-chart .pc-axis-left span { right: .45rem; }
 .personal-chart .pc-axis-right span { left: .4rem; color: #365f8a; }
 .personal-chart .pc-plane {
-  position: relative; isolation: isolate; height: clamp(10rem, 18vw, 14rem);
-  background-color: #fbfdfe;
+  position: relative; isolation: isolate; height: clamp(11rem, 22vw, 17.5rem);
+  background-color: var(--chart-surface);
   background-image: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), var(--line-soft) calc(25% - 1px) 25%);
   border-block: 1px solid var(--line); border-bottom-color: var(--stroke);
 }
