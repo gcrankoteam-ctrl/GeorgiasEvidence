@@ -7,10 +7,11 @@ import {panelSummary,summary} from '../lib/handover.mjs';
 const source=readFileSync(new URL('../public/personal.js',import.meta.url),'utf8');
 const helpers=source.slice(source.indexOf('  const recordTabs='),source.indexOf('  function main(){'));
 function fixture(){
-  const ctx={crypto,rows:[],safe:String,formatDate:String};
+  const ctx={crypto,rows:[],safe:v=>String(v??'').replaceAll('<','&lt;'),formatDate:String,data:null,monthSourceData:null};
   const api=runInNewContext(helpers+`;( {
     blankDay,dayDraftFor,asDaily,dailyRecord,dayForHandoverSave,dayChecklistItems,
-    setChecklistItem,sharedDay,editableHandoverText
+    setChecklistItem,sharedDay,editableHandoverText,prepareAchievementDraft,dayMailItem,
+    dayMailMarkup,nextHandoverPreview,savedHandovers
   })`,ctx);
   const save=d=>{
     const record=api.dailyRecord(api.dayForHandoverSave(d));
@@ -32,7 +33,7 @@ test('A checklist alone can be saved. Only unfinished tasks cross into the next 
   assert.deepEqual(a.list(a.dayDraftFor('2026-12-30')),[]);
   assert.equal(a.ctx.rows.length,1);
   assert.equal(record.notes,'');
-  assert.deepEqual(summary(record,d.date),[]);
+  assert.equal(summary(record,d.date).join('\n\n'),'Tomorrow\n• Water plants');
 });
 
 test('Carrying into an existing day preserves its saved answers and avoids duplicate tasks',()=>{
@@ -83,7 +84,7 @@ test('Capitalisation and extra spaces do not create another copy of a task',()=>
   assert.deepEqual(a.list(a.dayDraftFor('2026-12-03')),[]);
 });
 
-test('Private tasks never change shared answers, the email body or the linked notes',()=>{
+test('Before 14 December private tasks do not change shared answers, the email body or linked notes',()=>{
   const a=fixture(),d=a.blankDay('2026-12-07');
   d.notes.priorities='Bring shopping bags';
   d.choices.priorities=['Groceries'];
@@ -103,7 +104,7 @@ test('Private tasks never change shared answers, the email body or the linked no
   assert.deepEqual(panelSummary(updated,d.date),panelSummary(original,d.date));
 });
 
-test('Enter, Add task, check, remove and Save my day update the private list and tomorrow text box',async()=>{
+test('Enter, Add task, check, remove and Save my day update the checklist and tomorrow text box',async()=>{
   const handlers=source.slice(source.indexOf('  function wire(el){'),source.indexOf('  async function keepMatch('));
   const saved=[];
   const ctx={crypto,safe:v=>String(v).replaceAll('<','&lt;'),formatDate:String,rows:[],saving:false,allowed:true,
@@ -113,6 +114,7 @@ test('Enter, Add task, check, remove and Save my day update the private list and
   ctx.dailyDraft=api.dayDraftFor('2026-12-14');
   const input={value:'',focus(){},matches:q=>q==='[data-check-input]'};
   const fields={'[data-check-input]':input,'[data-check-items]':{},'[data-check-status]':{},'[data-check-tomorrow]':{},'[data-check-item="0"]':{focus(){}}};
+  fields['[data-handover-draft-text]']={value:''};
   const el={querySelector:q=>fields[q]||null,querySelectorAll:()=>[]};
   api.wire(el);
   const type=text=>{input.value=text;el.oninput({target:input});};
@@ -136,8 +138,10 @@ test('Enter, Add task, check, remove and Save my day update the private list and
   click({removeItem:'1'});
   assert.equal(tomorrow(),'');
   type('Post letter');
+  assert.equal(fields['[data-handover-draft-text]'].value,'Tomorrow\n• Post letter');
   await api.saveDay();
   assert.equal(saved.length,1);
+  assert.equal(summary(saved[0],'2026-12-14').join('\n\n'),'Tomorrow\n• Post letter');
   assert.equal(ctx.dirty,false);
   assert.match(api.checklistMarkup(ctx.dailyDraft,api.dayChecklistItems(ctx.dailyDraft)),/data-check-item="0" checked/);
   assert.deepEqual(Array.from(api.dayChecklistItems(api.dayDraftFor('2026-12-15')),t=>t.text),['Post letter']);
@@ -155,7 +159,7 @@ test('All selected priorities and individual typed lines start tomorrow, not on 
   assert.deepEqual(a.list(a.dayDraftFor('2026-12-20')),expected);
 });
 
-test('Priorities merge with private reminders without sharing them or duplicating a task',()=>{
+test('Priorities and carryovers share a single deduplicated handover block, not an extra Sunday or linked note',()=>{
   const a=fixture(),d=a.blankDay('2026-12-16');
   d.choices.priorities=['Groceries'];
   d.notes.priorities='1. groceries\n2. Call library\n• CALL   LIBRARY';
@@ -164,7 +168,7 @@ test('Priorities merge with private reminders without sharing them or duplicatin
   a.setChecklistItem(d,'Call library','open');
   a.setChecklistItem(d,'Private reminder','open');
   const saved=a.save(d);
-  assert.deepEqual(summary(saved,d.date),summary(original,d.date));
+  assert.equal(summary(saved,d.date).join('\n\n'),'Tomorrow\n• Groceries\n• Call library\n• Private reminder');
   assert.deepEqual(panelSummary(saved,d.date),panelSummary(original,d.date));
   assert.doesNotMatch(a.sharedDay(a.asDaily(saved),'sunday'),/Private reminder/);
   const next=a.dayDraftFor('2026-12-17');
@@ -242,7 +246,7 @@ test('Anything specific holds the whole checklist in one editable text box, with
   assert.equal(d.notes.priorities,'Phone library');
 });
 
-test('Editing the combined field does not send private carried tasks or repeat the selected priority',()=>{
+test('Editing the combined field shares carryovers only in the handover, without repeating a selected priority',()=>{
   const a=tomorrowEditor();
   a.setChecklistItem(a.open('2026-12-15'),'Private reminder','open');
   a.save();
@@ -253,9 +257,8 @@ test('Editing the combined field does not send private carried tasks or repeat t
   a.type(a.text()+'\nPhone library');
   const record=a.save(),saved=a.asDaily(record);
   assert.equal(saved.notes.priorities,'Phone library');
-  const email=summary(record,day.date).join('\n');
-  assert.equal((email.match(/laundry/gi)||[]).length,1);
-  for(const shared of [email,JSON.stringify(panelSummary(record,day.date)),a.sharedDay(saved,'sunday'),record.notes]){
+  assert.equal(summary(record,day.date).join('\n\n'),'Tomorrow\n• Laundry\n• Phone library\n• Private reminder');
+  for(const shared of [JSON.stringify(panelSummary(record,day.date)),a.sharedDay(saved,'sunday'),record.notes]){
     assert.match(shared,/Phone library/);
     assert.doesNotMatch(shared,/Private reminder/);
   }
@@ -272,7 +275,8 @@ test('Deleting generated lines removes the plan, not the unchecked task on the c
   assert.deepEqual([...day.choices.priorities],['Groceries']);
   assert.equal(a.text(),'Groceries');
   assert.deepEqual(a.list(),[['Collect parcel',false]]);
-  a.save();
+  const record=a.save();
+  assert.equal(summary(record,day.date).join('\n\n'),'Tomorrow\n• Groceries');
   a.open('2026-12-15');
   assert.equal(a.text(),'Groceries');
   assert.deepEqual(a.list(),[['Collect parcel',false]]);
@@ -315,8 +319,8 @@ test('The visible Anything specific field updates immediately on priority clicks
   const ctx={crypto,safe:String,formatDate:String,rows:[],saving:false,dirty:false,dayMessage:'',showDayPreview:false,draw(){}};
   const a=runInNewContext(helpers+handlers+';({blankDay,wire,setChecklistItem})',ctx);
   const day=ctx.dailyDraft=a.blankDay('2026-12-15');
-  const box={value:''},status={},input={};
-  const fields={'[data-check-tomorrow]':box,'[data-check-status]':status,'[data-check-input]':input};
+  const box={value:''},status={},input={},mail={value:''};
+  const fields={'[data-check-tomorrow]':box,'[data-check-status]':status,'[data-check-input]':input,'[data-handover-draft-text]':mail};
   ctx.document={createElement:()=>({})};
   const buttons=['Laundry','Getting out'].map(value=>({
     dataset:{dayChoice:'priorities',value},mark:{},setAttribute(k,v){this[k]=v;},
@@ -341,6 +345,86 @@ test('The visible Anything specific field updates immediately on priority clicks
   assert.equal(day.notes.priorities,'Call library');
   el.onchange({target:{dataset:{checkItem:'0'},checked:true}});
   assert.equal(box.value,'Getting out\nCall library');
+  assert.equal(mail.value,'Tomorrow\n• Getting out\n• Call library');
   el.onchange({target:{dataset:{checkItem:'0'},checked:false}});
   assert.equal(box.value,'Getting out\nCall library\nFinish report');
+  assert.equal(mail.value,'Tomorrow\n• Getting out\n• Call library\n• Finish report');
+});
+
+test('14 December switches on the handover list, reload refreshes the automatic block without leaking other details',()=>{
+  const a=fixture(),before=a.blankDay('2026-12-13');
+  a.setChecklistItem(before,'Collect parcel','open');
+  assert.deepEqual(summary(a.save(before),before.date),[]);
+  const day=a.dayDraftFor('2026-12-14');
+  day.choices.priorities=['Laundry','Groceries'];
+  day.notes.priorities='• Phone library\n1. laundry';
+  day.notes.supportPerson='Hidden person';
+  day.extraDay={notes:{risks:'Hidden risk'}};
+  a.setChecklistItem(day,'Finished task','done');
+  a.setChecklistItem(day,'Removed task','removed');
+  const expected='Tomorrow\n• Laundry\n• Groceries\n• Phone library\n• Collect parcel';
+  assert.equal(a.editableHandoverText(day),expected);
+  const preview=a.dayMailItem({...day,handoverOverride:a.editableHandoverText(day)},[]);
+  const saved=a.save(day);
+  assert.equal(summary(saved,day.date).join('\n\n'),expected);
+  assert.deepEqual(Array.from(preview.lines),summary(saved,day.date));
+  const reloaded=a.dayDraftFor(day.date);
+  a.prepareAchievementDraft(reloaded);
+  assert.equal(a.editableHandoverText(reloaded),expected);
+  a.setChecklistItem(reloaded,'Collect parcel','done');
+  const revised=expected.replace('\n• Collect parcel','');
+  assert.equal(a.editableHandoverText(reloaded),revised);
+  assert.equal(summary(a.save(reloaded),day.date).join('\n\n'),revised);
+  assert.equal(a.sharedDay(reloaded,'sunday'),'');
+});
+
+test('An explicit email edit survives a changed checklist and a round trip through the saved record',()=>{
+  const a=fixture(),day=a.blankDay('2026-12-16');
+  day.choices.priorities=['Groceries'];
+  day.handoverOverride='Please use the side gate.';
+  a.setChecklistItem(day,'Call library','open');
+  const saved=a.save(day),draft=a.asDaily(saved);
+  a.prepareAchievementDraft(draft);
+  a.setChecklistItem(draft,'Post parcel','open');
+  assert.equal(a.editableHandoverText(draft),day.handoverOverride);
+  assert.equal(summary(saved,day.date).join('\n\n'),day.handoverOverride);
+  assert.equal(summary(a.save(draft),day.date).join('\n\n'),day.handoverOverride);
+});
+
+test('The open preview, saved tracker and sender agree with pace and task guidance',()=>{
+  const a=fixture(),day=a.blankDay('2026-12-14');
+  day.ratings.regulation='Usual';
+  day.choices.pace=['A slower pace'];
+  day.choices.priorities=['Laundry','Groceries'];
+  day.approach='Ask if I feel up to it and set a timer.';
+  day.anxiety=4;
+  day.notes.priorities='Call library';
+  day.handoverTextFields=['notes.priorities'];
+  a.setChecklistItem(day,'Post <letter>','open');
+  a.setChecklistItem(day,'Finished task','done');
+  const html=a.dayMailMarkup(day);
+  const saved=a.save(day),item=a.savedHandovers(day.date).upcoming;
+  assert.deepEqual(Array.from(item.lines),summary(saved,day.date));
+  assert.equal(a.nextHandoverPreview(item),html);
+  assert.equal((html.match(/class="mail-tomorrow-title"/g)||[]).length,1);
+  assert.match(html,/Pace:[\s\S]*• Laundry\n• Groceries\n• Call library\n• Post &lt;letter>/);
+  assert.match(html,/setting a timer/);
+  assert.doesNotMatch(html,/Finished task|Post <letter>|They also specified/);
+  assert.equal((item.lines.join('\n\n').match(/laundry/gi)||[]).length,1);
+});
+
+test('Changing a task refreshes an intact list but never restores a manually removed item or cleared email',()=>{
+  const a=fixture(),day=a.blankDay('2026-12-14');
+  day.choices.priorities=['Laundry'];
+  a.setChecklistItem(day,'Call library','open');
+  day.handoverOverride='My message.\n\n'+a.editableHandoverText(day);
+  a.setChecklistItem(day,'Call library','done');
+  assert.equal(day.handoverOverride,'My message.\n\nTomorrow\n• Laundry');
+  a.setChecklistItem(day,'Call library','open');
+  day.handoverOverride=day.handoverOverride.replace('\n• Call library','');
+  a.setChecklistItem(day,'Post parcel','open');
+  assert.equal(summary(a.save(day),day.date).join('\n\n'),'My message.\n\nTomorrow\n• Laundry');
+  day.handoverOverride='';
+  a.setChecklistItem(day,'Return book','open');
+  assert.deepEqual(summary(a.save(day),day.date),[]);
 });

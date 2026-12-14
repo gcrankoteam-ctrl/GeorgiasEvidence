@@ -1211,13 +1211,13 @@
     return matches.find(d=>d.id===id)||matches[0]||blankDay(date);
   }
   function isSavedDay(d){return rows.some(r=>r.id===d.id&&r.record_date===d.date);}
-  // Private changes belong only to the selected day. Derive carry over when
-  // reading a later date, without writing to a future note or its email.
+  // Derive carry over without writing to a future note or its email.
   const checklistHistory=new WeakMap(),checklistInputs=new WeakMap();
   function checklistKey(text){return String(text||'').trim().replace(/\s+/g,' ').toLowerCase();}
   function setChecklistItem(d,text,state){
     const key=checklistKey(text);
     if(!key||!['open','done','removed'].includes(state))return;
+    const previous=editedChecklistBlock(d);
     const items=Array.isArray(d.dayChecklist)?d.dayChecklist:[];
     const index=items.findIndex(item=>checklistKey(item?.text)===key);
     const item={text:text.trim(),state};
@@ -1228,6 +1228,7 @@
     d.dayChecklist=items.slice();
     if(index<0)d.dayChecklist.push(item);
     else d.dayChecklist[index]=item;
+    refreshEditedChecklist(d,previous);
   }
   // These two fields describe tomorrow. Never parse the edited email or
   // copy private checklist text back into those shared fields.
@@ -1616,11 +1617,45 @@ function automaticHandoverLines(d){
     return (mood?'<p class="mail-mood"><strong>Georgia recorded that '+safe(mood)+'</strong></p>':'<div class="mail-panel-title">Georgia recorded</div>')+swatch+written.map(quote=>'<p class="mail-personal-quote">'+safe(quote)+'</p>').join('')+
       render(today)+(tomorrow.length?'<div class="mail-tomorrow-title">Tomorrow</div>'+render(tomorrow):'');
   }
-  function generatedEditableText(d,quoteFeeling=true,includeSupported=false,includeRed=true,quoteSpecific=false,redLast=true,legacyFormat=false){
+  // Only the daily handover gets the full plan. Older days, the linked notes
+  // and the Sunday email keep their original sharing rules.
+  function usesTomorrowList(d){return d.date>='2026-12-14';}
+  function tomorrowHandoverBlock(d){
+    if(!usesTomorrowList(d))return '';
+    const tasks=dayChecklistItems(d,typeof rows==='undefined'?[]:rows);
+    // Save my day also commits text still in the Add task input.
+    const pending=checklistInputs.get(d)?.trim();
+    if(pending&&!tasks.some(item=>checklistKey(item.text)===checklistKey(pending))){
+      tasks.push({text:pending,done:false});
+    }
+    const plan=checklistTomorrow(tasks,d);
+    if(!plan)return '';
+    const items=plan.split('\n');
+    let block='Tomorrow\n'+items.map(text=>'• '+text).join('\n');
+    // The approach was recorded for priority one, not for carried tasks.
+    if(d.approach||d.anxiety>=2){
+      const advice=automaticHandoverLines(d).find(puttingOffSentence);
+      if(advice)block+='\n\n'+advice.replace(/ listed .+? as something they’ve been putting off/,
+        ' listed '+(items.length===1?'this task':'the first task')+' as something they’ve been putting off');
+    }
+    return block;
+  }
+  function editedChecklistBlock(d){
+    return typeof d.handoverOverride==='string'&&d.handoverOverride?tomorrowHandoverBlock(d):'';
+  }
+  function refreshEditedChecklist(d,previous){
+    // Follow changes only while the whole generated block is still present.
+    // Never put back items that were edited out of the email.
+    if(previous)replaceExistingHandoverBlock(d,previous,tomorrowHandoverBlock(d));
+  }
+  function generatedEditableText(d,plan='',quoteFeeling=true,includeSupported=false,includeRed=true,quoteSpecific=false,redLast=true,legacyFormat=false){
     const lines=automaticHandoverLines(d);
     const detail=specificTaskDetail(d),index=lines.findIndex(puttingOffSentence);
     const sentence=specificTaskSentence(detail,index>=0,lines.length>0,quoteSpecific,legacyFormat);
-    if(sentence){
+    if(plan){
+      if(index>=0)lines.splice(index,1);
+      lines.push(plan);
+    }else if(sentence){
       if(!legacyFormat&&index>=0&&specificTaskLines(detail).length>1)lines.splice(index+1,0,sentence);
       else if(index>=0)lines[index]+=' '+sentence;
       else lines.push(sentence);
@@ -1635,20 +1670,23 @@ function automaticHandoverLines(d){
     return [...lines,redLast?'':red,...notes,legacyFormat?worryHandoverBlock(d):'',achievementHandoverBlock(d,includeSupported),redLast?red:''].filter(Boolean).join('\n\n');
   }
   function editableHandoverText(d){
-    return Object.hasOwn(d,'handoverOverride')?handoverDraftText(d):generatedEditableText(d);
+    return Object.hasOwn(d,'handoverOverride')?handoverDraftText(d):generatedEditableText(d,tomorrowHandoverBlock(d));
   }
   function dayForHandoverSave(d){
     const record={...d,handoverActivitiesVersion:1,handoverWordingVersion:1,handoverFeelingVersion:2,handoverSupportedActivitiesVersion:1,handoverRedRatingVersion:2,handoverSpecificTaskVersion:2,handoverDraftFormatVersion:1};
     if(Array.isArray(record.handoverTextFields))record.handoverTextFields=handoverFieldsWithoutPerson(record);
     delete record.handoverAutomaticAchievement;
     delete record.handoverAutomaticText;
+    delete record.handoverAutomaticList;
     removeWorryHandover(record);
     // Save the precise editor wording through the existing saved email field.
     if(!Object.hasOwn(record,'handoverOverride')){
-      const wording=editableHandoverText(record);
+      const plan=tomorrowHandoverBlock(record);
+      const wording=generatedEditableText(record,plan);
       if(wording!==handoverDraftText(record)){
         record.handoverOverride=wording;
         record.handoverAutomaticText=true;
+        if(plan)record.handoverAutomaticList=true;
       }
     }
     return record;
@@ -1658,10 +1696,11 @@ function automaticHandoverLines(d){
       const {handoverOverride:original,...automatic}=d;
       const previous=[handoverDraftText(automatic),achievementHandoverBlock(automatic,true)].filter(Boolean).join('\n\n');
       const variants=[[false,true,false],[true,true,false],[true,false,false],[true,false,true]];
-      if(typeof original==='string'&&(original===previous||
-        variants.some(args=>[true,false].some(quoteSpecific=>[true,false].some(redLast=>[true,false].some(legacyFormat=>removeRedMore(original)===generatedEditableText(automatic,...args,quoteSpecific,redLast,legacyFormat)))))))delete d.handoverOverride;
+      if(typeof original==='string'&&(original===previous||d.handoverAutomaticList===true||
+        variants.some(args=>[true,false].some(quoteSpecific=>[true,false].some(redLast=>[true,false].some(legacyFormat=>removeRedMore(original)===generatedEditableText(automatic,'',...args,quoteSpecific,redLast,legacyFormat)))))))delete d.handoverOverride;
       delete d.handoverAutomaticAchievement;
       delete d.handoverAutomaticText;
+      delete d.handoverAutomaticList;
     }
     if(d.handoverWordingVersion!==1){
       if(typeof d.handoverOverride==='string'){
@@ -1823,7 +1862,9 @@ function automaticHandoverLines(d){
     const next=handoverNoteBlock(path,value);
     if(next&&!fields.includes(path))d.handoverTextFields=[...fields,path];
     if(!next&&fields.includes(path))d.handoverTextFields=fields.filter(field=>field!==path);
-    if(path==='notes.priorities')updateSpecificTaskText(d,wasIncluded?oldValue:'',value);
+    if(path==='notes.priorities'){
+      if(!usesTomorrowList(d))updateSpecificTaskText(d,wasIncluded?oldValue:'',value);
+    }
     else if(path==='notes.wellbeing'||path==='extraDay.notes.medication'){
       if(typeof d.handoverOverride==='string'&&previous&&
           ('\n\n'+d.handoverOverride+'\n\n').includes('\n\n'+previous+'\n\n')){
@@ -2068,10 +2109,12 @@ function automaticHandoverLines(d){
   }
   function tomorrowField(tasks,day){
     const value=checklistTomorrow(tasks,day);
+    const hint=usesTomorrowList(day)?'The full list goes into the automatic handover draft, including unfinished tasks. You can edit the email below.':
+      'New or edited lines go into the handover draft. Unchanged private tasks stay private.';
     return '<div class="records-day-text checklist-tomorrow" data-day-text="priorities">'+
       '<label for="day-check-tomorrow"><span>Anything specific.</span><span class="journal-hint">Checklist for tomorrow</span></label>'+
       '<textarea id="day-check-tomorrow" data-day-note="priorities" data-check-tomorrow rows="'+Math.min(12,Math.max(3,value.split('\n').length+1))+'" aria-describedby="day-check-help" placeholder="One task per line">'+safe(value)+'</textarea>'+
-      '<p class="journal-hint" id="day-check-help">New or edited lines go into the handover draft. Unchanged private tasks stay private.</p></div>';
+      '<p class="journal-hint" id="day-check-help">'+hint+'</p></div>';
   }
   function syncPriorityButtons(el,choices){
     el.querySelectorAll('[data-day-choice="priorities"]').forEach(button=>{
@@ -2086,6 +2129,7 @@ function automaticHandoverLines(d){
     });
   }
   function editTomorrowField(day,value,el){
+    const previous=editedChecklistBlock(day);
     // Only written details belong in notes.priorities, which is also used
     // on the linked note. Never copy in the whole rendered checklist.
     const keyOf=line=>checklistKey(checklistLineText(line));
@@ -2120,10 +2164,13 @@ function automaticHandoverLines(d){
       recordHandoverInput(day,'notes.priorities',prior,detail);
       day.notes.priorities=detail;
     }
+    refreshEditedChecklist(day,previous);
   }
   function checklistMarkup(d,tasks){
+    const hint=usesTomorrowList(d)?'Unchecked tasks go into the Tomorrow list and the handover draft. Ticked tasks stay here.':
+      'Unchecked tasks carry over when you save. Tasks added here stay private.';
     return '<section class="day-checklist" aria-labelledby="checklist-title"><h3 id="checklist-title">Tasks for today</h3>'+
-      '<p class="journal-hint" id="checklist-hint">Unchecked tasks carry over when you save. Tasks added here stay private.</p>'+
+      '<p class="journal-hint" id="checklist-hint">'+hint+'</p>'+
       '<div data-check-items>'+checklistRows(tasks)+'</div>'+
       '<div class="checklist-compose"><input type="text" data-check-input aria-label="New task" aria-describedby="checklist-hint" placeholder="Add a task" maxlength="240" autocomplete="off" enterkeyhint="done" value="'+safe(checklistInputs.get(d)||'')+'">'+
       '<button type="button" class="personal-action" data-check-add>Add task</button></div>'+
@@ -3319,6 +3366,7 @@ function automaticHandoverLines(d){
       if(dailyDraft&&d.extraMedication!==undefined){const e=extraDraft(),group=d.extraMedicationGroup;if(!Object.hasOwn(medicationGroups,group)||!medicationGroups[group].includes(d.extraMedication))return;e[group]=e[group]===d.extraMedication?'':d.extraMedication;el.querySelectorAll('[data-extra-medication]').forEach(button=>{if(button.dataset.extraMedicationGroup===group)button.setAttribute('aria-pressed',String(button.dataset.extraMedication===e[group]));});dayInputChanged();return;}
       if(d.dayChoice&&dailyDraft){
         const key=d.dayChoice,v=d.value,old=dailyDraft.choices[key]||[];
+        const previous=key==='priorities'?editedChecklistBlock(dailyDraft):'';
         if(key==='helped')toggleSupportAnswer(dailyDraft.choices,v);
         else if(key==='goals'){
           const legacy=v===communicationGoal&&supportAnswers(dailyDraft.choices).includes('Autonomy');
@@ -3328,6 +3376,7 @@ function automaticHandoverLines(d){
         }
         else dailyDraft.choices[key]=old.includes(v)?old.filter(x=>x!==v):[...old,v];
         if(key==='priorities'){
+          refreshEditedChecklist(dailyDraft,previous);
           syncTomorrowBox();
           syncPriorityButtons(el,dailyDraft.choices.priorities);
           dayInputChanged();return;
@@ -3484,7 +3533,12 @@ function automaticHandoverLines(d){
       if(!saving&&dailyDraft&&!dailyDraft.assistance&&event.target.matches('[data-day-assistance]'))setDayAssistance(Math.round(Number(event.target.value))-1,Number(event.target.value));
     }
     el.oninput=event=>{if(saving)return;const target=event.target;
-    if(dailyDraft&&target.matches('[data-check-input]')){checklistInputs.set(dailyDraft,target.value);dayInputChanged();return;}
+    if(dailyDraft&&target.matches('[data-check-input]')){
+      const previous=editedChecklistBlock(dailyDraft);
+      checklistInputs.set(dailyDraft,target.value);
+      refreshEditedChecklist(dailyDraft,previous);
+      dayInputChanged();return;
+    }
     if(target.matches('[data-check-item]'))return;
     if(target.matches('[data-weekly-task-text]')&&weeklyTaskEditor){weeklyTaskEditor.text=target.value;return;}
     if(target.matches('[data-saved-note-search]')){const pos=target.selectionStart;savedNoteQuery=target.value;selectedSavedNote='';draw();const input=el.querySelector('[data-saved-note-search]');input?.focus();try{input?.setSelectionRange(pos,pos);}catch{}return;}
