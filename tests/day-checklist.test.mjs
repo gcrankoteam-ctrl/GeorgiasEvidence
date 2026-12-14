@@ -309,3 +309,38 @@ test('A removed carryover is still checked off or kept independently on the prev
   assert.deepEqual(a.list(),[['Read book',false]]);
   assert.equal(a.text(),'');
 });
+
+test('The visible Anything specific field updates immediately on priority clicks with no full form redraw',()=>{
+  const handlers=source.slice(source.indexOf('  function wire(el){'),source.indexOf('  async function keepMatch('));
+  const ctx={crypto,safe:String,formatDate:String,rows:[],saving:false,dirty:false,dayMessage:'',showDayPreview:false,draw(){}};
+  const a=runInNewContext(helpers+handlers+';({blankDay,wire,setChecklistItem})',ctx);
+  const day=ctx.dailyDraft=a.blankDay('2026-12-15');
+  const box={value:''},status={},input={};
+  const fields={'[data-check-tomorrow]':box,'[data-check-status]':status,'[data-check-input]':input};
+  ctx.document={createElement:()=>({})};
+  const buttons=['Laundry','Getting out'].map(value=>({
+    dataset:{dayChoice:'priorities',value},mark:{},setAttribute(k,v){this[k]=v;},
+    querySelector(q){return q==='.records-mark'?this.mark:this.priority;},
+    append(label){this.priority=label;}
+  }));
+  const el={querySelector:q=>fields[q]||null,querySelectorAll:q=>q==='[data-day-choice="priorities"]'?buttons:[]};
+  a.setChecklistItem(day,'Finish report','open');
+  day.notes.priorities='Call library';
+  a.wire(el);
+  assert.equal(box.value,'Call library\nFinish report');
+  const select=value=>el.onclick({target:{closest:()=>buttons.find(b=>b.dataset.value===value)}});
+  select('Laundry');
+  assert.equal(box.value,'Laundry\nCall library\nFinish report');
+  select('Getting out');
+  assert.equal(buttons[1].priority.textContent,'Priority 2');
+  assert.equal(box.value,'Laundry\nGetting out\nCall library\nFinish report');
+  select('Laundry');
+  assert.equal(box.value,'Getting out\nCall library\nFinish report');
+  assert.equal(buttons[0]['aria-pressed'],'false');
+  assert.equal(buttons[1].priority.textContent,'Priority 1');
+  assert.equal(day.notes.priorities,'Call library');
+  el.onchange({target:{dataset:{checkItem:'0'},checked:true}});
+  assert.equal(box.value,'Getting out\nCall library');
+  el.onchange({target:{dataset:{checkItem:'0'},checked:false}});
+  assert.equal(box.value,'Getting out\nCall library\nFinish report');
+});

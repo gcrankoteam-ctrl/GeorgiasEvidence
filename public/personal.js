@@ -2073,6 +2073,18 @@ function automaticHandoverLines(d){
       '<textarea id="day-check-tomorrow" data-day-note="priorities" data-check-tomorrow rows="'+Math.min(12,Math.max(3,value.split('\n').length+1))+'" aria-describedby="day-check-help" placeholder="One task per line">'+safe(value)+'</textarea>'+
       '<p class="journal-hint" id="day-check-help">New or edited lines go into the handover draft. Unchanged private tasks stay private.</p></div>';
   }
+  function syncPriorityButtons(el,choices){
+    el.querySelectorAll('[data-day-choice="priorities"]').forEach(button=>{
+      const rank=choices.indexOf(button.dataset.value)+1;
+      button.setAttribute('aria-pressed',String(rank>0));
+      button.querySelector('.records-mark').textContent=rank||'';
+      let label=button.querySelector('.day-sr');
+      if(rank&&!label){
+        label=document.createElement('span');label.className='day-sr';button.append(label);
+      }
+      if(label)label.textContent=rank?'Priority '+rank:'';
+    });
+  }
   function editTomorrowField(day,value,el){
     // Only written details belong in notes.priorities, which is also used
     // on the linked note. Never copy in the whole rendered checklist.
@@ -2084,13 +2096,7 @@ function automaticHandoverLines(d){
     const keep=selected.filter(name=>present.has(checklistKey(dayTaskLabel(name))));
     if(keep.length!==selected.length){
       day.choices.priorities=keep;
-      el.querySelectorAll('[data-day-choice="priorities"]').forEach(button=>{
-        const rank=keep.indexOf(button.dataset.value)+1;
-        button.setAttribute('aria-pressed',String(rank>0));
-        button.querySelector('.records-mark').textContent=rank||'';
-        const label=button.querySelector('.day-sr');
-        if(label)label.textContent=rank?'Priority '+rank:'';
-      });
+      syncPriorityButtons(el,keep);
     }
     const generated=new Set(keep.map(name=>checklistKey(dayTaskLabel(name))));
     const omitted=[];
@@ -3218,13 +3224,20 @@ function automaticHandoverLines(d){
       dayInputChanged();
       if(isAppointment)redrawDayControl(toggle);
     }
+    function syncTomorrowBox(tasks){
+      const box=el.querySelector('[data-check-tomorrow]');
+      if(!box||typeof dailyDraft==='undefined'||!dailyDraft)return;
+      const text=checklistTomorrow(tasks||dayChecklistItems(dailyDraft),dailyDraft);
+      if(box.value!==text)box.value=text;
+      box.rows=Math.min(12,Math.max(3,box.value.split('\n').length+1));
+    }
+    syncTomorrowBox();
     function updateChecklist(redrawItems,message){
       const tasks=dayChecklistItems(dailyDraft);
       if(redrawItems)el.querySelector('[data-check-items]').innerHTML=checklistRows(tasks);
-      const box=el.querySelector('[data-check-tomorrow]');
-      box.value=checklistTomorrow(tasks,dailyDraft);
-      box.rows=Math.min(12,Math.max(3,box.value.split('\n').length+1));
-      el.querySelector('[data-check-status]').textContent=message;
+      syncTomorrowBox(tasks);
+      const status=el.querySelector('[data-check-status]');
+      if(status)status.textContent=message;
       dayInputChanged();
     }
     function addChecklistItem(){
@@ -3314,6 +3327,11 @@ function automaticHandoverLines(d){
           dailyDraft.choices.goals=legacy||remaining.length!==old.length?remaining:[...old,v];
         }
         else dailyDraft.choices[key]=old.includes(v)?old.filter(x=>x!==v):[...old,v];
+        if(key==='priorities'){
+          syncTomorrowBox();
+          syncPriorityButtons(el,dailyDraft.choices.priorities);
+          dayInputChanged();return;
+        }
         dirty=true;dayMessage='';redrawDayControl(b);return;
       }
       if(d.overallRating&&dailyDraft&&Object.hasOwn(dayRatingLabels,d.overallRating)){
