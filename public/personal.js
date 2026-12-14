@@ -734,8 +734,9 @@
     .day-checklist input:checked+span{text-decoration:line-through;color:#576f70}
     #personal-space .day-checklist [data-remove-item]{background:transparent;color:#506967;min-height:44px;padding:4px 6px;font-size:13px;box-shadow:none;border:0;cursor:pointer}
     #personal-space .day-checklist [data-remove-item]:hover{text-decoration:underline}
-    .checklist-tomorrow:empty{display:none}
-    .checklist-tomorrow ul{margin:5px 0 12px;padding-left:22px;overflow-wrap:anywhere}
+    #personal-space .records-day .checklist-tomorrow{display:grid;gap:6px;margin:10px 0 14px;background:none;border:0;padding:0}
+    #personal-space .records-day .checklist-tomorrow label{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;font-size:15px;font-weight:650;color:var(--ink)}
+    #personal-space .records-day .checklist-tomorrow textarea{margin:0;padding:10px 12px;min-height:104px;width:100%;box-sizing:border-box;line-height:1.55;background:white;resize:vertical}
     #personal-space .records-day .day-handover-edit textarea{width:100%;min-height:110px;resize:vertical;line-height:1.5;box-sizing:border-box}
     #personal-space .records-day #day-handover-text{min-height:15rem;field-sizing:content;max-height:max(20rem,65vh);font-size:16px;line-height:1.6;color:#203d43;background:#fff;padding:14px;border:1px solid #87aba9;border-radius:8px}
     #personal-space .records-day #day-handover-help{margin:0;font-size:15px;color:#3c595f}
@@ -1220,15 +1221,20 @@
     const items=Array.isArray(d.dayChecklist)?d.dayChecklist:[];
     const index=items.findIndex(item=>checklistKey(item?.text)===key);
     const item={text:text.trim(),state};
+    if(Array.isArray(d.checklistOmit)){
+      d.checklistOmit=d.checklistOmit.filter(k=>k!==key);
+      if(!d.checklistOmit.length)delete d.checklistOmit;
+    }
     d.dayChecklist=items.slice();
     if(index<0)d.dayChecklist.push(item);
     else d.dayChecklist[index]=item;
   }
   // These two fields describe tomorrow. Never parse the edited email or
   // copy private checklist text back into those shared fields.
+  function checklistLineText(line){return line.trim().replace(/^(?:[•*-]|\d+[.)])\s+/,'');}
   function plannedChecklistTasks(day){
     const selected=Array.isArray(day.choices?.priorities)?day.choices.priorities:[];
-    const lines=specificTaskLines(day.notes?.priorities).map(line=>line.replace(/^(?:[•*-]|\d+[.)])\s+/,''));
+    const lines=specificTaskLines(day.notes?.priorities).map(checklistLineText);
     const plan=new Map();
     for(const text of [...selected.map(dayTaskLabel),...lines]){
       if(typeof text!=='string')continue;
@@ -1239,15 +1245,16 @@
   }
   function nextChecklist(tasks,day){
     const next=plannedChecklistTasks(day);
+    const omitted=new Set(Array.isArray(day.checklistOmit)?day.checklistOmit:[]);
     for(const item of tasks){
       const key=checklistKey(item.text);
-      if(!item.done&&!next.has(key))next.set(key,item);
+      if(!item.done&&!next.has(key)&&!omitted.has(key))next.set(key,item);
     }
     return next;
   }
   function dayChecklistItems(d,records=rows){
     if(!checklistHistory.has(records)){
-      const history=records.filter(r=>typeof r.outcome==='string'&&/"(?:dayChecklist|priorities)":/.test(r.outcome))
+      const history=records.filter(r=>typeof r.outcome==='string'&&/"(?:dayChecklist|checklistOmit|priorities)":/.test(r.outcome))
         .map(asDaily).filter(Boolean)
         .reverse().sort((a,b)=>a.date.localeCompare(b.date));
       checklistHistory.set(records,history);
@@ -1890,7 +1897,10 @@ function automaticHandoverLines(d){
       d.notes?.outcome?.trim()?'Support and goal outcome: '+d.notes.outcome.trim():''
     ];
     const summary=[...daySections(d),...Object.values(extraDayLines(d)),...reviewAnswers].filter(Boolean).join('\n\n');
-    if(!summary&&!d.dayChecklist?.length&&!d.notes?.handover?.trim()&&!(typeof d.handoverOverride==='string'&&d.handoverOverride.trim()))throw Error('Add something to your day before saving.');
+    if(!summary&&!d.dayChecklist?.length&&!d.checklistOmit?.length&&!d.notes?.handover?.trim()&&!(typeof d.handoverOverride==='string'&&d.handoverOverride.trim())){
+      const previous=typeof rows!=='undefined'&&asDaily(rows.find(row=>row.id===d.id&&row.record_date===d.date));
+      if(!previous||!plannedChecklistTasks(previous).size)throw Error('Add something to your day before saving.');
+    }
     if(payload.length>8000||summary.length>8000)throw Error('This record is too long. Shorten the optional comments before saving.');
     return {id:d.id,kind:'evidence',status:'done',title:'My day, '+formatDate(d.date),record_date:d.date,due_date:'',notes:summary,outcome:payload,link:'',amount_cents:null,direction:null,effectiveness:null};
   }
@@ -2054,8 +2064,56 @@ function automaticHandoverLines(d){
       '<button type="button" data-remove-item="'+i+'" aria-label="Remove '+safe(task.text)+'">Remove</button></div>').join('');
   }
   function checklistTomorrow(tasks,day){
-    const open=[...nextChecklist(tasks,day).values()];
-    return open.length?'<div class="journal-question-title">Checklist for tomorrow</div><ul>'+open.map(t=>'<li>'+safe(t.text)+'</li>').join('')+'</ul>':'';
+    return [...nextChecklist(tasks,day).values()].map(t=>t.text).join('\n');
+  }
+  function tomorrowField(tasks,day){
+    const value=checklistTomorrow(tasks,day);
+    return '<div class="records-day-text checklist-tomorrow" data-day-text="priorities">'+
+      '<label for="day-check-tomorrow"><span>Anything specific.</span><span class="journal-hint">Checklist for tomorrow</span></label>'+
+      '<textarea id="day-check-tomorrow" data-day-note="priorities" data-check-tomorrow rows="'+Math.min(12,Math.max(3,value.split('\n').length+1))+'" aria-describedby="day-check-help" placeholder="One task per line">'+safe(value)+'</textarea>'+
+      '<p class="journal-hint" id="day-check-help">New or edited lines go into the handover draft. Unchanged private tasks stay private.</p></div>';
+  }
+  function editTomorrowField(day,value,el){
+    // Only written details belong in notes.priorities, which is also used
+    // on the linked note. Never copy in the whole rendered checklist.
+    const keyOf=line=>checklistKey(checklistLineText(line));
+    const raw=value.split(/\r?\n/),present=new Set(raw.map(keyOf));
+    const prior=day.notes.priorities||'';
+    const typed=new Set(specificTaskLines(prior).map(keyOf));
+    const selected=day.choices.priorities||[];
+    const keep=selected.filter(name=>present.has(checklistKey(dayTaskLabel(name))));
+    if(keep.length!==selected.length){
+      day.choices.priorities=keep;
+      el.querySelectorAll('[data-day-choice="priorities"]').forEach(button=>{
+        const rank=keep.indexOf(button.dataset.value)+1;
+        button.setAttribute('aria-pressed',String(rank>0));
+        button.querySelector('.records-mark').textContent=rank||'';
+        const label=button.querySelector('.day-sr');
+        if(label)label.textContent=rank?'Priority '+rank:'';
+      });
+    }
+    const generated=new Set(keep.map(name=>checklistKey(dayTaskLabel(name))));
+    const omitted=[];
+    for(const task of dayChecklistItems(day)){
+      if(task.done)continue;
+      const key=checklistKey(task.text);
+      if(!present.has(key))omitted.push(key);
+      generated.add(key);
+    }
+    if(omitted.length)day.checklistOmit=omitted;
+    else delete day.checklistOmit;
+    const seen=new Set();
+    const detail=raw.filter(line=>{
+      const key=keyOf(line);
+      if(!key)return true;
+      if(seen.has(key)||(generated.has(key)&&!typed.has(key)))return false;
+      seen.add(key);return true;
+    }).join('\n').trim();
+    const normalized=specificTaskLines(prior).map(checklistLineText).join('\n');
+    if(detail!==prior&&detail!==normalized){
+      recordHandoverInput(day,'notes.priorities',prior,detail);
+      day.notes.priorities=detail;
+    }
   }
   function checklistMarkup(d,tasks){
     return '<section class="day-checklist" aria-labelledby="checklist-title"><h3 id="checklist-title">Tasks for today</h3>'+
@@ -2142,7 +2200,7 @@ function automaticHandoverLines(d){
     const tileGroup=(name,key,values)=>'<section class="managed-task-group" data-group="'+key+'" aria-label="'+safe(name)+'"><div class="managed-task-tiles">'+values.map(taskStatus).join('')+'</div></section>';
     const dailyTasks='<fieldset class="records-choice records-task-matrix"><legend>Things I did, helped with or participated in.</legend>'+taskHelp+'<div class="managed-task-groups">'+managedTileGroups.map(g=>tileGroup(g[0],g[1],g[2].map(t=>t[0]))).join('')+tileGroup('Participate','other',taskRows.filter(v=>!groupedKeys.has(v)&&!['Eat','Drink','Self-care','Tidy room','Myra Care'].includes(v)))+'</div></fieldset>';
     const capacity=dailyTasks+appointment+textField('unmanaged','Anything I could not manage.');
-    const priorities=group('priorities','Tasks I am putting off',true)+textField('priorities','Anything specific.')+'<div class="records-range"><label>Anxiety about these things <output id="records-anxiety-label">'+safe(anxietyLabels[d.anxiety]||anxietyLabels[0])+'</output><input type="range" min="0" max="5" step="any" aria-valuetext="'+safe(anxietyLabels[d.anxiety]||anxietyLabels[0])+'" data-day-anxiety value="'+sliderPosition(d,'anxiety',Number(d.anxiety||0),0,5)+'"></label><div class="records-range-labels"><span>Not anxious</span><span>Overwhelming</span></div></div><fieldset class="records-choice day-approach"><legend>How I want this approached</legend><div class="personal-chips">'+[...new Set([...approachChoices,...(d.approach?[d.approach]:[])])].map(v=>'<button type="button" class="personal-chip" data-day-approach="'+safe(v)+'" aria-pressed="'+(d.approach===v)+'">'+safe(v)+'</button>').join('')+'</div></fieldset>';
+    const priorities=group('priorities','Tasks I am putting off',true)+tomorrowField(checklist,d)+'<div class="records-range"><label>Anxiety about these things <output id="records-anxiety-label">'+safe(anxietyLabels[d.anxiety]||anxietyLabels[0])+'</output><input type="range" min="0" max="5" step="any" aria-valuetext="'+safe(anxietyLabels[d.anxiety]||anxietyLabels[0])+'" data-day-anxiety value="'+sliderPosition(d,'anxiety',Number(d.anxiety||0),0,5)+'"></label><div class="records-range-labels"><span>Not anxious</span><span>Overwhelming</span></div></div><fieldset class="records-choice day-approach"><legend>How I want this approached</legend><div class="personal-chips">'+[...new Set([...approachChoices,...(d.approach?[d.approach]:[])])].map(v=>'<button type="button" class="personal-chip" data-day-approach="'+safe(v)+'" aria-pressed="'+(d.approach===v)+'">'+safe(v)+'</button>').join('')+'</div></fieldset>';
     const previousPlans=(d.choices.tomorrow?.length?group('tomorrow','Previously selected tasks'):'')+
       (d.choices.tomorrowHelp?.length?group('tomorrowHelp','Previously selected support'):'')+
       (d.notes.tomorrow||dayTextOpen.has('tomorrow')?textField('tomorrow','Previous notes for tomorrow.'):'');
@@ -2157,7 +2215,7 @@ function automaticHandoverLines(d){
       '<button type="button" data-clear-pace '+(paceValue?'':'hidden')+'>Clear pace</button></fieldset>';
     const earlierAnswers=editing&&earlierHandoverAnswers(d).length?'<button type="button" class="personal-action" data-add-earlier-answers>Add earlier written answers</button>':'';
     const observations=textField('observation',supportReflectionLabel)+cards('goals','Goal category',dayGoalLabels,[...goals])+textField('goals','Add detail about goals')+textField('outcome','What happened with my goal or support?')+
-      '<h3>Tomorrow</h3>'+pace+priorities+'<div class="checklist-tomorrow" data-check-tomorrow>'+checklistTomorrow(checklist,d)+'</div>'+previousPlans+'<div class="records-handover-note day-handover-edit"><h3>Handover email</h3><label id="day-handover-label" for="day-handover-text">'+safe(handoverRecipientLabel(d.date))+'</label><textarea id="day-handover-text" data-handover-draft-text rows="10" aria-describedby="day-handover-help" placeholder="Your summary and written answers will appear here.">'+safe(editableHandoverText(d))+'</textarea><p id="day-handover-help" class="journal-hint">When you save, the handover email and temporary note link for this day use this wording.</p>'+earlierAnswers+'<button type="button" class="personal-action" data-handover-reset '+(typeof d.handoverOverride==='string'?'':'hidden')+'>Use automatic wording</button>'+ (d.notes.handover?textField('handover','Previous note'):'')+'</div>';
+      '<h3>Tomorrow</h3>'+pace+priorities+previousPlans+'<div class="records-handover-note day-handover-edit"><h3>Handover email</h3><label id="day-handover-label" for="day-handover-text">'+safe(handoverRecipientLabel(d.date))+'</label><textarea id="day-handover-text" data-handover-draft-text rows="10" aria-describedby="day-handover-help" placeholder="Your summary and written answers will appear here.">'+safe(editableHandoverText(d))+'</textarea><p id="day-handover-help" class="journal-hint">When you save, the handover email and temporary note link for this day use this wording.</p>'+earlierAnswers+'<button type="button" class="personal-action" data-handover-reset '+(typeof d.handoverOverride==='string'?'':'hidden')+'>Use automatic wording</button>'+ (d.notes.handover?textField('handover','Previous note'):'')+'</div>';
     const dayDateLabel=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(d.date+'T12:00:00Z'));
     const dayDateMarkup='<div class="records-day-date"><span>Date</span><div class="records-date-display"><button type="button" data-day-date-step="-1" aria-label="Previous day">‹</button><button type="button" data-change-day-date aria-label="Choose date, '+safe(dayDateLabel)+'"><time datetime="'+safe(d.date)+'">'+safe(dayDateLabel)+'</time></button><button type="button" data-day-date-step="1" aria-label="Next day">›</button><input type="date" aria-label="Date" tabindex="-1" data-day-date value="'+safe(d.date)+'"></div></div>';
     return '<section class="personal-section records-day"><header><div><h2>My day</h2>'+savedDayPicker(d)+'</div>'+'</header><form data-daily-form><p class="journal-hint">Written answers are added to the handover email box. Your support person, worries and their reasons stay in My day. You can edit the email before saving.</p><div class="records-day-start">'+dayDateMarkup+hoursMarkup+supportPersonMarkup+'</div>'+checklistMarkup(d,checklist)+panel(0,wellbeing)+'<section class="records-reflect-section" id="journal-reflect">'+capacity+'</section>'+panel(1,support)+panel(2,observations)+previousSharing+'<div class="records-save-row"><p role="status">'+safe(dayMessage)+'</p><button type="button" class="personal-action" data-late-day-open '+(saving||!editing||(typeof dirty!=='undefined'&&dirty)?'disabled title="Save changes first"':'')+'>Send late email</button><button type="button" class="personal-action" data-day-preview aria-expanded="'+showDayPreview+'">'+(showDayPreview?'Close handover preview':'Open handover preview')+'</button><button type="submit" class="personal-action primary" '+(saving?'disabled':'')+'>'+(saving?'Saving…':editing?'Save changes':'Save my day')+'</button></div></form>'+(showLateDayPreview?'<div data-late-day-panel>'+lateHandoverMarkup(d.date)+'</div>':'')+(showDayPreview?'<div class="records-preview"><h3>Handover email preview</h3><p>'+safe(formatDate(d.date))+'. This includes your current edits.</p><div data-day-mail>'+dayMailMarkup(d)+'</div><details class="preview-private"><summary>My private notes and previous selections</summary><div data-private-day-text>'+privateDayTextMarkup(d)+'</div><h3>Previously selected for handover</h3><pre data-draft-for="handover">'+safe(sharedDay(d,'handover')||'Nothing selected.')+'</pre><h3>Sunday email draft</h3><pre data-draft-for="sunday">'+safe(sharedDay(d,'sunday')||'Nothing selected.')+'</pre></details></div>':'')+'</section>';
@@ -3163,7 +3221,9 @@ function automaticHandoverLines(d){
     function updateChecklist(redrawItems,message){
       const tasks=dayChecklistItems(dailyDraft);
       if(redrawItems)el.querySelector('[data-check-items]').innerHTML=checklistRows(tasks);
-      el.querySelector('[data-check-tomorrow]').innerHTML=checklistTomorrow(tasks,dailyDraft);
+      const box=el.querySelector('[data-check-tomorrow]');
+      box.value=checklistTomorrow(tasks,dailyDraft);
+      box.rows=Math.min(12,Math.max(3,box.value.split('\n').length+1));
       el.querySelector('[data-check-status]').textContent=message;
       dayInputChanged();
     }
@@ -3426,12 +3486,12 @@ function automaticHandoverLines(d){
     if(dailyDraft&&target.dataset.dayNote){
       // Keep older observation and appreciation answers separate until this field is edited.
       if(target.dataset.dayNote==='observation')delete dailyDraft.notes.appreciation;
+      if(target.dataset.dayNote==='priorities'){
+        editTomorrowField(dailyDraft,target.value,el);
+        dayInputChanged();return;
+      }
       recordHandoverInput(dailyDraft,'notes.'+target.dataset.dayNote,dailyDraft.notes[target.dataset.dayNote],target.value);
       dailyDraft.notes[target.dataset.dayNote]=target.value;
-      if(target.dataset.dayNote==='priorities'){
-        const list=el.querySelector('[data-check-tomorrow]');
-        if(list)list.innerHTML=checklistTomorrow(dayChecklistItems(dailyDraft),dailyDraft);
-      }
       if(target.dataset.dayNote==='appointment')delete dailyDraft.appointmentEvent;
       if(target.dataset.dayNote==='supportPerson'){autoWorkerDrafts.delete(dailyDraft);target.setCustomValidity('');syncPersonPicker(target);}const badge=target.closest('[data-day-text]')?.querySelector('.records-note-filled');if(badge)badge.textContent=target.value.trim()?'Has note':'';dayInputChanged();return;}if(dailyDraft&&target.matches('[data-day-anxiety]')){const raw=Number(target.value);if(!Number.isFinite(raw)||raw<0||raw>5)return;rememberSlider(dailyDraft,'anxiety',raw,0,5);dailyDraft.anxiety=Math.max(1,Math.round(raw));target.setAttribute('aria-valuetext',anxietyLabels[dailyDraft.anxiety]);dayInputChanged();const out=document.getElementById('records-anxiety-label');if(out)out.textContent=anxietyLabels[dailyDraft.anxiety];return;}const f=target.closest('form[data-form]');if(f)capture(f);};
     el.onchange=event=>{
