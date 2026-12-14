@@ -722,6 +722,20 @@
 
     #personal-space .records-day .day-handover-edit{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;background:#f2f8f7;border:1px solid #c4dbd8;border-radius:12px;padding:clamp(12px,2vw,20px)}
     #personal-space .records-day .day-handover-edit label{font-size:16px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+    #personal-space .records-day .day-checklist{margin:12px 0;padding:12px 14px;background:#f6faf9;border:1px solid #cfdfda;border-radius:14px}
+    #personal-space .records-day .day-checklist h3{margin:0;color:#245f60}
+    .day-checklist .checklist-compose,.day-checklist .checklist-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+    .day-checklist .checklist-compose{margin-top:9px}
+    #personal-space .records-day .checklist-compose input{margin:0;min-width:0;width:100%;min-height:44px;font-size:16px;box-sizing:border-box}
+    #personal-space .records-day .checklist-compose button{min-height:44px;margin:0;padding:8px 13px;color:white;background:#216761;border:1px solid #216761}
+    .day-checklist .checklist-item{border-bottom:1px solid #dce8e4}
+    #personal-space .day-checklist .checklist-item label{display:flex;align-items:center;gap:10px;margin:0;min-height:44px;font-size:15px;font-weight:500;cursor:pointer;overflow-wrap:anywhere}
+    #personal-space .day-checklist input[type=checkbox]{flex:none;width:21px;height:21px;min-height:0;margin:0;accent-color:#216761;cursor:pointer}
+    .day-checklist input:checked+span{text-decoration:line-through;color:#576f70}
+    #personal-space .day-checklist [data-remove-item]{background:transparent;color:#506967;min-height:44px;padding:4px 6px;font-size:13px;box-shadow:none;border:0;cursor:pointer}
+    #personal-space .day-checklist [data-remove-item]:hover{text-decoration:underline}
+    .checklist-tomorrow:empty{display:none}
+    .checklist-tomorrow ul{margin:5px 0 12px;padding-left:22px;overflow-wrap:anywhere}
     #personal-space .records-day .day-handover-edit textarea{width:100%;min-height:110px;resize:vertical;line-height:1.5;box-sizing:border-box}
     #personal-space .records-day #day-handover-text{min-height:15rem;field-sizing:content;max-height:max(20rem,65vh);font-size:16px;line-height:1.6;color:#203d43;background:#fff;padding:14px;border:1px solid #87aba9;border-radius:8px}
     #personal-space .records-day #day-handover-help{margin:0;font-size:15px;color:#3c595f}
@@ -1196,6 +1210,45 @@
     return matches.find(d=>d.id===id)||matches[0]||blankDay(date);
   }
   function isSavedDay(d){return rows.some(r=>r.id===d.id&&r.record_date===d.date);}
+  // Private changes belong only to the selected day. Derive carry over when
+  // reading a later date, without writing to a future note or its email.
+  const checklistHistory=new WeakMap(),checklistInputs=new WeakMap();
+  function checklistKey(text){return String(text||'').trim().replace(/\s+/g,' ').toLowerCase();}
+  function setChecklistItem(d,text,state){
+    const key=checklistKey(text);
+    if(!key||!['open','done','removed'].includes(state))return;
+    const items=Array.isArray(d.dayChecklist)?d.dayChecklist:[];
+    const index=items.findIndex(item=>checklistKey(item?.text)===key);
+    const item={text:text.trim(),state};
+    d.dayChecklist=items.slice();
+    if(index<0)d.dayChecklist.push(item);
+    else d.dayChecklist[index]=item;
+  }
+  function dayChecklistItems(d,records=rows){
+    if(!checklistHistory.has(records)){
+      const history=records.filter(r=>typeof r.outcome==='string'&&r.outcome.includes('"dayChecklist"'))
+        .map(asDaily).filter(day=>Array.isArray(day?.dayChecklist))
+        .reverse().sort((a,b)=>a.date.localeCompare(b.date));
+      checklistHistory.set(records,history);
+    }
+    const tasks=new Map();
+    function apply(day,current){
+      if(!Array.isArray(day.dayChecklist))return;
+      for(const item of day.dayChecklist){
+        if(typeof item?.text!=='string')continue;
+        const key=checklistKey(item.text);
+        if(!key)continue;
+        if(item.state==='removed'||(!current&&item.state==='done'))tasks.delete(key);
+        else if(item.state==='open'||item.state==='done')tasks.set(key,{text:item.text,done:item.state==='done'});
+      }
+    }
+    for(const day of checklistHistory.get(records)){
+      if(day.date>=d.date)break;
+      apply(day,false);
+    }
+    apply(d,true);
+    return [...tasks.values()];
+  }
   const savedDayIndexes=new WeakMap();
   function savedDayPicker(d){
     if(!savedDayIndexes.has(rows)){
@@ -1811,7 +1864,7 @@ function automaticHandoverLines(d){
       d.notes?.outcome?.trim()?'Support and goal outcome: '+d.notes.outcome.trim():''
     ];
     const summary=[...daySections(d),...Object.values(extraDayLines(d)),...reviewAnswers].filter(Boolean).join('\n\n');
-    if(!summary&&!d.notes?.handover?.trim()&&!(typeof d.handoverOverride==='string'&&d.handoverOverride.trim()))throw Error('Add something to your day before saving.');
+    if(!summary&&!d.dayChecklist?.length&&!d.notes?.handover?.trim()&&!(typeof d.handoverOverride==='string'&&d.handoverOverride.trim()))throw Error('Add something to your day before saving.');
     if(payload.length>8000||summary.length>8000)throw Error('This record is too long. Shorten the optional comments before saving.');
     return {id:d.id,kind:'evidence',status:'done',title:'My day, '+formatDate(d.date),record_date:d.date,due_date:'',notes:summary,outcome:payload,link:'',amount_cents:null,direction:null,effectiveness:null};
   }
@@ -1970,10 +2023,27 @@ function automaticHandoverLines(d){
     };
     try{google.script.run.withSuccessHandler(finish).withFailureHandler(()=>finish(null)).SUPPORT_APP_nextVisitor(date,'','nightly');}catch{finish(null);}
   }
+  function checklistRows(tasks){
+    return tasks.map((task,i)=>'<div class="checklist-item"><label><input type="checkbox" data-check-item="'+i+'"'+(task.done?' checked':'')+'><span>'+safe(task.text)+'</span></label>'+
+      '<button type="button" data-remove-item="'+i+'" aria-label="Remove '+safe(task.text)+'">Remove</button></div>').join('');
+  }
+  function checklistTomorrow(tasks){
+    const open=tasks.filter(t=>!t.done);
+    return open.length?'<div class="journal-question-title">Unfinished tasks</div><ul>'+open.map(t=>'<li>'+safe(t.text)+'</li>').join('')+'</ul>':'';
+  }
+  function checklistMarkup(d,tasks){
+    return '<section class="day-checklist" aria-labelledby="checklist-title"><h3 id="checklist-title">Tasks for today</h3>'+
+      '<p class="journal-hint" id="checklist-hint">Unchecked tasks carry over when you save. This list stays private.</p>'+
+      '<div data-check-items>'+checklistRows(tasks)+'</div>'+
+      '<div class="checklist-compose"><input type="text" data-check-input aria-label="New task" aria-describedby="checklist-hint" placeholder="Add a task" maxlength="240" autocomplete="off" enterkeyhint="done" value="'+safe(checklistInputs.get(d)||'')+'">'+
+      '<button type="button" class="personal-action" data-check-add>Add task</button></div>'+
+      '<span class="day-sr" data-check-status role="status"></span></section>';
+  }
   function dayMarkup(){
     const d=dailyDraft;
     if(!d)return '<p class="personal-meta">Loading your private form…</p>';
     const editing=isSavedDay(d);
+    const checklist=dayChecklistItems(d);
     if(dayAppointmentSelected(d))prefillDayAppointment(d,calendarForDay(d.date));
     if(!editing){prefillSupportPerson(d);prefillSupportHours(d);}
     prepareAchievementDraft(d);
@@ -2061,10 +2131,10 @@ function automaticHandoverLines(d){
       '<button type="button" data-clear-pace '+(paceValue?'':'hidden')+'>Clear pace</button></fieldset>';
     const earlierAnswers=editing&&earlierHandoverAnswers(d).length?'<button type="button" class="personal-action" data-add-earlier-answers>Add earlier written answers</button>':'';
     const observations=textField('observation',supportReflectionLabel)+cards('goals','Goal category',dayGoalLabels,[...goals])+textField('goals','Add detail about goals')+textField('outcome','What happened with my goal or support?')+
-      '<h3>Tomorrow</h3>'+pace+priorities+previousPlans+'<div class="records-handover-note day-handover-edit"><h3>Handover email</h3><label id="day-handover-label" for="day-handover-text">'+safe(handoverRecipientLabel(d.date))+'</label><textarea id="day-handover-text" data-handover-draft-text rows="10" aria-describedby="day-handover-help" placeholder="Your summary and written answers will appear here.">'+safe(editableHandoverText(d))+'</textarea><p id="day-handover-help" class="journal-hint">When you save, the handover email and temporary note link for this day use this wording.</p>'+earlierAnswers+'<button type="button" class="personal-action" data-handover-reset '+(typeof d.handoverOverride==='string'?'':'hidden')+'>Use automatic wording</button>'+ (d.notes.handover?textField('handover','Previous note'):'')+'</div>';
+      '<h3>Tomorrow</h3><div class="checklist-tomorrow" data-check-tomorrow>'+checklistTomorrow(checklist)+'</div>'+pace+priorities+previousPlans+'<div class="records-handover-note day-handover-edit"><h3>Handover email</h3><label id="day-handover-label" for="day-handover-text">'+safe(handoverRecipientLabel(d.date))+'</label><textarea id="day-handover-text" data-handover-draft-text rows="10" aria-describedby="day-handover-help" placeholder="Your summary and written answers will appear here.">'+safe(editableHandoverText(d))+'</textarea><p id="day-handover-help" class="journal-hint">When you save, the handover email and temporary note link for this day use this wording.</p>'+earlierAnswers+'<button type="button" class="personal-action" data-handover-reset '+(typeof d.handoverOverride==='string'?'':'hidden')+'>Use automatic wording</button>'+ (d.notes.handover?textField('handover','Previous note'):'')+'</div>';
     const dayDateLabel=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(d.date+'T12:00:00Z'));
     const dayDateMarkup='<div class="records-day-date"><span>Date</span><div class="records-date-display"><button type="button" data-day-date-step="-1" aria-label="Previous day">‹</button><button type="button" data-change-day-date aria-label="Choose date, '+safe(dayDateLabel)+'"><time datetime="'+safe(d.date)+'">'+safe(dayDateLabel)+'</time></button><button type="button" data-day-date-step="1" aria-label="Next day">›</button><input type="date" aria-label="Date" tabindex="-1" data-day-date value="'+safe(d.date)+'"></div></div>';
-    return '<section class="personal-section records-day"><header><div><h2>My day</h2>'+savedDayPicker(d)+'</div>'+'</header><form data-daily-form><p class="journal-hint">Written answers are added to the handover email box. Your support person, worries and their reasons stay in My day. You can edit the email before saving.</p><div class="records-day-start">'+dayDateMarkup+hoursMarkup+supportPersonMarkup+'</div>'+panel(0,wellbeing)+'<section class="records-reflect-section" id="journal-reflect">'+capacity+'</section>'+panel(1,support)+panel(2,observations)+previousSharing+'<div class="records-save-row"><p role="status">'+safe(dayMessage)+'</p><button type="button" class="personal-action" data-late-day-open '+(saving||!editing||(typeof dirty!=='undefined'&&dirty)?'disabled title="Save changes first"':'')+'>Send late email</button><button type="button" class="personal-action" data-day-preview aria-expanded="'+showDayPreview+'">'+(showDayPreview?'Close handover preview':'Open handover preview')+'</button><button type="submit" class="personal-action primary" '+(saving?'disabled':'')+'>'+(saving?'Saving…':editing?'Save changes':'Save my day')+'</button></div></form>'+(showLateDayPreview?'<div data-late-day-panel>'+lateHandoverMarkup(d.date)+'</div>':'')+(showDayPreview?'<div class="records-preview"><h3>Handover email preview</h3><p>'+safe(formatDate(d.date))+'. This includes your current edits.</p><div data-day-mail>'+dayMailMarkup(d)+'</div><details class="preview-private"><summary>My private notes and previous selections</summary><div data-private-day-text>'+privateDayTextMarkup(d)+'</div><h3>Previously selected for handover</h3><pre data-draft-for="handover">'+safe(sharedDay(d,'handover')||'Nothing selected.')+'</pre><h3>Sunday email draft</h3><pre data-draft-for="sunday">'+safe(sharedDay(d,'sunday')||'Nothing selected.')+'</pre></details></div>':'')+'</section>';
+    return '<section class="personal-section records-day"><header><div><h2>My day</h2>'+savedDayPicker(d)+'</div>'+'</header><form data-daily-form><p class="journal-hint">Written answers are added to the handover email box. Your support person, worries and their reasons stay in My day. You can edit the email before saving.</p><div class="records-day-start">'+dayDateMarkup+hoursMarkup+supportPersonMarkup+'</div>'+checklistMarkup(d,checklist)+panel(0,wellbeing)+'<section class="records-reflect-section" id="journal-reflect">'+capacity+'</section>'+panel(1,support)+panel(2,observations)+previousSharing+'<div class="records-save-row"><p role="status">'+safe(dayMessage)+'</p><button type="button" class="personal-action" data-late-day-open '+(saving||!editing||(typeof dirty!=='undefined'&&dirty)?'disabled title="Save changes first"':'')+'>Send late email</button><button type="button" class="personal-action" data-day-preview aria-expanded="'+showDayPreview+'">'+(showDayPreview?'Close handover preview':'Open handover preview')+'</button><button type="submit" class="personal-action primary" '+(saving?'disabled':'')+'>'+(saving?'Saving…':editing?'Save changes':'Save my day')+'</button></div></form>'+(showLateDayPreview?'<div data-late-day-panel>'+lateHandoverMarkup(d.date)+'</div>':'')+(showDayPreview?'<div class="records-preview"><h3>Handover email preview</h3><p>'+safe(formatDate(d.date))+'. This includes your current edits.</p><div data-day-mail>'+dayMailMarkup(d)+'</div><details class="preview-private"><summary>My private notes and previous selections</summary><div data-private-day-text>'+privateDayTextMarkup(d)+'</div><h3>Previously selected for handover</h3><pre data-draft-for="handover">'+safe(sharedDay(d,'handover')||'Nothing selected.')+'</pre><h3>Sunday email draft</h3><pre data-draft-for="sunday">'+safe(sharedDay(d,'sunday')||'Nothing selected.')+'</pre></details></div>':'')+'</section>';
   }
   function dateKey(raw){
     const str=String(raw||'').trim(),iso=str.match(/^\d{4}-\d{2}-\d{2}/);if(iso)return iso[0];
@@ -3064,7 +3134,33 @@ function automaticHandoverLines(d){
       dayInputChanged();
       if(isAppointment)redrawDayControl(toggle);
     }
+    function updateChecklist(redrawItems,message){
+      const tasks=dayChecklistItems(dailyDraft);
+      if(redrawItems)el.querySelector('[data-check-items]').innerHTML=checklistRows(tasks);
+      el.querySelector('[data-check-tomorrow]').innerHTML=checklistTomorrow(tasks);
+      el.querySelector('[data-check-status]').textContent=message;
+      dayInputChanged();
+    }
+    function addChecklistItem(){
+      const input=el.querySelector('[data-check-input]');
+      const text=input.value.trim();
+      if(!text){input.focus();return;}
+      const tasks=dayChecklistItems(dailyDraft);
+      const index=tasks.findIndex(item=>checklistKey(item.text)===checklistKey(text));
+      input.value='';checklistInputs.delete(dailyDraft);
+      if(index>=0){
+        el.querySelector('[data-check-status]').textContent='Task already on the list.';
+        el.querySelector('[data-check-item="'+index+'"]').focus();
+        return;
+      }
+      setChecklistItem(dailyDraft,text,'open');
+      updateChecklist(true,'Task added.');
+      input.focus();
+    }
     el.onkeydown=event=>{
+      if(!saving&&dailyDraft&&event.key==='Enter'&&!event.isComposing&&event.target.matches('[data-check-input]')){
+        event.preventDefault();addChecklistItem();return;
+      }
       if(saving||!dailyDraft||!event.target.matches('[data-task-toggle]')||event.altKey||event.ctrlKey||event.metaKey)return;
       const status={ArrowLeft:1,ArrowRight:2,Delete:1,Backspace:1}[event.key];
       if(status===undefined)return;
@@ -3073,6 +3169,15 @@ function automaticHandoverLines(d){
     };
     el.onclick=event=>{
       const b=event.target.closest('button');if(!b||saving)return;const d=b.dataset;
+      if(dailyDraft&&d.checkAdd!==undefined){addChecklistItem();return;}
+      if(dailyDraft&&d.removeItem!==undefined){
+        const index=Number(d.removeItem),task=dayChecklistItems(dailyDraft)[index];
+        if(!task)return;
+        setChecklistItem(dailyDraft,task.text,'removed');
+        updateChecklist(true,'Task removed.');
+        (el.querySelector('[data-remove-item="'+index+'"]')||el.querySelector('[data-check-input]')).focus({preventScroll:true});
+        return;
+      }
       if(dailyDraft&&d.taskToggle!==undefined){
         const row=b.closest('.records-task-row');
         updateTask(row,row.dataset.status==='2'?1:2);
@@ -3275,6 +3380,8 @@ function automaticHandoverLines(d){
       if(!saving&&dailyDraft&&!dailyDraft.assistance&&event.target.matches('[data-day-assistance]'))setDayAssistance(Math.round(Number(event.target.value))-1,Number(event.target.value));
     }
     el.oninput=event=>{if(saving)return;const target=event.target;
+    if(dailyDraft&&target.matches('[data-check-input]')){checklistInputs.set(dailyDraft,target.value);dayInputChanged();return;}
+    if(target.matches('[data-check-item]'))return;
     if(target.matches('[data-weekly-task-text]')&&weeklyTaskEditor){weeklyTaskEditor.text=target.value;return;}
     if(target.matches('[data-saved-note-search]')){const pos=target.selectionStart;savedNoteQuery=target.value;selectedSavedNote='';draw();const input=el.querySelector('[data-saved-note-search]');input?.focus();try{input?.setSelectionRange(pos,pos);}catch{}return;}
     if(dailyDraft&&target.matches('[data-handover-draft-text]')){dailyDraft.handoverOverride=target.value;dayInputChanged();return;}
@@ -3299,6 +3406,14 @@ function automaticHandoverLines(d){
       if(target.dataset.dayNote==='supportPerson'){autoWorkerDrafts.delete(dailyDraft);target.setCustomValidity('');syncPersonPicker(target);}const badge=target.closest('[data-day-text]')?.querySelector('.records-note-filled');if(badge)badge.textContent=target.value.trim()?'Has note':'';dayInputChanged();return;}if(dailyDraft&&target.matches('[data-day-anxiety]')){const raw=Number(target.value);if(!Number.isFinite(raw)||raw<0||raw>5)return;rememberSlider(dailyDraft,'anxiety',raw,0,5);dailyDraft.anxiety=Math.max(1,Math.round(raw));target.setAttribute('aria-valuetext',anxietyLabels[dailyDraft.anxiety]);dayInputChanged();const out=document.getElementById('records-anxiety-label');if(out)out.textContent=anxietyLabels[dailyDraft.anxiety];return;}const f=target.closest('form[data-form]');if(f)capture(f);};
     el.onchange=event=>{
       const target=event.target;
+      if(dailyDraft&&!saving&&target.dataset?.checkItem!==undefined){
+        const task=dayChecklistItems(dailyDraft)[Number(target.dataset.checkItem)];
+        if(task){
+          setChecklistItem(dailyDraft,task.text,target.checked?'done':'open');
+          updateChecklist(false,target.checked?'Removed from tomorrow.':'Added to tomorrow.');
+        }
+        return;
+      }
       if(dailyDraft&&!saving&&target.dataset?.worryReason!==undefined){
         const value=target.dataset.worryReason;
         if(worryReasonOptions.includes(value)){
@@ -3357,6 +3472,9 @@ function automaticHandoverLines(d){
   }
   async function saveDay(){
     if(saving||!dailyDraft||!allowed)return;
+    const pending=checklistInputs.get(dailyDraft)?.trim();
+    if(pending&&!dayChecklistItems(dailyDraft).some(task=>checklistKey(task.text)===checklistKey(pending)))setChecklistItem(dailyDraft,pending,'open');
+    checklistInputs.delete(dailyDraft);
     const ticket=version;let record;
     try{record=dailyRecord(dayForHandoverSave(dailyDraft));}catch(e){error=e.message;draw();return;}
     saving=true;error='';draw();
