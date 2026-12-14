@@ -142,3 +142,84 @@ test('Enter, Add task, check, remove and Save my day update the private list and
   assert.match(api.checklistMarkup(ctx.dailyDraft,api.dayChecklistItems(ctx.dailyDraft)),/data-check-item="0" checked/);
   assert.deepEqual(Array.from(api.dayChecklistItems(api.dayDraftFor('2026-12-15')),t=>t.text),['Post letter']);
 });
+
+test('All selected priorities and individual typed lines start tomorrow, not on the planning date',()=>{
+  const a=fixture(),plan=a.blankDay('2026-12-15');
+  plan.choices.priorities=['Groceries','Laundry','Food preparation','Getting out'];
+  plan.notes.priorities=' • Post parcel\r\n\r\n- Call library\n* Repair shelf\n1. Sweep porch\n2) Buy paper, pens and tape\nWater plants ';
+  a.save(plan);
+  assert.deepEqual(a.list(a.dayDraftFor(plan.date)),[]);
+  const expected=['Groceries','Laundry','Food preparation','Getting out','Post parcel','Call library',
+    'Repair shelf','Sweep porch','Buy paper, pens and tape','Water plants'].sort().map(text=>[text,false]);
+  assert.deepEqual(a.list(a.dayDraftFor('2026-12-16')),expected);
+  assert.deepEqual(a.list(a.dayDraftFor('2026-12-20')),expected);
+});
+
+test('Priorities merge with private reminders without sharing them or duplicating a task',()=>{
+  const a=fixture(),d=a.blankDay('2026-12-16');
+  d.choices.priorities=['Groceries'];
+  d.notes.priorities='1. groceries\n2. Call library\n• CALL   LIBRARY';
+  d.share={3:{handover:true,sunday:true}};
+  const original=a.save(d);
+  a.setChecklistItem(d,'Call library','open');
+  a.setChecklistItem(d,'Private reminder','open');
+  const saved=a.save(d);
+  assert.deepEqual(summary(saved,d.date),summary(original,d.date));
+  assert.deepEqual(panelSummary(saved,d.date),panelSummary(original,d.date));
+  assert.doesNotMatch(a.sharedDay(a.asDaily(saved),'sunday'),/Private reminder/);
+  const next=a.dayDraftFor('2026-12-17');
+  const names=a.list(next).map(([text])=>text.toLowerCase().replace(/\s+/g,' ')).sort();
+  assert.deepEqual(names,['call library','groceries','private reminder']);
+  assert.equal(a.sharedDay(next,'handover'),'');
+  assert.equal(a.sharedDay(next,'sunday'),'');
+});
+
+test('Checked and removed priorities stop carrying unless explicitly planned again for tomorrow',()=>{
+  const a=fixture(),plan=a.blankDay('2026-12-18');
+  plan.choices.priorities=['Laundry'];
+  plan.notes.priorities='Call library\nPost letter';
+  a.save(plan);
+  const day=a.dayDraftFor('2026-12-19');
+  a.setChecklistItem(day,'Laundry','done');
+  a.setChecklistItem(day,'Call library','removed');
+  a.save(day);
+  assert.deepEqual(a.list(a.dayDraftFor('2026-12-20')),[['Post letter',false]]);
+  assert.deepEqual(a.list(a.dayDraftFor('2026-12-24')),[['Post letter',false]]);
+  const revised=a.dayDraftFor(day.date);
+  revised.choices.priorities=['Laundry'];
+  revised.notes.priorities='• Call library';
+  a.save(revised);
+  assert.deepEqual(a.list(a.dayDraftFor(day.date)),[['Laundry',true],['Post letter',false]]);
+  assert.deepEqual(a.list(a.dayDraftFor('2026-12-20')),[['Call library',false],['Laundry',false],['Post letter',false]]);
+});
+
+test('The live checklist starts with the previous evening and respects edits to the plan',()=>{
+  const a=fixture();
+  const old=a.blankDay('2026-12-12'),plan=a.blankDay('2026-12-13');
+  old.notes.priorities='Older task';
+  plan.notes.priorities='Original wording';
+  a.save(old);a.save(plan);
+  const today=a.dayDraftFor('2026-12-14');
+  assert.deepEqual(a.list(today),[['Original wording',false]]);
+  plan.notes.priorities='Updated wording';
+  a.save(plan);
+  assert.deepEqual(a.list(today),[['Updated wording',false]]);
+  assert.deepEqual(a.list(a.dayDraftFor('2026-12-16')),[['Updated wording',false]]);
+});
+
+test('Typing specific tasks updates tomorrow in priority order without changing today',()=>{
+  const handlers=source.slice(source.indexOf('  function wire(el){'),source.indexOf('  async function keepMatch('));
+  const ctx={crypto,safe:String,formatDate:String,rows:[],saving:false,dirty:false,dayMessage:'',showDayPreview:false};
+  const a=runInNewContext(helpers+handlers+';({blankDay,wire,setChecklistItem,dayChecklistItems})',ctx);
+  const d=ctx.dailyDraft=a.blankDay('2026-12-15');
+  d.choices.priorities=['Laundry','Professional participation'];
+  a.setChecklistItem(d,'Collect parcel','open');
+  const list={},el={querySelector:q=>q==='[data-check-tomorrow]'?list:null,querySelectorAll:()=>[]};
+  a.wire(el);
+  const type=value=>el.oninput({target:{value,matches:()=>false,dataset:{dayNote:'priorities'},closest:()=>null}});
+  type('• laundry\n1. Phone library\nCollect parcel');
+  assert.match(list.innerHTML,/<li>Laundry<\/li><li>Work<\/li><li>Phone library<\/li><li>Collect parcel<\/li>/);
+  type('');
+  assert.doesNotMatch(list.innerHTML,/Phone library/);
+  assert.deepEqual(Array.from(a.dayChecklistItems(d),item=>item.text),['Collect parcel']);
+});
