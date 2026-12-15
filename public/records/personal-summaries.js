@@ -59,7 +59,7 @@ function ratingCounts(notes) {
     '<div><dt>' + label + '</dt><dd>' + count(totals[key], 'day') + '</dd></div>').join('') + '</dl>';
 }
 
-function quotedFields(notes, key, noValue) {
+function quotedFields(notes, key) {
   const datesByValue = new Map();
   for (const row of notes) {
     if (!written(row[key])) continue;
@@ -67,11 +67,28 @@ function quotedFields(notes, key, noValue) {
     if (!datesByValue.has(value)) datesByValue.set(value, []);
     datesByValue.get(value).push(row.date);
   }
-  if (!datesByValue.size) return '<p class="ps-absent">' + noValue + '</p>';
+  if (!datesByValue.size) return '';
   return '<ul class="ps-quotes">' + [...datesByValue].map(([value, dates]) =>
     '<li><span class="ps-words">' + html(value) + '</span>' +
     '<span class="ps-dates">' + dates.map(dateButton).join('') + '</span></li>'
   ).join('') + '</ul>';
+}
+
+const personalFields = [
+  ['support', 'What I had help with'],
+  ['assistance', 'Most help I needed'],
+  ['goal', 'My goals'],
+  ['outcome', 'What happened']
+];
+
+function recordedSections(notes, weekly = false, compact = false) {
+  const fields = compact ? personalFields.slice(0, 2) : personalFields;
+  return fields.map(([key, label]) => {
+    const entries = quotedFields(notes, key);
+    if (!entries) return '';
+    return weekly ? '<h4>' + label + '</h4>' + entries :
+      '<section class="ps-text-section"><h3>' + label + '</h3>' + entries + '</section>';
+  }).join('');
 }
 
 function weekList(weeks, compact) {
@@ -81,10 +98,7 @@ function weekList(weeks, compact) {
     const support = supportTime(week.notes);
     const detail = '<p class="ps-line"><span>Recorded support hours</span><strong>' + support.value + '</strong><small>' +
       support.coverage + '</small></p>' + '<h4>My day ratings</h4>' + ratingCounts(week.notes) +
-      '<h4>Support I received</h4>' + quotedFields(week.notes, 'support', 'No support description recorded.') +
-      '<h4>Highest assistance recorded</h4>' + quotedFields(week.notes, 'assistance', 'No assistance description recorded.') +
-      (!compact ? ['goal', 'outcome'].map(field => week.notes.some(note => written(note[field]))
-        ? '<h4>' + (field === 'goal' ? 'Goals in my notes' : 'Outcomes in my notes') + '</h4>' + quotedFields(week.notes, field, '') : '').join('') : '') +
+      recordedSections(week.notes, true, compact) +
       '<div class="ps-week-foot"><span class="ps-dates" aria-label="Dated notes">' + week.notes.map(n => dateButton(n.date)).join('') +
       '</span>' + weekButton(week) + '</div>';
     return '<li><details class="ps-week"><summary>' + title + '<small>' + count(week.notes.length, 'recorded day') +
@@ -99,22 +113,16 @@ export function weekSummariesHTML(props) {
 
 export function summariesHTML(props) {
   const {weeks, all, elapsed, name} = monthNotes(props);
-  const title = '<header class="ps-head"><h2 id="personal-summary-title">Monthly summary</h2><span>' + name + '</span></header>';
+  const title = '<h2 class="sr-only" id="personal-summary-title">' + name + '</h2>';
   if (!all.length) {
     return '<section class="ps-summary" aria-labelledby="personal-summary-title">' + title +
       '<p class="ps-no-notes">' + (elapsed ? 'No day notes for this month.' : 'This month is upcoming.') + '</p></section>';
   }
   const time = supportTime(all);
-  const personalFields = [
-    ['support', 'Support I received', 'No support description recorded.'],
-    ['assistance', 'Highest assistance recorded', 'No assistance description recorded.'],
-    ['goal', 'Goals in my notes', 'No goal recorded.'],
-    ['outcome', 'Outcomes in my notes', 'No outcome recorded.']
-  ];
   return '<section class="ps-summary" aria-labelledby="personal-summary-title">' + title +
     '<div class="ps-body"><div class="ps-totals"><div><h3>Days with a note</h3><strong>' + all.length + ' of ' + elapsed + '</strong>' +
     '</div><div><h3>Recorded support hours</h3><strong>' + time.value + '</strong><small>' + time.coverage + '</small></div></div>' +
     '<section class="ps-tones"><h3>My day ratings</h3>' + ratingCounts(all) + '</section>' +
-    personalFields.map(([field,label,empty]) => '<section class="ps-text-section"><h3>' + label + '</h3>' + quotedFields(all,field,empty) + '</section>').join('') +
+    recordedSections(all) +
     '<section class="ps-week-section"><h3>Week summaries</h3>' + weekList(weeks, false) + '</section></div></section>';
 }

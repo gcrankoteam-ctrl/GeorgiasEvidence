@@ -285,7 +285,7 @@ test('records tabs render without private entries, and sharing drafts do not cla
  const previousAppointment=api.dayMarkup();
  assert.match(previousAppointment,/data-task-toggle data-value="Appointment"[^>]*aria-pressed="true"/);
  assert.match(previousAppointment,/class="day-appointment-details"/);
- assert.ok(previousAppointment.indexOf('Appointment details')<previousAppointment.indexOf('Support received'));
+ assert.ok(previousAppointment.indexOf('Appointment details')<previousAppointment.indexOf('What I had help with'));
  scope.dailyDraft.appointment=false;
  const support={helped:['Communication','Laundry'],enabled:['Communicating','Autonomy','Old choice']};
  const prior=JSON.stringify(support);
@@ -313,14 +313,14 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.equal((day.match(/class="records-choice records-factor journal-factor"/g)||[]).length,9);
  assert.match(day,/id="journal-section-0"/);
  const combined=day.split('id="journal-reflect"')[1].split('<h3>Tomorrow</h3>')[0];
- assert.ok(day.indexOf('Goal category')>day.indexOf('Support received')&&day.indexOf('Goal category')<day.indexOf('<h3>Tomorrow</h3>'));
+ assert.ok(day.indexOf('Goal category')>day.indexOf('What I had help with')&&day.indexOf('Goal category')<day.indexOf('<h3>Tomorrow</h3>'));
  assert.match(combined,/>Support<\/span>/);
  assert.equal(combined.split('class="day-tile"').length-1,18);
  assert.equal(combined.split('data-day-level="').length-1,6);
  assert.match(combined,/data-day-assistance min="1" max="6"/);
  assert.match(combined,/data-day-choice="goals" data-value="Home and daily activities" aria-pressed="false"/);
  assert.match(combined,/data-day-choice="goals" data-value="Professional and creative pursuits"/);
- assert.equal(combined.split('Support received').length,2);
+ assert.equal(combined.split('What I had help with').length,2);
  assert.doesNotMatch(combined,/What did support allow me to do|data-choice-group="enabled"/);
  assert.equal(combined.split('data-day-choice="helped"').length-1,12);
  assert.equal(combined.split('data-day-choice="goals"').length-1,6);
@@ -331,7 +331,8 @@ test('records tabs render without private entries, and sharing drafts do not cla
  assert.match(combined,/data-day-choice="helped" data-value="Groceries"/);
  assert.equal(combined.split('data-day-choice="helped" data-value="Communication"').length,2);
  assert.doesNotMatch(combined,/data-day-choice="helped" data-value="Communicating"/);
- assert.ok(combined.indexOf('Things I did, helped with or participated in.')<combined.indexOf('Support received'));
+ assert.ok(combined.includes('What I did or helped with'));
+ assert.ok(combined.indexOf('What I did or helped with')<combined.indexOf('What I had help with'));
  assert.equal((combined.match(/>Shower\/get dressed</g)||[]).length,1);
  assert.doesNotMatch(combined,/aria-label="Clear answer for Shower\/get dressed"/);
  assert.doesNotMatch(combined,/data-day-share=|Include in handover|Include in Sunday email/);

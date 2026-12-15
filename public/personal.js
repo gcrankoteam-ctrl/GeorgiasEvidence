@@ -198,6 +198,7 @@
     #personal-space .saved-day-answer-value{font-weight:700;color:#17354f}
     #personal-space .saved-day-section h3{margin:0 0 4px;font-size:16px;color:#174f5b}
     #personal-space .saved-note-layout .note-item p{white-space:normal;overflow-wrap:anywhere}
+    #personal-space .saved-note-layout :is(.note-item p,.note-item .muted,.note-body,.saved-note-band-copy p){font-size:1rem;line-height:1.5}
     #personal-space .trend-evidence-table{width:100%;border-collapse:collapse;font-size:12px;text-align:left}
     #personal-space .trend-evidence-table caption{text-align:left;font-weight:650;padding:4px 0;color:#174f5b}
     #personal-space .trend-evidence-table th,#personal-space .trend-evidence-table td{padding:5px 6px;border-bottom:1px solid #dbe5e8;vertical-align:top}
@@ -266,7 +267,7 @@
     .records-duration-arrows{display:grid;grid-template-rows:1fr 1fr;border-left:1px solid #bbd4d7;align-self:stretch}
     .records-duration-arrows button{min-height:28px;font-size:15px;line-height:1}
     .records-duration-arrows button+button{border-top:1px solid #bbd4d7}
-    #personal-space .day-presets summary,.records-day .day-presets button.textbutton{width:fit-content;min-height:34px;line-height:34px;font-size:13px;font-weight:600;color:var(--teal);margin:0}
+    #personal-space .day-presets summary,.records-day .day-presets button.textbutton{width:fit-content;min-height:34px;line-height:34px;font-size:15px;font-weight:600;color:var(--teal);margin:0}
     #personal-space .day-presets .personal-chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
     #personal-space .day-presets .personal-chip{padding:4px 6px;min-width:44px}
     .day-presets .personal-meta{margin:0}
@@ -323,7 +324,7 @@
     #personal-space .records-day-text>summary{font-size:14px;font-weight:600;padding:4px 0}
     .records-day-text>summary::before{margin-right:6px;content:'+';width:20px;flex:none;text-align:center;font-size:21px;font-weight:400}
     .records-day-text[open]>summary::before{content:'−'}
-    .records-note-filled{margin-left:auto;font-size:13px;white-space:nowrap}
+    .records-note-filled{margin-left:auto;font-size:15px;white-space:nowrap}
     .records-day-text>div{padding:0 0 10px}
     #personal-space .records-day-text textarea,#personal-space .records-day-text input{display:block;font-size:16px;line-height:1.5;min-height:48px;background:#f8fbfb}
     .records-day .records-handover-note .journal-hint{margin-top:5px}
@@ -386,7 +387,7 @@
     .records-range{padding:12px 16px;background:var(--wash);border-radius:6px}
     .records-range label{display:block}
     .records-range output{float:right;font-weight:550;color:var(--accent);margin-left:8px}
-    .records-range-labels{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+    .records-range-labels{display:flex;justify-content:space-between;font-size:15px;color:var(--muted)}
     .records-save-row{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:10px;border-top:1px solid var(--rule);margin-top:16px;padding:16px 0 20px}
     .records-save-row p{color:var(--teal);margin:0 auto 0 0}
     .records-save-row p:empty{display:none}
@@ -519,7 +520,8 @@
 
     /* A single visual language for My day. Keep all controls and stored values intact. */
     #personal-space .records-day{--ink:#253e47;--teal:#17636b;--rule:#d3e0e1;--tint:#edf5f6;--gutter:clamp(12px,2.5vw,28px);padding:0 var(--gutter);border-radius:16px}
-    #personal-space .records-day>header{padding:20px 0 14px;border-bottom:1px solid var(--rule)}
+    #personal-space .records-day>header{padding:4px 0 12px;border-bottom:1px solid var(--rule)}
+    #personal-space .records-day>header .journal-hint{flex:1 1 22rem;max-width:58ch;margin:0}
     #personal-space .records-day>header>div{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;flex-wrap:wrap}
     #personal-space .records-day h2{font:750 25px/1.25 system-ui,sans-serif;letter-spacing:-.03em}
     #personal-space .records-day .saved-day-picker{margin:0;font-size:12px;min-width:170px}
@@ -542,7 +544,7 @@
     .day-wellbeing-layout{border:1px solid #e0e7eb;background:#fafbfc;border-radius:14px;padding:14px;gap:12px}
     .day-wellbeing-layout .day-mood-section{background:#eef2f7;padding:12px;border-radius:12px}
     .day-mood-wheel{max-width:190px}
-    .day-mood-actions{justify-content:center;font-size:12px}
+    .day-mood-actions{justify-content:center;font-size:15px}
     .day-mood-actions .personal-action{border-radius:8px}
     .records-day .records-rating .personal-chip{border-radius:8px!important}
     .day-wellbeing-extras{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
@@ -641,33 +643,42 @@
     @container (max-width:360px){.records-day .managed-task-groups{--managed-icon-size:48px}.records-day .managed-task-group[data-group="nurture"] .managed-task-tiles,.records-day .managed-task-group[data-group="maintain"] .managed-task-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.records-day .managed-task-group[data-group="hydrate"] .records-task-name{font-size:10px}}
 
     /* Typography and rhythm for the complete My Day form. */
-    #personal-space .records-day{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:14px;line-height:1.5;letter-spacing:0;color:#253e47}
+    #personal-space .records-day{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.5;letter-spacing:0;color:#253e47}
     #personal-space .records-day :is(button,input,select,textarea,summary,output,legend,label){font-family:inherit}
     #personal-space .records-day h2{font-size:24px;line-height:1.25;font-weight:700;letter-spacing:-.025em}
     #personal-space .records-day-section>summary{font-size:18px;font-weight:700;line-height:1.35;letter-spacing:-.015em}
     #personal-space .records-day .records-task-matrix>legend{font-size:18px;font-weight:700;line-height:1.4;color:#245f60;letter-spacing:-.015em;margin:0 0 12px}
     #personal-space .records-day-section[data-day-panel="2"]>.records-section-body>h3{font-size:18px;font-weight:700;line-height:1.35;letter-spacing:-.015em;padding:12px 14px;background:#f1ede7;border-radius:12px;color:#6e5747}
-    #personal-space .records-day :is(h3,.journal-question-title,.records-choice:not(.records-hours)>legend,.records-range label){font-size:15px;line-height:1.4;font-weight:650;letter-spacing:0}
+    #personal-space .records-day :is(h3,.journal-question-title,.records-choice:not(.records-hours)>legend,.records-range label){font-size:16px;line-height:1.4;font-weight:650;letter-spacing:0}
     #personal-space .records-day .records-task-matrix>legend{font-size:18px;letter-spacing:-.015em}
-    #personal-space .records-day .day-mood-section h3{font-size:15px;font-weight:650}
-    #personal-space .records-day .journal-factor-title{font-size:13.5px;font-weight:600;line-height:1.35}
-    #personal-space .records-day .records-rating .personal-chip{font-size:13px;font-weight:600;line-height:1.25}
-    #personal-space .records-day .records-choice-chip,#personal-space .records-day .day-approach>.personal-chips>button{font-size:14px;font-weight:450;line-height:1.4;text-align:left}
-    #personal-space .records-day .day-extra-risk label{font-size:14px;font-weight:450;line-height:1.4}
-    #personal-space .records-day .day-cards .day-tile{font-size:13px;font-weight:550;line-height:1.35}
-    #personal-space .records-day .managed-task-name,#personal-space .records-day .records-task-name{font-size:13px;font-weight:550;line-height:1.35;letter-spacing:0}
-    #personal-space .records-day .records-task-answer{font-size:11px;font-weight:500}
-    #personal-space .records-day .records-day-text>summary{font-size:14px;font-weight:550;line-height:1.4}
-    #personal-space .records-day .personal-meta,#personal-space .records-day .journal-hint{font-size:12px;line-height:1.5;font-weight:400}
-    #personal-space .records-day .saved-day-picker,#personal-space .records-day .records-day-date,#personal-space .records-day .records-day-person,#personal-space .records-day .records-hours legend{font-size:13px;font-weight:600}
-    #personal-space .records-day .records-person-values,#personal-space .records-day .records-date-display time{font-size:14px;font-weight:550}
+    #personal-space .records-day .day-mood-section h3{font-size:16px;font-weight:650}
+    #personal-space .records-day .journal-factor-title{font-size:15px;font-weight:600;line-height:1.35}
+    #personal-space .records-day .records-rating .personal-chip{font-size:15px;font-weight:600;line-height:1.25}
+    #personal-space .records-day .records-choice-chip,#personal-space .records-day .day-approach>.personal-chips>button{font-size:15px;font-weight:450;line-height:1.4;text-align:left}
+    #personal-space .records-day .day-extra-risk label{font-size:15px;font-weight:450;line-height:1.4}
+    #personal-space .records-day .day-cards .day-tile{font-size:15px;font-weight:550;line-height:1.35}
+    #personal-space .records-day .managed-task-name,#personal-space .records-day .records-task-name{font-size:15px;font-weight:550;line-height:1.35;letter-spacing:0}
+    #personal-space .records-day .records-task-answer{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    #personal-space .records-day .records-task-row[data-status="2"]::after{content:"";position:absolute;right:7px;top:4px;width:6px;height:11px;border:solid #226341;border-width:0 3px 3px 0;transform:rotate(45deg);pointer-events:none}
+    #personal-space .records-day :is(.records-task-name,.day-tile span,.records-rating .personal-chip span){overflow-wrap:anywhere;min-width:0}
+    #personal-space .records-day .records-duration-control label{font-size:15px}
+    #personal-space .records-day .records-duration-unit{min-width:0;container-type:inline-size}
+    @container(max-width:150px){
+      .records-duration-unit .records-duration-control{grid-template-columns:minmax(0,1fr) 36px;gap:0}
+      .records-duration-unit .records-duration-control label{grid-row:2;grid-column:1;text-align:center;padding:0 0 4px;overflow-wrap:anywhere}
+      .records-duration-unit .records-duration-arrows{grid-row:1/3;grid-column:2}
+    }
+    #personal-space .records-day .records-day-text>summary{flex-wrap:wrap;font-size:16px;font-weight:550;line-height:1.4}
+    #personal-space .records-day .personal-meta,#personal-space .records-day .journal-hint{font-size:15px;line-height:1.5;font-weight:400;color:#3c595f}
+    #personal-space .records-day .saved-day-picker,#personal-space .records-day .records-day-date,#personal-space .records-day .records-day-person,#personal-space .records-day .records-hours legend{font-size:15px;font-weight:600}
+    #personal-space .records-day .records-person-values,#personal-space .records-day .records-date-display time{font-size:15px;font-weight:550}
     #personal-space .records-day .records-duration-control input{font-size:18px;font-weight:600}
-    #personal-space .records-day .day-levels button,#personal-space .records-day .day-extra .personal-chip{font-size:13px;font-weight:500;line-height:1.35}
-    #personal-space .records-day .records-save-row button{font-size:14px;font-weight:600}
+    #personal-space .records-day .day-levels button,#personal-space .records-day .day-extra .personal-chip{font-size:15px;font-weight:500;line-height:1.35}
+    #personal-space .records-day .records-save-row button{font-size:15px;font-weight:600}
     #personal-space .records-day .records-section-body,#personal-space .records-day .records-reflect-section{gap:14px}
     #personal-space .records-day .records-day-text>summary:hover{background:#f5f8f8;box-shadow:none}
     #personal-space .records-day .records-day-text>div{padding-top:8px}
-    @container (max-width:540px){#personal-space .records-day h2{font-size:22px}#personal-space .records-day-section>summary,#personal-space .records-day .records-task-matrix>legend,#personal-space .records-day-section[data-day-panel="2"]>.records-section-body>h3{font-size:17px}#personal-space .records-day .records-task-name{font-size:12px}}
+    @container (max-width:540px){#personal-space .records-day h2{font-size:22px}#personal-space .records-day-section>summary,#personal-space .records-day .records-task-matrix>legend,#personal-space .records-day-section[data-day-panel="2"]>.records-section-body>h3{font-size:17px}}
 
     /* Four main headings, one hierarchy. Field headings remain smaller. */
     #personal-space .records-day .records-day-section>summary,
@@ -684,7 +695,7 @@
     #personal-space .records-day .records-task-matrix{min-width:0}
     #personal-space .records-day .records-choice:not(.records-task-matrix):not(.records-hours)>legend,
     #personal-space .records-day .day-extra h3,#personal-space .records-day .day-appointment-details>h3,
-    #personal-space .records-day .journal-question-title{font-size:15px;font-weight:650;line-height:1.4;letter-spacing:0}
+    #personal-space .records-day .journal-question-title{font-size:16px;font-weight:650;line-height:1.4;letter-spacing:0}
     @container(max-width:540px){#personal-space .records-day .records-day-section>summary,#personal-space .records-day .records-task-matrix>legend,#personal-space .records-day .records-day-section[data-day-panel="2"]>.records-section-body>h3{font-size:17px;min-height:46px;padding:11px 12px}}
 
     /* Keep the illustrated reflection compact without changing image size. */
@@ -704,7 +715,7 @@
     #personal-space .records-day .records-reflect-section .managed-task-groups{--managed-icon-size:var(--day-illustration-size)}
     #personal-space .records-day .day-cards[data-choice-group="helped"] .day-tile .managed-picture{width:var(--day-illustration-size);height:var(--day-illustration-size);flex:none}
     #personal-space .records-day .records-reflect-section .managed-task-tiles .records-task-row [data-task-toggle]{min-height:76px}
-    #personal-space .records-day .records-reflect-section .managed-task-name,#personal-space .records-day .records-reflect-section .records-task-name{font-size:13px}
+    #personal-space .records-day .records-reflect-section .managed-task-name,#personal-space .records-day .records-reflect-section .records-task-name{font-size:15px}
 
     /* The host app applies global typography, including important h3 rules. */
     #personal-space .records-day .records-day-section>summary,
@@ -716,7 +727,7 @@
     #personal-space .records-day .day-appointment-details>h3,
     #personal-space .records-day .records-choice:not(.records-task-matrix):not(.records-hours)>legend,
     #personal-space .records-day .journal-question-title{
-      font-size:15px!important;font-weight:650!important;line-height:1.4!important
+      font-size:16px!important;font-weight:650!important;line-height:1.4!important
     }
     @container(max-width:540px){#personal-space .records-day .records-day-section>summary,#personal-space .records-day .records-task-matrix>legend,#personal-space .records-day .records-day-section[data-day-panel="2"]>.records-section-body>h3{font-size:17px!important}}
 
@@ -732,7 +743,7 @@
     #personal-space .day-checklist .checklist-item label{display:flex;align-items:center;gap:10px;margin:0;min-height:44px;font-size:15px;font-weight:500;cursor:pointer;overflow-wrap:anywhere}
     #personal-space .day-checklist input[type=checkbox]{flex:none;width:21px;height:21px;min-height:0;margin:0;accent-color:#216761;cursor:pointer}
     .day-checklist input:checked+span{text-decoration:line-through;color:#576f70}
-    #personal-space .day-checklist [data-remove-item]{background:transparent;color:#506967;min-height:44px;padding:4px 6px;font-size:13px;box-shadow:none;border:0;cursor:pointer}
+    #personal-space .day-checklist [data-remove-item]{background:transparent;color:#506967;min-height:44px;padding:4px 6px;font-size:15px;box-shadow:none;border:0;cursor:pointer}
     #personal-space .day-checklist [data-remove-item]:hover{text-decoration:underline}
     #personal-space .records-day .checklist-tomorrow{display:grid;gap:6px;margin:10px 0 14px;background:none;border:0;padding:0}
     #personal-space .records-day .checklist-tomorrow label{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;font-size:15px;font-weight:650;color:var(--ink)}
@@ -796,7 +807,7 @@
     #personal-space .handover-mail .mail-swatch span{box-sizing:border-box;width:40px;height:40px;border:1px solid #a6b4bf;border-radius:50%;background-color:var(--mail-shade);flex:none}
     #personal-space .handover-note-reference{margin:14px 0 0;padding:12px 0;background:#fff;border-top:1px solid #c2d7da;max-width:780px;font:400 16px/1.55 Arial,Helvetica,sans-serif;color:#222}
     #personal-space .handover-note-reference h4{margin:0 0 5px;color:#174f5b;font-size:16px}
-    #personal-space .handover-mail .handover-note-reference>.handover-help{font:400 12px/1.45 Arial,Helvetica,sans-serif;color:#536e70;margin:0 0 8px}
+    #personal-space .handover-mail .handover-note-reference>.handover-help{font:400 15px/1.45 Arial,Helvetica,sans-serif;color:#536e70;margin:0 0 8px}
     #personal-space .handover-note-reference>div{margin-top:10px}
     #personal-space .handover-note-reference blockquote{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 10px;padding:8px 12px;border-left:4px solid #146082;background:#f7fafa}
     #personal-space .handover-mail .mail-more{margin:12px 0 0;padding:0;border:none;background:none}
@@ -1439,7 +1450,7 @@
     const medication=
       '<section class="day-extra"><h3>Additional medication</h3>'+Object.entries(medicationGroups).map(([group,options])=>'<fieldset class="records-choice"><legend>'+(group==='medicationDaytime'?'Daytime':'Last night')+'</legend><div class="personal-chips">'+options.map(value=>'<button type="button" class="personal-chip" data-extra-medication="'+safe(value)+'" data-extra-medication-group="'+group+'" aria-pressed="'+(e[group]===value)+'">'+safe(value)+'</button>').join('')+'</div></fieldset>').join('')+(extraMedicationOptions.includes(e.medication)?'<p class="personal-meta">Previous answer. '+safe(e.medication)+'</p>':'')+notes('medication','Medication details')+'</section>';
     const selectedReasons=recordedWorryReasons(e);
-    const reasons='<fieldset class="records-choice"><legend>Reasons for my worries</legend><p class="journal-hint">Worries and reasons stay in your day notes, not the handover email.</p><div class="day-extra-risk">'+
+    const reasons='<fieldset class="records-choice"><legend>Reasons for my worries</legend><div class="day-extra-risk">'+
       worryReasonOptions.map(value=>'<label><input type="checkbox" data-worry-reason="'+safe(value)+'" '+(selectedReasons.includes(value)?'checked':'')+'>'+safe(value)+'</label>').join('')+
       '</div></fieldset>';
     const worries='<section class="day-extra"><h3>My worries</h3><div class="day-extra-risk">'+[...new Set([...extraRiskOptions,...recordedRiskOptions(e)])].map(value=>'<label><input type="checkbox" data-extra-risk="'+safe(value)+'" '+(Array.isArray(e.risks)&&e.risks.includes(value)?'checked':'')+'>'+safe(value)+'</label>').join('')+'</div>'+reasons+notes('risks','Anything specific about the reasons')+'</section>';
@@ -2109,10 +2120,10 @@ function automaticHandoverLines(d){
   }
   function tomorrowField(tasks,day){
     const value=checklistTomorrow(tasks,day);
-    const hint=usesTomorrowList(day)?'The full list goes into the automatic handover draft, including unfinished tasks. You can edit the email below.':
-      'New or edited lines go into the handover draft. Unchanged private tasks stay private.';
+    const hint=usesTomorrowList(day)?'The whole list goes into the handover draft.':
+      'Only new or edited lines go into the handover draft.';
     return '<div class="records-day-text checklist-tomorrow" data-day-text="priorities">'+
-      '<label for="day-check-tomorrow"><span>Anything specific.</span><span class="journal-hint">Checklist for tomorrow</span></label>'+
+      '<label for="day-check-tomorrow"><span>Anything specific.</span></label>'+
       '<textarea id="day-check-tomorrow" data-day-note="priorities" data-check-tomorrow rows="'+Math.min(12,Math.max(3,value.split('\n').length+1))+'" aria-describedby="day-check-help" placeholder="One task per line">'+safe(value)+'</textarea>'+
       '<p class="journal-hint" id="day-check-help">'+hint+'</p></div>';
   }
@@ -2167,8 +2178,8 @@ function automaticHandoverLines(d){
     refreshEditedChecklist(day,previous);
   }
   function checklistMarkup(d,tasks){
-    const hint=usesTomorrowList(d)?'Unchecked tasks go into the Tomorrow list and the handover draft. Ticked tasks stay here.':
-      'Unchecked tasks carry over when you save. Tasks added here stay private.';
+    const hint=usesTomorrowList(d)?'Unticked tasks go on the Tomorrow list and into the handover draft.':
+      'Unticked tasks carry over. Tasks added here stay private.';
     return '<section class="day-checklist" aria-labelledby="checklist-title"><h3 id="checklist-title">Tasks for today</h3>'+
       '<p class="journal-hint" id="checklist-hint">'+hint+'</p>'+
       '<div data-check-items>'+checklistRows(tasks)+'</div>'+
@@ -2196,7 +2207,7 @@ function automaticHandoverLines(d){
     };
     const group=(key,label,ranked=false)=>{
       const selected=key==='helped'?supportAnswers(d.choices):d.choices[key]||[],visible=key==='appointmentChanges'?appointmentChangeOptions(d,selected):shownChoices(key,selected);
-      const hint=ranked?'<span class="journal-hint">Select in order of priority. Each selection and each line you type becomes a task for tomorrow.</span>':'';
+      const hint=ranked?'<span class="journal-hint">Select in order of priority.</span>':'';
       return '<div class="records-choice journal-question" data-choice-group="'+key+'" role="group" aria-labelledby="journal-question-'+key+'"><div class="journal-question-title" id="journal-question-'+key+'">'+safe(label)+hint+'</div><div class="personal-chips">'+visible.map(v=>chip(key,v,selected.includes(v),ranked?selected.indexOf(v)+1:0)).join('')+'</div></div>';
     };
     const rating=f=>'<div class="records-choice records-factor journal-factor" role="group" aria-labelledby="journal-factor-'+f[0]+'"><div class="journal-factor-title" id="journal-factor-'+f[0]+'">'+safe(f[1])+'</div><div class="records-rating">'+f[2].map((v,i)=>'<button type="button" class="personal-chip" data-day-rating="'+f[0]+'" data-score="'+f[3][i]+'" data-value="'+safe(v)+'" aria-pressed="'+(d.ratings[f[0]]===v)+'"><span class="records-score-symbol" aria-hidden="true"></span><span>'+safe(v)+'</span></button>').join('')+'</div></div>';
@@ -2236,8 +2247,8 @@ function automaticHandoverLines(d){
     const helped=supportAnswers(d.choices);
     const goals=new Set((d.choices.goals||[]).map(goalGroup));
     if(helped.includes('Autonomy'))goals.add(communicationGoal);
-    const support=cards('helped','Support received',daySupportTaskLabels,helped.filter(v=>v!=='Autonomy'))+
-      textField('support','What support enabled')+textField('maintained','What support helped maintain for me')+assistance+textField('assistance','Add detail about assistance')+
+    const support=cards('helped','What I had help with',daySupportTaskLabels,helped.filter(v=>v!=='Autonomy'))+
+      textField('support','What support enabled')+textField('maintained','What support helped maintain for me')+assistance+textField('assistance','How I was helped')+
       '<div class="day-wellbeing-extras day-worries-only">'+extraDayMarkup(d,'worries')+'</div>';
     const taskStatus=value=>{
       const status=(value==='Appointment'?dayAppointmentSelected(d):managedStatus(d.choices,value)===2)?2:1;
@@ -2251,27 +2262,27 @@ function automaticHandoverLines(d){
     const taskHelp='<span class="day-sr" id="day-task-help">Tap an illustration to mark it selected. Tap again to clear it.</span>';
     const groupedKeys=new Set(managedTileGroups.flatMap(g=>g[2].map(t=>t[0])));
     const tileGroup=(name,key,values)=>'<section class="managed-task-group" data-group="'+key+'" aria-label="'+safe(name)+'"><div class="managed-task-tiles">'+values.map(taskStatus).join('')+'</div></section>';
-    const dailyTasks='<fieldset class="records-choice records-task-matrix"><legend>Things I did, helped with or participated in.</legend>'+taskHelp+'<div class="managed-task-groups">'+managedTileGroups.map(g=>tileGroup(g[0],g[1],g[2].map(t=>t[0]))).join('')+tileGroup('Participate','other',taskRows.filter(v=>!groupedKeys.has(v)&&!['Eat','Drink','Self-care','Tidy room','Myra Care'].includes(v)))+'</div></fieldset>';
-    const capacity=dailyTasks+appointment+textField('unmanaged','Anything I could not manage.');
+    const dailyTasks='<fieldset class="records-choice records-task-matrix"><legend>What I did or helped with</legend>'+taskHelp+'<div class="managed-task-groups">'+managedTileGroups.map(g=>tileGroup(g[0],g[1],g[2].map(t=>t[0]))).join('')+tileGroup('Participate','other',taskRows.filter(v=>!groupedKeys.has(v)&&!['Eat','Drink','Self-care','Tidy room','Myra Care'].includes(v)))+'</div></fieldset>';
+    const capacity=dailyTasks+appointment+textField('unmanaged','What I could not manage');
     const priorities=group('priorities','Tasks I am putting off',true)+tomorrowField(checklist,d)+'<div class="records-range"><label>Anxiety about these things <output id="records-anxiety-label">'+safe(anxietyLabels[d.anxiety]||anxietyLabels[0])+'</output><input type="range" min="0" max="5" step="any" aria-valuetext="'+safe(anxietyLabels[d.anxiety]||anxietyLabels[0])+'" data-day-anxiety value="'+sliderPosition(d,'anxiety',Number(d.anxiety||0),0,5)+'"></label><div class="records-range-labels"><span>Not anxious</span><span>Overwhelming</span></div></div><fieldset class="records-choice day-approach"><legend>How I want this approached</legend><div class="personal-chips">'+[...new Set([...approachChoices,...(d.approach?[d.approach]:[])])].map(v=>'<button type="button" class="personal-chip" data-day-approach="'+safe(v)+'" aria-pressed="'+(d.approach===v)+'">'+safe(v)+'</button>').join('')+'</div></fieldset>';
     const previousPlans=(d.choices.tomorrow?.length?group('tomorrow','Previously selected tasks'):'')+
       (d.choices.tomorrowHelp?.length?group('tomorrowHelp','Previously selected support'):'')+
       (d.notes.tomorrow||dayTextOpen.has('tomorrow')?textField('tomorrow','Previous notes for tomorrow.'):'');
     const savedSharing=[0,1,2,3].flatMap(i=>['handover','sunday'].filter(target=>d.share[i]?.[target]).map(target=>
       '<button type="button" class="personal-action" data-remove-sharing="'+i+'" data-target="'+target+'">Remove '+sharingGroups[i]+' from '+(target==='handover'?'handover':'Sunday email')+' draft</button>')).join('');
-    const previousSharing=savedSharing?(showDayPreview?'<div class="records-sharing" role="group" aria-label="Previously selected sharing">'+savedSharing+'</div>':'<p class="journal-hint">This entry has previous sharing selections. Open the handover preview to check or remove them.</p>'):'';
+    const previousSharing=savedSharing?(showDayPreview?'<div class="records-sharing" role="group" aria-label="Previously selected sharing">'+savedSharing+'</div>':'<p class="journal-hint">Check previous sharing selections in the handover preview.</p>'):'';
     const paceValue=d.choices.pace?.[0]||'';
     const paceIndex=compactChoices.pace.indexOf(paceValue);
-    const pace='<fieldset class="records-choice day-pace"><legend>Pace potentially needed</legend>'+
-      '<input type="range" data-day-pace min="0" max="2" step="any" value="'+sliderPosition(d,'pace',paceIndex===0||paceIndex===2?paceIndex:1,0,2)+'" aria-label="Pace potentially needed" aria-valuetext="'+safe(paceValue||'Not recorded')+'">'+
+    const pace='<fieldset class="records-choice day-pace"><legend>My pace for tomorrow</legend>'+
+      '<input type="range" data-day-pace min="0" max="2" step="any" value="'+sliderPosition(d,'pace',paceIndex===0||paceIndex===2?paceIndex:1,0,2)+'" aria-label="My pace for tomorrow" aria-valuetext="'+safe(paceValue||'Not recorded')+'">'+
       '<div class="records-range-labels"><span>Slower</span><span>Faster</span></div><output aria-live="polite">'+safe(paceValue||'Not recorded')+'</output>'+
       '<button type="button" data-clear-pace '+(paceValue?'':'hidden')+'>Clear pace</button></fieldset>';
     const earlierAnswers=editing&&earlierHandoverAnswers(d).length?'<button type="button" class="personal-action" data-add-earlier-answers>Add earlier written answers</button>':'';
     const observations=textField('observation',supportReflectionLabel)+cards('goals','Goal category',dayGoalLabels,[...goals])+textField('goals','Add detail about goals')+textField('outcome','What happened with my goal or support?')+
-      '<h3>Tomorrow</h3>'+pace+priorities+previousPlans+'<div class="records-handover-note day-handover-edit"><h3>Handover email</h3><label id="day-handover-label" for="day-handover-text">'+safe(handoverRecipientLabel(d.date))+'</label><textarea id="day-handover-text" data-handover-draft-text rows="10" aria-describedby="day-handover-help" placeholder="Your summary and written answers will appear here.">'+safe(editableHandoverText(d))+'</textarea><p id="day-handover-help" class="journal-hint">The next workers and anyone who wrote an included shift note get the same nightly email. Everyone on the To line can see this text and each other’s addresses. Save to update the email and temporary note link.</p>'+earlierAnswers+'<button type="button" class="personal-action" data-handover-reset '+(typeof d.handoverOverride==='string'?'':'hidden')+'>Use automatic wording</button>'+ (d.notes.handover?textField('handover','Previous note'):'')+'</div>';
+      '<h3>Tomorrow</h3>'+pace+priorities+previousPlans+'<div class="records-handover-note day-handover-edit"><h3>Handover email</h3><label id="day-handover-label" for="day-handover-text">'+safe(handoverRecipientLabel(d.date))+'</label><textarea id="day-handover-text" data-handover-draft-text rows="10" aria-describedby="day-handover-help" placeholder="Your summary and written answers will appear here.">'+safe(editableHandoverText(d))+'</textarea><p id="day-handover-help" class="journal-hint">The next workers and those who wrote the included shift notes get one email. Everyone sees this text and each other’s addresses. Saving updates the draft and temporary link.</p>'+earlierAnswers+'<button type="button" class="personal-action" data-handover-reset '+(typeof d.handoverOverride==='string'?'':'hidden')+'>Use automatic wording</button>'+ (d.notes.handover?textField('handover','Previous note'):'')+'</div>';
     const dayDateLabel=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(d.date+'T12:00:00Z'));
     const dayDateMarkup='<div class="records-day-date"><span>Date</span><div class="records-date-display"><button type="button" data-day-date-step="-1" aria-label="Previous day">‹</button><button type="button" data-change-day-date aria-label="Choose date, '+safe(dayDateLabel)+'"><time datetime="'+safe(d.date)+'">'+safe(dayDateLabel)+'</time></button><button type="button" data-day-date-step="1" aria-label="Next day">›</button><input type="date" aria-label="Date" tabindex="-1" data-day-date value="'+safe(d.date)+'"></div></div>';
-    return '<section class="personal-section records-day"><header><div><h2>My day</h2>'+savedDayPicker(d)+'</div>'+'</header><form data-daily-form><p class="journal-hint">Written answers are added to the handover email box. Your support person, worries and their reasons stay in My day. You can edit the email before saving.</p><div class="records-day-start">'+dayDateMarkup+hoursMarkup+supportPersonMarkup+'</div>'+checklistMarkup(d,checklist)+panel(0,wellbeing)+'<section class="records-reflect-section" id="journal-reflect">'+capacity+'</section>'+panel(1,support)+panel(2,observations)+previousSharing+'<div class="records-save-row"><p role="status">'+safe(dayMessage)+'</p><button type="button" class="personal-action" data-late-day-open '+(saving||!editing||(typeof dirty!=='undefined'&&dirty)?'disabled title="Save changes first"':'')+'>Send late email</button><button type="button" class="personal-action" data-day-preview aria-expanded="'+showDayPreview+'">'+(showDayPreview?'Close handover preview':'Open handover preview')+'</button><button type="submit" class="personal-action primary" '+(saving?'disabled':'')+'>'+(saving?'Saving…':editing?'Save changes':'Save my day')+'</button></div></form>'+(showLateDayPreview?'<div data-late-day-panel>'+lateHandoverMarkup(d.date)+'</div>':'')+(showDayPreview?'<div class="records-preview"><h3>Handover email preview</h3><p>'+safe(formatDate(d.date))+'. This includes your current edits.</p><div data-day-mail>'+dayMailMarkup(d)+'</div><details class="preview-private"><summary>My private notes and previous selections</summary><div data-private-day-text>'+privateDayTextMarkup(d)+'</div><h3>Previously selected for handover</h3><pre data-draft-for="handover">'+safe(sharedDay(d,'handover')||'Nothing selected.')+'</pre><h3>Sunday email draft</h3><pre data-draft-for="sunday">'+safe(sharedDay(d,'sunday')||'Nothing selected.')+'</pre></details></div>':'')+'</section>';
+    return '<section class="personal-section records-day"><header><div><h2 class="day-sr">My day</h2><p class="journal-hint">My written answers go into the handover draft. It leaves out my worries, reasons and the name in the support person field.</p>'+savedDayPicker(d)+'</div></header><form data-daily-form><div class="records-day-start">'+dayDateMarkup+hoursMarkup+supportPersonMarkup+'</div>'+checklistMarkup(d,checklist)+panel(0,wellbeing)+'<section class="records-reflect-section" id="journal-reflect">'+capacity+'</section>'+panel(1,support)+panel(2,observations)+previousSharing+'<div class="records-save-row"><p role="status">'+safe(dayMessage)+'</p><button type="button" class="personal-action" data-late-day-open '+(saving||!editing||(typeof dirty!=='undefined'&&dirty)?'disabled title="Save changes first"':'')+'>Send late email</button><button type="button" class="personal-action" data-day-preview aria-expanded="'+showDayPreview+'">'+(showDayPreview?'Close handover preview':'Open handover preview')+'</button><button type="submit" class="personal-action primary" '+(saving?'disabled':'')+'>'+(saving?'Saving…':editing?'Save changes':'Save my day')+'</button></div></form>'+(showLateDayPreview?'<div data-late-day-panel>'+lateHandoverMarkup(d.date)+'</div>':'')+(showDayPreview?'<div class="records-preview"><h3>Handover email preview</h3><p>'+safe(formatDate(d.date))+'. This includes your current edits.</p><div data-day-mail>'+dayMailMarkup(d)+'</div><details class="preview-private"><summary>My private notes and previous selections</summary><div data-private-day-text>'+privateDayTextMarkup(d)+'</div><h3>Previously selected for handover</h3><pre data-draft-for="handover">'+safe(sharedDay(d,'handover')||'Nothing selected.')+'</pre><h3>Sunday email draft</h3><pre data-draft-for="sunday">'+safe(sharedDay(d,'sunday')||'Nothing selected.')+'</pre></details></div>':'')+'</section>';
   }
   function dateKey(raw){
     const str=String(raw||'').trim(),iso=str.match(/^\d{4}-\d{2}-\d{2}/);if(iso)return iso[0];
@@ -2479,7 +2490,7 @@ function automaticHandoverLines(d){
   function savedNotesMarkup(){
     const month=selectedTrackerMonth(),query=savedNoteQuery.trim().toLowerCase(),entries=dayEntries().filter(d=>d.date.startsWith(month)).reverse().filter(d=>!query||[formatRecordDay(d.date),d.date,...daySections(d),...Object.values(extraDayLines(d))].join(' ').toLowerCase().includes(query));
     const selected=entries.find(d=>d.id===selectedSavedNote),note=selected||entries[0];
-    const titles=['Wellbeing','Support','Things I did, helped with or participated in','Observations and tomorrow'];
+    const titles=['Wellbeing','Support','What I did or helped with','Observations and tomorrow'];
     const answerLabels=new Set(['Support person','Support hours','Support helped with','Support','What support enabled','What support helped maintain for me','Highest level of assistance','Assistance details','Goal category','Goal details','Appointment','Appointment type','Effectiveness','What changed','Outcome','Things I managed','Things I could not manage','Other things I could not manage','Priorities','Details','Anxiety','How to approach this','Appreciation','Observation',supportReflectionLabel,'Pace for tomorrow','Tomorrow','Support tomorrow','Tomorrow details','Additional or PRN medication','Daytime medication','Last night medication','Medication notes','Risks and concerns','Risk notes','My worries','Reasons for my worries','Reason details']);
     const answerText=text=>String(text).split('\n').map(line=>{
       const i=line.indexOf(': '),label=i>=0?line.slice(0,i):'';
@@ -2581,7 +2592,7 @@ function automaticHandoverLines(d){
     const picker=fixedDate?'<strong>'+safe(formatRecordDay(fixedDate))+'</strong>':
       '<label>Date<select data-late-date>'+[today(),yesterday].map(day=>'<option value="'+safe(day)+'" '+(date===day?'selected':'')+'>'+safe(formatRecordDay(day))+'</option>').join('')+'</select></label>';
     return '<section class="personal-section handover-section" data-late-email-panel>'+(fixedDate?'<h2>Sent and scheduled</h2>':'')+
-      (p?'':'<p class="handover-help">The preview checks delivery and the next recipient. You can check yesterday at any time and today from 9 pm Melbourne time.</p>')+
+      (p?'':'<p class="handover-help">Check yesterday anytime, or today from 9 pm Melbourne time.</p>')+
       '<div class="handover-tools">'+picker+'<button type="button" class="personal-action" data-late-preview '+(lateHandoverBusy?'disabled':'')+'>'+(lateHandoverMode==='resend'?'Preview updated email':'Preview late email')+'</button></div>'+
       '<p role="status">'+(p&&!lateHandoverBusy?'':safe(lateHandoverMessage))+'</p>'+(p?handoverPreviewMarkup(p):'')+'</section>';
   }
@@ -2917,10 +2928,10 @@ function automaticHandoverLines(d){
       (last?'<p class="handover-help">Saved for '+safe(formatDate(last.date))+'. The sent email may differ.</p>'+handoverEmailActions(last,day,hour,true)+nextHandoverPreview(last,true):'<p>No previous handover is loaded.</p>')+
       sent+'<details class="handover-options"'+(lateOpen?' open':'')+'><summary>Check delivery or send a late email</summary>'+lateHandoverMarkup()+'</details></section>'+
       '<section class="personal-section handover-section"><header><h2>Upcoming Sunday email</h2><div class="handover-tools"><button type="button" class="personal-action" data-add-email-event="'+safe(handoverDatePlus(sunday,1))+'">Add event</button><button type="button" class="personal-action" data-add-email-task="'+safe(sunday)+'">Add task</button></div></header>'+
-      '<p class="handover-help">'+safe(formatRecordDay(sunday))+'. Preview uses the actual sender and current verified records, not a delivery receipt.</p>'+
+      '<p class="handover-help">'+safe(formatRecordDay(sunday))+'. Preview only.</p>'+
       sundayEmailPreview(sunday)+selections('sunday')+'</section>'+
       '<section class="personal-section handover-section"><h2>Handover history</h2>'+
-      '<p class="handover-help">Earlier saved handovers, newest first. These are not delivery receipts.</p>'+
+      '<p class="handover-help">Saved previews, not delivery receipts.</p>'+
       (history?'<div class="handover-list">'+history+'</div>':'<p>No earlier handovers are loaded.</p>')+'<div class="handover-tools">'+sent+weekly+'</div></section>';
   }
   function exportReview(){

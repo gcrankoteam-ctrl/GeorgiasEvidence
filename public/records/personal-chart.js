@@ -166,12 +166,13 @@ export function personalChartHTML({rows, month, week, table = false, measure = '
   const values = table ? weekTable(weeks, focus === 'all' ? keys : [focus], week) :
     visible.some(present) ? '<ul class="pc-key" aria-label="Chart measures">' + legend + '</ul>' + plot(weeks, visible, week) :
       '<p class="pc-empty-text">' + (hasNotes ? 'No recorded values for this measure.' : 'No day notes for this month.') + '</p>';
-  return '<section class="personal-chart" aria-labelledby="pc-title"><header class="pc-head"><h2 id="pc-title">Support hours and functionality</h2>'
+  return '<section class="personal-chart" aria-labelledby="pc-title"><header class="pc-head"><h2 id="pc-title">My weeks</h2>'
     + '<button type="button" class="pc-display" data-personal="table" aria-controls="pc-values">' + (table ? 'Show chart' : 'Show table') + '</button></header>'
     + '<div id="pc-values">' + values
     + (!table && (focus === 'mood' || focus === 'assistance') ? recordedLabels(weeks, focus, week) : '') + '</div>'
-    + '<label class="pc-picker"><span>Weekly measure</span><select data-personal="measure">' + options + '</select></label>'
-    + '<p class="pc-intro">' + (focus === 'all' ? 'Each bar counts days in my notes. The blue line shows the support time I recorded.' : fields[focus].help) + '</p>'
-    + (hasNotes && missing.length && !table ? '<p class="pc-missing">Unrecorded this month. ' + missing.join(', ') + '.</p>' : '')
-    + (hasNotes ? '<p class="pc-hint">Select a week to read the day notes behind it.</p>' : '') + '</section>';
+    + '<label class="pc-picker"><span>Show</span><select data-personal="measure">' + options + '</select></label>'
+    + (hasNotes && !table ? '<details class="pc-guide"><summary>About this chart</summary>'
+      + '<p class="pc-intro">' + (focus === 'all' ? 'Bars count days. The blue line shows support hours.' : fields[focus].help) + '</p>'
+      + (missing.length ? '<p class="pc-missing">Not recorded this month. ' + missing.join(', ') + '.</p>' : '')
+      + '</details>' : '') + '</section>';
 }

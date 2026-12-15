@@ -56,8 +56,8 @@ function monthlyRecordsHTML({rows,month,today}) {
   const minutes=timed.reduce((sum,row)=>sum+row.minutes,0);
   const hours=timed.length?(Math.floor(minutes/60)+' h'+(minutes%60?' '+minutes%60+' min':'')):'Not recorded';
   const coverage=elapsed?Math.min(100,entries.length/elapsed*100):0;
-  return '<section class="pr-month-summary" aria-labelledby="pr-month-summary-title"><h2 id="pr-month-summary-title">Monthly records</h2><div class="pr-month-stats">'
-    + '<div><span>Recorded support</span><strong>'+hours+'</strong><small>'+timed.length+' '+(timed.length===1?'day':'days')+' with hours recorded</small></div>'
+  return '<section class="pr-month-summary" aria-labelledby="pr-month-summary-title"><h2 id="pr-month-summary-title" class="sr-only">Monthly records</h2><div class="pr-month-stats">'
+    + '<div><span>Recorded support</span><strong>'+hours+'</strong>'+(timed.length?'<small>'+timed.length+' '+(timed.length===1?'day':'days')+' with hours recorded</small>':'')+'</div>'
     + '<div><span>Day notes</span><strong>'+entries.length+' of '+elapsed+' days</strong><span class="pr-month-progress" aria-hidden="true"><i style="width:'+coverage+'%"></i></span></div>'
     + '</div></section>';
 }
@@ -72,10 +72,10 @@ function recentDayNotesHTML({rows,today}) {
 }
 
 function contents(state,props) {
-  if (state.section === 'summaries') return disclosure(state,'summary','Monthly summary',summariesHTML(props))+disclosure(state,'workers','Worker support notes',supportNotesHTML(props));
+  if (state.section === 'summaries') return disclosure(state,'summary','Monthly summary',summariesHTML(props))+disclosure(state,'workers','Shift notes',supportNotesHTML(props));
   if (state.section === 'pack') return packHTML(props);
   // Keep the shade ribbon at full width and use the same chart/tracker layout as Support and Funding.
-  const left='<div class="pr-weekly">'+personalChartHTML(props)+'</div>'+recentDayNotesHTML(props)+ratingsHTML(props);
+  const left=recentDayNotesHTML(props)+'<div class="pr-weekly">'+personalChartHTML(props)+'</div>'+ratingsHTML(props);
   return '<div class="pr-dashboard">'+shadeTimelineHTML(props)+'<div class="pr-columns"><div class="pr-primary">'+left+'</div>'+personalTrackerHTML(props)+'</div></div>';
 }
 

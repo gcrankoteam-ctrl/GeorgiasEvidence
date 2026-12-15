@@ -237,8 +237,11 @@ test('Anything specific holds the whole checklist in one editable text box, with
   d.notes.priorities='Phone library';
   a.setChecklistItem(d,'Collect <parcel>','open');
   const markup=a.dayMarkup();
-  assert.match(markup,/id="day-handover-help"[^>]*>The next workers and anyone who wrote an included shift note get the same nightly email\./);
-  assert.match(markup,/Everyone on the To line can see this text and each other’s addresses\./);
+  assert.match(markup,/My written answers go into the handover draft\. It leaves out my worries, reasons and the name in the support person field\./);
+  assert.match(markup,/id="day-check-help">The whole list goes into the handover draft\./);
+  assert.match(markup,/Saving updates the draft and temporary link\./);
+  assert.match(markup,/id="day-handover-help"[^>]*>The next workers and those who wrote the included shift notes get one email\./);
+  assert.match(markup,/Everyone sees this text and each other’s addresses\./);
   assert.equal((markup.match(/data-check-tomorrow/g)||[]).length,1);
   const field=markup.match(/<textarea\b[^>]*data-check-tomorrow[^>]*>[\s\S]*?<\/textarea>/)?.[0];
   assert.ok(field);

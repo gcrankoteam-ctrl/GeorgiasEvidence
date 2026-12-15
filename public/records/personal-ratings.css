@@ -39,19 +39,11 @@
 }
 .chart-tabs button:hover:not([aria-pressed="true"]) { background: var(--surface); color: var(--ink); }
 .chart-tabs button:focus-visible { position: relative; }
-.chart-context, .chart-note {
+.chart-context {
   color: var(--muted);
   font: 400 .94rem/1.5 var(--sans);
 }
 .chart-context { margin: .85rem 0 .45rem; }
-.chart-note { margin-top: .65rem; padding-top: .8rem; border-top: 1px solid var(--line); }
-.chart-note button { text-decoration: underline; }
-.chart-scale {
-  margin: .12rem .62rem .65rem;
-  color: var(--muted);
-  font: 500 .875rem/1.4 var(--sans);
-  font-variant-numeric: tabular-nums;
-}
 .table-toggle {
   display: inline-flex;
   align-items: center;
@@ -165,7 +157,7 @@
 .pr-ratings .chart-row:disabled .bar-value { color: var(--muted); }
 .pr-ratings .chart-table button:disabled { text-decoration: none; }
 .pr-ratings button:focus-visible, .pr-shades button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.pr-shades .pr-shade-coverage { margin: .5rem 0 .8rem; font: 400 .94rem/1.5 var(--sans); color: var(--muted); }
+.pr-shades .pr-shade-coverage { margin: .3rem 0 .5rem; font: 400 .94rem/1.5 var(--sans); color: var(--muted); }
 .pr-shades .pr-shade-scroll {
   min-width: 0;
   overflow-x: auto;
@@ -174,8 +166,8 @@
 }
 .pr-shades .pr-shade-ribbon {
   display: grid;
-  grid-template-columns: repeat(var(--shade-days), minmax(32px,1fr));
-  min-width: calc(var(--shade-days) * 32px);
+  grid-template-columns: repeat(var(--shade-days), minmax(2.6rem,1fr));
+  min-width: calc(var(--shade-days) * 2.6rem);
   gap: 0;
   margin: 0;
   padding: 0;
@@ -231,7 +223,7 @@
   padding-top: .28rem;
   color: var(--muted);
   text-align: center;
-  font: 600 .7rem/1.15 var(--sans);
+  font: 600 .9rem/1.25 var(--sans);
   font-variant-numeric: tabular-nums;
 }
 .pr-shades .pr-shade-legend {
@@ -240,7 +232,7 @@
   gap: .35rem 1rem;
   margin: .38rem 0 0;
   color: var(--muted);
-  font: 500 .78rem/1.3 var(--sans);
+  font: 500 .94rem/1.4 var(--sans);
 }
 .pr-shades .pr-shade-legend-item {
   display: inline-flex;
@@ -256,7 +248,7 @@
 }
 .pr-shades .pr-shade-selection {
   margin-top: .55rem;
-  font: 600 .86rem/1.45 var(--sans);
+  font: 600 1rem/1.45 var(--sans);
   color: var(--ink);
 }
 @media (forced-colors: active) {

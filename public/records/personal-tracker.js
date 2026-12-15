@@ -67,8 +67,9 @@ function matrix(dates, notes, selected, today, period) {
 }
 
 function pairs(fields) {
-  return '<dl class="pt-values">' + fields.map(([label,value]) => '<div><dt>' + label + '</dt><dd' +
-    (value == null ? ' class="pt-unrecorded">Unrecorded' : '>' + escapeHTML(value)) + '</dd></div>').join('') + '</dl>';
+  const recorded = fields.filter(([, value]) => value != null);
+  return recorded.length ? '<dl class="pt-values">' + recorded.map(([label,value]) =>
+    '<div><dt>' + label + '</dt><dd>' + escapeHTML(value) + '</dd></div>').join('') + '</dl>' : '';
 }
 
 function detail(date, row, today, selectedDates, canEdit) {
@@ -87,10 +88,10 @@ function detail(date, row, today, selectedDates, canEdit) {
         (row ? 'Open saved day note' : 'Add day note') + '</button>';
     }
   }
-  if (!row) return start + heading + '<p>No day note for this date in this view.</p>' + edit + '</div>';
+  if (!row) return start + heading + '<p>No note for this day.</p>' + edit + '</div>';
   const fields = [
     ['Day rating', Object.hasOwn(ratings, row.rating) ? ratings[row.rating] : null], ['Today’s shade of blue', observation(row.shade)],
-    ['Recorded support hours', recordedTime(row.minutes)], ['Support I received', observation(row.support)], ['Highest assistance recorded', observation(row.assistance)],
+    ['Support hours', recordedTime(row.minutes)], ['Support I received', observation(row.support)], ['Most help I needed', observation(row.assistance)],
     ['My goal', observation(row.goal)], ['What happened', observation(row.outcome)]
   ];
   const additional = columns.slice(3).filter(col => col.key !== 'assistance').map(col => [col.label,observation(row[col.key])]);
@@ -99,8 +100,10 @@ function detail(date, row, today, selectedDates, canEdit) {
   const included = selectedDates.has(date);
   const pack = '<button type="button" class="pt-pack" data-personal="pack-toggle" data-date="' + date + '" aria-pressed="' + included + '">' +
     (included ? 'Remove from review pack' : 'Add to review pack') + '</button>';
-  return start + heading + '<p class="pt-from">' + (row.sourceIds?.length > 1 ? row.sourceIds.length + ' saved personal notes.' : 'My saved day note.') + '</p>' + note + pairs(fields) +
-    '<details class="pt-other"><summary>Activities and observations</summary>' + pairs(additional) + '</details>' +
+  const sources = row.sourceIds?.length > 1 ? '<p class="pt-from">' + row.sourceIds.length + ' saved notes.</p>' : '';
+  const more = pairs(additional);
+  return start + heading + sources + note + pairs(fields) +
+    (more ? '<details class="pt-other"><summary>Activities and observations</summary>' + more + '</details>' : '') +
     '<div class="pt-actions">' + pack + edit + '</div></div>';
 }
 
@@ -122,8 +125,9 @@ export function personalTrackerHTML({rows, month, week, day, today, rating, sele
   const ratingFilter = hasRating ? '<p class="pt-filter">' + ratings[rating] + '<button type="button" class="pt-all" data-personal="clear-rating">Clear rating</button></p>' : '';
   const coverage = noted.length + (noted.length === 1 ? ' day with a note' : ' days with notes');
   return '<section id="personal-tracker" aria-label="Monthly tracker"><slot name="monthly-grid">'+matrix(dates,notes,selected,today,period)+'</slot>'+
-    '<div class="pt-tracker"><header class="pt-head"><div class="pt-month-row"><p>'+period+'</p>'+
+    '<div class="pt-tracker">'+
+    (filtered || hasRating ? '<header class="pt-head"><div class="pt-month-row"><p>'+period+'</p>'+
     (filtered ? '<button type="button" class="pt-all" data-personal="all-weeks">Show whole month</button>' : '') +
-    '</div><p class="pt-coverage">'+coverage+'</p>'+ratingFilter+'</header>'+
+    '</div><p class="pt-coverage">'+coverage+'</p>'+ratingFilter+'</header>' : '')+
     detail(selected,notes.get(selected),today,selectedDates,canEdit)+'</div></section>';
 }

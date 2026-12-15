@@ -40,7 +40,10 @@ test('records overview aligns the monthly snapshot, full width shade ribbon, cha
   assert.match(html,/Recorded support<\/span><strong>1 h 30 min<\/strong><small>2 days with hours recorded/);
   assert.match(html,/Day notes<\/span><strong>3 of 13 days/);
   assert.ok(html.indexOf('id="personal-shade-timeline"')<html.indexOf('class="pr-columns"'));
-  assert.ok(html.indexOf('class="pr-weekly"')<html.indexOf('class="pr-notable"'));
+  assert.ok(html.indexOf('class="pr-notable"')>0);
+  assert.ok(html.indexOf('class="pr-notable"')<html.indexOf('class="pr-weekly"'));
+  assert.match(html,/<details class="pc-guide"><summary>About this chart<\/summary>/);
+  assert.doesNotMatch(html,/class="chart-note"|class="pc-hint"|My saved day note\.|class="pt-unrecorded"/);
   assert.ok(html.indexOf('class="pr-notable"')<html.indexOf('id="personal-tracker"'));
   assert.match(html,/class="pr-note-card" data-personal="open-day" data-date="2026-12-12"/);
   assert.match(html,/Recent &lt;raw&gt; note/);
@@ -53,7 +56,8 @@ test('records overview aligns the monthly snapshot, full width shade ribbon, cha
 });
 test('monthly cards do not report zero support when no duration was entered',t=>{
   const {view}=setup(t,[note('blank','2026-12-04',null,'Recorded words, no hours')]);
-  assert.match(view.innerHTML,/Recorded support<\/span><strong>Not recorded<\/strong><small>0 days with hours recorded/);
+  assert.match(view.innerHTML,/Recorded support<\/span><strong>Not recorded<\/strong>/);
+  assert.doesNotMatch(view.innerHTML,/0 days with hours recorded/);
   assert.match(view.innerHTML,/Day notes<\/span><strong>1 of 13 days/);
 });
 test('report pack remains separate from the dashboard and retains the evidence controls',t=>{
@@ -61,4 +65,25 @@ test('report pack remains separate from the dashboard and retains the evidence c
   assert.doesNotMatch(view.innerHTML,/class="pr-month-summary"|class="pr-dashboard"/);
   assert.match(view.innerHTML,/Generate from this month/);
   assert.match(view.innerHTML,/data-personal="pack-download"/);
+});
+
+test('the tracker keeps zero support and omits blank fields, without hiding the note or its controls',t=>{
+  const {view}=setup(t,[note('a','2026-12-02',0,'I went out')]);
+  const panel=view.innerHTML.split('id="personal-day-detail"')[1];
+  assert.match(panel,/I went out/);
+  assert.match(panel,/Support hours<\/dt><dd>0 minutes/);
+  assert.doesNotMatch(panel,/Unrecorded|My goal<\/dt>/);
+  assert.match(panel,/data-personal="pack-toggle"/);
+  assert.match(panel,/data-personal="edit"/);
+});
+
+test('monthly and weekly notes keep written answers without empty explanations',t=>{
+  const record=note('a','2026-12-02',1,'I went out');
+  record.notes.outcome='I called Sam';
+  const {view}=setup(t,[record],'summaries');
+  assert.match(view.innerHTML,/<summary>Shift notes<\/summary>/);
+  assert.match(view.innerHTML,/<h3>What happened<\/h3>/);
+  assert.match(view.innerHTML,/<h4>What happened<\/h4>/);
+  assert.match(view.innerHTML,/I called Sam/);
+  assert.doesNotMatch(view.innerHTML,/No support description recorded|No assistance description recorded|No goal recorded|<h3>My goals/);
 });

@@ -87,8 +87,7 @@ export function ratingsHTML({rows, month, today, rating, week, ratingsTable = fa
     + '<div class="chart-tabs" role="group" aria-label="Rating or time chart"><button type="button" data-personal="ratings-mode" data-mode="ratings" aria-pressed="'
     + !time + '">Day ratings</button><button type="button" data-personal="ratings-mode" data-mode="time" aria-pressed="' + time + '">Support time</button></div>'
     + '<p class="chart-context">' + coverage + '</p><div id="pr-ratings-values">' + (ratingsTable ? table(groups,time) : bars(groups,max)) + '</div>'
-    + (max && !ratingsTable ? '<p class="chart-scale">Scale, 0 to ' + (time ? duration(max) : count(max,'day')) + '.</p>' : '')
-    + '<p class="chart-note">Select a ' + (time ? 'week' : 'rating') + ' to see its dated entries in the tracker.</p></section>';
+    + '</section>';
 }
 
 // The midpoint colour gives neighbouring recorded days a continuous transition.
@@ -137,8 +136,8 @@ export function shadeTimelineHTML({rows, month, today, day}) {
   const legend = Object.entries(meanings).filter(([kind]) => entries.some(e => e.kind === kind)).map(([kind,label]) =>
     '<span class="pr-shade-legend-item" data-kind="' + kind + '"><span class="pr-shade-legend-swatch" aria-hidden="true"></span>' + label + '</span>').join('');
   const selected = entries.find(e => e.date === day);
-  return '<section class="pr-shades" id="personal-shade-timeline" aria-labelledby="pr-shades-title"><h2 id="pr-shades-title">Shade of blue timeline</h2>'
-    + '<p class="pr-shade-coverage">' + count(shaded,'day') + ' with a recorded shade in ' + monthFormat.format(monthDate) + '.</p>'
+  return '<section class="pr-shades" id="personal-shade-timeline" aria-labelledby="pr-shades-title"><h2 id="pr-shades-title">My shades of blue</h2>'
+    + '<p class="pr-shade-coverage">' + count(shaded,'day') + ' with a recorded shade</p>'
     + (days.length ? '<div class="pr-shade-scroll" tabindex="0" role="region" aria-label="Monthly shade timeline, scroll horizontally if needed"><ol class="pr-shade-ribbon" style="--shade-days:' + days.length + '" aria-label="Daily shades in date order">' + list + '</ol></div>' : '')
     + (legend ? '<div class="pr-shade-legend" aria-label="Timeline key">' + legend + '</div>' : '')
     + (selected ? '<p class="pr-shade-selection">' + Number(selected.date.slice(8)) + ' ' + name + ', ' + escape(selected.label || meanings[selected.kind]) + '</p>' : '')
