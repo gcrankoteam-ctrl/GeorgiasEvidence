@@ -71,25 +71,33 @@ test('recorded values, week and rating selections, shade dates and original note
   assert.match(view.innerHTML, /No day notes for this month/);
 });
 
-test('a refresh uses current saved notes and relocking drops selections across sessions', t => {
+test('all available evidence is included initially, exclusions survive refresh and relocking resets the private session', t => {
   const {host,mount} = withReview(t);
-  const view = mount([first,other],'pack');
-  view.action('pack-toggle',{date:first.date});
-  assert.match(view.innerHTML, /class="pp-evidence"/);
-  assert.match(view.innerHTML, /First attempt completed/);
-  mount([{...first, notes:{outcome:'Updated outcome'}}],'pack');
-  assert.match(view.innerHTML, /Updated outcome/);
-  assert.doesNotMatch(view.innerHTML, /First attempt completed|2026-12-08/);
-  mount([other],'pack');
-  assert.doesNotMatch(view.innerHTML, /class="pp-evidence"|Updated outcome/);
+  const earlier={...first,id:'previous-month',date:'2026-11-03',notes:{outcome:'Earlier evidence'}};
+  const view=mount([first,other,earlier],'pack');
+  assert.match(view.innerHTML,/First attempt completed/);
+  assert.match(view.innerHTML,/Earlier evidence/);
+  assert.match(view.innerHTML,/Evidence included, 3/);
   view.action('pack-toggle',{date:other.date});
+  assert.match(view.innerHTML,/Evidence included, 2/);
+  mount([{...first,notes:{outcome:'Updated outcome'}},other,earlier],'pack');
+  assert.match(view.innerHTML,/Updated outcome/);
+  assert.doesNotMatch(view.innerHTML,/First attempt completed|Later attempt completed/);
+  view.action('pack-clear');
+  mount([first,other,earlier],'pack');
+  assert.match(view.innerHTML,/Evidence included, 0/);
+  view.action('pack-select-all');
+  assert.match(view.innerHTML,/Evidence included, 3/);
+  mount([other],'pack');
+  assert.doesNotMatch(view.innerHTML,/First attempt completed|Earlier evidence/);
   clearPersonalReview(host);
-  assert.deepEqual(host.shadowRoot.children, []);
-  const next = mount([other],'pack');
-  assert.doesNotMatch(next.innerHTML, /class="pp-evidence"/);
-  assert.match(next.innerHTML, /data-personal="pack-download" disabled/);
+  assert.deepEqual(host.shadowRoot.children,[]);
+  const next=mount([other],'pack');
+  assert.match(next.innerHTML,/Evidence included, 1/);
+  assert.match(next.innerHTML,/Later attempt completed/);
   mount([],'pack');
-  assert.doesNotMatch(next.innerHTML, /Later attempt completed|2026-12-08|class="pp-choice"/);
+  assert.match(next.innerHTML,/data-personal="pack-download" disabled/);
+  assert.doesNotMatch(next.innerHTML,/Later attempt completed|2026-12-08|class="pp-choice"/);
 });
 
 test('Deno serves the review entry point, adapter, components and styles as their correct file types', async () => {

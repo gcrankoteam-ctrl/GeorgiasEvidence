@@ -245,7 +245,8 @@ export function reportPreviewHTML(selection,draft,printable=false){
       const links=printable?'<div class="pp-report-links"><h4>Source evidence in the appendix</h4>'+linkList+linkWarning+'</div>':'<details class="pp-report-links"><summary>Linked source evidence, '+sources.length+'</summary>'+linkList+linkWarning+'</details>';
       // Do not fill a printed report with empty repeated template labels. Requested support
       // and the proposed hours remain visibly unspecified until the participant enters them.
-      const fields=reportFields.filter(([key])=>key!=='area').filter(([key])=>!printable||text(goal.fields?.[key])||['requested','frequency','duration'].includes(key));
+      const order=['support','recordedSupport','requested','frequency','duration','impact','independence','barriers','withoutSupport','maintenance','progress','goal','measure'];
+      const fields=order.map(key=>reportFields.find(([field])=>field===key)).filter(([key])=>!printable||text(goal.fields?.[key])||['requested','frequency','duration'].includes(key));
       return '<article class="pp-report-goal"><header class="pp-report-goal-head"><h3>'+escape(title)+'</h3></header><dl class="pp-report-fields">'+fields.map(([key,label])=>'<div class="pp-report-field-block pp-report-'+key+'"><dt>'+escape(label)+'</dt><dd'+(text(goal.fields?.[key])?'':' class="pp-report-missing"')+'>'+(text(goal.fields?.[key])?reportFieldHTML(goal.fields[key]):'Not specified')+'</dd></div>').join('')+'</dl>'+links+'</article>';
     }).join('')+'</section>';
 }

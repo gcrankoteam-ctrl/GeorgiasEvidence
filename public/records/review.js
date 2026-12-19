@@ -37,7 +37,7 @@ function resetFilter(state) {
 function visibleProps(state) {
   return {rows:state.rows.filter(row=>row.date.startsWith(state.month+'-')), allRows:state.rows,
     month:state.month, today:state.today, week:state.week, rating:state.rating, day:state.day, measure:state.measure,
-    shifts:state.shifts, selectedShifts:state.selectedShifts, goalRiskRecords:state.goalRiskRecords||[], selectedRecords:state.selectedRecords||new Set(), packQuery:state.packQuery||'',packFilter:state.packFilter||'all',reportDraft:state.reportDraft,reportOpen:state.openPanels?.has('report'),openPanels:state.openPanels,table:state.table, ratingsTable:state.ratingsTable, ratingsMode:state.ratingsMode, selectedDates:state.selectedDates, source:'personal'};
+    shifts:state.section==='pack'?(state.packShifts?[...state.packShifts.values()]:state.shifts):state.shifts, selectedShifts:state.selectedShifts, goalRiskRecords:state.goalRiskRecords||[], selectedRecords:state.selectedRecords||new Set(), packQuery:state.packQuery||'',packFilter:state.packFilter||'all',packAllMonths:state.packAllMonths,evidenceOpen:state.openPanels?.has('evidence'),appendixOpen:state.openPanels?.has('appendix'),reportDraft:state.reportDraft,reportOpen:state.openPanels?.has('report'),openPanels:state.openPanels,table:state.table, ratingsTable:state.ratingsTable, ratingsMode:state.ratingsMode, selectedDates:state.selectedDates, source:'personal'};
 }
 
 function disclosure(state,key,label,markup) {
@@ -153,6 +153,8 @@ function attachHandlers(state) {
       refreshReportPreview();
     }else if(dataset.personal==='pack-filter'&&state.section==='pack'){
       if(['all','goals','risks','days','shifts','selected'].includes(value)){state.packFilter=value;draw(state,'[data-personal="pack-filter"]');}
+    } else if(dataset.personal==='pack-period'&&state.section==='pack'){
+      state.packAllMonths=value==='all';draw(state,'[data-personal="pack-period"]');
     } else if (dataset.personal==='measure') {
       state.measure=value;
       draw(state,'[data-personal="measure"]');
@@ -180,7 +182,7 @@ function attachHandlers(state) {
     if(link?.dataset?.packSource){
       event.preventDefault();
       const target=view.querySelector('#'+link.dataset.packSource);
-      if(target){target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'start'});}
+      if(target){const appendix=target.closest('details.pp-preview');if(appendix){appendix.open=true;state.openPanels.add('appendix');}target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'start'});}
       return;
     }
     const button=event.target.closest('button[data-personal]');
@@ -226,7 +228,7 @@ function attachHandlers(state) {
       view.querySelector('[role="status"]').textContent=remove?'Day note removed from the review pack.':'Day note added to the review pack.';
     } else if (action==='shift-toggle') {
       const id=button.dataset.shift;
-      const note=state.shifts.find(s=>s.id===id)||state.selectedShifts.get(id);
+      const note=state.packShifts?.get(id)||state.shifts.find(s=>s.id===id)||state.selectedShifts.get(id);
       if(!note)return;
       if(state.selectedShifts.has(id))state.selectedShifts.delete(id);
       else state.selectedShifts.set(id,note);
@@ -239,14 +241,14 @@ function attachHandlers(state) {
       const draft=state.reportDraft;
       if(!draft.auto&&hasReportDraft(draft)&&!confirm('Replace the edited report with an automatic report from the evidence selection?'))return;
       if(!reportSelection().total){
-        const month=packCandidates({...visibleProps(state),packFilter:'all',packQuery:''});
+        const month=packCandidates({...visibleProps(state),packFilter:'all',packQuery:'',packAllMonths:state.packAllMonths});
         for(const row of month.days)state.selectedDates.add(row.date);
         for(const row of month.records)state.selectedRecords.add(row.id);
         for(const row of month.shifts)state.selectedShifts.set(row.id,row);
       }
       syncAutomaticDraft(reportSelection(),draft,true);
       state.openPanels.add('report');if(draft.goals[0])state.openPanels.add('area-'+draft.goals[0].id);draw(state,'#pp-preview-title',true);
-      view.querySelector('[role="status"]').textContent=reportSelection().total?'Automatic report generated from the selected evidence.':'No saved evidence for this month.';
+      view.querySelector('[role="status"]').textContent=reportSelection().total?'Automatic report generated from the selected evidence.':'No saved evidence available.';
     } else if (action==='report-add'&&state.section==='pack') {
       const draft=state.reportDraft;
       if(draft.goals.length>=20)return;
@@ -262,11 +264,11 @@ function attachHandlers(state) {
       if(state.selectedRecords.has(record.id))state.selectedRecords.delete(record.id);else state.selectedRecords.add(record.id);
       draw(state,'[data-personal="pack-record-toggle"][data-record="'+record.id+'"]');
       view.querySelector('[role="status"]').textContent=state.selectedRecords.has(record.id)?'Record added to the pack.':'Record removed from the pack.';
-    } else if (['pack-select-shown','pack-remove-shown','pack-clear'].includes(action)&&state.section==='pack') {
+    } else if (['pack-select-shown','pack-remove-shown','pack-clear','pack-select-all'].includes(action)&&state.section==='pack') {
       if(action==='pack-clear'){
         state.selectedDates.clear();state.selectedRecords.clear();state.selectedShifts.clear();
       }else{
-        const shown=packCandidates(visibleProps(state)),add=action==='pack-select-shown';
+        const shown=packCandidates(action==='pack-select-all'?{...visibleProps(state),packAllMonths:true,packFilter:'all',packQuery:''}:visibleProps(state)),add=action!=='pack-remove-shown';
         for(const r of shown.days){if(add)state.selectedDates.add(r.date);else state.selectedDates.delete(r.date);}
         for(const r of shown.records){if(add)state.selectedRecords.add(r.id);else state.selectedRecords.delete(r.id);}
         for(const r of shown.shifts){if(add)state.selectedShifts.set(r.id,r);else state.selectedShifts.delete(r.id);}
@@ -300,7 +302,7 @@ export function mountPersonalReview({host,notes,shifts=[],goalRiskRecords=[],mon
     const view=document.createElement('div');
     view.className='pr-view';
     root.replaceChildren(...links,view);
-    state={host,view,section:'overview',openPanels:new Set(),selectedDates:new Set(),selectedRecords:new Set(),selectedShifts:new Map(),packQuery:'',packFilter:'all',reportDraft:newReportDraft(),unidentifiedShifts:new Map(),week:0,rating:'',day:'',table:false,measure:'all',ratingsTable:false,ratingsMode:'ratings'};
+    state={host,view,section:'overview',openPanels:new Set(),selectedDates:new Set(),selectedRecords:new Set(),selectedShifts:new Map(),packQuery:'',packFilter:'all',packAllMonths:true,seenDates:new Set(),seenRecords:new Set(),seenShifts:new Set(),packShifts:new Map(),reportDraft:newReportDraft(),unidentifiedShifts:new Map(),week:0,rating:'',day:'',table:false,measure:'all',ratingsTable:false,ratingsMode:'ratings'};
     sessions.set(host,state);
     attachHandlers(state);
   }
@@ -319,7 +321,18 @@ export function mountPersonalReview({host,notes,shifts=[],goalRiskRecords=[],mon
     if(!state.unidentifiedShifts.has(signature))state.unidentifiedShifts.set(signature,'other-'+state.unidentifiedShifts.size);
     return {...s,id:state.unidentifiedShifts.get(signature)};
   }).sort((a,b)=>b.date.localeCompare(a.date)||Number(a.id)-Number(b.id));
-  for(const s of validShifts)if(state.selectedShifts.has(s.id))state.selectedShifts.set(s.id,s);
+  // Include newly available records by default, without undoing explicit exclusions.
+  for(const row of rows){if(!state.seenDates.has(row.date))state.selectedDates.add(row.date);state.seenDates.add(row.date);}
+  for(const record of records){if(!state.seenRecords.has(record.id))state.selectedRecords.add(record.id);state.seenRecords.add(record.id);}
+  // Keep previously loaded shift months available while this private session is open.
+  // Remove shifts that disappeared from the currently refreshed month.
+  const incomingIds=new Set(validShifts.map(s=>s.id));
+  for(const [id,shift] of state.packShifts)if(shift.date.startsWith(month+'-')&&!incomingIds.has(id)){state.packShifts.delete(id);state.selectedShifts.delete(id);}
+  for(const s of validShifts){
+    if(!state.seenShifts.has(s.id)||state.selectedShifts.has(s.id))state.selectedShifts.set(s.id,s);
+    state.seenShifts.add(s.id);
+    state.packShifts.set(s.id,s);
+  }
   Object.assign(state,{rows,shifts:validShifts,goalRiskRecords:records,month,today,onMonth,onOpenDay,onAddDay,onRecordView,onSection});
   draw(state);
 }

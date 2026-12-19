@@ -357,3 +357,23 @@ test('report groups explicit tasks into support areas without assigning general 
  assert.match(html,/5 hours of support recorded across 1 selected day/);assert.match(html,/These hours may overlap/);assert.equal(home.fields.duration,'');
  const printable=reportPreviewHTML(selected,draft,true);assert.doesNotMatch(printable,/data-pack-source/);assert.match(printable,/href="#source-day-2026-12-10"/);
 });
+
+
+test('dashboard uses support and funding tab structure with all dates, original goals and risks, and non-overlapping recorded hours', async()=>{
+ const props=fixture();props.packAllMonths=true;
+ const candidates=packCandidates(props);assert.equal(candidates.days.length,4);
+ const html=packHTML(props);
+ assert.match(html,/November 2026/);
+ assert.match(html,/Support breakdown/);
+ for(const v of ['Domestic support','Community access','Appointment attendance','Emotional and social connection','Things worth noting','My written goal','Saved goal','Physical injury','Saved risk'])assert.ok(html.includes(v),v);
+ assert.match(html,/Daily and shift hours may overlap/);
+ assert.match(html,/Laundry<\/span><strong>1/);
+ assert.ok(html.indexOf('Support breakdown')<html.indexOf('Evidence included'));
+ assert.match(html,/href="#source-record-goal-1" data-pack-source="source-record-goal-1"/);
+ const src=readFileSync(new URL('../public/records/personal-pack.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace(/export function/g,'function');
+ let blob;const link={click(){},remove(){}};
+ const scope={reportEditorHTML,reportPreviewHTML,hasReportDraft,reportStatus,Blob,URL:{createObjectURL(b){blob=b;return 'blob:test';},revokeObjectURL(){}},document:{createElement(){return link;},body:{appendChild(){}}},setTimeout:fn=>fn()};
+ const api=runInNewContext(src+';({downloadPersonalPack})',scope);
+ assert.ok(api.downloadPersonalPack(props));const print=await blob.text();
+ assert.match(print,/Support breakdown/);assert.match(print,/Saved goal/);assert.match(print,/My written goal/);assert.match(print,/Original shift text/);assert.doesNotMatch(print,/Unselected shift|Unselected goal|Funding balances|data-pack-source/);
+});
