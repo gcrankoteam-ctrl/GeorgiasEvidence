@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {adaptPersonalNotes} from '../public/records-note-adapter.js';
-import {packHTML,packCandidates,selectedEvidence} from '../public/records/personal-pack.js';
+import {packHTML,packCandidates,selectedEvidence,combinedReviewHTML,combinedShiftRows,downloadPersonalPack,prepareCombinedShiftAppendix} from '../public/records/personal-pack.js';
 import {reportEditorHTML,reportPreviewHTML,hasReportDraft,reportStatus,newReportDraft,recordedGoalChoices,reportSources,reportSignature,reportReviewed,reportFields,emptyReportGoal,generateAutomaticReport,syncAutomaticDraft,markReportEdited} from '../public/records/personal-report.js';
 
 const today='2026-12-13',month='2026-12';
@@ -65,20 +65,29 @@ test('source and search filters affect only candidates from the selected month',
  assert.deepEqual(r.records.map(x=>x.id),['risk-1','goal-1']);
  assert.deepEqual(r.shifts.map(x=>x.id),['5']);
 });
-test('download uses the same selected evidence, including all dated context, and never includes unselected source records',async()=>{
- const source=readFileSync(new URL('../public/records/personal-pack.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace(/export function/g,'function');
- let blob,filename='',clicked=false;
+const shiftAppendix=rows=>({identity:'',markup:rows.map(row=>'<article class="note"><h3>'+String(row.worker).replace(/</g,'&lt;')+'</h3><p>'+String(row.text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</p></article>').join('')});
+test('combined PDF download includes all selected dated context, preserves original shift information and never includes excluded records',async t=>{
+ const props=fixture();
+ const original={...props.shifts[0],original:{row:5,date:'10 Dec 2026',hours:'3',submittedAt:'2026-12-10T09:00:00Z',dayLabels:['Laundry'],reviewedEvidence:['Domestic support']}};
+ props.selectedShifts.set('5',original);
+ const previous={id:'7',date:'2026-11-20',worker:'Earlier worker',text:'Earlier worker note',minutes:60,original:{row:7,submittedAt:'2026-11-20T09:00:00Z'}};
+ props.selectedShifts.set(previous.id,previous);
+ const rows=combinedShiftRows(props);assert.equal(rows.length,2);assert.equal(rows[1].submittedAt,original.original.submittedAt);assert.deepEqual(rows[1].dayLabels,['Laundry']);assert.deepEqual(rows[1].reviewedEvidence,['Domestic support']);
+ let filename='',clicked=false,html='',builds=0;
  const link={click(){clicked=true;filename=this.download;},remove(){}};
- const scope={reportEditorHTML,reportPreviewHTML,hasReportDraft,reportStatus,Blob,URL:{createObjectURL(b){blob=b;return 'blob:test';},revokeObjectURL(){}},document:{createElement(){return link;},body:{appendChild(){}}},setTimeout:fn=>fn()};
- const api=runInNewContext(source+';({downloadPersonalPack})',scope);
- const props=fixture();assert.equal(api.downloadPersonalPack(props),true);
- assert.equal(clicked,true);assert.match(filename,/2026-11-20-to-2026-12-10\.html$/);
- const html=await blob.text();
- for(const text of ['My written goal','Physical injury','Fatigue or poor sleep','My written risk details','Dated context &lt;original&gt;','Original shift text &lt;verbatim&gt;','Saved goal','Saved risk','Earlier goal'])assert.ok(html.includes(text),text);
- assert.doesNotMatch(html,/data-personal=|Unselected goal|Unselected risk|Unselected shift|Private unselected note/);
+ const originalDoc=globalThis.document,create=URL.createObjectURL,revoke=URL.revokeObjectURL,timeout=globalThis.setTimeout;
+ globalThis.document={createElement(){return link;},body:{appendChild(){}}};URL.createObjectURL=()=> 'blob:test';URL.revokeObjectURL=()=>{};globalThis.setTimeout=fn=>fn();
+ t.after(()=>{globalThis.document=originalDoc;URL.createObjectURL=create;URL.revokeObjectURL=revoke;globalThis.setTimeout=timeout;});
+ const options={prepareAppendix:shiftAppendix,buildPdf:async markup=>{builds++;html=markup;return new Blob(['%PDF-1.4'],{type:'application/pdf'});}};
+ assert.equal(await downloadPersonalPack(props,options),true);assert.equal(builds,1);assert.equal(clicked,true);assert.match(filename,/2026-11-20-to-2026-12-10\.pdf$/);
+ for(const text of ['My written goal','Physical injury','Fatigue or poor sleep','My written risk details','Dated context &lt;original&gt;','Original shift text &lt;verbatim&gt;','Earlier worker note','Saved goal','Saved risk','Earlier goal'])assert.ok(html.includes(text),text);
+ assert.equal((html.match(/Original shift text &lt;verbatim&gt;/g)||[]).length,1);
+ assert.doesNotMatch(html,/data-personal=|Unselected goal|Unselected risk|Unselected shift|Private unselected note|Monthly tracker|pp-print-month/);
+ clicked=false;assert.equal(await downloadPersonalPack(props,{...options,isCurrent:()=>false}),false);assert.equal(clicked,false);
  props.selectedDates.clear();props.selectedRecords.clear();props.selectedShifts.clear();
- assert.equal(api.downloadPersonalPack(props),false);
+ assert.equal(await downloadPersonalPack(props,options),false);
 });
+
 test('bulk selection is limited to the same visible candidates and clear does not alter sources',()=>{
  const props=fixture(),source=readFileSync(new URL('../public/records/review.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace(/export function/g,'function');
  const handlers={},status={textContent:''},view={innerHTML:'',addEventListener(e,fn){handlers[e]=fn;},querySelector(s){return s==='[role="status"]'?status:null;}};
@@ -141,13 +150,7 @@ test('printable report contains authored draft wording, review status and the or
  draft.goals[0].fields.frequency='Two visits a week';
  draft.goals[0].sources=['record:goal-1'];
  draft.reviewedSignature=reportSignature(selectedEvidence(props),draft);
- let blob,filename='';
- const link={click(){filename=this.download;},remove(){}};
- const source=readFileSync(new URL('../public/records/personal-pack.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace(/export function/g,'function');
- const scope={reportEditorHTML,reportPreviewHTML,hasReportDraft,reportStatus,Blob,URL:{createObjectURL(b){blob=b;return 'blob:test';},revokeObjectURL(){}},document:{createElement(){return link;},body:{appendChild(){}}},setTimeout:fn=>fn()};
- const api=runInNewContext(source+';({downloadPersonalPack})',scope);
- assert.equal(api.downloadPersonalPack(props),true);
- const html=await blob.text();
+ const html=combinedReviewHTML(props,shiftAppendix(combinedShiftRows(props)));
  assert.match(html,/Support needs and functional impact/);
  assert.match(html,/Written recommendation &lt;review&gt;/);
  assert.match(html,/Two visits a week/);
@@ -155,7 +158,6 @@ test('printable report contains authored draft wording, review status and the or
  assert.match(html,/Original shift text &lt;verbatim&gt;/);
  assert.match(html,/My written risk details/);
  assert.doesNotMatch(html,/Unselected shift|Unselected risk|data-personal=/);
- assert.match(filename,/2026-11-20-to-2026-12-10\.html$/);
 });
 test('report editing and source linking update state and invalidate a reviewed draft without altering records',()=>{
  const props=fixture(),draft=newReportDraft(),selection=selectedEvidence(props);
@@ -373,10 +375,25 @@ test('dashboard uses support and funding tab structure with all dates, original 
  assert.match(html,/Laundry<\/span><strong>1/);
  assert.ok(html.indexOf('Support breakdown')<html.indexOf('Evidence included'));
  assert.match(html,/href="#source-record-goal-1" data-pack-source="source-record-goal-1"/);
- const src=readFileSync(new URL('../public/records/personal-pack.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace(/export function/g,'function');
- let blob;const link={click(){},remove(){}};
- const scope={reportEditorHTML,reportPreviewHTML,hasReportDraft,reportStatus,Blob,URL:{createObjectURL(b){blob=b;return 'blob:test';},revokeObjectURL(){}},document:{createElement(){return link;},body:{appendChild(){}}},setTimeout:fn=>fn()};
- const api=runInNewContext(src+';({downloadPersonalPack})',scope);
- assert.ok(api.downloadPersonalPack(props));const print=await blob.text();
- assert.match(print,/Support breakdown/);assert.match(print,/Saved goal/);assert.equal((print.match(/class="pp-tracker-table"/g)||[]).length,2);assert.match(print,/November 2026/);assert.match(print,/My written goal/);assert.match(print,/Original shift text/);assert.doesNotMatch(print,/Unselected shift|Unselected goal|Funding balances|data-pack-source/);
+ const print=combinedReviewHTML(props,shiftAppendix(combinedShiftRows(props)));
+ assert.match(print,/Support breakdown/);assert.match(print,/Saved goal/);assert.match(print,/20 November 2026 to 10 December 2026/);assert.match(print,/My written goal/);assert.match(print,/Original shift text/);assert.doesNotMatch(print,/Unselected shift|Unselected goal|Funding balances|data-pack-source|Monthly tracker/);
+ assert.ok(print.indexOf('Participant source evidence')<print.indexOf('Support worker shift notes'));
+});
+
+
+test('combined note formatter retains worker review metadata, timestamps, original paragraphs and the current blank form',t=>{
+ const keys=['assistance','goals','difficulties','enabled','risk','later'];
+ const sample={
+   noteKeywordCategories:[['domestic','Daily support']],noteKeywordColours:{domestic:'#468560'},
+   noteKeywordMatches:()=>[['domestic','Daily support']],
+   noteFields:['worker','date','mood','anxiety','cognition','energy','swallowing','pain','painLocation','moodReason','notes','email'].map(x=>[x,x]),
+   contextChoices:Object.fromEntries(keys.map(x=>[x,{title:x,choices:['Example choice']}])),taskChoices:['Laundry'],
+   outingOptions:[['Errands']],evidenceOptions:['Observed','Told','Both'],
+   window:{supportWorkerReviewedEvidence:()=>['Daily support'],supportWorkerReviewedPassages:()=>[],supportWorkerEvidenceMarkedText:(part,passages,esc)=>esc(part)},
+   sessionStorage:{getItem:()=>''}
+ };
+ const old=new Map(Object.keys(sample).map(k=>[k,globalThis[k]]));Object.assign(globalThis,sample);
+ t.after(()=>{for(const [k,v] of old)if(v===undefined)delete globalThis[k];else globalThis[k]=v;});
+ const output=prepareCombinedShiftAppendix([{row:5,dateKey:'2026-11-01',date:'1 Nov 2026',worker:'Worker example',hours:'2',submittedAt:'2026-11-01T00:00:00Z',dayLabels:['Example day'],text:'First original paragraph.\n\nSecond original paragraph.'}]).markup;
+ assert.match(output,/Worker example/);assert.match(output,/Submitted: 01\/11\/2026/);assert.match(output,/Worker highlighted:/);assert.match(output,/First original paragraph/);assert.match(output,/Second original paragraph/);assert.match(output,/report-note-gap/);assert.match(output,/report-evidence-dot/);assert.match(output,/Current support worker shift note form/);
 });

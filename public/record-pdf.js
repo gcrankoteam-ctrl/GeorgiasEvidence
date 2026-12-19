@@ -41,11 +41,11 @@ function recordPdfWriter(width,height){
   };
   return {addPage,rectangle,line,circle,text,image,unsupported,finish,beginGroup,fitGroup};
 }
-export async function buildRecordPdf(report,notesPage){
+export async function buildRecordPdf(report,notesPage,{reviewPack=false}={}){
   const doc=new DOMParser().parseFromString(report,'text/html');
   const width=notesPage?595.28:841.89,height=notesPage?841.89:595.28,margin=notesPage?26:32,right=width-margin;
   const pageBottom=height-39;let bottom=pageBottom,overviewMode=false;
-  let top=42,appendix=false,x=margin,usable=right-x,y=top,pages=0;
+  let top=42,appendix=false,reviewShifts=false,x=margin,usable=right-x,y=top,pages=0;
   const pdf=recordPdfWriter(width,height),measureCanvas=document.createElement('canvas'),measure=measureCanvas.getContext('2d');
   const clean=value=>String(value??'').replace(/[\u00ad\u200b\u2060\ufeff]/g,'').replace(/[\u00a0\u202f]/g,' ').replace(/\r\n?/g,'\n');
   const textWithBreaks=node=>{
@@ -76,7 +76,7 @@ export async function buildRecordPdf(report,notesPage){
   // A note continues without an additional worker/date heading on later pages.
   function nextPage(){
     pdf.addPage();pages++;top=42;y=top;
-    drawText(notesPage?(appendix?'SHIFT NOTE FORM':'SUPPORT WORKER SHIFT NOTES'):'SUPPORT AND FINANCIAL RECORDS',margin,16,8,true,teal);
+    drawText(reviewPack?(appendix?'SHIFT NOTE FORM':reviewShifts?'SUPPORT WORKER SHIFT NOTES':'NDIS PLAN REVIEW'):notesPage?(appendix?'SHIFT NOTE FORM':'SUPPORT WORKER SHIFT NOTES'):'SUPPORT AND FINANCIAL RECORDS',margin,16,8,true,teal);
     pdf.line(margin,31,right,31,edge,0.6);pdf.line(margin,height-29,right,height-29,edge,0.6);
     const footer='Page '+pages;drawText(footer,right-length(footer,8,false),height-23,8,false,muted);
   }
@@ -338,6 +338,22 @@ export async function buildRecordPdf(report,notesPage){
     if(node.nodeType!==1||node.matches('style,script,.report-actions,.report-evidence-key,.report-evidence-dots,button'))return;
     const tag=node.tagName.toLowerCase();
     if(/^h[1-4]$/.test(tag)){heading(read(node),Number(tag[1]));return;}
+    if(reviewPack&&node.matches('.review-source-appendix,.review-shift-appendix')){
+      reviewShifts=node.matches('.review-shift-appendix');if(y>top+1)nextPage();
+      for(const child of node.children)await render(child);return;
+    }
+    if(reviewPack&&tag==='dt'){heading(read(node),4);return;}
+    if(reviewPack&&tag==='dd'){
+      if(node.children.length){for(const child of node.childNodes)await render(child);}
+      else paragraph(read(node),{size:10.3,after:6});return;
+    }
+    if(reviewPack&&tag==='dl'){for(const child of node.children)await render(child);return;}
+    if(reviewPack&&tag==='li'){
+      if(node.children.some(child=>child.tagName==='P')){
+        for(const child of node.children)paragraph(read(child),{left:x+6,size:10,after:3,bold:child.tagName==='SPAN'});return;
+      }
+      paragraph(read(node),{left:x+6,size:10,after:4});return;
+    }
     if(node.matches('.report-form-appendix')){appendix=true;x=margin;usable=right-x;nextPage();for(const child of node.children)await render(child);return;}
     if(node.matches('.report-form-step')){const h=formBlockHeight(node);ensure(h<=bottom-top?h:55);for(const child of node.children)await render(child);return;}
     if(node.matches('.report-form-field')){const h=formBlockHeight(node);ensure(h<=bottom-top?h:50);for(const child of node.children)await render(child);return;}
@@ -356,7 +372,7 @@ export async function buildRecordPdf(report,notesPage){
     if(overviewMode&&tag==='p'){paragraph(read(node),{size:9,step:11.5,after:3});return;}
     if(tag==='p'||node.matches('.finance-label,.finance-value,.finance-subheading,.history-series-key')){paragraph(read(node),{size:node.matches('.meta,.muted,.finance-label')?9:node.matches('.finance-value')?18:10.3,bold:node.matches('.finance-value,.finance-subheading'),colour:node.matches('.meta,.muted,.finance-label')?muted:ink,after:node.matches('.meta')?3:6});return;}
     if(node.matches('.finance-progress')){const value=Number.parseFloat(node.querySelector('span')?.style.width||'0');ensure(9);pdf.rectangle(x,y,usable,5,'#dce9eb');pdf.rectangle(x,y,usable*Math.max(0,Math.min(100,value))/100,5,'#176b73');y+=9;return;}
-    const structural=[...node.children].some(child=>/^(?:DIV|SECTION|HEADER|ARTICLE|TABLE|H[1-4]|P|SVG|STYLE|ASIDE)$/i.test(child.tagName)||child.matches('.report-note-paragraph,.report-note-gap'));
+    const structural=[...node.children].some(child=>/^(?:DIV|SECTION|HEADER|ARTICLE|TABLE|H[1-4]|P|SVG|STYLE|ASIDE|DL|DT|DD|UL|OL|LI)$/i.test(child.tagName)||child.matches('.report-note-paragraph,.report-note-gap'));
     if(!structural){const value=read(node);if(value)paragraph(value);return;}
     for(const child of node.childNodes)await render(child);
   }

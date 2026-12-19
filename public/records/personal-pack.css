@@ -224,3 +224,5 @@
 .pp-support-dashboard>.pp-funding-section{border:1px solid #d5e2e5;background:#f5f9fa;border-radius:10px;padding:12px 14px;margin:0}
 @container(max-width:62rem){.pp-at-a-glance{grid-template-columns:minmax(0,1fr)}.pp-support-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pp-story-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container(max-width:38rem){.pp-support-grid,.pp-story-grid{grid-template-columns:minmax(0,1fr)}}
+
+.pp-export-status{grid-column:1/-1;margin:0;color:var(--muted);font-size:.94rem}.pp-export-status:empty{display:none}

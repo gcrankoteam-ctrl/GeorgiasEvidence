@@ -2999,7 +2999,7 @@ function automaticHandoverLines(d){
         goalRiskRecords:rows.filter(r=>r.kind==='goal'||r.kind==='risk').map(r=>({id:r.id,kind:r.kind,date:r.record_date,title:r.title,notes:r.notes,outcome:r.outcome,status:r.status})),
         today:today(),month:selectedTrackerMonth(),
         shifts:existingNotes().map(n=>{const recordedHours=noteHoursFor([n]);return {
-          id:Number.isSafeInteger(Number(n.row))&&Number(n.row)>=2?String(n.row):'',date:noteDate(n),worker:String(n.worker||''),text:String(n.text||n.detail||''),minutes:recordedHours===null?null:Math.round(recordedHours*60)
+          id:Number.isSafeInteger(Number(n.row))&&Number(n.row)>=2?String(n.row):'',date:noteDate(n),worker:String(n.worker||''),text:String(n.text||n.detail||''),minutes:recordedHours===null?null:Math.round(recordedHours*60),original:n
         };}),
         onMonth(value){
           if(!active()||!/^\d{4}-(0[1-9]|1[0-2])$/.test(value)||value>today().slice(0,7)||selectedTrackerMonth()===value)return;

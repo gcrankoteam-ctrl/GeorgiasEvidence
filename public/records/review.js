@@ -37,7 +37,7 @@ function resetFilter(state) {
 function visibleProps(state) {
   return {rows:state.rows.filter(row=>row.date.startsWith(state.month+'-')), allRows:state.rows,
     month:state.month, today:state.today, week:state.week, rating:state.rating, day:state.day, measure:state.measure,
-    shifts:state.section==='pack'?(state.packShifts?[...state.packShifts.values()]:state.shifts):state.shifts, selectedShifts:state.selectedShifts, goalRiskRecords:state.goalRiskRecords||[], selectedRecords:state.selectedRecords||new Set(), packQuery:state.packQuery||'',packFilter:state.packFilter||'all',packAllMonths:state.packAllMonths,evidenceOpen:state.openPanels?.has('evidence'),appendixOpen:state.openPanels?.has('appendix'),reportDraft:state.reportDraft,reportOpen:state.openPanels?.has('report'),openPanels:state.openPanels,table:state.table, ratingsTable:state.ratingsTable, ratingsMode:state.ratingsMode, selectedDates:state.selectedDates, source:'personal'};
+    shifts:state.section==='pack'?(state.packShifts?[...state.packShifts.values()]:state.shifts):state.shifts, selectedShifts:state.selectedShifts, goalRiskRecords:state.goalRiskRecords||[], selectedRecords:state.selectedRecords||new Set(), packQuery:state.packQuery||'',packFilter:state.packFilter||'all',packAllMonths:state.packAllMonths,exporting:state.exporting,evidenceOpen:state.openPanels?.has('evidence'),appendixOpen:state.openPanels?.has('appendix'),reportDraft:state.reportDraft,reportOpen:state.openPanels?.has('report'),openPanels:state.openPanels,table:state.table, ratingsTable:state.ratingsTable, ratingsMode:state.ratingsMode, selectedDates:state.selectedDates, source:'personal'};
 }
 
 function disclosure(state,key,label,markup) {
@@ -276,7 +276,19 @@ function attachHandlers(state) {
       draw(state,'#pp-title');
       view.querySelector('[role="status"]').textContent=action==='pack-clear'?'Pack selection cleared. No source notes were changed.':'Visible evidence selection updated.';
     } else if (action==='pack-download') {
-      downloadPersonalPack(visibleProps(state));
+      if(state.exporting)return;
+      const status=view.querySelector('[data-pack-export-status]');
+      state.exporting=true;button.disabled=true;button.textContent='Preparing PDF';
+      if(status)status.textContent='Preparing the combined PDF.';
+      const isCurrent=()=>sessions.get(state.host)===state&&state.section==='pack';
+      Promise.resolve(downloadPersonalPack(visibleProps(state),{isCurrent})).then(downloaded=>{
+        if(isCurrent()&&status)status.textContent=downloaded?'Combined PDF downloaded.':'Download cancelled.';
+      }).catch(error=>{
+        if(isCurrent()&&status)status.textContent=error?.message||'The PDF could not be generated. Try again.';
+      }).finally(()=>{
+        state.exporting=false;
+        if(isCurrent()){const current=view.querySelector('[data-personal="pack-download"]');if(current){current.disabled=!reportSelection().total&&!hasReportDraft(state.reportDraft);current.textContent='Download combined PDF';}}
+      });
     }
   });
 }

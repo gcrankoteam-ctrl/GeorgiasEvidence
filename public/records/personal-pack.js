@@ -218,7 +218,7 @@ function supportBreakdown(selection,printable){
       const dates=group.tasks.get(task)||new Set();dates.add(row.date);group.tasks.set(task,dates);
     }
   }
-  return '<section class="pp-support-panel"><h2>Support breakdown</h2><div class="pp-support-grid">'+groups.filter((g,i)=>i<4||g.tasks.size).map(g=>'<article class="pp-support-card"><h3>'+escape(g.label)+'</h3><div class="pp-support-card-total"><strong>'+g.dates.size+'</strong><span>'+ (g.dates.size===1?'date':'dates')+' with support recorded</span></div><ul>'+[...g.tasks].sort((a,b)=>b[1].size-a[1].size||a[0].localeCompare(b[0])).map(([task,dates])=>'<li><span>'+escape(task)+'</span><strong>'+dates.size+'</strong></li>').join('')+'</ul>'+(g.tasks.size?'<p class="pp-support-links">'+[...g.dates].sort().reverse().map(date=>anchor('source-day-'+date,dayLabel(date),printable)).join(', ')+'</p>':'<p class="pp-empty">No matching task recorded.</p>')+'</article>').join('')+'</div><p class="pp-funding-note">Counts use recorded tasks with support. A day can appear in several categories. Shift hours are not estimated by task.</p></section>';
+  return '<section class="pp-support-panel"><h2>Support breakdown</h2><div class="pp-support-grid">'+groups.filter((g,i)=>i<4||g.tasks.size).map(g=>'<article class="pp-support-card"><h3>'+escape(g.label)+'</h3><div class="pp-support-card-total"><strong>'+g.dates.size+'</strong> <span>'+ (g.dates.size===1?'date':'dates')+' with support recorded</span></div><ul>'+[...g.tasks].sort((a,b)=>b[1].size-a[1].size||a[0].localeCompare(b[0])).map(([task,dates])=>'<li><span>'+escape(task)+(printable?', ':'')+'</span><strong>'+dates.size+'</strong></li>').join('')+'</ul>'+(g.tasks.size?'<p class="pp-support-links">'+[...g.dates].sort().reverse().map(date=>anchor('source-day-'+date,dayLabel(date),printable)).join(', ')+'</p>':'<p class="pp-empty">No matching task recorded.</p>')+'</article>').join('')+'</div><p class="pp-funding-note">Counts use recorded tasks with support. A day can appear in several categories. Shift hours are not estimated by task.</p></section>';
 }
 function goalsAndRisks(selection,printable){
   const groups={goal:new Map(),risk:new Map()};
@@ -250,13 +250,8 @@ function supportOverview(selection,printable=false,month){
   const months=[...new Set(selection.dates.map(d=>d.slice(0,7)))].sort();
   const chosen=/^\d{4}-(0[1-9]|1[0-2])$/.test(month||'')?month:months.at(-1);
   const view=chosen?'<div class="pp-at-a-glance"><div class="pp-chart-column">'+functionalityChart(selection,chosen,printable)+notableNotes(selection,printable)+'</div>'+monthlyTracker(selection,chosen,printable)+'</div>':notableNotes(selection,printable);
-  const extra=printable?months.filter(m=>m!==chosen).map(m=>'<div class="pp-print-month">'+functionalityChart(selection,m,true)+monthlyTracker(selection,m,true)+'</div>').join(''):'';
-  return supportAtAGlance(selection,printable)+view+supportBreakdown(selection,printable)+goalsAndRisks(selection,printable)+monthlySupport(selection)+extra;
+  return supportAtAGlance(selection,printable)+view+supportBreakdown(selection,printable)+goalsAndRisks(selection,printable)+monthlySupport(selection);
 }
-const dashboardCSS='.pp-funding-section{margin:1rem 0 1.4rem}.pp-funding-section h2{margin:1rem 0 .5rem;border-bottom:2px solid #397282;padding-bottom:.35rem}.pp-funding-section h3{margin:.8rem 0 .35rem}.pp-table-wrap{overflow:auto;margin:.5rem 0 .8rem}.pp-funding-table{border-collapse:collapse;width:100%;font-size:.9rem;line-height:1.4;text-align:left}.pp-funding-table th,.pp-funding-table td{padding:.55rem .65rem;border-bottom:1px solid #cbdde0;vertical-align:top;overflow-wrap:anywhere}.pp-funding-table thead{background:#d4e5e8;color:#234d5b}.pp-funding-table tbody tr:nth-child(even){background:#f4f8f9}.pp-funding-table tbody th{font-weight:600}.pp-funding-note{font-size:.9rem;color:#496270}.pp-funding-breakdowns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr));gap:1rem}.pp-needs-category{margin-bottom:1.15rem}@media print{.pp-table-wrap{overflow:visible}.pp-funding-table{font-size:9pt}.pp-funding-table tr{break-inside:avoid}.pp-funding-table thead{display:table-header-group}}';
-
-const tabCSS='.pp-chart-column{display:grid;gap:12px;min-width:0}.pp-period-label{font-size:.9rem;color:#496270;margin-bottom:.5rem}.pp-chart-legend,.pp-tracker-legend{display:flex;flex-wrap:wrap;gap:.35rem .7rem;font-size:.8rem}.pp-chart-legend span,.pp-tracker-legend span{display:inline-flex;align-items:center;gap:.3rem}.pp-chart-legend i,.pp-tracker-legend i{display:inline-block;width:10px;height:10px;border-radius:2px}.pp-chart-legend i.pp-line-key{width:16px;height:3px;background:#527e77}.pp-functionality-chart{display:block;width:100%;height:auto;max-width:650px;margin:.5rem auto;font:10px system-ui;fill:#496270}.pp-tracker-scroll{overflow:auto;margin:.5rem 0}.pp-tracker-table{border-collapse:collapse;width:100%;font-size:9pt;text-align:center}.pp-tracker-table th,.pp-tracker-table td{border:1px solid #c9d9de;padding:2px 3px}.pp-tracker-table thead{background:#d6e5e9;color:#244d5b}.pp-tracker-table th:first-child{text-align:left;white-space:nowrap}.pp-tracker-table td{min-width:15px;height:18px}.pp-tracker-mark{display:inline-block;width:8px;height:8px;border-radius:50%;print-color-adjust:exact;-webkit-print-color-adjust:exact}.pp-tracker-recorded{background:#f2f8fa}.pp-week-summary summary{cursor:pointer;color:#195568;font-weight:600}.pp-support-card h3{margin:0;background:#1d7183;color:white;padding:.6rem .75rem;border-radius:4px 4px 0 0;print-color-adjust:exact;-webkit-print-color-adjust:exact}.pp-support-card:nth-child(2) h3{background:#28848a}.pp-support-card:nth-child(3) h3{background:#456f8a}.pp-support-card:nth-child(4) h3{background:#438579}.pp-support-card:nth-child(n+5) h3{background:#657f8c}@media print{.pp-print-month{break-before:page}.pp-tracker-table tr{break-inside:avoid}.pp-functionality{break-inside:avoid}.pp-functionality-chart{max-height:220px}.pp-tracker-table{font-size:8pt}.pp-tracker-table td{height:15px}}';
-const supportDashboardCSS='.pp-support-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin:1rem 0}.pp-support-stat{border:1px solid #bdd0d4;padding:.7rem}.pp-support-stat span,.pp-support-stat strong{display:block}.pp-support-stat strong{font-size:1.15rem;color:#125d66}.pp-support-grid,.pp-story-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}.pp-support-panel,.pp-funding-section{margin:1rem 0}.pp-support-panel h2{border-bottom:2px solid #397282;padding-bottom:.35rem}.pp-support-card{padding:.7rem;border:1px solid #bdd0d4;break-inside:avoid}.pp-support-card h3{font-size:1rem}.pp-support-card-total strong{font-size:1.5rem;color:#125d66;margin-right:.4rem}.pp-support-card ul{padding:0;list-style:none}.pp-support-card li{display:flex;justify-content:space-between;gap:.6rem;border-bottom:1px solid #d5e1e4;padding:.3rem 0}.pp-support-links{font-size:.85rem;overflow-wrap:anywhere}.pp-story article,.pp-notable article{padding:.5rem 0;border-bottom:1px solid #d5e1e4}.pp-story article p,.pp-notable article p{white-space:pre-wrap;overflow-wrap:anywhere}@media(max-width:35rem){.pp-support-grid,.pp-story-grid{grid-template-columns:1fr}}@media print{.pp-story-grid{display:block}.pp-support-stat,.pp-support-card{break-inside:avoid}}';
 function renderSections(selection,printable=false) {
   const {days,records,shifts}=selection;
   const section=(key,title,items,empty)=>'<section class="pp-evidence-section pp-'+key+'" aria-label="'+title+'"><h2>'+title+'</h2>'+(items.length?items.join(''):'<p class="pp-empty">'+empty+'</p>')+'</section>';
@@ -286,7 +281,7 @@ export function packHTML(props) {
   const period='<label>Evidence period<select data-personal="pack-period"><option value="all"'+(props.packAllMonths?' selected':'')+'>All available dates</option><option value="month"'+(!props.packAllMonths?' selected':'')+'>Selected month</option></select></label>';
   const filter='<label>Source<select data-personal="pack-filter">'+options.map(([key,label])=>'<option value="'+key+'"'+((props.packFilter||'all')===key?' selected':'')+'>'+label+'</option>').join('')+'</select></label>';
   const group=(title,items,render)=>items.length?'<div class="pp-picker-group"><h4>'+title+' <span>'+items.length+'</span></h4><ul>'+items.map(render).join('')+'</ul></div>':'';
-  return '<section class="pp-pack" aria-labelledby="pp-title"><header class="pp-head"><h2 id="pp-title" tabindex="-1">Review pack</h2><div class="pp-head-actions"><button type="button" class="button primary" data-personal="pack-download"'+(canDownload?'':' disabled')+'>Download pack</button></div>'+(selection.total?summaryMarkup(selection):'')+'</header>'+
+  return '<section class="pp-pack" aria-labelledby="pp-title"><header class="pp-head"><h2 id="pp-title" tabindex="-1">Review pack</h2><div class="pp-head-actions"><button type="button" class="button primary" data-personal="pack-download"'+(canDownload&&!props.exporting?'':' disabled')+'>'+(props.exporting?'Preparing PDF':'Download combined PDF')+'</button></div><p class="pp-export-status" data-pack-export-status role="status"></p>'+(selection.total?summaryMarkup(selection):'')+'</header>'+
     '<div class="pp-support-dashboard">'+supportOverview(selection,false,props.month)+'</div>'+
     '<details class="pp-picker pp-choose" data-pr-detail="evidence"'+(props.evidenceOpen?' open':'')+'><summary id="pp-choose-title">Evidence included, '+selection.total+'</summary><div class="pp-filters"><label>Search<input type="search" data-personal="pack-search" value="'+escape(props.packQuery||'')+'" placeholder="Date, goal, risk or worker"></label>'+filter+period+'</div>'+
     '<div class="pp-bulk"><span>'+selectedCount+' of '+totalShown+' selected here</span><button type="button" class="button" data-personal="pack-select-shown"'+(totalShown>selectedCount?'':' disabled')+'>Select shown</button><button type="button" class="button" data-personal="pack-remove-shown"'+(selectedCount?'':' disabled')+'>Remove shown</button><button type="button" class="button" data-personal="pack-clear"'+(selection.total?'':' disabled')+'>Clear selection</button><button type="button" class="button" data-personal="pack-select-all">Include all evidence</button></div>'+
@@ -296,17 +291,152 @@ export function packHTML(props) {
     '<details class="pp-preview" data-pr-detail="appendix"'+(props.appendixOpen?' open':'')+'><summary id="pp-evidence-title">Appendix. Selected source evidence</summary>'+(selection.total?renderSections(selection):'<p class="pp-empty">No source records selected.</p>')+'</details></section>';
 
 }
-export function downloadPersonalPack(props) {
+// Review summary covers the entire included evidence range. The on-screen month
+// is only a chart and tracker view, never an export boundary.
+export function combinedReviewHTML(props,appendix={markup:'',identity:''}){
+  const selection=selectedEvidence(props),{days,records,shifts}=selection;
+  if(!selection.total&&!hasReportDraft(props.reportDraft))return '';
+  const timed=rows=>rows.filter(hasDuration);
+  const time=rows=>timed(rows).length?duration(timed(rows).reduce((sum,row)=>sum+row.minutes,0)):'Not recorded';
+  const fullPeriod=fundingTable(['Evidence','Records','Recorded support time'],[
+    ['My day notes',String(days.length),time(days)],
+    ['Worker shift notes',String(shifts.length),time(shifts)],
+    ['Saved goals and risks',String(records.length),'Not applicable']
+  ]);
+  const participant='<section class="review-source-appendix"><h2>Participant source evidence</h2>'+
+    (days.length?'<section><h3>My day notes</h3>'+days.map(row=>goalEvidence(row,true)).join('')+'</section>':'')+
+    (records.length?'<section><h3>Saved goals and risks</h3>'+records.map(row=>standaloneEvidence(row,true)).join('')+'</section>':'')+
+    (!days.length&&!records.length?'<p>No participant notes included.</p>':'')+'</section>';
+  return '<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><title>NDIS plan review and shift notes</title></head><body>'+
+    '<header><h1>NDIS plan review and shift notes</h1>'+ (appendix.identity||'')+
+    '<p>'+escape(dateRange(selection.dates)||'Draft')+'</p></header>'+
+    '<section><h2>Recorded support</h2>'+fullPeriod+'<p>Daily and shift hours may overlap and are not added together. All included evidence is covered, irrespective of the month open in the app.</p></section>'+
+    supportBreakdown(selection,true)+goalsAndRisks(selection,true)+reportPreviewHTML(selection,props.reportDraft,true)+participant+
+    '<section class="review-shift-appendix"><h2>Support worker shift notes</h2><p>'+escape(dateRange(shifts.map(s=>s.date).sort())||'No shift notes included.')+'</p>'+(appendix.markup||'')+'</section></body></html>';
+}
+// Original metadata is carried from the saved shift note into the existing PDF
+// renderer, not reconstructed from the summary or filtered by the displayed month.
+export function combinedShiftRows(props){
+  return selectedEvidence(props).shifts.map(s=>({...s.original,
+    ...( /^\d+$/.test(s.id)?{row:Number(s.id)}:{}),
+    dateKey:s.date,date:s.original?.date||s.date,worker:s.worker,text:s.text,
+    hours:s.original?.hours??(hasDuration(s)?s.minutes/60:'')
+  }));
+}
+export async function downloadPersonalPack(props,{isCurrent=()=>true,prepareAppendix=prepareCombinedShiftAppendix,buildPdf=async(html)=>{const {buildRecordPdf}=await import('../record-pdf.js');return buildRecordPdf(html,true,{reviewPack:true});}}={}){
   const selection=selectedEvidence(props);
   if(!selection.total&&!hasReportDraft(props.reportDraft))return false;
-  const title='NDIS plan review';
-  const html='<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>'+
-    '*{box-sizing:border-box}body{max-width:54rem;margin:2rem auto;padding:0 clamp(1rem,4vw,3rem);font:1rem/1.5 system-ui,sans-serif;color:#263e47}h1,h2,h3,h4{color:#125d66;line-height:1.3;margin:.8rem 0 .35rem}p{margin:.2rem 0;white-space:pre-wrap;overflow-wrap:anywhere}.pp-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem;margin:1rem 0}.pp-summary div{border:1px solid #bdd0d4;padding:.7rem;border-radius:6px}.pp-summary strong,.pp-summary span{display:block}.pp-summary span{font-size:.85rem}.pp-evidence-section{margin-top:1.6rem}.pp-evidence-section>h2{border-bottom:2px solid #125d66;padding-bottom:.4rem}.pp-evidence{border-bottom:1px solid #d5e1e4;padding:.8rem 0}.pp-evidence header p,.pp-annotation,.pp-original,.pp-empty{color:#496270;font-size:.9rem}.pp-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr));gap:.7rem 1.3rem;margin:.8rem 0}.pp-fields dt{font-weight:650;color:#365a65}.pp-fields dd,blockquote{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}blockquote{border-left:3px solid #83a5b3;padding-left:.8rem}.pp-context{border-left:2px solid #bdd0d4;padding-left:.7rem;margin-top:.8rem}@media(max-width:520px){.pp-summary{grid-template-columns:repeat(2,1fr)}}@media print{body{max-width:none;margin:0;padding:0;font-size:11pt}.pp-evidence header,h2,h3,h4,dt{break-after:avoid}p,blockquote,dd{orphans:3;widows:3}@page{margin:17mm}}.pp-report-preview{margin:1.5rem 0}.pp-report-preview>h2{border-bottom:2px solid #125d66;padding-bottom:.4rem}.pp-report-goal{border-bottom:1px solid #d5e1e4;padding:.8rem 0}.pp-report-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem 1.2rem}.pp-report-fields dt{font-weight:650;color:#365a65}.pp-report-fields dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.pp-report-missing,.pp-review-state{color:#496270;font-size:.9rem}.pp-report-links ul{padding-left:1.3rem;margin:.4rem 0}.pp-report-disclaimer{padding:.35rem 0;border-bottom:1px solid #b6c5ca}.pp-report-goal-head{border-bottom:1px solid #bdd0d4;padding-bottom:.55rem;margin-bottom:.7rem}.pp-report-kicker,.pp-report-source-count{font-size:.85rem;color:#496270}.pp-report-goal h3{font-size:1.15rem;line-height:1.4}.pp-report-field-block{padding:.35rem 0}.pp-report-fields dt{margin-bottom:.35rem}.pp-report-fields dd p{margin:.25rem 0 .4rem}.pp-report-examples{list-style:none;padding:0;margin:.35rem 0;display:grid;gap:.4rem}.pp-report-examples li{border-left:2px solid #83a5b3;padding:.2rem 0 .2rem .65rem}.pp-report-evidence-label{display:block;color:#496270;font-weight:600;font-size:.85rem}.pp-report-examples p{margin:.15rem 0 0}.pp-report-goal-head,.pp-report-evidence-label{break-after:avoid}.pp-appendix{margin-top:2rem;border-top:2px solid #125d66;padding-top:1rem}a{color:#125d66;text-decoration:underline}@media print{.pp-appendix{break-before:page}.pp-report-goal-head{break-after:avoid}}'+dashboardCSS+supportDashboardCSS+tabCSS+'</style></head><body><main><h1>'+title+'</h1><p>Support, goals, risks and source evidence.</p>'+(hasReportDraft(props.reportDraft)?'':'<p>'+escape(reportStatus(selection,props.reportDraft))+'</p>')+summaryMarkup(selection)+supportOverview(selection,true,props.month)+reportPreviewHTML(selection,props.reportDraft,true)+'<section class="pp-appendix"><h2>Appendix. Selected source evidence</h2>'+renderSections(selection,true)+'</section>'+'</main></body></html>';
-  const href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'})),link=document.createElement('a');
-  link.href=href;
+  const appendix=prepareAppendix(combinedShiftRows(props));
+  if(!appendix||typeof appendix.markup!=='string')throw Error('The shift note export is unavailable. Refresh the app and try again.');
+  const html=combinedReviewHTML(props,appendix);
+  const blob=await buildPdf(html);
+  if(!isCurrent())return false;
+  if(!(blob instanceof Blob)||blob.type!=='application/pdf'||!blob.size)throw Error('The PDF could not be generated.');
+  const link=document.createElement('a'),href=URL.createObjectURL(blob);
   const range=!selection.dates.length?'draft':selection.dates[0]===selection.dates.at(-1)?selection.dates[0]:selection.dates[0]+'-to-'+selection.dates.at(-1);
-  link.download='my-review-pack-'+range+'.html';
+  link.href=href;link.download='NDIS-review-and-shift-notes-'+range+'.pdf';link.hidden=true;
   document.body.appendChild(link);link.click();link.remove();
-  setTimeout(()=>URL.revokeObjectURL(href),30000);
+  setTimeout(()=>URL.revokeObjectURL(href),60000);
   return true;
 }
+
+ // Render the same worker-note markup and current blank form as the existing
+ // notes export. Only selected rows are passed in, and all form definitions
+ // and worker evidence helpers are read from the already loaded app.
+export function prepareCombinedShiftAppendix(records){
+  const list=value=>Array.isArray(value)?value:[];
+  const string=value=>value==null?'':typeof value==='object'?'':String(value);
+  const html=value=>string(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const values=value=>Array.isArray(value)?value.map(item=>string(typeof item==='object'?item?.text||item?.label||item?.name:item)).filter(Boolean).join(', '):string(value);
+  const safeColour=value=>/^#[0-9a-f]{6}$/i.test(value||'')?value:'#52737e';
+  function uniqueRecords(records,key){
+    const seen=new Set();
+    return list(records).filter(record=>{
+      if(!record||typeof record!=='object')return false;
+      const id=key(record);
+      if(!id)return true;
+      if(seen.has(id))return false;
+      seen.add(id);return true;
+    });
+  }
+  function noteList(records){
+    return uniqueRecords(records,n=>n.row!=null&&String(n.row).trim()?'row:'+n.row:JSON.stringify([n.dateKey||n.day||n.date,n.worker,n.hours,n.text||n.detail]));
+  }
+  // Use the same paragraph evidence detection, colour tints and split-colour
+  // backgrounds as the note reader. Keep the original text and line breaks;
+  // the PDF does not add category cards or repeat evidence labels.
+  function highlightEvidenceText(value,reviewed=null,passages=[]){
+    const text=string(value);let offset=0;
+    return text.split(/((?:\r?\n)[ \t]*(?:\r?\n)(?:[ \t]*\r?\n)*)/).map(part=>{
+      const start=offset;offset+=part.length;
+      if(!part.trim())return '<span class="report-note-gap" aria-hidden="true">'+html(part)+'</span>';
+      const matched=new Set(noteKeywordMatches(part).filter(([,label])=>reviewed===null||reviewed.includes(label)).map(([,label])=>label));
+      passages.filter(p=>p.end>start&&p.start<offset&&(reviewed===null||reviewed.includes(p.label))).forEach(p=>matched.add(p.label));
+      const matches=noteKeywordCategories.filter(([,label])=>matched.has(label));
+      const paragraphText=window.supportWorkerEvidenceMarkedText(part,passages,html,start,false);
+      if(!matches.length)return '<span class="report-note-paragraph">'+paragraphText+'</span>';
+      const colours=matches.map(([key])=>safeColour(noteKeywordColours[key]));
+      const dots=colours.map(colour=>'<span class="report-evidence-dot" style="--dot-colour:'+html(colour)+'"></span>').join('');
+      return '<span class="report-note-paragraph report-evidence-paragraph" title="'+html(matches.map(([,label])=>label).join(', '))+'">'+paragraphText+'<span class="report-evidence-dots" aria-hidden="true">'+dots+'</span></span>';
+    }).join('');
+  }
+  function reportSubmissionTimestamp(note){
+    const value=String(note.submittedAt||'').trim();
+    if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value))return 'Submission timestamp not available';
+    const date=new Date(value);
+    if(!Number.isFinite(date.getTime()))return 'Submission timestamp not available';
+    const day=date.toLocaleDateString('en-AU',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Australia/Melbourne'});
+    const time=date.toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZone:'Australia/Melbourne'});
+    return 'Submitted: '+day+' '+time;
+  }
+  function reportReviewedEvidence(note){
+    const reviewed=window.supportWorkerReviewedEvidence(note);
+    if(reviewed===null)return '';
+    const labels=noteKeywordCategories.filter(([,label])=>reviewed.includes(label)).map(([key,label])=>'<span class="report-reviewed-label" style="--key-colour:'+safeColour(noteKeywordColours[key])+'">'+html(label)+'</span>').join(', ');
+    return '<p class="meta report-reviewed-evidence">Worker highlighted: '+(labels||'None selected')+'</p>';
+  }
+  function noteReport(records){
+    const notes=noteList(records);
+    const rows=notes.length?notes.map(note=>{
+      const text=string(note.text||note.detail),dayLabels=values(note.dayLabels);
+      return '<tr><td><article class="note"><h3>'+html(note.worker||'Support note')+'</h3><p class="meta">'+html([note.date||note.day||note.dateKey,note.hours!=null&&note.hours!==''?note.hours+' hours':''].filter(Boolean).join(' · '))+'</p>'+
+        '<p class="meta report-submission">'+html(reportSubmissionTimestamp(note))+'</p>'+(dayLabels?'<p class="meta">'+html(dayLabels)+'</p>':'')+reportReviewedEvidence(note)+'<div class="note-text">'+highlightEvidenceText(text,window.supportWorkerReviewedEvidence(note),window.supportWorkerReviewedPassages(note,text))+'</div></article></td></tr>';
+    }).join(''):'<tr><td><p class="muted">No matching shift notes.</p></td></tr>';
+    return '<section><table class="report-notes-table" role="presentation"><tbody>'+rows+'</tbody></table></section>'+reportBlankShiftNoteForm();
+  }
+  // Printable blank counterpart of the current shift note wizard. Only question
+  // definitions are read; no draft, worker list, or current shift data is accessed.
+  function reportBlankShiftNoteForm(){
+    const fields=Object.fromEntries(noteFields.map(([key,label])=>[key,label]));
+    const field=(label,large=false)=>'<div class="report-form-field"><h4>'+html(label)+'</h4><div class="report-form-blank'+(large?' report-form-blank-large':'')+'"></div></div>';
+    const choices=(items,single=false)=>'<div class="report-form-choices">'+items.map(item=>{
+      const pair=Array.isArray(item)?item:[item];
+      return '<div class="report-form-choice"><span class="report-form-mark'+(single?' report-form-radio':'')+'" aria-hidden="true"></span><div>'+html(pair[0])+(pair[1]&&pair[1]!==pair[0]?'<small>'+html(pair[1])+'</small>':'')+'</div></div>';
+    }).join('')+'</div>';
+    const question=(label,body)=>'<div class="report-form-field"><h4>'+html(label)+'</h4>'+body+'</div>';
+    const editLine='<p class="report-form-edit">Add detail or edit wording</p><div class="report-form-blank"></div>';
+    const context=key=>{
+      const group=contextChoices[key];
+      return question(group.title,choices(group.choices,!!group.single)+editLine);
+    };
+    const step=(num,title,body)=>'<section class="report-form-step"><h3>'+num+'. '+html(title)+'</h3>'+body+'</section>';
+    const tasks=taskChoices.map(t=>({'Dog walking':'Myra Care','Social activity':'Socialising','Changed sheets':'Sheet change'}[t]||t));
+    const wellbeing=['mood','anxiety','cognition','energy','swallowing','pain'];
+    const wellbeingTable='<table class="report-form-wellbeing"><thead><tr><th>Compared with usual</th><th>Better</th><th>Usual</th><th>Worse</th></tr></thead><tbody>'+
+      wellbeing.map(key=>'<tr><td>'+html(fields[key])+'</td>'+['Better','Usual','Worse'].map(()=>'<td><span class="report-form-mark report-form-radio" aria-hidden="true"></span></td>').join('')+'</tr>').join('')+'</tbody></table>';
+    return '<style>.report-form-appendix{break-before:page;page-break-before:always}.report-form-appendix .report-form-step{margin:15px 0}.report-form-appendix h3{background:#e6f1f3;padding:6px 8px;break-after:avoid}.report-form-appendix .report-form-field{break-inside:avoid;margin:8px 0 12px}.report-form-appendix h4{font-size:12px;margin:0 0 4px}.report-form-appendix .report-form-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}.report-form-appendix .report-form-choice{display:flex;align-items:flex-start;gap:6px;font-size:11px}.report-form-appendix .report-form-choice small{display:block;font-size:10px;color:#526d78}.report-form-appendix .report-form-mark{flex:0 0 11px;display:inline-block;width:11px;height:11px;border:1px solid #526d78;vertical-align:middle;margin-top:2px}.report-form-appendix .report-form-radio{border-radius:50%}.report-form-appendix .report-form-edit{font-size:10px;margin:5px 0 2px;color:#526d78}.report-form-appendix .report-form-blank{min-height:20px;border-bottom:1px solid #a7bac2}.report-form-appendix .report-form-blank-large{min-height:48px;border:1px solid #a7bac2}.report-form-appendix .report-form-wellbeing th:not(:first-child),.report-form-appendix .report-form-wellbeing td:not(:first-child){text-align:center}.report-form-appendix .report-form-submit{display:inline-block;border:1px solid #174e5b;padding:4px 12px}</style><section class="report-form-appendix"><h2>Appendix. Current support worker shift note form</h2><p class="meta">Blank printable version of the current online form. No answers have been selected. The form has evolved over time.</p>'+
+      step(1,'Shift and support','<p>Who was here, when, and for how long?</p>'+field(fields.worker)+field(fields.date)+field('Support hours')+question('What did you help with?',choices(tasks)+editLine)+context('assistance'))+
+      step(2,'Out and about','<p>Any outings or appointments? Leave these blank if they were not part of the shift.</p>'+question('Outings during the shift',choices(outingOptions.map(option=>option[0])))+question('Which appointment? (if applicable)','<p class="meta">Choose or type an appointment. Options include Occupational therapy, Physiotherapy, Speech pathology, Psychology, Psychiatry, GP, Specialist and Dentist.</p><div class="report-form-blank"></div>')+field('Additional outing or appointment details',true))+
+      step(3,'Goals and context',['goals','difficulties','enabled','risk','later'].map(context).join(''))+
+      step(4,'Wellbeing','<p>How was it compared with usual? Choose only what you can report. Unselected answers stay unrecorded.</p>'+wellbeingTable+field(fields.painLocation+' (if pain was worse)')+field(fields.moodReason+' (if mood was worse)')+question('How do you know?',choices(evidenceOptions.map((option,index)=>[['I observed it','Georgia told me','Both'][index],option]),true))+field('Another source or more detail'))+
+      step(5,'Finish',field(fields.notes,true)+field('Review / edit your shift note',true)+question('Review evidence labels','<p class="meta">Labels are suggested from the note text. Choose Edit note to edit the wording or select a passage, choose a support label and optionally explain how it relates. All labels can be left unselected.</p>'+choices(noteKeywordCategories.map(([,label])=>label)))+choices(['Send a copy of this shift note to me'])+field(fields.email)+field('Write a little message or heads up for the next person',true)+'<p class="report-form-submit">Submit shift note</p>')+'</section>';
+  }
+  function reportEvidenceLegend(){
+    return '<aside class="report-evidence-key" aria-label="Evidence colour key"><span class="report-key-title">Supports evidenced</span><div class="report-key-items">'+noteKeywordCategories.map(([key,label])=>'<span class="report-key-label" style="--key-colour:'+safeColour(noteKeywordColours[key])+'">'+html(label)+'</span>').join('')+'</div></aside>';
+  }
+    const sorted=noteList(records).sort((a,b)=>String(a.dateKey||'').localeCompare(String(b.dateKey||''))||Number(a.row||0)-Number(b.row||0));
+    let identity='';
+    try{const number=sessionStorage.getItem('support-pdf-ndis-number')||'';if(/^\d{9}$/.test(number))identity='<p class="report-ndis">NDIS Number '+html(number)+'</p>';}catch(_){}
+    return {identity,markup:reportEvidenceLegend()+noteReport(sorted)};
+ }
+
