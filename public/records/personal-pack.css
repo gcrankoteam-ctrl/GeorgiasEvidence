@@ -239,3 +239,31 @@
 .pp-choose .pp-filters{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
 @container(max-width:62rem){.pp-support-dashboard .pp-at-a-glance{grid-template-columns:minmax(0,1fr)}.pp-at-a-glance .pp-story-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container(max-width:35rem){.pp-choose .pp-filters,.pp-at-a-glance .pp-story-grid,.pp-at-a-glance .pp-support-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Annual worker evidence, readable counts without hovering over a chart. */
+.pp-worker-review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.pp-worker-wide{grid-column:1/-1;min-width:0}
+.pp-worker-review-grid .pp-support-panel{border:1px solid #cadcdf;border-top:3px solid #427784;background:#f8fbfc;padding:16px 18px;border-radius:8px;min-width:0}
+.pp-worker-review-grid .pp-support-panel>h2{font-size:1.2rem;margin:0 0 14px;color:#174f5b}
+.pp-worker-legend{margin-bottom:12px;line-height:1.5}
+.pp-worker-rows{display:grid;gap:12px}
+.pp-worker-row{display:grid;gap:5px;min-width:0}
+.pp-worker-row-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:.95rem;line-height:1.35;color:#243e47}
+.pp-worker-row-heading strong{font-weight:650;min-width:0}
+.pp-worker-row-heading>span{font-variant-numeric:tabular-nums;flex-shrink:0;color:#245461;font-weight:650}
+.pp-worker-track{height:12px;background:#e1ebed;display:flex;overflow:hidden;border-radius:3px}
+.pp-worker-track>span{height:100%;flex-shrink:0}
+.pp-worker-counts{display:flex;flex-wrap:wrap;gap:5px 12px;color:#506770;font-size:.84rem;line-height:1.4;font-variant-numeric:tabular-nums}
+.pp-worker-counts>span{display:inline-flex;align-items:center;gap:4px}
+.pp-worker-counts i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.pp-worker-counts strong{color:#263f48}
+.pp-worker-data{margin:12px 0 0;font-size:.91rem}
+.pp-worker-data>summary{cursor:pointer;color:#245461;font-weight:600}
+.pp-worker-chart .pp-funding-note{border-top:1px solid #d9e5e7;margin-top:12px;padding-top:10px;line-height:1.5}
+@container(max-width:66rem){.pp-worker-review-grid{grid-template-columns:minmax(0,1fr)}}
+@container(max-width:30rem){.pp-worker-review-grid .pp-support-panel{padding:12px}.pp-worker-counts{gap:4px 9px}.pp-worker-row-heading{font-size:.91rem}}
+
+.pp-worker-coverage{border:1px solid #cadcdf;background:#fff;border-radius:8px;padding:14px 18px;min-width:0}
+.pp-worker-coverage h2{font-size:1.12rem;color:#174f5b;margin:0 0 10px}
+.pp-worker-coverage .pp-funding-table{width:100%}
+.pp-worker-coverage .pp-funding-table td:last-child{font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}

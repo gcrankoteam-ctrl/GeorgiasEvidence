@@ -294,27 +294,61 @@ function workerTags(note){
   const values=Array.isArray(reviewed)?reviewed:workerValues(raw.evidenceServices||raw.supportTags||raw.tags);
   return new Set(values.flatMap(v=>String(v).split(/\s*[;|]\s*|,\s*(?=[A-Z])/)).map(v=>v.trim()));
 }
-function workerBars(title,labels,series,rows,note,printable){
-  const max=Math.max(1,...rows.map(r=>r.reduce((a,b)=>a+b,0))),height=labels.length*34+32;
-  const colours=['#5b8e83','#9baebc','#8a7893'];
-  const svg=labels.map((label,i)=>{let x=235;return '<text x="4" y="'+(i*34+22)+'">'+escape(label)+'</text>'+rows[i].map((v,j)=>{const width=v/max*225;const bar=v?'<rect x="'+x+'" y="'+(i*34+7)+'" width="'+width+'" height="20" fill="'+colours[j%3]+'"><title>'+escape(series[j]+': '+v)+'</title></rect>':'';x+=width;return bar;}).join('')+'<text x="'+(x+6)+'" y="'+(i*34+22)+'">'+Number(rows[i].reduce((a,b)=>a+b,0).toFixed(2))+'</text>';}).join('');
-  const table=fundingTable(['Recorded',...series],labels.map((l,i)=>[l,...rows[i].map(String)]));
-  return '<section class="pp-support-panel"><h2>'+title+'</h2>'+('<div class="pp-chart-legend">'+series.map((v,i)=>'<span><i style="background:'+colours[i%3]+'"></i>'+escape(v)+'</span>').join('')+'</div><svg class="pp-functionality-chart" viewBox="0 0 500 '+height+'" role="img" aria-label="'+title+'">'+svg+'</svg>'+(printable?table:'<details><summary>Recorded counts</summary>'+table+'</details>'))+'<p class="pp-funding-note">'+escape(note)+'</p></section>';
+function workerBars(title,labels,series,rows,note,printable,denominator=null){
+  const sum=row=>row.reduce((a,v)=>a+(v??0),0),max=Math.max(1,denominator??0,...rows.map(sum));
+  const colours=series.length>1?['#347e70','#78949e','#a65e66']:['#347888'];
+  const format=v=>v===null?'Not recorded':Number(v.toFixed(2)).toLocaleString('en-AU');
+  const mixed=series.length>1;
+  const chartLegend=mixed?'<div class="pp-chart-legend pp-worker-legend">'+series.map((v,i)=>'<span><i style="background:'+colours[i]+'"></i>'+escape(v)+'</span>').join('')+'</div>':'';
+  const htmlRows=labels.map((label,i)=>{
+    const row=rows[i],missing=row.every(v=>v===null),total=sum(row);
+    const bars=row.map((v,j)=>v>0?'<span style="width:'+(v/max*100)+'%;background:'+colours[j]+'" title="'+escape(series[j]+': '+format(v))+'"></span>':'').join('');
+    return '<div class="pp-worker-row"><div class="pp-worker-row-heading"><strong>'+escape(label)+'</strong><span>'+escape(missing?'Not recorded':format(total)+(mixed?' ratings':series[0]==='Hours'?' h':total===1?' note':' notes'))+'</span></div><div class="pp-worker-track" aria-hidden="true">'+bars+'</div>'+(mixed?'<div class="pp-worker-counts">'+row.map((v,j)=>'<span><i style="background:'+colours[j]+'"></i><span>'+escape(series[j])+'</span> <strong>'+escape(format(v))+'</strong></span>').join('')+'</div>':'')+'</div>';
+  }).join('');
+  const table=fundingTable(['Recorded',...series],labels.map((l,i)=>[l,...rows[i].map(format)]));
+  // Self-contained SVG because the PDF renderer does not carry the app stylesheet.
+  // Put each label above the bar, with individual values visible on the same row.
+  const rowHeight=mixed?47:42,w=640,legendHeight=mixed?28:0,height=labels.length*rowHeight+12+legendHeight;
+  const text=(x,y,value,extra='')=>'<text x="'+x+'" y="'+y+'" font-family="Arial, sans-serif" font-size="14" fill="#24424b" '+extra+'>'+escape(value)+'</text>';
+  const svgRows=labels.map((label,i)=>{
+    const y=i*rowHeight+7+legendHeight,row=rows[i],missing=row.every(v=>v===null),total=sum(row);
+    let x=4;const bars=row.map((v,j)=>{const bw=(v??0)/max*632;const rect=bw>0?'<rect x="'+x+'" y="'+(y+18)+'" width="'+bw+'" height="10" fill="'+colours[j]+'"/>':'';x+=bw;return rect;}).join('');
+    const counts=mixed?row.map((v,j)=>series[j]+': '+format(v)).join('  |  '):missing?'Not recorded':format(total)+(series[0]==='Hours'?' h':total===1?' note':' notes');
+    return text(4,y+12,label,'font-weight="bold"')+text(636,y+12,counts,'text-anchor="end"')+'<rect x="4" y="'+(y+18)+'" width="632" height="10" fill="#e4edef" rx="2"/>'+bars;
+  }).join('');
+  // For wellbeing, label and counts are short enough to fit on a single line.
+  const svgLegend=mixed?series.map((label,i)=>{const x=[4,150,295][i];return '<rect x="'+x+'" y="5" width="12" height="12" rx="2" fill="'+colours[i]+'"/>'+text(x+18,16,label);}).join(''):'';
+  const svg='<svg class="pp-functionality-chart pp-worker-pdf-chart" viewBox="0 0 '+w+' '+height+'" role="img" aria-label="'+escape(title)+'">'+svgLegend+svgRows+'</svg>';
+  return '<section class="pp-support-panel pp-worker-chart" data-worker-chart="'+escape(JSON.stringify({labels,series,rows,max,colours}))+'"><h2>'+escape(title)+'</h2>'+(printable?svg:chartLegend+'<div class="pp-worker-rows" role="group" aria-label="'+escape(title)+'">'+htmlRows+'</div><details class="pp-worker-data"><summary>Recorded counts</summary>'+table+'</details>')+'<p class="pp-funding-note">'+escape(note)+'</p></section>';
 }
 function workerDashboard(selection,year,printable=false){
   const shifts=selection.shifts,timed=shifts.filter(hasDuration),dates=new Set(shifts.map(n=>n.date));
   const stats=[['Support notes',shifts.length],['Dates covered',dates.size],['Recorded shift time',timed.length?duration(timed.reduce((a,n)=>a+n.minutes,0)):'Not recorded'],['Support workers',new Set(shifts.map(n=>n.worker).filter(hasText)).size]];
   const months=Array.from({length:12},(_,i)=>{const month=year+'-'+String(i+1).padStart(2,'0'),notes=shifts.filter(n=>n.date.startsWith(month)),known=notes.filter(hasDuration);return {label:periodName(month).split(' ')[0],notes,minutes:known.reduce((a,n)=>a+n.minutes,0),known:known.length};});
   const ratingStates=['Better','Usual','Worse or a challenge'];
-  const wellbeing=workerBars('Wellbeing',workerFactors.map(x=>x[1]),ratingStates,workerFactors.map(([key])=>ratingStates.map(v=>shifts.filter(n=>workerRating(n,key)===v).length)),'Worker observations by shift. Missing or unrecognised answers are excluded.',printable);
-  const goals=workerBars('Goals',workerGoals.map(x=>x[0]),['Shift notes'],workerGoals.map(([,pattern])=>[shifts.filter(n=>workerPassages(n,'goal').some(v=>pattern.test(v))).length]),'Explicit goal wording in worker notes. A shift may refer to more than one goal. No progress score is inferred.',printable);
-  const hours=workerBars('Support hours',months.map(m=>m.label),['Hours'],months.map(m=>[Number((m.minutes/60).toFixed(2))]),'Recorded shift hours only. Zero means no hours were recorded.',printable);
-  const categories=workerBars('Support breakdown',workerCategories,['Marked shift notes'],workerCategories.map(c=>[shifts.filter(n=>workerTags(n).has(c)).length]),'Categories explicitly marked in support notes.',printable);
+  const wellbeing=workerBars('Wellbeing',workerFactors.map(x=>x[1]),ratingStates,workerFactors.map(([key])=>ratingStates.map(v=>shifts.filter(n=>workerRating(n,key)===v).length)),'Each bar shows recorded observations out of all '+shifts.length+' selected shift notes. Unrecorded answers are not rated.',printable,shifts.length);
+  const goals=workerBars('Goals',workerGoals.map(x=>x[0]),['Shift notes'],workerGoals.map(([,pattern])=>[shifts.filter(n=>workerPassages(n,'goal').some(v=>pattern.test(v))).length]),'Number of selected shift notes explicitly linked to each goal. A note may refer to several goals. This is not a measure of goal attainment.',printable,shifts.length);
+  const hours=workerBars('Support hours',months.map(m=>m.label),['Hours'],months.map(m=>[m.known?Number((m.minutes/60).toFixed(2)):null]),'Recorded shift hours only. Months without recorded durations are marked Not recorded.',printable);
+  const categories=workerBars('Support breakdown',workerCategories,['Marked shift notes'],workerCategories.map(c=>[shifts.filter(n=>workerTags(n).has(c)).length]),'Number of selected shift notes with each support category marked.',printable,shifts.length);
   const ref=n=>anchor('source-shift-'+n.id,shiftLabel(n),printable);
-  const excerpts=(kind,title)=>'<section class="pp-support-panel pp-story"><h2>'+title+'</h2>'+(shifts.some(n=>workerPassages(n,kind).length)?shifts.filter(n=>workerPassages(n,kind).length).map(n=>'<article><p class="pp-support-links">'+ref(n)+'</p>'+workerPassages(n,kind).map(v=>'<p>'+escape(v)+'</p>').join('')+'</article>').join(''):'<p class="pp-empty">No explicit '+kind+' wording recorded.</p>')+'</section>';
+  const excerpts=(kind,title)=>{
+    const groups=new Map();
+    for(const n of shifts)for(const wording of workerPassages(n,kind)){
+      const group=groups.get(wording)||new Map();group.set(n.id,n);groups.set(wording,group);
+    }
+    const items=[...groups].sort((a,b)=>b[1].size-a[1].size);
+    return '<section class="pp-support-panel pp-story"><h2>'+title+'</h2>'+(items.length?items.map(([wording,notes])=>'<article><p>'+escape(wording)+'</p><p class="pp-support-links">'+escape(plural(notes.size,'shift note'))+': '+[...notes.values()].map(ref).join(', ')+'</p></article>').join(''):'<p class="pp-empty">No explicit '+kind+' wording recorded.</p>')+'</section>';
+  };
   const tracker='<section class="pp-support-panel"><h2>Yearly tracker</h2>'+fundingTable(['Month','Shift notes','Recorded hours'],months.map(m=>[m.label,String(m.notes.length),m.known?duration(m.minutes):'Not recorded']))+'</section>';
-  const statsHTML='<div class="pp-support-stats">'+stats.map(([label,value])=>'<div class="pp-support-stat"><span>'+escape(label)+'</span><strong>'+escape(value)+'</strong></div>').join('')+'</div>';
-  return statsHTML+'<div class="pp-at-a-glance"><div class="pp-chart-column">'+wellbeing+goals+excerpts('risk','Risks')+'</div><div class="pp-chart-column">'+hours+tracker+categories+'</div></div>';
+  const statsHTML=printable?fundingTable(stats.map(([label])=>label),[stats.map(([,value])=>String(value))]):'<div class="pp-support-stats">'+stats.map(([label,value])=>'<div class="pp-support-stat"><span>'+escape(label)+'</span><strong>'+escape(value)+'</strong></div>').join('')+'</div>';
+  const evidenceCounts=[
+    ['Goals explicitly recorded',shifts.filter(n=>workerPassages(n,'goal').length).length],
+    ['Risks or later concerns recorded',shifts.filter(n=>workerPassages(n,'risk').length).length],
+    ['Wellbeing observations recorded',shifts.filter(n=>workerFactors.some(([key])=>workerRating(n,key)!==null)).length],
+    ['Shift duration recorded',timed.length]
+  ];
+  const coverage='<section class="pp-worker-coverage"><h2>Evidence in the selected notes</h2>'+fundingTable(['Evidence','Shift notes'],evidenceCounts.map(([label,count])=>[label,count+' of '+shifts.length]))+'</section>';
+  return statsHTML+coverage+'<div class="pp-worker-review-grid">'+wellbeing+goals+categories+hours+(printable?'':'<div class="pp-worker-wide">'+tracker+'</div>')+'<div class="pp-worker-wide">'+excerpts('risk','Risks without support and later concerns')+'</div></div>';
 }
 const shiftNoteIntroduction = [
   "These shift notes are partially auto-generated from information recorded by my support workers about individual shifts, using the attached form. As part of this process, workers need to write their own observations, review and approve their complete notes. They can edit their notes and what support they relate to before or after they submit them, but the original submission timestamps can't be changed.",

@@ -338,6 +338,32 @@ export async function buildRecordPdf(report,notesPage,{reviewPack=false}={}){
     if(node.nodeType!==1||node.matches('style,script,.report-actions,.report-evidence-key,.report-evidence-dots,button'))return;
     const tag=node.tagName.toLowerCase();
     if(/^h[1-4]$/.test(tag)){heading(read(node),Number(tag[1]));return;}
+    if(reviewPack&&node.matches('.pp-worker-chart')){
+      // Vector bars and searchable labels. Do not depend on browser SVG
+      // rasterisation to preserve the numerical evidence in the exported PDF.
+      let chart;try{chart=JSON.parse(node.getAttribute('data-worker-chart')||'null');}catch(_){}
+      const safe=chart&&Array.isArray(chart.labels)&&Array.isArray(chart.series)&&Array.isArray(chart.rows)&&Array.isArray(chart.colours)&&chart.labels.length===chart.rows.length&&chart.labels.length<=24&&chart.series.length>0&&chart.series.length<=4&&Number.isFinite(chart.max)&&chart.max>0&&chart.labels.every(v=>typeof v==='string'&&v.length<120)&&chart.series.every(v=>typeof v==='string'&&v.length<80)&&chart.rows.every(row=>Array.isArray(row)&&row.length===chart.series.length&&row.every(v=>v===null||Number.isFinite(v)&&v>=0));
+      if(safe){
+        const {labels,series,rows,max,colours}=chart,mixed=series.length>1;
+        const format=v=>v===null?'Not recorded':Number(v.toFixed(2)).toLocaleString('en-AU');
+        const sum=row=>row.reduce((n,v)=>n+(v??0),0);
+        const note=read(node.querySelector('.pp-funding-note')),title=read(node.querySelector('h2'));
+        const rowHeight=27,legendHeight=mixed?20:0;
+        ensure(Math.min(bottom-top,labels.length*rowHeight+legendHeight+70));
+        heading(title,2);
+        if(mixed){let left=x;for(let i=0;i<series.length;i++){pdf.rectangle(left,y+1,9,9,validColour(colours[i]));drawText(series[i],left+13,y,9.5,false,muted);left+=length(series[i],9.5,false)+27;}y+=legendHeight;}
+        for(let i=0;i<labels.length;i++){
+          ensure(rowHeight);const row=rows[i],total=sum(row);
+          const counts=mixed?row.map((v,j)=>series[j]+': '+format(v)).join('  |  '):row.every(v=>v===null)?'Not recorded':format(total)+(series[0]==='Hours'?' h':total===1?' note':' notes');
+          drawText(labels[i],x,y,10.5,true,ink);drawText(counts,right-length(counts,9.5,false),y,9.5,false,muted);
+          pdf.rectangle(x,y+15,usable,8,'#e4edef');let left=x;
+          row.forEach((v,j)=>{const bar=Math.max(0,Math.min(right-left,(v??0)/max*usable));if(bar>0){pdf.rectangle(left,y+15,bar,8,validColour(colours[j]));left+=bar;}});
+          y+=rowHeight;
+        }
+        if(note)paragraph(note,{size:9.5,colour:muted,gapBefore:5,after:8});return;
+      }
+      for(const child of node.children)await render(child);return;
+    }
     if(reviewPack&&node.matches('.review-source-appendix,.review-shift-appendix')){
       reviewShifts=node.matches('.review-shift-appendix');if(y>top+1)nextPage();
       for(const child of node.children)await render(child);return;

@@ -433,6 +433,10 @@ test('worker-only year exports the original selected notes and worker wellbeing 
  assert.match(html,/These shift notes are partially auto-generated from information recorded by my support workers/);
  assert.match(html,/I created this system because I was finding that shift notes/);
  assert.ok(html.indexOf('These shift notes are partially auto-generated')<html.indexOf('Wellbeing'));
- assert.match(packHTML(props),/How the notes are generated/);
+ const app=packHTML(props);
+ assert.match(app,/How the notes are generated/);assert.match(app,/pp-worker-counts/);
+ assert.match(app,/Evidence in the selected notes/);assert.match(html,/Evidence in the selected notes/);
+ assert.match(html,/Worse or a challenge: 1/);assert.match(html,/Not recorded/);
+ assert.match(html,/1 of 1/);
  assert.match(html,/Wellbeing/);assert.match(html,/Goals/);assert.match(html,/<svg/);assert.match(html,/Retained original note text/);assert.doesNotMatch(html,/My day notes|Participant source evidence|Support requirements/);
 });
