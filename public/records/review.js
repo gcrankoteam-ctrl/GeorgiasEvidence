@@ -23,7 +23,7 @@ function monthControl(state) {
   }
   const options = [...months].sort().reverse().map(m => '<option value="'+m+'"'+(m===state.month?' selected':'')+'>'+
     monthName.format(new Date(m+'-01T12:00Z'))+'</option>').join('');
-  return '<label class="pr-period"><span class="sr-only">Records month</span><select data-personal="month">'+options+
+  return '<label class="pr-period"><span class="sr-only">'+(state.section==='pack'?'Chart and tracker month':'Records month')+'</span><select data-personal="month">'+options+
     '<option value="other">Choose another month</option></select></label>'+
     '<label class="pr-other-month" hidden>Choose month <input type="month" data-personal="other-month" max="'+state.today.slice(0,7)+'" value="'+state.month+'"></label>';
 }

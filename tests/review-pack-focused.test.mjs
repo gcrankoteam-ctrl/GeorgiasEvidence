@@ -365,6 +365,9 @@ test('dashboard uses support and funding tab structure with all dates, original 
  const html=packHTML(props);
  assert.match(html,/November 2026/);
  assert.match(html,/Support breakdown/);
+ assert.match(html,/Support Hours and Functionality/);assert.match(html,/Monthly tracker/);assert.match(html,/Support continuity/);
+ assert.match(html,/pp-functionality-chart/);assert.match(html,/pp-tracker-table/);
+ assert.equal((html.match(/class="pp-tracker-recorded"/g)||[]).length,1);
  for(const v of ['Domestic support','Community access','Appointment attendance','Emotional and social connection','Things worth noting','My written goal','Saved goal','Physical injury','Saved risk'])assert.ok(html.includes(v),v);
  assert.match(html,/Daily and shift hours may overlap/);
  assert.match(html,/Laundry<\/span><strong>1/);
@@ -375,5 +378,5 @@ test('dashboard uses support and funding tab structure with all dates, original 
  const scope={reportEditorHTML,reportPreviewHTML,hasReportDraft,reportStatus,Blob,URL:{createObjectURL(b){blob=b;return 'blob:test';},revokeObjectURL(){}},document:{createElement(){return link;},body:{appendChild(){}}},setTimeout:fn=>fn()};
  const api=runInNewContext(src+';({downloadPersonalPack})',scope);
  assert.ok(api.downloadPersonalPack(props));const print=await blob.text();
- assert.match(print,/Support breakdown/);assert.match(print,/Saved goal/);assert.match(print,/My written goal/);assert.match(print,/Original shift text/);assert.doesNotMatch(print,/Unselected shift|Unselected goal|Funding balances|data-pack-source/);
+ assert.match(print,/Support breakdown/);assert.match(print,/Saved goal/);assert.equal((print.match(/class="pp-tracker-table"/g)||[]).length,2);assert.match(print,/November 2026/);assert.match(print,/My written goal/);assert.match(print,/Original shift text/);assert.doesNotMatch(print,/Unselected shift|Unselected goal|Funding balances|data-pack-source/);
 });
