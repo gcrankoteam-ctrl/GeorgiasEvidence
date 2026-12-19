@@ -271,10 +271,27 @@ function shiftCandidate(note,selected) {
   return choice(shiftLabel(note),note.text,'data-personal="shift-toggle" data-shift="'+escape(note.id)+'"',selected);
 }
 const workerGoals=[
- ['Daily activities',/daily activities/i],['Home',/safe.*(?:suitable|stable).*home|maintain.*home|^Home$/i],
- ['Physical health',/physical (?:function|health)/i],['Communication',/communicat|being understood/i],
- ['Emotional wellbeing',/emotional regulation|psychosocial wellbeing|mental health|emotional wellbeing/i],
- ['Relationships and community',/relationship|community connection/i],['Professional and creative pursuits',/work skills|creative|economic|professional/i],['Independent living',/living independently/i]
+ ['Daily activities',/\bdaily activities\b|\bsafe daily routines\b/i],
+ ['Home',/\bsafe,?\s+stable(?:\s+and suitable)?\s+home\b|\bsafe and suitable home\b|\bmaintain(?:ing)?.*?\bhome\b|(?:^|[,;|]\s*)home(?:$|[,;|])/i],
+ ['Physical health',/\bphysical (?:function|health)\b/i],
+ ['Communication',/\beveryday communication\b|\bcommunicat(?:e|ing) and (?:be|being) understood\b|\bbeing understood in daily life\b|(?:^|[,;|]\s*)communication(?:$|[,;|])|\bgoals? for communication[.!]?$/i],
+ ['Emotional wellbeing',/\bemotional (?:regulation|wellbeing)\b|\bpsychosocial wellbeing\b|\bmental health\b/i],
+ ['Relationships and community',/\brelationship(?:s)?\b|\bcommunity connection\b/i],
+ ['Professional and creative pursuits',/\bwork skills\b|\bwork,?\s+skills and creative pursuits\b|\bcreative (?:pursuits|participation)\b|\beconomic\b|\bprofessional\b/i],
+ ['Independent living',/\bliv(?:e|ing) independently\b|\bindependent living\b/i]
+];
+// Exact full goal wording from the original form and the current note generator.
+// These are only a fallback for edited notes without a goal heading or sentence.
+const fullWorkerGoalWording=[
+ 'complete daily activities safely and consistently','completing daily activities safely and consistently',
+ 'maintain a safe, stable and suitable home','maintaining a safe and suitable home',
+ 'maintain physical function and health','maintaining physical function and health',
+ 'communicate and be understood in daily life','communicating and being understood in daily life',
+ 'to improve psychosocial wellbeing and work on effective communication strategies',
+ 'improving psychosocial wellbeing and working on effective communication strategies',
+ 'maintain relationships and community connection','maintaining relationships and community connection',
+ 'build economic, skill development or creative participation','building work skills and creative participation',
+ 'to continue living independently','continuing to live independently'
 ];
 const workerFactors=[['mood','Mood'],['anxiety','Anxiety'],['energy','Energy'],['cognition','Cognition'],['swallowing','Swallowing'],['pain','Pain']];
 const workerCategories=['Daily support','Community access','Appointment attendance','Emotional and social connection'];
@@ -284,11 +301,25 @@ function workerValues(value){
   return hasText(value)?[value.trim()]:[];
 }
 function workerPassages(note,kind){
-  const raw=note.original||{},fields=kind==='goal'?[raw.goals,raw.goal]:[raw.risk,raw.risks,raw.later];
+  const raw=note.original||{};
+  if(kind==='goal'){
+    const fields=[note.goals,note.goal,raw.goals,raw.goal,raw.goalCategories,raw.goalCategory,raw.goal_choices,raw.goalChoices,raw.answers?.goals,raw.choices?.goals,raw.fields?.goals,raw['Goal'],raw['Main goal'],raw['Goal category'],raw['Goal categories'],raw['Which NDIS goals did this support work towards?'],raw['Which silly NDIS goals could this support be seen as directly aiding and abetting?']];
+    const meaningful=v=>!/^(?:no(?:ne| goals?)?|not (?:recorded|applicable)|n\/?a|unknown|other)[.!]?$/i.test(v.trim());
+    const explicit=fields.flatMap(workerValues).filter(meaningful);
+    const segments=note.text.split(/\n+|(?<=[.!?])\s+/).map(v=>v.trim()).filter(Boolean);
+    const stated=segments.filter(v=>/\bgoals?\b/i.test(v)&&!/(?:\bno (?:NDIS )?goals?\b|\bgoals? (?:was|were|is|are) not (?:recorded|identified|stated)|\bgoals?\s*:\s*(?:none|not recorded|n\/?a))/i.test(v)&&(/\bgoals?\s*(?:[:]|for\b|of\b|include[ds]?\b|to\b)/i.test(v)||/(?:support|relat|contribut|work|towards?|aid|help|relevant|link|focus|progress|achiev|maintain).*\bgoals?\b/i.test(v)));
+    const exact=segments.flatMap(v=>fullWorkerGoalWording.filter(phrase=>v.toLowerCase().includes(phrase)));
+    return [...new Set([...explicit,...stated,...exact])];
+  }
+  const fields=[raw.risk,raw.risks,raw.later];
   const direct=fields.flatMap(workerValues);
   if(direct.length)return [...new Set(direct)];
-  const pattern=kind==='goal'?/^(?:The support related to .*goals|This work supported .*goals|It also related to the goals|Goals?\s*:)/i:/^(?:Without (?:this (?:help|support)|assistance|support)|If support had not been available|Going without support carried a risk|The risks of not having assistance|Other risks included|There was also a risk|Risks?\s*:)/i;
+  const pattern=/^(?:Without (?:this (?:help|support)|help|assistance|support)|If support had not been available|Going without support carried a risk|The risks of not having assistance|Other risks included|There was also a risk|Risks?\s*:|When I left, I (?:was worried|thought))/i;
   return [...new Set(note.text.split(/\n+|(?<=[.!?])\s+/).map(v=>v.trim()).filter(v=>pattern.test(v)))];
+}
+function goalCategoriesForWorker(note){
+  const passages=workerPassages(note,'goal');
+  return {passages,categories:workerGoals.filter(([,pattern])=>passages.some(v=>pattern.test(v))).map(([label])=>label)};
 }
 function workerRating(note,key){
   const r=note.original||{},v=String(r.wellbeing?.[key]||r[key]||'').trim().toLowerCase();
@@ -341,7 +372,11 @@ function workerDashboard(selection,year,printable=false){
   });
   const ratingStates=['Better','Usual','Worse or a challenge'];
   const wellbeing=workerBars('Wellbeing',workerFactors.map(x=>x[1]),ratingStates,workerFactors.map(([key])=>ratingStates.map(v=>shifts.filter(n=>workerRating(n,key)===v).length)),'Each bar shows recorded observations out of all '+shifts.length+' selected shift notes. Unrecorded answers are not rated.',printable,shifts.length);
-  const goals=workerBars('Goals',workerGoals.map(x=>x[0]),['Shift notes'],workerGoals.map(([,pattern])=>[shifts.filter(n=>workerPassages(n,'goal').some(v=>pattern.test(v))).length]),'Number of selected shift notes explicitly linked to each goal. A note may refer to several goals. This is not a measure of goal attainment.',printable,shifts.length);
+  const goalEvidence=shifts.map(note=>({note,...goalCategoriesForWorker(note)}));
+  const customGoals=goalEvidence.filter(e=>e.passages.length&&!e.categories.length);
+  const goalLabels=workerGoals.map(x=>x[0]).concat(customGoals.length?['Other recorded goals']:[]);
+  const goalRows=workerGoals.map(([label])=>[goalEvidence.filter(e=>e.categories.includes(label)).length]).concat(customGoals.length?[[customGoals.length]]:[]);
+  const goals=workerBars('Goals',goalLabels,['Shift notes'],goalRows,'Number of selected shift notes explicitly linked to each goal. A note may refer to several goals. This is not a measure of goal attainment.',printable,shifts.length);
   const hours=workerBars('Support hours',months.map(m=>m.label),['Hours'],months.map(m=>[m.known?Number((m.minutes/60).toFixed(2)):null]),'Recorded shift hours only. Months without recorded durations are marked Not recorded.',printable);
   const categories=workerBars('Support breakdown',workerCategories,['Marked shift notes'],workerCategories.map(c=>[shifts.filter(n=>workerTags(n).has(c)).length]),'Number of selected shift notes with each support category marked.',printable,shifts.length);
   const ref=n=>anchor('source-shift-'+n.id,shiftLabel(n),printable);
@@ -362,7 +397,7 @@ function workerDashboard(selection,year,printable=false){
   const tracker='<section class="pp-support-panel"><h2>Yearly tracker</h2>'+fundingTable(['Month','Shift notes','Recorded hours'],months.map(m=>[m.label,String(m.notes.length),m.known?duration(m.minutes):'Not recorded']))+'</section>';
   const statsHTML=printable?fundingTable(stats.map(([label])=>label),[stats.map(([,value])=>String(value))]):'<div class="pp-support-stats">'+stats.map(([label,value])=>'<div class="pp-support-stat"><span>'+escape(label)+'</span><strong>'+escape(value)+'</strong></div>').join('')+'</div>';
   const evidenceCounts=[
-    ['Goals explicitly recorded',shifts.filter(n=>workerPassages(n,'goal').length).length],
+    ['Goals explicitly recorded',goalEvidence.filter(e=>e.passages.length).length],
     ['Risks or later concerns recorded',shifts.filter(n=>workerPassages(n,'risk').length).length],
     ['Wellbeing observations recorded',shifts.filter(n=>workerFactors.some(([key])=>workerRating(n,key)!==null)).length],
     ['Shift duration recorded',timed.length]

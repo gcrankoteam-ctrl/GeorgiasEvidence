@@ -455,3 +455,21 @@ test('12 August review periods do not overlap, and partial August months are vis
  assert.match(html,/12 to 31 Aug 2026/);assert.match(html,/1 to 11 Aug 2027/);
  assert.ok(html.indexOf('Evidence in the selected notes')<html.indexOf('These shift notes are partially auto-generated'));
 });
+
+test('current worker generated goal wording counts every recorded goal without inventing categories',()=>{
+ const phrases=['safe daily routines','a safe, stable home that suits them','physical health and movement','everyday communication','emotional wellbeing and communication','relationships and community life','work, skills and creative pursuits'];
+ const base={date:'2026-12-03',worker:'Worker',minutes:60};
+ const shifts=phrases.map((v,i)=>({...base,id:String(i+120),text:'This supported Georgia’s goal for '+v+'. Without help, essential jobs at home might have gone undone.'}));
+ shifts.push({...base,id:'130',text:"This work supported Georgia's goals of completing daily activities safely and consistently, and maintaining a safe and suitable home."});
+ shifts.push({...base,id:'131',text:'Goal: A different recorded goal.'});
+ shifts.push({...base,id:'132',text:'Communicate and be understood in daily life.'});
+ shifts.push({...base,id:'133',text:'Ordinary shift with no goal recorded.'});
+ const props={...fixture(),workerOnly:true,packYear:'2026',shifts,selectedShifts:new Map(shifts.map(n=>[n.id,n]))};
+ const html=combinedReviewHTML(props,{markup:'Original notes'});
+ const charts=[...html.matchAll(/data-worker-chart="([^"]+)"/g)].map(m=>JSON.parse(m[1].replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&')));
+ const goalChart=charts.find(c=>c.labels.includes('Daily activities'));
+ assert.deepEqual(goalChart.labels,['Daily activities','Home','Physical health','Communication','Emotional wellbeing','Relationships and community','Professional and creative pursuits','Independent living','Other recorded goals']);
+ assert.deepEqual(goalChart.rows,[[2],[2],[1],[2],[1],[1],[1],[0],[1]]);
+ assert.match(html,/Goals explicitly recorded<\/th><td>10 of 11/);
+ assert.match(html,/Risks or later concerns recorded<\/th><td>7 of 11/);
+});
