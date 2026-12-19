@@ -469,7 +469,33 @@ test('current worker generated goal wording counts every recorded goal without i
  const charts=[...html.matchAll(/data-worker-chart="([^"]+)"/g)].map(m=>JSON.parse(m[1].replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&')));
  const goalChart=charts.find(c=>c.labels.includes('Daily activities'));
  assert.deepEqual(goalChart.labels,['Daily activities','Home','Physical health','Communication','Emotional wellbeing','Relationships and community','Professional and creative pursuits','Independent living','Other recorded goals']);
- assert.deepEqual(goalChart.rows,[[2],[2],[1],[2],[1],[1],[1],[0],[1]]);
+ assert.deepEqual(goalChart.rows,[[0,2],[0,2],[0,1],[0,2],[0,1],[0,1],[0,1],[0,0],[0,1]]);
  assert.match(html,/Goals explicitly recorded<\/th><td>10 of 11/);
  assert.match(html,/Risks or later concerns recorded<\/th><td>7 of 11/);
+});
+
+test('goal attainment uses matching recorded enabled outcomes, not mere goal mentions, tasks or hypothetical risks',()=>{
+ const base={date:'2026-12-03',worker:'Worker',minutes:60};
+ const shifts=[
+  {...base,id:'150',text:'Help with personal care kept Georgia safer and protected their physical function. This supported Georgia’s goals for safe daily routines and physical health and movement.'},
+  {...base,id:'151',text:'This supported Georgia’s goal for a safe, stable home that suits them. Chores and meals took less effort and were safer with help.'},
+  {...base,id:'152',text:'This supported Georgia’s goal for everyday communication. Georgia could get their meaning across with less effort.'},
+  {...base,id:'153',text:'This supported Georgia’s goal for everyday communication. Without support, Georgia could have lost the ability to communicate and be understood with less effort.'},
+  {...base,id:'154',text:"This work supported Georgia's goals of maintaining relationships and community connection. Having support meant Georgia could maintain relationships and social connection."},
+  {...base,id:'155',text:'Goal: Professional and creative pursuits.',original:{enabled:'Preserve energy for work, creative projects and cultural participation, supporting ongoing contribution'}},
+  {...base,id:'156',text:'This supported Georgia’s goal for safe daily routines. I helped with laundry.'},
+  {...base,id:'157',text:'This supported Georgia’s goal for a safe, stable home that suits them. Georgia could get their meaning across with less effort.'},
+  {...base,id:'158',text:'This supported Georgia’s goal for emotional wellbeing and communication. Georgia could get their point across with less effort.'}
+ ];
+ const props={...fixture(),workerOnly:true,packYear:'2026',shifts,selectedShifts:new Map(shifts.map(n=>[n.id,n]))};
+ const html=combinedReviewHTML(props,{markup:'Original notes'});
+ const charts=[...html.matchAll(/data-worker-chart="([^"]+)"/g)].map(m=>JSON.parse(m[1].replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&')));
+ const chart=charts.find(c=>c.labels.includes('Daily activities'));
+ assert.deepEqual(chart.series,['Outcome recorded','Goal only']);
+ assert.deepEqual(chart.rows,[[1,1],[1,1],[1,0],[1,1],[1,0],[1,0],[1,0],[0,0]]);
+ assert.match(html,/Matching goal outcomes recorded<\/th><td>6 of 9/);
+ assert.match(html,/Recorded goal outcome examples/);
+ assert.match(html,/Help with personal care kept Georgia safer and protected their physical function/);
+ assert.match(html,/This does not indicate whether the overall plan goal has been completed/);
+ assert.match(packHTML(props),/Goal attainment and maintenance/);
 });
