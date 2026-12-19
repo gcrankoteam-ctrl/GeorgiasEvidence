@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {adaptPersonalNotes} from '../public/records-note-adapter.js';
-import {packHTML,packCandidates,selectedEvidence,combinedReviewHTML,combinedShiftRows,downloadPersonalPack,prepareCombinedShiftAppendix} from '../public/records/personal-pack.js';
+import {packHTML,packCandidates,selectedEvidence,combinedReviewHTML,combinedShiftRows,downloadPersonalPack,prepareCombinedShiftAppendix,reviewPlanYear,reviewPlanRange} from '../public/records/personal-pack.js';
 import {reportEditorHTML,reportPreviewHTML,hasReportDraft,reportStatus,newReportDraft,recordedGoalChoices,reportSources,reportSignature,reportReviewed,reportFields,emptyReportGoal,generateAutomaticReport,syncAutomaticDraft,markReportEdited} from '../public/records/personal-report.js';
 
 const today='2026-12-13',month='2026-12';
@@ -432,11 +432,26 @@ test('worker-only year exports the original selected notes and worker wellbeing 
  const html=combinedReviewHTML(props,{markup:'<p>Retained original note text</p>'});
  assert.match(html,/These shift notes are partially auto-generated from information recorded by my support workers/);
  assert.match(html,/I created this system because I was finding that shift notes/);
- assert.ok(html.indexOf('These shift notes are partially auto-generated')<html.indexOf('Wellbeing'));
+ assert.ok(html.indexOf('These shift notes are partially auto-generated')<html.indexOf('<h2>Wellbeing</h2>'));
  const app=packHTML(props);
  assert.match(app,/How the notes are generated/);assert.match(app,/pp-worker-counts/);
  assert.match(app,/Evidence in the selected notes/);assert.match(html,/Evidence in the selected notes/);
  assert.match(html,/Worse or a challenge: 1/);assert.match(html,/Not recorded/);
  assert.match(html,/1 of 1/);
  assert.match(html,/Wellbeing/);assert.match(html,/Goals/);assert.match(html,/<svg/);assert.match(html,/Retained original note text/);assert.doesNotMatch(html,/My day notes|Participant source evidence|Support requirements/);
+});
+
+test('12 August review periods do not overlap, and partial August months are visible',()=>{
+ const shifts=['2026-08-11','2026-08-12','2026-12-02','2027-08-11','2027-08-12'].map((date,i)=>({id:String(i+30),date,text:'Boundary shift '+date,minutes:60,worker:'Worker'}));
+ const props={...fixture(),workerOnly:true,packYear:'2026',today:'2027-08-12',shifts,selectedShifts:new Map(shifts.map(n=>[n.id,n]))};
+ assert.deepEqual(reviewPlanRange('2026'),{start:'2026-08-12',end:'2027-08-11'});
+ assert.equal(reviewPlanYear('2026-08-11'),'2025');assert.equal(reviewPlanYear('2026-08-12'),'2026');
+ assert.deepEqual(selectedEvidence(props).shifts.map(n=>n.date),['2026-08-12','2026-12-02','2027-08-11']);
+ assert.deepEqual(packCandidates(props).shifts.map(n=>n.date).sort(),['2026-08-12','2026-12-02','2027-08-11']);
+ assert.deepEqual(combinedShiftRows(props).map(n=>n.dateKey),['2026-08-12','2026-12-02','2027-08-11']);
+ assert.deepEqual(selectedEvidence({...props,packYear:'2027'}).shifts.map(n=>n.date),['2027-08-12']);
+ const html=combinedReviewHTML(props,{markup:'Original notes'});
+ assert.match(html,/Review period: 12 August 2026 to 11 August 2027/);
+ assert.match(html,/12 to 31 Aug 2026/);assert.match(html,/1 to 11 Aug 2027/);
+ assert.ok(html.indexOf('Evidence in the selected notes')<html.indexOf('These shift notes are partially auto-generated'));
 });

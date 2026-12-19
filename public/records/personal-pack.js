@@ -32,7 +32,15 @@ function validShifts(shifts,today) {
   for(const note of shifts||[])if(note&&idValid(note.id)&&validDate(note.date,today)&&hasText(note.text))unique.set(note.id,note);
   return [...unique.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id,undefined,{numeric:true}));
 }
-const inReviewYear=(row,props)=>!props.packYear||row.date.startsWith(props.packYear+'-');
+// Annual NDIS review periods begin on 12 August. The next 12 August
+// belongs to the next review, so evidence cannot be counted twice.
+export function reviewPlanYear(date){
+  const year=Number(date.slice(0,4));
+  return String(year-(date.slice(5,10)<'08-12'?1:0));
+}
+export function reviewPlanRange(year){return {start:year+'-08-12',end:String(Number(year)+1)+'-08-11'};}
+export function reviewPlanLabel(year){const {start,end}=reviewPlanRange(year);return dayLabel(start)+' to '+dayLabel(end);}
+const inReviewYear=(row,props)=>props.workerOnly?reviewPlanYear(row.date)===(props.packYear||reviewPlanYear(props.today)):!props.packYear||row.date.startsWith(props.packYear+'-');
 const selectedRows=props=>props.workerOnly?[]:validRows(props.allRows,props.today).filter(row=>inReviewYear(row,props)&&props.selectedDates?.has(row.date));
 const selectedRecords=props=>props.workerOnly?[]:validRecords(props.goalRiskRecords,props.today).filter(record=>inReviewYear(record,props)&&props.selectedRecords?.has(record.id));
 const selectedWorkers=props=>validShifts([...(props.selectedShifts||new Map()).values()],props.today).filter(row=>inReviewYear(row,props));
@@ -48,7 +56,7 @@ function daySearch(row) {
 
 // The bulk controls use the same filtered candidates as the visible picker.
 export function packCandidates(props) {
-  const query=String(props.packQuery||'').trim().toLowerCase(),filter=props.packFilter||'all',inMonth=item=>props.packYear?inReviewYear(item,props):props.packAllMonths===true||item.date.startsWith(props.month+'-');
+  const query=String(props.packQuery||'').trim().toLowerCase(),filter=props.packFilter||'all',inMonth=item=>props.packYear||props.workerOnly?inReviewYear(item,props):props.packAllMonths===true||item.date.startsWith(props.month+'-');
   const match=text=>!query||text.includes(query);
   const days=props.workerOnly||filter==='shifts'?[]:validRows(props.packYear||props.packAllMonths?props.allRows:props.rows,props.today).filter(row=>inMonth(row)&&
     (filter!=='goals'||noteEntries(row).some(hasGoal))&&(filter!=='risks'||noteEntries(row).some(hasRisk))&&
@@ -324,7 +332,13 @@ function workerBars(title,labels,series,rows,note,printable,denominator=null){
 function workerDashboard(selection,year,printable=false){
   const shifts=selection.shifts,timed=shifts.filter(hasDuration),dates=new Set(shifts.map(n=>n.date));
   const stats=[['Support notes',shifts.length],['Dates covered',dates.size],['Recorded shift time',timed.length?duration(timed.reduce((a,n)=>a+n.minutes,0)):'Not recorded'],['Support workers',new Set(shifts.map(n=>n.worker).filter(hasText)).size]];
-  const months=Array.from({length:12},(_,i)=>{const month=year+'-'+String(i+1).padStart(2,'0'),notes=shifts.filter(n=>n.date.startsWith(month)),known=notes.filter(hasDuration);return {label:periodName(month).split(' ')[0],notes,minutes:known.reduce((a,n)=>a+n.minutes,0),known:known.length};});
+  const {start,end}=reviewPlanRange(year);
+  const months=Array.from({length:13},(_,i)=>{
+    const month=new Date(Date.UTC(Number(year),7+i,1)).toISOString().slice(0,7);
+    const notes=shifts.filter(n=>n.date.startsWith(month)&&n.date>=start&&n.date<=end),known=notes.filter(hasDuration);
+    const label=i===0?'12 to 31 Aug '+year:i===12?'1 to 11 Aug '+String(Number(year)+1):periodName(month);
+    return {label,notes,minutes:known.reduce((a,n)=>a+n.minutes,0),known:known.length};
+  });
   const ratingStates=['Better','Usual','Worse or a challenge'];
   const wellbeing=workerBars('Wellbeing',workerFactors.map(x=>x[1]),ratingStates,workerFactors.map(([key])=>ratingStates.map(v=>shifts.filter(n=>workerRating(n,key)===v).length)),'Each bar shows recorded observations out of all '+shifts.length+' selected shift notes. Unrecorded answers are not rated.',printable,shifts.length);
   const goals=workerBars('Goals',workerGoals.map(x=>x[0]),['Shift notes'],workerGoals.map(([,pattern])=>[shifts.filter(n=>workerPassages(n,'goal').some(v=>pattern.test(v))).length]),'Number of selected shift notes explicitly linked to each goal. A note may refer to several goals. This is not a measure of goal attainment.',printable,shifts.length);
@@ -337,7 +351,13 @@ function workerDashboard(selection,year,printable=false){
       const group=groups.get(wording)||new Map();group.set(n.id,n);groups.set(wording,group);
     }
     const items=[...groups].sort((a,b)=>b[1].size-a[1].size);
-    return '<section class="pp-support-panel pp-story"><h2>'+title+'</h2>'+(items.length?items.map(([wording,notes])=>'<article><p>'+escape(wording)+'</p><p class="pp-support-links">'+escape(plural(notes.size,'shift note'))+': '+[...notes.values()].map(ref).join(', ')+'</p></article>').join(''):'<p class="pp-empty">No explicit '+kind+' wording recorded.</p>')+'</section>';
+    return '<section class="pp-support-panel pp-story"><h2>'+title+'</h2>'+(items.length?items.map(([wording,notes])=>{
+      const byDate=new Map();for(const note of notes.values())byDate.set(note.date,(byDate.get(note.date)||0)+1);
+      const dates=[...byDate].sort((a,b)=>a[0].localeCompare(b[0]));
+      const compact=new Intl.DateTimeFormat('en-AU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+      const references=printable?dates.map(([date,count])=>escape(compact.format(new Date(date+'T12:00Z'))+(count>1?' ('+count+' notes)':''))).join(', '):[...notes.values()].map(ref).join(', ');
+      return '<article><h3>'+escape(plural(notes.size,'shift note')+' on '+plural(dates.length,'date'))+'</h3><p>'+escape(wording)+'</p><p class="pp-support-links">'+references+'</p></article>';
+    }).join(''):'<p class="pp-empty">No explicit '+kind+' wording recorded.</p>')+'</section>';
   };
   const tracker='<section class="pp-support-panel"><h2>Yearly tracker</h2>'+fundingTable(['Month','Shift notes','Recorded hours'],months.map(m=>[m.label,String(m.notes.length),m.known?duration(m.minutes):'Not recorded']))+'</section>';
   const statsHTML=printable?fundingTable(stats.map(([label])=>label),[stats.map(([,value])=>String(value))]):'<div class="pp-support-stats">'+stats.map(([label,value])=>'<div class="pp-support-stat"><span>'+escape(label)+'</span><strong>'+escape(value)+'</strong></div>').join('')+'</div>';
@@ -348,7 +368,7 @@ function workerDashboard(selection,year,printable=false){
     ['Shift duration recorded',timed.length]
   ];
   const coverage='<section class="pp-worker-coverage"><h2>Evidence in the selected notes</h2>'+fundingTable(['Evidence','Shift notes'],evidenceCounts.map(([label,count])=>[label,count+' of '+shifts.length]))+'</section>';
-  return statsHTML+coverage+'<div class="pp-worker-review-grid">'+wellbeing+goals+categories+hours+(printable?'':'<div class="pp-worker-wide">'+tracker+'</div>')+'<div class="pp-worker-wide">'+excerpts('risk','Risks without support and later concerns')+'</div></div>';
+  return statsHTML+coverage+(printable?shiftNoteIntroductionHTML():'')+'<div class="pp-worker-review-grid">'+wellbeing+goals+categories+hours+(printable?'':'<div class="pp-worker-wide">'+tracker+'</div>')+'<div class="pp-worker-wide">'+excerpts('risk','Risks without support and later concerns')+'</div></div>';
 }
 const shiftNoteIntroduction = [
   "These shift notes are partially auto-generated from information recorded by my support workers about individual shifts, using the attached form. As part of this process, workers need to write their own observations, review and approve their complete notes. They can edit their notes and what support they relate to before or after they submit them, but the original submission timestamps can't be changed.",
@@ -357,8 +377,8 @@ const shiftNoteIntroduction = [
 function shiftNoteIntroductionHTML(){return shiftNoteIntroduction.map(text=>'<p class="report-introduction">'+escape(text)+'</p>').join('');}
 function workerPackHTML(props){
   const selection=selectedEvidence(props),shown=packCandidates(props).shifts,selectedCount=shown.filter(n=>props.selectedShifts?.has(n.id)).length;
-  const year=props.packYear||props.month.slice(0,4);
-  return '<section class="pp-pack" aria-labelledby="pp-title"><header class="pp-head"><h2 id="pp-title" tabindex="-1">Review pack</h2><div class="pp-head-actions"><button type="button" class="button primary" data-personal="pack-download"'+(selection.total&&!props.exporting?'':' disabled')+'>'+(props.exporting?'Preparing PDF':'Download combined PDF')+'</button></div><p class="pp-export-status" data-pack-export-status role="status"></p><p>'+escape(dateRange(selection.dates)||year)+'</p></header><details class="pp-picker" data-pr-detail="note-introduction"'+(props.openPanels?.has('note-introduction')?' open':'')+'><summary>How the notes are generated</summary>'+shiftNoteIntroductionHTML()+'</details><div class="pp-support-dashboard">'+workerDashboard(selection,year)+'</div><details class="pp-picker pp-choose" data-pr-detail="evidence"'+(props.evidenceOpen?' open':'')+'><summary id="pp-choose-title">Evidence included, '+selection.total+'</summary><div class="pp-filters"><label>Search<input type="search" data-personal="pack-search" value="'+escape(props.packQuery||'')+'" placeholder="Date, worker or note"></label><label>Source<select data-personal="pack-filter"><option value="all"'+(props.packFilter!=='selected'?' selected':'')+'>All support notes</option><option value="selected"'+(props.packFilter==='selected'?' selected':'')+'>Included evidence</option></select></label></div><div class="pp-bulk"><span>'+selectedCount+' of '+shown.length+' selected here</span><button type="button" class="button" data-personal="pack-select-shown">Select shown</button><button type="button" class="button" data-personal="pack-remove-shown">Remove shown</button><button type="button" class="button" data-personal="pack-clear">Clear selection</button><button type="button" class="button" data-personal="pack-select-all">Include all evidence</button></div><div class="pp-picker-columns">'+(shown.length?'<div class="pp-picker-group"><ul>'+shown.map(n=>shiftCandidate(n,props.selectedShifts?.has(n.id))).join('')+'</ul></div>':'<p class="pp-empty">No matching support notes.</p>')+'</div></details><details class="pp-preview" data-pr-detail="appendix"'+(props.appendixOpen?' open':'')+'><summary id="pp-evidence-title">Original support notes</summary>'+selection.shifts.map(n=>workerEvidence(n,false)).join('')+'</details></section>';
+  const year=props.packYear||reviewPlanYear(props.today);
+  return '<section class="pp-pack" aria-labelledby="pp-title"><header class="pp-head"><h2 id="pp-title" tabindex="-1">Review pack</h2><div class="pp-head-actions"><button type="button" class="button primary" data-personal="pack-download"'+(selection.total&&!props.exporting?'':' disabled')+'>'+(props.exporting?'Preparing PDF':'Download combined PDF')+'</button></div><p class="pp-export-status" data-pack-export-status role="status"></p><p>'+escape(selection.dates.length?'Selected notes: '+dateRange(selection.dates):'No support notes selected for this review period')+'</p></header><details class="pp-picker" data-pr-detail="note-introduction"'+(props.openPanels?.has('note-introduction')?' open':'')+'><summary>How the notes are generated</summary>'+shiftNoteIntroductionHTML()+'</details><div class="pp-support-dashboard">'+workerDashboard(selection,year)+'</div><details class="pp-picker pp-choose" data-pr-detail="evidence"'+(props.evidenceOpen?' open':'')+'><summary id="pp-choose-title">Evidence included, '+selection.total+'</summary><div class="pp-filters"><label>Search<input type="search" data-personal="pack-search" value="'+escape(props.packQuery||'')+'" placeholder="Date, worker or note"></label><label>Source<select data-personal="pack-filter"><option value="all"'+(props.packFilter!=='selected'?' selected':'')+'>All support notes</option><option value="selected"'+(props.packFilter==='selected'?' selected':'')+'>Included evidence</option></select></label></div><div class="pp-bulk"><span>'+selectedCount+' of '+shown.length+' selected here</span><button type="button" class="button" data-personal="pack-select-shown">Select shown</button><button type="button" class="button" data-personal="pack-remove-shown">Remove shown</button><button type="button" class="button" data-personal="pack-clear">Clear selection</button><button type="button" class="button" data-personal="pack-select-all">Include all evidence</button></div><div class="pp-picker-columns">'+(shown.length?'<div class="pp-picker-group"><ul>'+shown.map(n=>shiftCandidate(n,props.selectedShifts?.has(n.id))).join('')+'</ul></div>':'<p class="pp-empty">No matching support notes.</p>')+'</div></details><details class="pp-preview" data-pr-detail="appendix"'+(props.appendixOpen?' open':'')+'><summary id="pp-evidence-title">Original support notes</summary>'+selection.shifts.map(n=>workerEvidence(n,false)).join('')+'</details></section>';
 }
 
 export function packHTML(props) {
@@ -384,7 +404,7 @@ export function packHTML(props) {
 export function combinedReviewHTML(props,appendix={markup:'',identity:''}){
   const selection=selectedEvidence(props),{days,records,shifts}=selection;
   if(!selection.total&&(props.workerOnly||!hasReportDraft(props.reportDraft)))return '';
-  if(props.workerOnly)return '<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><title>Support worker shift notes</title></head><body><header><h1>Support worker shift notes</h1>'+(appendix.identity||'')+'<p>'+escape(dateRange(selection.dates))+'</p>'+shiftNoteIntroductionHTML()+'</header>'+workerDashboard(selection,props.packYear||props.month.slice(0,4),true)+'<section class="review-shift-appendix"><h2>Original support notes</h2>'+(appendix.markup||'')+'</section></body></html>';
+  if(props.workerOnly)return '<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><title>Support worker shift notes</title></head><body><header><h1>Support worker shift notes</h1>'+(appendix.identity||'')+'<p>Review period: '+escape(reviewPlanLabel(props.packYear||reviewPlanYear(props.today)))+'</p><p>Selected notes: '+escape(dateRange(selection.dates))+'</p></header>'+workerDashboard(selection,props.packYear||reviewPlanYear(props.today),true)+'<section class="review-shift-appendix"><h2>Original support notes</h2>'+(appendix.markup||'')+'</section></body></html>';
   const timed=rows=>rows.filter(hasDuration);
   const time=rows=>timed(rows).length?duration(timed(rows).reduce((sum,row)=>sum+row.minutes,0)):'Not recorded';
   const fullPeriod=fundingTable(['Evidence','Records','Recorded support time'],[

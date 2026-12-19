@@ -129,7 +129,7 @@ test('live worker-only pack shows yearly shift wellbeing and goals and excludes 
   const shifts=[{id:'21',date:'2026-12-03',worker:'Worker A',text:"The support related to Georgia's goals of completing daily activities safely and consistently. Without support, self care could have become harder.",minutes:120,original:{wellbeing:{mood:'worse',energy:'usual'}}},{id:'22',date:'2025-12-03',worker:'Worker B',text:'Previous year shift',minutes:60}];
   const view=mount([first,other],'pack',shifts,true);
   assert.match(view.innerHTML,/Evidence included, 1/);
-  assert.match(view.innerHTML,/Wellbeing/);assert.match(view.innerHTML,/Goals/);assert.match(view.innerHTML,/Worse or a challenge/);
+  assert.match(view.innerHTML,/12 August 2026 to 11 August 2027/);assert.match(view.innerHTML,/Wellbeing/);assert.match(view.innerHTML,/Goals/);assert.match(view.innerHTML,/Worse or a challenge/);
   assert.doesNotMatch(view.innerHTML,/First attempt completed|My day notes|Previous year shift|Edit support requirements/);
   view.action('shift-toggle',{shift:'21'});assert.match(view.innerHTML,/Evidence included, 0/);
   view.action('pack-select-all');assert.match(view.innerHTML,/Evidence included, 1/);

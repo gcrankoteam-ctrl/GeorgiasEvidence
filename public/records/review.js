@@ -3,7 +3,7 @@ import { personalChartHTML } from './personal-chart.js';
 import { personalTrackerHTML } from './personal-tracker.js';
 import { ratingsHTML, ratingLabels, shadeTimelineHTML } from './personal-ratings.js';
 import { summariesHTML } from './personal-summaries.js';
-import { packHTML, downloadPersonalPack, supportNotesHTML, packCandidates, selectedEvidence } from './personal-pack.js';
+import { packHTML, downloadPersonalPack, supportNotesHTML, packCandidates, selectedEvidence, reviewPlanYear, reviewPlanLabel } from './personal-pack.js';
 import { newReportDraft, emptyReportGoal, reportFields, recordedGoalChoices, reportSources, reportSignature, reportReviewed, reportPreviewHTML, reportStatus, syncAutomaticDraft, markReportEdited, hasReportDraft } from './personal-report.js';
 
 const sessions = new WeakMap();
@@ -16,8 +16,9 @@ const validMonth = month => validDate(month+'-01');
 
 function monthControl(state) {
   if(state.section==='pack'){
-    const years=new Set([state.today.slice(0,4),state.packYear||state.today.slice(0,4),...[...(state.packShifts||new Map()).values()].map(r=>r.date.slice(0,4))]);
-    return '<label class="pr-period"><span class="sr-only">Review year</span><select data-personal="pack-year">'+[...years].sort().reverse().map(year=>'<option value="'+year+'"'+(year===state.packYear?' selected':'')+'>'+year+' year view</option>').join('')+'</select></label>';
+    const yearFor=date=>state.workerOnly?reviewPlanYear(date):date.slice(0,4);
+    const years=new Set([yearFor(state.today),state.packYear||yearFor(state.today),...[...(state.packShifts||new Map()).values()].map(r=>yearFor(r.date))]);
+    return '<label class="pr-period"><span class="sr-only">Review year</span><select data-personal="pack-year">'+[...years].sort().reverse().map(year=>'<option value="'+year+'"'+(year===state.packYear?' selected':'')+'>'+(state.workerOnly?reviewPlanLabel(year):year+' year view')+'</option>').join('')+'</select></label>';
   }
   const current = new Date(state.today.slice(0,7)+'-01T12:00:00Z');
   const months = new Set([state.month,...state.rows.map(row => row.date.slice(0,7)),...(state.goalRiskRecords||[]).map(r=>r.date.slice(0,7)),...(state.shifts||[]).map(r=>r.date.slice(0,7))]);
@@ -159,7 +160,7 @@ function attachHandlers(state) {
       if(['all','goals','risks','days','shifts','selected'].includes(value)){state.packFilter=value;draw(state,'[data-personal="pack-filter"]');}
     } else if(dataset.personal==='pack-year'&&state.section==='pack'){
       if(state.exporting){event.target.value=state.packYear;return;}
-      if(/^\d{4}$/.test(value)&&value<=state.today.slice(0,4)){
+      if(/^\d{4}$/.test(value)&&value<=(state.workerOnly?reviewPlanYear(state.today):state.today.slice(0,4))){
         state.packYear=value;
         if(!state.yearDrafts.has(value))state.yearDrafts.set(value,newReportDraft());
         state.reportDraft=state.yearDrafts.get(value);
@@ -330,13 +331,14 @@ export function mountPersonalReview({host,notes,shifts=[],goalRiskRecords=[],mon
     const view=document.createElement('div');
     view.className='pr-view';
     root.replaceChildren(...links,view);
-    state={host,view,section:'overview',openPanels:new Set(),selectedDates:new Set(),selectedRecords:new Set(),selectedShifts:new Map(),packQuery:'',packFilter:'all',packAllMonths:true,packYear:today.slice(0,4),yearDrafts:new Map(),seenDates:new Set(),seenRecords:new Set(),seenShifts:new Set(),packShifts:new Map(),reportDraft:newReportDraft(),unidentifiedShifts:new Map(),week:0,rating:'',day:'',table:false,measure:'all',ratingsTable:false,ratingsMode:'ratings'};
+    state={host,view,section:'overview',openPanels:new Set(),selectedDates:new Set(),selectedRecords:new Set(),selectedShifts:new Map(),packQuery:'',packFilter:'all',packAllMonths:true,packYear:workerOnly?reviewPlanYear(today):today.slice(0,4),yearDrafts:new Map(),seenDates:new Set(),seenRecords:new Set(),seenShifts:new Set(),packShifts:new Map(),reportDraft:newReportDraft(),unidentifiedShifts:new Map(),week:0,rating:'',day:'',table:false,measure:'all',ratingsTable:false,ratingsMode:'ratings'};
     state.yearDrafts.set(state.packYear,state.reportDraft);
     sessions.set(host,state);
     attachHandlers(state);
   }
   const target=Object.hasOwn(sections,section)?section:'overview';
   if (month!==state.month||target!==state.section) resetFilter(state);
+  if(state.workerOnly!==undefined&&state.workerOnly!==workerOnly)state.packYear=workerOnly?reviewPlanYear(today):today.slice(0,4);
   state.section=target;state.workerOnly=workerOnly;
   const rows=adaptPersonalNotes(notes).filter(row=>validDate(row.date)&&row.date<=today);
   const dates=new Set(rows.map(row=>row.date));
