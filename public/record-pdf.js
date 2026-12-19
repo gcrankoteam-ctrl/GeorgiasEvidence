@@ -349,7 +349,7 @@ export async function buildRecordPdf(report,notesPage,{reviewPack=false}={}){
     }
     if(reviewPack&&tag==='dl'){for(const child of node.children)await render(child);return;}
     if(reviewPack&&tag==='li'){
-      if(node.children.some(child=>child.tagName==='P')){
+      if([...node.children].some(child=>child.tagName==='P')){
         for(const child of node.children)paragraph(read(child),{left:x+6,size:10,after:3,bold:child.tagName==='SPAN'});return;
       }
       paragraph(read(node),{left:x+6,size:10,after:4});return;

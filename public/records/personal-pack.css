@@ -226,3 +226,16 @@
 @container(max-width:38rem){.pp-support-grid,.pp-story-grid{grid-template-columns:minmax(0,1fr)}}
 
 .pp-export-status{grid-column:1/-1;margin:0;color:var(--muted);font-size:.94rem}.pp-export-status:empty{display:none}
+
+.pp-support-dashboard .pp-at-a-glance{grid-template-columns:minmax(0,58fr) minmax(0,42fr)}
+.pp-at-a-glance .pp-story-grid{grid-template-columns:1fr}
+.pp-at-a-glance .pp-support-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pp-at-a-glance .pp-functionality-chart{max-width:100%}
+.pp-year-marked{background:var(--tracker-colour);color:#142c34;font-weight:700}
+.pp-year-zero{background:#f3f7f8;color:#496270}
+.pp-year-unavailable{background:#edf1f3;color:#84959d}
+.pp-year-tracker td{height:32px;min-width:20px}
+.pp-year-tracker th:first-child{min-width:42px}
+.pp-choose .pp-filters{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+@container(max-width:62rem){.pp-support-dashboard .pp-at-a-glance{grid-template-columns:minmax(0,1fr)}.pp-at-a-glance .pp-story-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container(max-width:35rem){.pp-choose .pp-filters,.pp-at-a-glance .pp-story-grid,.pp-at-a-glance .pp-support-grid{grid-template-columns:minmax(0,1fr)}}

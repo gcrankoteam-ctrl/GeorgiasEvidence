@@ -32,9 +32,10 @@ function validShifts(shifts,today) {
   for(const note of shifts||[])if(note&&idValid(note.id)&&validDate(note.date,today)&&hasText(note.text))unique.set(note.id,note);
   return [...unique.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id,undefined,{numeric:true}));
 }
-const selectedRows=props=>validRows(props.allRows,props.today).filter(row=>props.selectedDates?.has(row.date));
-const selectedRecords=props=>validRecords(props.goalRiskRecords,props.today).filter(record=>props.selectedRecords?.has(record.id));
-const selectedWorkers=props=>validShifts([...(props.selectedShifts||new Map()).values()],props.today);
+const inReviewYear=(row,props)=>!props.packYear||row.date.startsWith(props.packYear+'-');
+const selectedRows=props=>validRows(props.allRows,props.today).filter(row=>inReviewYear(row,props)&&props.selectedDates?.has(row.date));
+const selectedRecords=props=>validRecords(props.goalRiskRecords,props.today).filter(record=>inReviewYear(record,props)&&props.selectedRecords?.has(record.id));
+const selectedWorkers=props=>validShifts([...(props.selectedShifts||new Map()).values()],props.today).filter(row=>inReviewYear(row,props));
 const hasGoal=entry=>hasText(entry.goal)||hasText(entry.goalDetails)||!!listText(entry.goalCategories);
 const hasRisk=entry=>!!(listText(entry.riskChoices)||listText(entry.riskReasons)||hasText(entry.riskDetails));
 const searchText=(...values)=>values.flat(Infinity).map(v=>String(v??'')).join(' ').toLowerCase();
@@ -47,9 +48,9 @@ function daySearch(row) {
 
 // The bulk controls use the same filtered candidates as the visible picker.
 export function packCandidates(props) {
-  const query=String(props.packQuery||'').trim().toLowerCase(),filter=props.packFilter||'all',inMonth=item=>props.packAllMonths===true||item.date.startsWith(props.month+'-');
+  const query=String(props.packQuery||'').trim().toLowerCase(),filter=props.packFilter||'all',inMonth=item=>props.packYear?inReviewYear(item,props):props.packAllMonths===true||item.date.startsWith(props.month+'-');
   const match=text=>!query||text.includes(query);
-  const days=filter==='shifts'?[]:validRows(props.packAllMonths?props.allRows:props.rows,props.today).filter(row=>inMonth(row)&&
+  const days=filter==='shifts'?[]:validRows(props.packYear||props.packAllMonths?props.allRows:props.rows,props.today).filter(row=>inMonth(row)&&
     (filter!=='goals'||noteEntries(row).some(hasGoal))&&(filter!=='risks'||noteEntries(row).some(hasRisk))&&
     (filter!=='selected'||props.selectedDates?.has(row.date))&&match(daySearch(row))).reverse();
   const records=['days','shifts'].includes(filter)?[]:validRecords(props.goalRiskRecords,props.today).filter(row=>inMonth(row)&&
@@ -137,44 +138,35 @@ function monthlySupport(selection){
 const anchor=(id,label,printable)=>'<a href="#'+escape(id)+'"'+(printable?'':' data-pack-source="'+escape(id)+'"')+'>'+escape(label)+'</a>';
 const periodName=month=>new Intl.DateTimeFormat('en-AU',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01T12:00Z'));
 const chartFields=[['outing','Outings','#bca7cf'],['social','Social','#87b6ab'],['appointment','Appointments','#97b5d3'],['mood','Mood noted','#a6c8a0'],['assistance','Assistance noted','#83aec7']];
-function monthWeeks(selection,month){
-  const last=new Date(Date.UTC(+month.slice(0,4),+month.slice(5,7),0)).getUTCDate();
-  return Array.from({length:Math.ceil(last/7)},(_,i)=>{
-    const first=i*7+1,end=Math.min(first+6,last),rows=selection.days.filter(r=>r.date.startsWith(month)&&+r.date.slice(8)>=first&&+r.date.slice(8)<=end);
+function yearMonths(selection,year){
+  return Array.from({length:12},(_,i)=>{
+    const month=year+'-'+String(i+1).padStart(2,'0'),rows=selection.days.filter(r=>r.date.startsWith(month));
     const values=chartFields.map(([key])=>{
       const known=rows.filter(r=>typeof r[key]==='boolean'||hasText(r[key]));
       return known.length?known.filter(r=>r[key]===true||hasText(r[key])).length:null;
     });
     const timed=rows.filter(hasDuration);
-    return {first,end,values,minutes:timed.length?timed.reduce((sum,r)=>sum+r.minutes,0):null,rows:rows.length};
+    return {month,label:new Intl.DateTimeFormat('en-AU',{month:'short',timeZone:'UTC'}).format(new Date(month+'-01T12:00Z')),values,minutes:timed.length?timed.reduce((sum,r)=>sum+r.minutes,0):null,rows};
   });
 }
-function functionalityChart(selection,month,printable){
-  const weeks=monthWeeks(selection,month),left=44,right=600,top=30,bottom=205;
-  const maxDays=7,maxHours=Math.max(10,Math.ceil(Math.max(0,...weeks.map(w=>(w.minutes||0)/60))/10)*10);
-  const groupWidth=(right-left)/weeks.length,barWidth=Math.min(17,groupWidth/7),x=i=>left+(i+.5)*groupWidth;
+function functionalityChart(selection,year,printable){
+  const months=yearMonths(selection,year),left=48,right=845,top=25,bottom=235;
+  const maxDays=Math.max(5,Math.ceil(Math.max(0,...months.flatMap(m=>m.values.map(v=>v||0)))/5)*5),maxHours=Math.max(10,Math.ceil(Math.max(0,...months.map(w=>(w.minutes||0)/60))/10)*10);
+  const groupWidth=(right-left)/12,barWidth=Math.min(10,groupWidth/7),x=i=>left+(i+.5)*groupWidth;
   const y=value=>bottom-value/maxDays*(bottom-top),hy=minutes=>bottom-minutes/60/maxHours*(bottom-top);
-  const hasValues=weeks.some(w=>w.minutes!==null||w.values.some(v=>v!==null));
-  let svg='';
-  for(let i=0;i<=maxDays;i++){
-    const yy=y(i);svg+='<line x1="'+left+'" x2="'+right+'" y1="'+yy+'" y2="'+yy+'" stroke="#d4e2df"/><text x="'+(left-8)+'" y="'+(yy+4)+'" text-anchor="end">'+i+'</text>';
-  }
-  for(let i=0;i<=4;i++){const yy=bottom-i/4*(bottom-top);svg+='<text x="'+(right+8)+'" y="'+(yy+4)+'" text-anchor="start">'+Number((maxHours*i/4).toFixed(1))+'</text>';}
-  svg+='<text x="'+left+'" y="15">Days</text><text x="'+right+'" y="15" text-anchor="end">Hours</text>';
-  weeks.forEach((w,i)=>{
-    w.values.forEach((v,j)=>{
-      if(v===null)return;const bx=x(i)+(j-2.5)*(barWidth+2),yy=y(v),height=bottom-yy;
-      svg+='<rect x="'+bx+'" y="'+(v===0?bottom-2:yy)+'" width="'+barWidth+'" height="'+(v===0?2:height)+'" rx="1.5" fill="'+chartFields[j][2]+'"><title>'+escape(chartFields[j][1]+', '+v+' days')+'</title></rect>';
-    });
-    svg+='<text x="'+x(i)+'" y="228" text-anchor="middle">'+w.first+' to '+w.end+'</text>';
+  const hasValues=months.some(w=>w.minutes!==null||w.values.some(v=>v!==null));let svg='';
+  for(let i=0;i<=5;i++){const yy=bottom-i/5*(bottom-top);svg+='<line x1="'+left+'" x2="'+right+'" y1="'+yy+'" y2="'+yy+'" stroke="#cbd4e1"/><text x="'+(left-8)+'" y="'+(yy+4)+'" text-anchor="end">'+Number((maxDays*i/5).toFixed(1))+'</text><text x="'+(right+8)+'" y="'+(yy+4)+'">'+Number((maxHours*i/5).toFixed(1))+'</text>';}
+  svg+='<text x="'+left+'" y="14">Days</text><text x="'+right+'" y="14" text-anchor="end">Hours</text>';
+  months.forEach((m,i)=>{
+    m.values.forEach((v,j)=>{if(v===null)return;const bx=x(i)+(j-2.5)*(barWidth+2),yy=y(v);svg+='<rect x="'+bx+'" y="'+(v===0?bottom-2:yy)+'" width="'+barWidth+'" height="'+(v===0?2:bottom-yy)+'" rx="1.5" fill="'+chartFields[j][2]+'"><title>'+escape(m.label+', '+chartFields[j][1]+': '+v+' days')+'</title></rect>';});
+    svg+='<text x="'+x(i)+'" y="258" text-anchor="middle">'+escape(m.label)+'</text>';
   });
-  let path='',pen=false;
-  weeks.forEach((w,i)=>{if(w.minutes===null){pen=false;return;}path+=(pen?' L':' M')+x(i)+' '+hy(w.minutes);pen=true;});
-  if(path)svg+='<path d="'+path+'" fill="none" stroke="#527e77" stroke-width="3"/>';
-  weeks.forEach((w,i)=>{if(w.minutes!==null)svg+='<circle cx="'+x(i)+'" cy="'+hy(w.minutes)+'" r="4" fill="#527e77"><title>'+escape(duration(w.minutes))+'</title></circle>';});
+  let path='',pen=false;months.forEach((m,i)=>{if(m.minutes===null){pen=false;return;}path+=(pen?' L':' M')+x(i)+' '+hy(m.minutes);pen=true;});
+  if(path)svg+='<path d="'+path+'" fill="none" stroke="#4778aa" stroke-width="3"/>';
+  months.forEach((m,i)=>{if(m.minutes!==null)svg+='<circle cx="'+x(i)+'" cy="'+hy(m.minutes)+'" r="4" fill="#4778aa"><title>'+escape(m.label+', '+duration(m.minutes))+'</title></circle>';});
   const legend='<div class="pp-chart-legend">'+chartFields.map(([,label,colour])=>'<span><i style="background:'+colour+'"></i>'+label+'</span>').join('')+'<span><i class="pp-line-key"></i>Daily support hours</span></div>';
-  const table=fundingTable(['Dates',...chartFields.map(([,label])=>label),'Hours'],weeks.map(w=>[w.first+' to '+w.end,...w.values.map(v=>v===null?'Not recorded':String(v)),w.minutes===null?'Not recorded':duration(w.minutes)]));
-  return '<section class="pp-support-panel pp-functionality"><h2>Support Hours and Functionality</h2><p class="pp-period-label">'+escape(periodName(month))+'</p>'+(hasValues?legend+'<svg class="pp-functionality-chart" viewBox="0 0 650 242" role="img" aria-label="Weekly recorded activity days and daily support hours">'+svg+'</svg>':'<p class="pp-empty">No chart data recorded for this month.</p>')+(printable?table:'<details class="pp-week-summary"><summary>Week summaries</summary>'+table+'</details>')+'</section>';
+  const table=fundingTable(['Month',...chartFields.map(([,label])=>label),'Hours'],months.map(m=>[m.label,...m.values.map(v=>v===null?'Not recorded':String(v)),m.minutes===null?'Not recorded':duration(m.minutes)]));
+  return '<section class="pp-support-panel pp-functionality"><h2>Support Hours and Functionality</h2><p class="pp-period-label">'+year+' year view</p>'+(hasValues?legend+'<svg class="pp-functionality-chart" viewBox="0 0 900 272" role="img" aria-label="Yearly recorded activity days and daily support hours by month">'+svg+'</svg>':'<p class="pp-empty">No chart data recorded for this year.</p>')+(printable?table:'<details class="pp-week-summary"><summary>Month summaries</summary>'+table+'</details>')+'</section>';
 }
 const trackerFields=[
  ['E','Easier day','#5b8e83',r=>r.rating==='easier'],['H','Harder day','#8a889b',r=>r.rating==='harder'],['U','Usual day','#adc3cb',r=>r.rating==='usual'],
@@ -182,15 +174,14 @@ const trackerFields=[
  ['P','Pain','#556d86',r=>r.pain===true],['M','Mood noted','#777e9b',r=>hasText(r.mood)],['F','Fatigue','#a5b8c7',r=>r.fatigue===true],
  ['SW','Swallowing','#678f9a',r=>r.swallow===true],['SC','Sheet change','#97b2b6',r=>r.sheet===true],['AS','Assistance','#817198',r=>hasText(r.assistance)]
 ];
-function monthlyTracker(selection,month,printable){
-  const byDate=new Map(selection.days.filter(r=>r.date.startsWith(month)).map(r=>[r.date,r]));
-  const last=new Date(Date.UTC(+month.slice(0,4),+month.slice(5,7),0)).getUTCDate();
+function yearlyTracker(selection,year){
+  const months=yearMonths(selection,year);
   const legend='<div class="pp-tracker-legend">'+trackerFields.map(([,label,colour])=>'<span><i style="background:'+colour+'"></i>'+label+'</span>').join('')+'</div>';
-  const rows=Array.from({length:last},(_,i)=>{
-    const date=month+'-'+String(i+1).padStart(2,'0'),row=byDate.get(date),weekday=new Intl.DateTimeFormat('en-AU',{weekday:'short',timeZone:'UTC'}).format(new Date(date+'T12:00Z'));
-    return '<tr'+(row?' class="pp-tracker-recorded"':'')+'><th scope="row">'+(row?anchor('source-day-'+date,weekday+' '+(i+1),printable):escape(weekday+' '+(i+1)))+'</th>'+trackerFields.map(([,label,colour,read])=>'<td title="'+escape(label+(row&&read(row)?', recorded':', not marked'))+'">'+(row&&read(row)?'<i class="pp-tracker-mark" style="background:'+colour+'" aria-label="Recorded"></i>':'')+'</td>').join('')+'</tr>';
-  }).join('');
-  return '<section class="pp-support-panel pp-month-tracker"><h2>Monthly tracker</h2><p class="pp-period-label">'+escape(periodName(month))+'</p>'+legend+'<div class="pp-tracker-scroll"><table class="pp-tracker-table"><thead><tr><th scope="col">Day</th>'+trackerFields.map(([code,label])=>'<th scope="col" title="'+label+'">'+code+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div><p class="pp-funding-note">Marked cells are recorded observations. Blank cells do not establish absence.</p></section>';
+  const rows=months.map(m=>'<tr><th scope="row">'+escape(m.label)+'</th>'+trackerFields.map(([,label,colour,read])=>{
+    const count=m.rows.length?m.rows.filter(read).length:null;
+    return '<td class="'+(count>0?'pp-year-marked':count===0?'pp-year-zero':'pp-year-unavailable')+'"'+(count>0?' style="--tracker-colour:'+colour+'"':'')+' title="'+escape(label+', '+m.label+': '+(count===null?'No notes':count+' recorded days'))+'">'+(count===null?'·':count)+'</td>';
+  }).join('')+'</tr>').join('');
+  return '<section class="pp-support-panel pp-month-tracker"><h2>Yearly tracker</h2>'+legend+'<div class="pp-tracker-scroll"><table class="pp-tracker-table pp-year-tracker"><thead><tr><th scope="col">Month</th>'+trackerFields.map(([code,label])=>'<th scope="col" title="'+label+'">'+code+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div><p class="pp-funding-note">Number of days marked in each month. Zero means no mark was recorded. A dot means no day notes were included.</p></section>';
 }
 function supportAtAGlance(selection,printable){
   const {days,shifts,records}=selection;
@@ -246,11 +237,9 @@ function notableNotes(selection,printable){
   const notes=selection.days.filter(row=>hasText(row.note)).slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
   return '<section class="pp-support-panel pp-notable"><h2>Things worth noting</h2>'+(notes.length?notes.map(row=>'<article><p class="pp-support-links">'+anchor('source-day-'+row.date,dayLabel(row.date),printable)+'</p><p>'+escape(row.note)+'</p></article>').join(''):'<p class="pp-empty">No written day notes included.</p>')+'</section>';
 }
-function supportOverview(selection,printable=false,month){
-  const months=[...new Set(selection.dates.map(d=>d.slice(0,7)))].sort();
-  const chosen=/^\d{4}-(0[1-9]|1[0-2])$/.test(month||'')?month:months.at(-1);
-  const view=chosen?'<div class="pp-at-a-glance"><div class="pp-chart-column">'+functionalityChart(selection,chosen,printable)+notableNotes(selection,printable)+'</div>'+monthlyTracker(selection,chosen,printable)+'</div>':notableNotes(selection,printable);
-  return supportAtAGlance(selection,printable)+view+supportBreakdown(selection,printable)+goalsAndRisks(selection,printable)+monthlySupport(selection);
+function supportOverview(selection,year){
+  const chosen=/^\d{4}$/.test(year||'')?year:(selection.dates.at(-1)||'2026').slice(0,4);
+  return supportAtAGlance(selection,false)+'<div class="pp-at-a-glance"><div class="pp-chart-column">'+functionalityChart(selection,chosen,false)+notableNotes(selection,false)+goalsAndRisks(selection,false)+'</div><div class="pp-chart-column">'+yearlyTracker(selection,chosen)+supportBreakdown(selection,false)+'</div></div>'+monthlySupport(selection);
 }
 function renderSections(selection,printable=false) {
   const {days,records,shifts}=selection;
@@ -278,14 +267,13 @@ export function packHTML(props) {
   const hasDraft=hasReportDraft(props.reportDraft),canDownload=selection.total||hasDraft;
   const selectedCount=days.filter(r=>props.selectedDates?.has(r.date)).length+records.filter(r=>props.selectedRecords?.has(r.id)).length+shifts.filter(r=>props.selectedShifts?.has(r.id)).length;
   const options=[['all','All evidence'],['goals','Goals'],['risks','Risks'],['days','My day'],['shifts','Shift notes'],['selected','Included evidence']];
-  const period='<label>Evidence period<select data-personal="pack-period"><option value="all"'+(props.packAllMonths?' selected':'')+'>All available dates</option><option value="month"'+(!props.packAllMonths?' selected':'')+'>Selected month</option></select></label>';
   const filter='<label>Source<select data-personal="pack-filter">'+options.map(([key,label])=>'<option value="'+key+'"'+((props.packFilter||'all')===key?' selected':'')+'>'+label+'</option>').join('')+'</select></label>';
   const group=(title,items,render)=>items.length?'<div class="pp-picker-group"><h4>'+title+' <span>'+items.length+'</span></h4><ul>'+items.map(render).join('')+'</ul></div>':'';
   return '<section class="pp-pack" aria-labelledby="pp-title"><header class="pp-head"><h2 id="pp-title" tabindex="-1">Review pack</h2><div class="pp-head-actions"><button type="button" class="button primary" data-personal="pack-download"'+(canDownload&&!props.exporting?'':' disabled')+'>'+(props.exporting?'Preparing PDF':'Download combined PDF')+'</button></div><p class="pp-export-status" data-pack-export-status role="status"></p>'+(selection.total?summaryMarkup(selection):'')+'</header>'+
-    '<div class="pp-support-dashboard">'+supportOverview(selection,false,props.month)+'</div>'+
-    '<details class="pp-picker pp-choose" data-pr-detail="evidence"'+(props.evidenceOpen?' open':'')+'><summary id="pp-choose-title">Evidence included, '+selection.total+'</summary><div class="pp-filters"><label>Search<input type="search" data-personal="pack-search" value="'+escape(props.packQuery||'')+'" placeholder="Date, goal, risk or worker"></label>'+filter+period+'</div>'+
+    '<div class="pp-support-dashboard">'+supportOverview(selection,props.packYear||props.month.slice(0,4))+'</div>'+
+    '<details class="pp-picker pp-choose" data-pr-detail="evidence"'+(props.evidenceOpen?' open':'')+'><summary id="pp-choose-title">Evidence included, '+selection.total+'</summary><div class="pp-filters"><label>Search<input type="search" data-personal="pack-search" value="'+escape(props.packQuery||'')+'" placeholder="Date, goal, risk or worker"></label>'+filter+'</div>'+
     '<div class="pp-bulk"><span>'+selectedCount+' of '+totalShown+' selected here</span><button type="button" class="button" data-personal="pack-select-shown"'+(totalShown>selectedCount?'':' disabled')+'>Select shown</button><button type="button" class="button" data-personal="pack-remove-shown"'+(selectedCount?'':' disabled')+'>Remove shown</button><button type="button" class="button" data-personal="pack-clear"'+(selection.total?'':' disabled')+'>Clear selection</button><button type="button" class="button" data-personal="pack-select-all">Include all evidence</button></div>'+
-    '<p class="pp-hint">All available evidence is included initially. You can exclude individual records. Shift notes from other months are included as they become available.</p><div class="pp-picker-columns">'+(totalShown?group('My day notes',days,row=>candidate(row,props.selectedDates?.has(row.date)))+group('Saved goals and risks',records,row=>recordCandidate(row,props.selectedRecords?.has(row.id)))+group('Shift notes',shifts,row=>shiftCandidate(row,props.selectedShifts?.has(row.id))):'<p class="pp-empty">No matching records.</p>')+'</div><div class="pp-build"><button type="button" class="button" data-personal="report-generate">'+(selection.total?'Rebuild report from selection':'Build support report')+'</button></div></details>'+
+    '<p class="pp-hint">All available evidence for the selected year is included initially. You can exclude individual records.</p><div class="pp-picker-columns">'+(totalShown?group('My day notes',days,row=>candidate(row,props.selectedDates?.has(row.date)))+group('Saved goals and risks',records,row=>recordCandidate(row,props.selectedRecords?.has(row.id)))+group('Shift notes',shifts,row=>shiftCandidate(row,props.selectedShifts?.has(row.id))):'<p class="pp-empty">No matching records.</p>')+'</div><div class="pp-build"><button type="button" class="button" data-personal="report-generate">'+(selection.total?'Rebuild report from selection':'Build support report')+'</button></div></details>'+
     '<details class="pp-report-shell" data-pr-detail="report"'+(props.reportOpen?' open':'')+'><summary >Edit support requirements</summary>'+reportEditorHTML(selection,props.reportDraft,props.openPanels)+'</details>'+
     '<section class="pp-report-page" aria-labelledby="pp-preview-title"><h3 id="pp-preview-title" tabindex="-1">Support requirements</h3><div data-report-preview>'+reportPreviewHTML(selection,props.reportDraft)+'</div></section>'+
     '<details class="pp-preview" data-pr-detail="appendix"'+(props.appendixOpen?' open':'')+'><summary id="pp-evidence-title">Appendix. Selected source evidence</summary>'+(selection.total?renderSections(selection):'<p class="pp-empty">No source records selected.</p>')+'</details></section>';
@@ -310,7 +298,7 @@ export function combinedReviewHTML(props,appendix={markup:'',identity:''}){
   return '<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><title>NDIS plan review and shift notes</title></head><body>'+
     '<header><h1>NDIS plan review and shift notes</h1>'+ (appendix.identity||'')+
     '<p>'+escape(dateRange(selection.dates)||'Draft')+'</p></header>'+
-    '<section><h2>Recorded support</h2>'+fullPeriod+'<p>Daily and shift hours may overlap and are not added together. All included evidence is covered, irrespective of the month open in the app.</p></section>'+
+    '<section><h2>Recorded support</h2>'+fullPeriod+'<p>Daily and shift hours may overlap and are not added together. All included evidence is covered across the review period.</p></section>'+
     supportBreakdown(selection,true)+goalsAndRisks(selection,true)+reportPreviewHTML(selection,props.reportDraft,true)+participant+
     '<section class="review-shift-appendix"><h2>Support worker shift notes</h2><p>'+escape(dateRange(shifts.map(s=>s.date).sort())||'No shift notes included.')+'</p>'+(appendix.markup||'')+'</section></body></html>';
 }

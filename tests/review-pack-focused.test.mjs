@@ -367,9 +367,9 @@ test('dashboard uses support and funding tab structure with all dates, original 
  const html=packHTML(props);
  assert.match(html,/November 2026/);
  assert.match(html,/Support breakdown/);
- assert.match(html,/Support Hours and Functionality/);assert.match(html,/Monthly tracker/);assert.match(html,/Support continuity/);
+ assert.match(html,/Support Hours and Functionality/);assert.match(html,/Yearly tracker/);assert.match(html,/Support continuity/);
  assert.match(html,/pp-functionality-chart/);assert.match(html,/pp-tracker-table/);
- assert.equal((html.match(/class="pp-tracker-recorded"/g)||[]).length,1);
+ assert.match(html,/class="pp-year-zero"/);assert.match(html,/class="pp-year-unavailable"/);
  for(const v of ['Domestic support','Community access','Appointment attendance','Emotional and social connection','Things worth noting','My written goal','Saved goal','Physical injury','Saved risk'])assert.ok(html.includes(v),v);
  assert.match(html,/Daily and shift hours may overlap/);
  assert.match(html,/Laundry<\/span><strong>1/);
@@ -396,4 +396,29 @@ test('combined note formatter retains worker review metadata, timestamps, origin
  t.after(()=>{for(const [k,v] of old)if(v===undefined)delete globalThis[k];else globalThis[k]=v;});
  const output=prepareCombinedShiftAppendix([{row:5,dateKey:'2026-11-01',date:'1 Nov 2026',worker:'Worker example',hours:'2',submittedAt:'2026-11-01T00:00:00Z',dayLabels:['Example day'],text:'First original paragraph.\n\nSecond original paragraph.'}]).markup;
  assert.match(output,/Worker example/);assert.match(output,/Submitted: 01\/11\/2026/);assert.match(output,/Worker highlighted:/);assert.match(output,/First original paragraph/);assert.match(output,/Second original paragraph/);assert.match(output,/report-note-gap/);assert.match(output,/report-evidence-dot/);assert.match(output,/Current support worker shift note form/);
+});
+
+
+test('yearly pack limits the dashboard, PDF and source selection to the selected year rather than the current month',()=>{
+ const props=fixture();const previous={...props.allRows[0],date:'2025-12-10',note:'Previous year original note',entries:[]};
+ props.allRows.push(previous);props.selectedDates.add(previous.date);props.packYear='2026';props.packAllMonths=true;
+ assert.equal(packCandidates(props).days.length,4);
+ assert.equal(selectedEvidence(props).days.length,2);
+ const html=packHTML(props);assert.match(html,/2026 year view/);assert.match(html,/Yearly tracker/);assert.doesNotMatch(html,/Monthly tracker|data-personal="pack-period"|Previous year original note/);
+ assert.match(html,/Nov/);assert.match(html,/Dec/);
+ const print=combinedReviewHTML(props,shiftAppendix(combinedShiftRows(props)));assert.doesNotMatch(print,/Previous year original note/);assert.match(print,/Earlier goal/);
+ const previousYear={...props,packYear:'2025'};assert.equal(selectedEvidence(previousYear).days.length,1);assert.match(packHTML(previousYear),/Previous year original note/);
+});
+test('PDF rendering accepts native iterable HTMLCollection children, not just arrays',async t=>{
+ const {buildRecordPdf}=await import('../public/record-pdf.js');
+ class Collection{constructor(children){this.length=children.length;this.list=children;for(let i=0;i<children.length;i++)this[i]=children[i];}[Symbol.iterator](){return this.list[Symbol.iterator]();}}
+ const element=(tag,content,kids=[])=>({nodeType:1,tagName:tag,textContent:content,children:new Collection(kids),childNodes:kids,matches:()=>false,querySelector:()=>null,querySelectorAll:()=>[]});
+ const li=element('LI','Example dated evidence Original note',[element('SPAN','Example dated evidence'),element('P','Original note')]);
+ const body=element('BODY','Example dated evidence Original note',[element('H1','Review pack'),element('UL',li.textContent,[li])]);
+ const prevDoc=globalThis.document,prevParser=globalThis.DOMParser;
+ globalThis.DOMParser=class{parseFromString(){return {body,querySelectorAll:()=>[]}}};
+ globalThis.document={createElement:()=>({getContext:()=>({measureText:s=>({width:String(s).length*5})})})};
+ t.after(()=>{globalThis.document=prevDoc;globalThis.DOMParser=prevParser;});
+ const blob=await buildRecordPdf('<html><body></body></html>',true,{reviewPack:true});
+ assert.equal(blob.type,'application/pdf');assert.match(await blob.text(),/^%PDF-1.4/);
 });

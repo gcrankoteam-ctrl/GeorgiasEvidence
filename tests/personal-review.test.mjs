@@ -77,7 +77,7 @@ test('all available evidence is included initially, exclusions survive refresh a
   const view=mount([first,other,earlier],'pack');
   assert.match(view.innerHTML,/First attempt completed/);
   assert.match(view.innerHTML,/Earlier evidence/);
-  assert.match(view.innerHTML,/Evidence included, 3/);
+  assert.match(view.innerHTML,/Evidence included, 3/);assert.match(view.innerHTML,/2026 year view/);assert.doesNotMatch(view.innerHTML,/data-personal="month"|Monthly tracker/);
   view.action('pack-toggle',{date:other.date});
   assert.match(view.innerHTML,/Evidence included, 2/);
   mount([{...first,notes:{outcome:'Updated outcome'}},other,earlier],'pack');

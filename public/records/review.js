@@ -15,6 +15,10 @@ const validDate = date => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test
 const validMonth = month => validDate(month+'-01');
 
 function monthControl(state) {
+  if(state.section==='pack'){
+    const years=new Set([state.today.slice(0,4),state.packYear||state.today.slice(0,4),...state.rows.map(r=>r.date.slice(0,4)),...(state.goalRiskRecords||[]).map(r=>r.date.slice(0,4)),...[...(state.packShifts||new Map()).values()].map(r=>r.date.slice(0,4))]);
+    return '<label class="pr-period"><span class="sr-only">Review year</span><select data-personal="pack-year">'+[...years].sort().reverse().map(year=>'<option value="'+year+'"'+(year===state.packYear?' selected':'')+'>'+year+' year view</option>').join('')+'</select></label>';
+  }
   const current = new Date(state.today.slice(0,7)+'-01T12:00:00Z');
   const months = new Set([state.month,...state.rows.map(row => row.date.slice(0,7)),...(state.goalRiskRecords||[]).map(r=>r.date.slice(0,7)),...(state.shifts||[]).map(r=>r.date.slice(0,7))]);
   for (let i = 0; i < 12; i++) {
@@ -37,7 +41,7 @@ function resetFilter(state) {
 function visibleProps(state) {
   return {rows:state.rows.filter(row=>row.date.startsWith(state.month+'-')), allRows:state.rows,
     month:state.month, today:state.today, week:state.week, rating:state.rating, day:state.day, measure:state.measure,
-    shifts:state.section==='pack'?(state.packShifts?[...state.packShifts.values()]:state.shifts):state.shifts, selectedShifts:state.selectedShifts, goalRiskRecords:state.goalRiskRecords||[], selectedRecords:state.selectedRecords||new Set(), packQuery:state.packQuery||'',packFilter:state.packFilter||'all',packAllMonths:state.packAllMonths,exporting:state.exporting,evidenceOpen:state.openPanels?.has('evidence'),appendixOpen:state.openPanels?.has('appendix'),reportDraft:state.reportDraft,reportOpen:state.openPanels?.has('report'),openPanels:state.openPanels,table:state.table, ratingsTable:state.ratingsTable, ratingsMode:state.ratingsMode, selectedDates:state.selectedDates, source:'personal'};
+    shifts:state.section==='pack'?(state.packShifts?[...state.packShifts.values()]:state.shifts):state.shifts, selectedShifts:state.selectedShifts, goalRiskRecords:state.goalRiskRecords||[], selectedRecords:state.selectedRecords||new Set(), packQuery:state.packQuery||'',packFilter:state.packFilter||'all',packAllMonths:state.packAllMonths,packYear:state.section==='pack'?state.packYear:null,exporting:state.exporting,evidenceOpen:state.openPanels?.has('evidence'),appendixOpen:state.openPanels?.has('appendix'),reportDraft:state.reportDraft,reportOpen:state.openPanels?.has('report'),openPanels:state.openPanels,table:state.table, ratingsTable:state.ratingsTable, ratingsMode:state.ratingsMode, selectedDates:state.selectedDates, source:'personal'};
 }
 
 function disclosure(state,key,label,markup) {
@@ -153,8 +157,14 @@ function attachHandlers(state) {
       refreshReportPreview();
     }else if(dataset.personal==='pack-filter'&&state.section==='pack'){
       if(['all','goals','risks','days','shifts','selected'].includes(value)){state.packFilter=value;draw(state,'[data-personal="pack-filter"]');}
-    } else if(dataset.personal==='pack-period'&&state.section==='pack'){
-      state.packAllMonths=value==='all';draw(state,'[data-personal="pack-period"]');
+    } else if(dataset.personal==='pack-year'&&state.section==='pack'){
+      if(state.exporting){event.target.value=state.packYear;return;}
+      if(/^\d{4}$/.test(value)&&value<=state.today.slice(0,4)){
+        state.packYear=value;
+        if(!state.yearDrafts.has(value))state.yearDrafts.set(value,newReportDraft());
+        state.reportDraft=state.yearDrafts.get(value);
+        state.packQuery='';state.packFilter='all';draw(state,'[data-personal="pack-year"]');
+      }
     } else if (dataset.personal==='measure') {
       state.measure=value;
       draw(state,'[data-personal="measure"]');
@@ -266,7 +276,12 @@ function attachHandlers(state) {
       view.querySelector('[role="status"]').textContent=state.selectedRecords.has(record.id)?'Record added to the pack.':'Record removed from the pack.';
     } else if (['pack-select-shown','pack-remove-shown','pack-clear','pack-select-all'].includes(action)&&state.section==='pack') {
       if(action==='pack-clear'){
-        state.selectedDates.clear();state.selectedRecords.clear();state.selectedShifts.clear();
+        if(state.packYear){
+          const year=packCandidates({...visibleProps(state),packFilter:'all',packQuery:'',packAllMonths:true});
+          for(const r of year.days)state.selectedDates.delete(r.date);
+          for(const r of year.records)state.selectedRecords.delete(r.id);
+          for(const r of year.shifts)state.selectedShifts.delete(r.id);
+        }else{state.selectedDates.clear();state.selectedRecords.clear();state.selectedShifts.clear();}
       }else{
         const shown=packCandidates(action==='pack-select-all'?{...visibleProps(state),packAllMonths:true,packFilter:'all',packQuery:''}:visibleProps(state)),add=action!=='pack-remove-shown';
         for(const r of shown.days){if(add)state.selectedDates.add(r.date);else state.selectedDates.delete(r.date);}
@@ -280,7 +295,8 @@ function attachHandlers(state) {
       const status=view.querySelector('[data-pack-export-status]');
       state.exporting=true;button.disabled=true;button.textContent='Preparing PDF';
       if(status)status.textContent='Preparing the combined PDF.';
-      const isCurrent=()=>sessions.get(state.host)===state&&state.section==='pack';
+      const year=state.packYear;
+      const isCurrent=()=>sessions.get(state.host)===state&&state.section==='pack'&&state.packYear===year;
       Promise.resolve(downloadPersonalPack(visibleProps(state),{isCurrent})).then(downloaded=>{
         if(isCurrent()&&status)status.textContent=downloaded?'Combined PDF downloaded.':'Download cancelled.';
       }).catch(error=>{
@@ -314,7 +330,8 @@ export function mountPersonalReview({host,notes,shifts=[],goalRiskRecords=[],mon
     const view=document.createElement('div');
     view.className='pr-view';
     root.replaceChildren(...links,view);
-    state={host,view,section:'overview',openPanels:new Set(),selectedDates:new Set(),selectedRecords:new Set(),selectedShifts:new Map(),packQuery:'',packFilter:'all',packAllMonths:true,seenDates:new Set(),seenRecords:new Set(),seenShifts:new Set(),packShifts:new Map(),reportDraft:newReportDraft(),unidentifiedShifts:new Map(),week:0,rating:'',day:'',table:false,measure:'all',ratingsTable:false,ratingsMode:'ratings'};
+    state={host,view,section:'overview',openPanels:new Set(),selectedDates:new Set(),selectedRecords:new Set(),selectedShifts:new Map(),packQuery:'',packFilter:'all',packAllMonths:true,packYear:today.slice(0,4),yearDrafts:new Map(),seenDates:new Set(),seenRecords:new Set(),seenShifts:new Set(),packShifts:new Map(),reportDraft:newReportDraft(),unidentifiedShifts:new Map(),week:0,rating:'',day:'',table:false,measure:'all',ratingsTable:false,ratingsMode:'ratings'};
+    state.yearDrafts.set(state.packYear,state.reportDraft);
     sessions.set(host,state);
     attachHandlers(state);
   }
