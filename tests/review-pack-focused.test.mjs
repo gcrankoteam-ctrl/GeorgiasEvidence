@@ -468,8 +468,8 @@ test('current worker generated goal wording counts every recorded goal without i
  const html=combinedReviewHTML(props,{markup:'Original notes'});
  const charts=[...html.matchAll(/data-worker-chart="([^"]+)"/g)].map(m=>JSON.parse(m[1].replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&')));
  const goalChart=charts.find(c=>c.labels.includes('Daily activities'));
- assert.deepEqual(goalChart.labels,['Daily activities','Home','Physical health','Communication','Emotional wellbeing','Relationships and community','Professional and creative pursuits','Independent living','Other recorded goals']);
- assert.deepEqual(goalChart.rows,[[0,2],[0,2],[0,1],[0,2],[0,1],[0,1],[0,1],[0,0],[0,1]]);
+ assert.deepEqual(goalChart.labels,['Daily activities','Home','Physical health','Communication','Emotional wellbeing','Relationships and community','Professional and creative pursuits','Other recorded goals']);
+ assert.deepEqual(goalChart.rows,[[0,2],[0,2],[0,1],[0,2],[0,1],[0,1],[0,1],[0,1]]);
  assert.match(html,/Goals explicitly recorded<\/th><td>10 of 11/);
  assert.match(html,/Risks or later concerns recorded<\/th><td>7 of 11/);
 });
@@ -492,10 +492,40 @@ test('goal attainment uses matching recorded enabled outcomes, not mere goal men
  const charts=[...html.matchAll(/data-worker-chart="([^"]+)"/g)].map(m=>JSON.parse(m[1].replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&')));
  const chart=charts.find(c=>c.labels.includes('Daily activities'));
  assert.deepEqual(chart.series,['Outcome recorded','Goal only']);
- assert.deepEqual(chart.rows,[[1,1],[1,1],[1,0],[1,1],[1,0],[1,0],[1,0],[0,0]]);
+ assert.deepEqual(chart.rows,[[1,1],[1,1],[1,0],[1,1],[1,0],[1,0],[1,0]]);
  assert.match(html,/Matching goal outcomes recorded<\/th><td>6 of 9/);
  assert.match(html,/Recorded goal outcome examples/);
  assert.match(html,/Help with personal care kept Georgia safer and protected their physical function/);
  assert.match(html,/This does not indicate whether the overall plan goal has been completed/);
  assert.match(packHTML(props),/Goal attainment and maintenance/);
+});
+
+test('the current form Enabled choices are shown in form order and counted independently of inferred goal mappings',()=>{
+ const enabled=[
+  'Communicate clearly and be understood without using excessive energy',
+  'Maintain physical safety and self care, reducing injury risk and functional deterioration',
+  'Manage domestic tasks, eating and drinking with less physical strain and greater safety',
+  'Preserve energy for work, creative projects and cultural participation, supporting ongoing contribution',
+  'Maintain relationships, social connection and community participation, reducing isolation and the need for more intensive support',
+  'Attend appointments and access professional and social life more equally, with support to communicate and participate fully',
+  'Maintain autonomy and have Georgia’s communication, choices and boundaries respected without other people taking over'
+ ];
+ const base={date:'2026-12-03',worker:'Worker',minutes:60,text:'This supported Georgia’s goal for safe daily routines.'};
+ const shifts=enabled.map((value,i)=>({...base,id:String(170+i),original:{enabled:{value}}}));
+ // The current generator's paired domestic answer includes a mealtime
+ // observation. It must not invent a separate Safety and self care selection.
+ shifts.push({...base,id:'180',text:base.text+' I helped Georgia stay safe at mealtimes. Having help with meals and chores also eased the physical strain.'});
+ shifts.push({...base,id:'181',text:'This work supported Georgia’s goal of continuing to live independently.'});
+ const props={...fixture(),workerOnly:true,packYear:'2026',shifts,selectedShifts:new Map(shifts.map(n=>[n.id,n]))};
+ const html=combinedReviewHTML(props,{markup:'Original notes'});
+ const charts=[...html.matchAll(/data-worker-chart="([^"]+)"/g)].map(m=>JSON.parse(m[1].replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&')));
+ const enabledChart=charts.find(c=>c.labels.includes('Safety and self care'));
+ assert.deepEqual(enabledChart.labels,['Communicating','Safety and self care','Domestic tasks and meals','Professional and creative pursuits','Connection','Appointments','Autonomy']);
+ assert.deepEqual(enabledChart.rows,[[1],[1],[2],[1],[1],[1],[1]]);
+ assert.match(html,/Enabled answers recorded<\/th><td>8 of 9/);
+ const goalChart=charts.find(c=>c.labels.includes('Daily activities'));
+ assert.equal(goalChart.labels.length,8);
+ assert.equal(goalChart.labels.at(-1),'Other recorded goals');
+ assert.ok(!goalChart.labels.includes('Independent living'));
+ assert.match(packHTML(props),/What support enabled/);
 });

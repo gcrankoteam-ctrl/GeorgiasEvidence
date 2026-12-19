@@ -270,6 +270,18 @@ function recordCandidate(row,selected) {
 function shiftCandidate(note,selected) {
   return choice(shiftLabel(note),note.text,'data-personal="shift-toggle" data-shift="'+escape(note.id)+'"',selected);
 }
+// Use the live shift-note form choices when available. The fallback is the current form schema.
+const workerFormFallback={"goals":[["Daily activities","Complete daily activities safely and consistently"],["Home","Maintain a safe, stable and suitable home"],["Physical health","Maintain physical function and health"],["Communication","Communicate and be understood in daily life"],["Emotional wellbeing","To improve psychosocial wellbeing and work on effective communication strategies"],["Relationships and community","Maintain relationships and community connection"],["Professional and creative pursuits","Build economic, skill development or creative participation"]],"enabled":[["Communicating","Communicate clearly and be understood without using excessive energy"],["Safety and self care","Maintain physical safety and self care, reducing injury risk and functional deterioration"],["Domestic tasks and meals","Manage domestic tasks, eating and drinking with less physical strain and greater safety"],["Professional and creative pursuits","Preserve energy for work, creative projects and cultural participation, supporting ongoing contribution"],["Connection","Maintain relationships, social connection and community participation, reducing isolation and the need for more intensive support"],["Appointments","Attend appointments and access professional and social life more equally, with support to communicate and participate fully"],["Autonomy","Maintain autonomy and have Georgia’s communication, choices and boundaries respected without other people taking over"]]};
+function workerFormChoices(key){
+  const live=typeof contextChoices!=='undefined'?contextChoices?.[key]?.choices:null;
+  const choices=Array.isArray(live)?live:workerFormFallback[key];
+  return choices.filter(c=>Array.isArray(c)&&hasText(c[0])&&hasText(c[1]));
+}
+const formNormal=value=>String(value??'').toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ').trim().replace(/[.!?]+$/,'');
+function formChoiceMatch(value,[label,answer]){
+  const text=formNormal(value),name=formNormal(label),full=formNormal(answer);
+  return text===name||text.includes(full)||text.split(/\s*[,;|\n]\s*/).some(v=>v===name);
+}
 const workerGoals=[
  ['Daily activities',/\bdaily activities\b|\bsafe daily routines\b/i],
  ['Home',/\bsafe,?\s+stable(?:\s+and suitable)?\s+home\b|\bsafe and suitable home\b|\bmaintain(?:ing)?.*?\bhome\b|(?:^|[,;|]\s*)home(?:$|[,;|])/i],
@@ -297,7 +309,7 @@ const workerFactors=[['mood','Mood'],['anxiety','Anxiety'],['energy','Energy'],[
 const workerCategories=['Daily support','Community access','Appointment attendance','Emotional and social connection'];
 function workerValues(value){
   if(Array.isArray(value))return value.flatMap(workerValues);
-  if(value&&typeof value==='object')return workerValues(value.text||value.label||value.name);
+  if(value&&typeof value==='object')return workerValues(value.text||value.label||value.name||value.value);
   return hasText(value)?[value.trim()]:[];
 }
 function workerPassages(note,kind){
@@ -319,14 +331,14 @@ function workerPassages(note,kind){
 }
 function goalCategoriesForWorker(note){
   const passages=workerPassages(note,'goal');
-  return {passages,categories:workerGoals.filter(([,pattern])=>passages.some(v=>pattern.test(v))).map(([label])=>label)};
+  return {passages,categories:[...new Set([...workerGoals.filter(([,pattern])=>passages.some(v=>pattern.test(v))).map(([label])=>label),...workerFormChoices('goals').filter(choice=>passages.some(v=>formChoiceMatch(v,choice))).map(([label])=>label)])]};
 }
 // The worker form asks what support enabled, independently of the selected goal.
 // Match the original answer labels and the actual prose used by both note
 // generators. Goal mentions, tasks alone, and hypothetical risks are not outcomes.
 const workerOutcomeRules=[
  {label:'Safety and self care',goals:['Daily activities','Physical health','Independent living'],direct:/^(?:Safety and self care|Maintain physical safety)/i,
-  wording:/\b(?:help with personal care (?:kept Georgia safer|lowered the risk)|my help reduced the risk of injury and physical decline|manage self care more safely|attend to self care with greater safety|carry out self care more safely|helped Georgia stay safe at mealtimes)\b/i},
+  wording:/\b(?:help with personal care (?:kept Georgia safer|lowered the risk)|my help reduced the risk of injury and physical decline|manage self care more safely|attend to self care with greater safety|carry out self care more safely)\b/i},
  {label:'Domestic tasks and meals',goals:['Daily activities','Home','Physical health','Independent living'],direct:/^(?:Domestic tasks and meals|Manage domestic tasks)/i,
   wording:/\b(?:chores and meals (?:took less effort|took less out of Georgia)|having help with meals and chores also eased the physical strain|manage domestic tasks and mealtimes with less physical strain|reduce the physical strain of household tasks and mealtimes|get through domestic tasks and mealtimes with less strain)\b/i},
  {label:'Communicating',goals:['Communication','Emotional wellbeing'],direct:/^(?:Communicating|Communicate clearly)/i,
@@ -340,17 +352,29 @@ const workerOutcomeRules=[
  {label:'Appointments',goals:['Communication','Relationships and community','Professional and creative pursuits'],direct:/^(?:Appointments|Attend appointments)/i,
   wording:/\b(?:helped Georgia communicate at appointments and take part in work and social life|access appointments and participate in professional and social activities|take part in appointments and professional and social activities)\b/i}
 ];
-function goalOutcomesForWorker(note,categories){
+// Recover the selected Enabled answers directly when present, otherwise
+// recover equivalent wording from the final approved note. Each choice counts
+// once per shift, even if its wording appears more than once.
+function enabledAnswersForWorker(note){
   const raw=note.original||{};
-  const fields=[raw.enabled,raw.outcome,raw.outcomes,raw.enabledChoices,raw.answers?.enabled,raw.choices?.enabled,raw['Enabled'],raw['What did this support enable?'],raw['What did the support enable Georgia to do that would otherwise not have happened?'],raw['What was Georgia able to do because of this support?']];
+  const fields=[note.enabled,raw.enabled,raw.enabledChoices,raw.answers?.enabled,raw.choices?.enabled,raw.fields?.enabled,raw['Enabled'],raw['What did this support enable?'],raw['What did the support enable Georgia to do that would otherwise not have happened?'],raw['What was Georgia able to do because of this support?'],raw.outcome,raw.outcomes];
   const direct=fields.flatMap(workerValues);
   const sentences=note.text.split(/\n+|(?<=[.!?])\s+/).map(v=>v.trim()).filter(Boolean);
   const negative=/\b(?:without (?:this |the |any )?(?:help|support|assistance)|could have|would have|might have|unable to|not able to|did not|didn['’]t|could not|couldn['’]t|not achieved|no outcome)\b/i;
   const result=new Map();
-  for(const rule of workerOutcomeRules){
-    const explicit=direct.filter(v=>!negative.test(v)&&(rule.wording.test(v)||v.split(/\s*[,;|\n]\s*/).some(part=>rule.direct.test(part))));
-    const written=sentences.filter(v=>!negative.test(v)&&rule.wording.test(v));
+  for(const choice of workerFormChoices('enabled')){
+    const [label]=choice,rule=workerOutcomeRules.find(r=>r.label===label);
+    const explicit=direct.filter(v=>!negative.test(v)&&(formChoiceMatch(v,choice)||rule?.wording.test(v)||v.split(/\s*[,;|\n]\s*/).some(part=>rule?.direct.test(part))));
+    const written=sentences.filter(v=>!negative.test(v)&&(rule?.wording.test(v)||formNormal(v)===formNormal(choice[1])));
     const passages=[...new Set([...written,...explicit])];
+    if(passages.length)result.set(label,passages);
+  }
+  return result;
+}
+function goalOutcomesForWorker(categories,enabled){
+  const result=new Map();
+  for(const rule of workerOutcomeRules){
+    const passages=enabled.get(rule.label)||[];
     if(!passages.length)continue;
     for(const goal of rule.goals.filter(g=>categories.includes(g))){
       if(!result.has(goal))result.set(goal,new Set());
@@ -410,19 +434,22 @@ function workerDashboard(selection,year,printable=false){
   });
   const ratingStates=['Better','Usual','Worse or a challenge'];
   const wellbeing=workerBars('Wellbeing',workerFactors.map(x=>x[1]),ratingStates,workerFactors.map(([key])=>ratingStates.map(v=>shifts.filter(n=>workerRating(n,key)===v).length)),'Each bar shows recorded observations out of all '+shifts.length+' selected shift notes. Unrecorded answers are not rated.',printable,shifts.length);
-  const goalEvidence=shifts.map(note=>{const evidence=goalCategoriesForWorker(note);return {note,...evidence,outcomes:goalOutcomesForWorker(note,evidence.categories)};});
-  const customGoals=goalEvidence.filter(e=>e.passages.length&&!e.categories.length);
-  const goalLabels=workerGoals.map(x=>x[0]).concat(customGoals.length?['Other recorded goals']:[]);
-  const goalRows=workerGoals.map(([label])=>{
+  const goalEvidence=shifts.map(note=>{const evidence=goalCategoriesForWorker(note),enabled=enabledAnswersForWorker(note);return {note,...evidence,enabled,outcomes:goalOutcomesForWorker(evidence.categories,enabled)};});
+  const currentGoals=workerFormChoices('goals').map(([label])=>label);
+  const customGoals=goalEvidence.filter(e=>e.passages.length&&!e.categories.some(c=>currentGoals.includes(c)));
+  const goalLabels=currentGoals.concat(customGoals.length?['Other recorded goals']:[]);
+  const goalRows=currentGoals.map(label=>{
     const linked=goalEvidence.filter(e=>e.categories.includes(label));
     const outcomes=linked.filter(e=>e.outcomes.has(label)).length;
     return [outcomes,linked.length-outcomes];
   }).concat(customGoals.length?[[0,customGoals.length]]:[]);
-  const goals=workerBars('Goal attainment and maintenance',goalLabels,['Outcome recorded','Goal only'],goalRows,'Shift notes linked to each goal. Green shows a matching outcome that the worker recorded support enabling or maintaining. Grey shows no matching outcome was identified. This does not indicate whether the overall plan goal has been completed.',printable,shifts.length);
+  const goals=workerBars('Goal attainment and maintenance',goalLabels,['Outcome recorded','Goal only'],goalRows,'Current form goal choices. An outcome is counted when a related answer to Enabled is identified in the same shift note. Goal only means no matching Enabled answer was identified. This does not indicate whether the overall plan goal has been completed.',printable,shifts.length);
+  const enabledChoices=workerFormChoices('enabled');
+  const enabledChart=workerBars('What support enabled',enabledChoices.map(([label])=>label),['Shift notes'],enabledChoices.map(([label])=>[goalEvidence.filter(e=>e.enabled.has(label)).length]),'Counts use the current shift note form’s Enabled choices, including earlier equivalent wording. A note can include several answers. These are recorded outcomes, not a new rating scale.',printable,shifts.length);
   const hours=workerBars('Support hours',months.map(m=>m.label),['Hours'],months.map(m=>[m.known?Number((m.minutes/60).toFixed(2)):null]),'Recorded shift hours only. Months without recorded durations are marked Not recorded.',printable);
   const categories=workerBars('Support breakdown',workerCategories,['Marked shift notes'],workerCategories.map(c=>[shifts.filter(n=>workerTags(n).has(c)).length]),'Number of selected shift notes with each support category marked.',printable,shifts.length);
   const ref=n=>anchor('source-shift-'+n.id,shiftLabel(n),printable);
-  const outcomeExamples=workerGoals.flatMap(([label])=>{
+  const outcomeExamples=currentGoals.flatMap(label=>{
     const groups=new Map();
     for(const e of goalEvidence)for(const wording of e.outcomes.get(label)||[]){
       const notes=groups.get(wording)||new Map();notes.set(e.note.id,e.note);groups.set(wording,notes);
@@ -451,13 +478,14 @@ function workerDashboard(selection,year,printable=false){
   const statsHTML=printable?fundingTable(stats.map(([label])=>label),[stats.map(([,value])=>String(value))]):'<div class="pp-support-stats">'+stats.map(([label,value])=>'<div class="pp-support-stat"><span>'+escape(label)+'</span><strong>'+escape(value)+'</strong></div>').join('')+'</div>';
   const evidenceCounts=[
     ['Goals explicitly recorded',goalEvidence.filter(e=>e.passages.length).length],
-    ['Matching goal outcomes recorded',goalEvidence.filter(e=>e.outcomes.size>0).length],
+    ['Enabled answers recorded',goalEvidence.filter(e=>e.enabled.size>0).length],
+    ['Matching goal outcomes recorded',goalEvidence.filter(e=>currentGoals.some(g=>e.outcomes.has(g))).length],
     ['Risks or later concerns recorded',shifts.filter(n=>workerPassages(n,'risk').length).length],
     ['Wellbeing observations recorded',shifts.filter(n=>workerFactors.some(([key])=>workerRating(n,key)!==null)).length],
     ['Shift duration recorded',timed.length]
   ];
   const coverage='<section class="pp-worker-coverage"><h2>Evidence in the selected notes</h2>'+fundingTable(['Evidence','Shift notes'],evidenceCounts.map(([label,count])=>[label,count+' of '+shifts.length]))+'</section>';
-  return statsHTML+coverage+(printable?shiftNoteIntroductionHTML():'')+'<div class="pp-worker-review-grid">'+wellbeing+goals+(outcomesSection?'<div class="pp-worker-wide">'+outcomesSection+'</div>':'')+categories+hours+(printable?'':'<div class="pp-worker-wide">'+tracker+'</div>')+'<div class="pp-worker-wide">'+excerpts('risk','Risks without support and later concerns')+'</div></div>';
+  return statsHTML+coverage+(printable?shiftNoteIntroductionHTML():'')+'<div class="pp-worker-review-grid">'+wellbeing+goals+enabledChart+(outcomesSection?'<div class="pp-worker-wide">'+outcomesSection+'</div>':'')+categories+hours+(printable?'':'<div class="pp-worker-wide">'+tracker+'</div>')+'<div class="pp-worker-wide">'+excerpts('risk','Risks without support and later concerns')+'</div></div>';
 }
 const shiftNoteIntroduction = [
   "These shift notes are partially auto-generated from information recorded by my support workers about individual shifts, using the attached form. As part of this process, workers need to write their own observations, review and approve their complete notes. They can edit their notes and what support they relate to before or after they submit them, but the original submission timestamps can't be changed.",
