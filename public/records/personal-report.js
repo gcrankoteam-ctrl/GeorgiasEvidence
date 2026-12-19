@@ -4,16 +4,50 @@ const escape=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'
 const text=v=>typeof v==='string'?v.trim():'';
 const dateLabel=date=>new Intl.DateTimeFormat('en-AU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(date+'T12:00Z'));
 export const reportFields=[
-  ['goal','My NDIS goal','Write the actual goal from your plan, or edit a starter below.'],
-  ['impact','Current functional impact','What is difficult or unsafe, and what help do you need in day-to-day life?'],
-  ['support','Support needed and why','What support would help you work towards this goal, and why?'],
-  ['frequency','Recommended frequency','How often is this support needed? Enter the proposed frequency, not the recorded total.'],
-  ['duration','Recommended duration','How long per visit or over what period?'],
-  ['progress','Progress and outcomes so far','What has changed or been maintained with support? Use your dated evidence.'],
-  ['barriers','Barriers and risks','What has made progress difficult, or raised concerns?'],
-  ['withoutSupport','What may happen without support','Describe the likely impact based on your evidence.'],
-  ['measure','How to measure progress','What functional outcome or change would help you see progress?']
+  ['area','Area of support','Use a practical heading, such as personal care or household tasks.'],
+  ['independence','What I can manage independently','Describe what you can do without assistance, including how this varies.'],
+  ['impact','Functional impact and assistance','Describe what is difficult, unsafe or not manageable, and what help is required.'],
+  ['support','Support recorded','Describe the assistance provided, using the notes as evidence.'],
+  ['requested','Support needed and why','Describe the support you are asking for, and why.'],
+  ['frequency','Proposed frequency','How often is support needed?'],
+  ['duration','Proposed duration','How long is needed per visit or task?'],
+  ['recordedSupport','Recorded support context','Keep recorded observations separate from the support you are requesting.'],
+  ['maintenance','Maintaining existing capacity','What routines, activities or abilities have been maintained with support?'],
+  ['progress','Progress and outcomes','What has changed or become possible with support?'],
+  ['barriers','Barriers and risks','Describe the barriers and recorded risks.'],
+  ['withoutSupport','What happens without support','Describe the likely impact, distinguishing recorded experience from your judgement.'],
+  ['goal','Relevant NDIS goals','Add the relevant wording from your actual NDIS plan.'],
+  ['measure','How to assess outcomes','What would indicate that support is helping or maintaining capacity?']
 ];
+const areaNames={
+  'Home and daily activities':'Personal care and daily living',
+  'Physical health':'Physical health and mobility',
+  'Communication and autonomy':'Communication and decision making',
+  'Emotional wellbeing':'Emotional regulation and wellbeing',
+  'Relationships and community':'Social and community participation',
+  'Professional and creative pursuits':'Work and creative activities'
+};
+const taskAreas=new Map(Object.entries({
+  'Personal care and daily living':['Cleaning and tidying','Cleaning','Cleaning and tidying up','Laundry','Do laundry','Put away laundry','Sheet change','Food preparation','Meal preparation','Meal prep','Groceries','Shower/get dressed','Shower','Get dressed','Brush teeth','Get up','Hang up towel','Put away clothes','Self care','Breakfast','Lunch','Dinner','Myra Care','Feed Myra','Walk Myra','Dog walk'],
+  'Physical health and mobility':['Physical health','Appointment','Attending appointments','Attended an appointment','Physical activity'],
+  'Communication and decision making':['Communication','Autonomy','Admin','Organising an appointment','Decision making'],
+  'Emotional regulation and wellbeing':['Emotional wellbeing','Emotional regulation'],
+  'Social and community participation':['Socialising','Social connection','Errands','Getting out','Going out','Go out','Community activities'],
+  'Work and creative activities':['Work','Creative activities']
+}).flatMap(([area,tasks])=>tasks.map(task=>[task.toLowerCase(),area])));
+const areaForTask=value=>taskAreas.get(text(value).toLowerCase());
+const areaForCategory=value=>areaNames[text(value)]||Object.values(areaNames).find(area=>area===text(value));
+function entryAreas(entry){return [...new Set([...(entry.goalCategories||[]).map(areaForCategory),...(entry.supportTasks||[]).map(areaForTask),...(entry.unmanagedTasks||[]).map(areaForTask)].filter(Boolean))];}
+function dayAreas(row){return [...new Set(entriesOf(row).flatMap(entryAreas))];}
+// A note may describe more than one area. Only its directly classified task labels
+// are repeated. General wording is left in the appendix rather than attributed twice.
+function areaDay(row,area){
+  const entries=entriesOf(row).filter(entry=>entryAreas(entry).includes(area));
+  return {...row,entries:entries.map(entry=>entryAreas(entry).length===1?entry:{
+    supportTasks:(entry.supportTasks||[]).filter(task=>areaForTask(task)===area),
+    unmanagedTasks:(entry.unmanagedTasks||[]).filter(task=>areaForTask(task)===area)
+  })};
+}
 const starters={
   'Home and daily activities':'I want to manage personal care and essential activities at home safely, with the assistance I need.',
   'Physical health':'I want to manage everyday physical demands and attend health appointments with appropriate support.',
@@ -105,87 +139,63 @@ function compactSummary(parts,example,fallback){
   if(example)lines.push(example);
   return lines.length?lines.join('\n'):fallback;
 }
-function hours(minutes){
-  const h=Math.floor(minutes/60),m=minutes%60;
-  return [h?h+' '+(h===1?'hour':'hours'):'',m||!h?m+' '+(m===1?'minute':'minutes'):''].filter(Boolean).join(' ');
-}
-const measureSuggestions={
-  'Home and daily activities':'Track essential personal care and household tasks attempted, completed, or not managed, and the assistance required.',
-  'Physical health':'Track recorded participation, attendance, support required, and changes in functional capacity.',
-  'Communication and autonomy':'Track how I communicate needs and choices, the support used, and situations where I need extra assistance.',
-  'Emotional wellbeing':'Track daily demands, regulation support used, and tasks I can continue or need to stop.',
-  'Relationships and community':'Track community and social activities attempted, support needed, and barriers to participation.',
-  'Professional and creative pursuits':'Track meaningful work or creative activities attempted, assistance needed, and barriers.'
-};
 const impactPattern=/\b(?:difficulty|difficult|harder|could not|unable|needed help|needed assistance|fatigue|pain|unsafe|struggl(?:ed|ing))\b/i;
 const supportPattern=/\b(?:helped|assisted|supported|prompted|reassured|supervised|provided support|support with|completed tasks)\b/i;
 const outcomePattern=/\b(?:made progress|maintained|made some progress|was able|completed|participated|achieved|accomplished)\b/i;
 const barriersPattern=/\b(?:risk|worried|worry|barrier|unsafe|difficulty|fatigue|pain|overwhelmed)\b/i;
 const withoutPattern=/\b(?:without (?:help|support|assistance|this support|the support)|if (?:support|help|assistance) (?:was|were|is) not (?:available|provided))\b/i;
-function automaticGoal(choice,selection,index){
-  const explicit=new Set(choice.sources),days=(selection.days||[]).filter(row=>explicit.has('day:'+row.date));
-  const dates=new Set(days.map(row=>row.date));
-  const goalRecords=(selection.records||[]).filter(row=>row.kind==='goal'&&explicit.has('record:'+row.id));
-  const riskRecords=(selection.records||[]).filter(row=>row.kind==='risk'&&(dates.has(row.date)||explicit.has('record:'+row.id)));
-  const shifts=(selection.shifts||[]).filter(row=>dates.has(row.date)||explicit.has('shift:'+row.id));
+function automaticArea(choice,selection,index){
+  const explicit=new Set(choice.sources),sourceDays=(selection.days||[]).filter(row=>explicit.has('day:'+row.date));
+  const other=choice.label==='Other evidence to review';
+  const days=other?sourceDays:sourceDays.map(row=>areaDay(row,choice.label));
+  const records=(selection.records||[]).filter(row=>explicit.has('record:'+row.id));
+  const goalRecords=records.filter(row=>row.kind==='goal'),riskRecords=records.filter(row=>row.kind==='risk');
+  const shifts=(selection.shifts||[]).filter(row=>explicit.has('shift:'+row.id));
   const goal=emptyReportGoal('g'+(index+1)),f=goal.fields;
-  goal.kind=choice.label==='Unlinked evidence'?'unlinked':'goal';
-  goal.sources=unique([...choice.sources,...riskRecords.map(r=>'record:'+r.id),...shifts.map(r=>'shift:'+r.id)]);
-  f.goal=choice.wording;
+  goal.kind=other?'unlinked':'area';
+  goal.sources=[...choice.sources];f.area=choice.label;
+  // Do not turn category labels or suggested goal wording into actual plan goals.
+  f.goal=unique([...days.flatMap(row=>entriesOf(row).map(entry=>text(entry.goalDetails))),...goalRecords.map(row=>text(row.title))]).join('\n');
   const unmanaged=recordedPatterns(days,e=>e.unmanagedTasks||[]);
   const impactExample=dayExamples(days,e=>unique([e.note,...contextLines(e)]))[0]||workerExamples(shifts,impactPattern)[0];
-  f.impact=compactSummary([unmanaged?'Tasks I could not manage: '+unmanaged+'.':''],impactExample,'No functional difficulty summarised. See the full notes.');
-
-  const supportTasks=recordedPatterns(days,e=>e.supportTasks||[]);
-  const assistance=recordedPatterns(days,e=>e.assistance);
-  const supportExample=dayExamples(days,e=>e.supportEnabled||(!supportTasks?e.support:e.supportMaintained))[0]||
-    workerExamples(shifts,supportPattern)[0]||recordExamples(goalRecords,r=>r.notes)[0];
-  const supportSummary=compactSummary([supportTasks?'Tasks with support: '+supportTasks+'.':'',assistance?'Type of assistance: '+assistance+'.':''],supportExample,'No specific assistance summarised. See the full notes.');
-  f.support=supportSummary+'\nFuture support needed, to be confirmed.';
-
-  const timed=days.filter(row=>Number.isSafeInteger(row.minutes)&&row.minutes>=0),positive=timed.filter(row=>row.minutes>0);
-  const conflicts=days.filter(row=>!Number.isSafeInteger(row.minutes)&&new Set(entriesOf(row).filter(e=>Number.isSafeInteger(e.minutes)&&e.minutes>=0).map(e=>e.minutes)).size>1).length;
-  const timedShifts=shifts.filter(row=>Number.isSafeInteger(row.minutes)&&row.minutes>=0);
-  f.frequency=compactSummary([
-    days.length?'My day: hours logged on '+timed.length+' of '+days.length+' dates. Support logged on '+positive.length+'.':'',
-    shifts.length?shifts.length+' shift note'+(shifts.length===1?'':'s')+' in this pack.':'',
-    'Future frequency not confirmed.'
-  ],'','No frequency recorded.');
-  f.duration=compactSummary([
-    timed.length?'My day hours: '+hours(timed.reduce((sum,row)=>sum+row.minutes,0))+'.':'No single daily duration recorded.',
-    conflicts?'Days with conflicting hours omitted.':'',
-    timedShifts.length?'Worker notes: '+hours(timedShifts.reduce((sum,row)=>sum+row.minutes,0))+' across '+timedShifts.length+' shift note'+(timedShifts.length===1?'':'s')+'. Totals may overlap. Do not add them.':'',
-    'Future duration not confirmed.'
-  ],'','No duration recorded.');
-
-  const enabled=datesWith(days,e=>e.supportEnabled),maintained=datesWith(days,e=>e.supportMaintained),outcomes=datesWith(days,e=>Object.hasOwn(e,'reviewOutcome')?e.reviewOutcome:e.outcome);
-  const progressExample=dayExamples(days,e=>unique([e.supportEnabled&&'What support enabled: '+e.supportEnabled,e.supportMaintained&&'What support helped maintain: '+e.supportMaintained,Object.hasOwn(e,'reviewOutcome')?e.reviewOutcome:e.outcome]))[0]||
-    recordExamples(goalRecords,r=>r.outcome)[0]||workerExamples(shifts,outcomePattern)[0];
-  f.progress=compactSummary([
-    enabled?'What support enabled, noted on '+enabled+' date'+(enabled===1?'':'s')+'.':'',
-    maintained?'What support helped maintain, noted on '+maintained+' date'+(maintained===1?'':'s')+'.':'',
-    outcomes?'Outcomes described on '+outcomes+' date'+(outcomes===1?'':'s')+'.':''
-  ],progressExample,'No progress or maintenance summarised. Attendance and hours alone do not establish improvement.');
-
-  const worries=recordedPatterns(days,e=>Array.isArray(e.riskChoices)?e.riskChoices:[]);
-  const reasons=recordedPatterns(days,e=>Array.isArray(e.riskReasons)?e.riskReasons:[]);
+  f.impact=compactSummary([unmanaged?'Tasks I could not manage: '+unmanaged+'.':''],impactExample,'');
+  const supportTasks=recordedPatterns(days,e=>e.supportTasks||[]),assistance=recordedPatterns(days,e=>e.assistance);
+  const supportExample=dayExamples(days,e=>e.supportEnabled||(!supportTasks?e.support:e.supportMaintained))[0]||workerExamples(shifts,supportPattern)[0]||recordExamples(goalRecords,r=>r.notes)[0];
+  f.support=compactSummary([supportTasks?'Tasks with support: '+supportTasks+'.':'',assistance?'Type of assistance: '+assistance+'.':''],supportExample,'');
+  // Recommendations are entered by the participant, not calculated from observed hours.
+  f.recordedSupport=compactSummary([
+    days.length?days.length+' selected My day date'+(days.length===1?'':'s')+'. Whole-day hours are shown in the pack summary, not attributed to this area.':'',
+    shifts.length?shifts.length+' linked shift note'+(shifts.length===1?'':'s')+'. See the dated source notes.':''
+  ],'','');
+  const maintained=datesWith(days,e=>e.supportMaintained),enabled=datesWith(days,e=>e.supportEnabled),outcomes=datesWith(days,e=>Object.hasOwn(e,'reviewOutcome')?e.reviewOutcome:e.outcome);
+  f.maintenance=compactSummary([maintained?'Maintenance recorded on '+maintained+' date'+(maintained===1?'':'s')+'.':''],dayExamples(days,e=>e.supportMaintained)[0],'');
+  f.progress=compactSummary([enabled?'Support enabled activity on '+enabled+' date'+(enabled===1?'':'s')+'.':'',outcomes?'Outcomes described on '+outcomes+' date'+(outcomes===1?'':'s')+'.':''],dayExamples(days,e=>unique([e.supportEnabled,Object.hasOwn(e,'reviewOutcome')?e.reviewOutcome:e.outcome]))[0]||recordExamples(goalRecords,r=>r.outcome)[0]||workerExamples(shifts,outcomePattern)[0],'');
+  const worries=recordedPatterns(days,e=>Array.isArray(e.riskChoices)?e.riskChoices:[]),reasons=recordedPatterns(days,e=>Array.isArray(e.riskReasons)?e.riskReasons:[]);
   const riskExample=dayExamples(days,e=>e.riskDetails)[0]||recordExamples(riskRecords,r=>[r.notes,r.outcome].filter(text).join(' '))[0]||(!worries&&!reasons?workerExamples(shifts,barriersPattern)[0]:'');
-  f.barriers=compactSummary([worries?'Worries: '+worries+'.':'',reasons?'Reasons: '+reasons+'.':''],riskExample,'No barriers or risks summarised. See the full notes.');
-  const without=workerExamples(shifts,withoutPattern)[0]||recordExamples(riskRecords,r=>[r.notes,r.outcome].filter(v=>withoutPattern.test(text(v))).join(' '))[0]||
-    dayExamples(days,e=>[...matchingSentences(e.riskDetails,withoutPattern),...matchingSentences(e.reviewContext,withoutPattern)])[0];
-  f.withoutSupport=without||'No description of what happens without support found by the automatic summary.';
-  f.measure='Suggested measure: '+(measureSuggestions[choice.label]||'Compare dated functional activities, assistance required, and what was maintained or changed.');
+  f.barriers=compactSummary([worries?'Worries: '+worries+'.':'',reasons?'Reasons: '+reasons+'.':''],riskExample,'');
+  f.withoutSupport=workerExamples(shifts,withoutPattern)[0]||recordExamples(riskRecords,r=>[r.notes,r.outcome].filter(v=>withoutPattern.test(text(v))).join(' '))[0]||dayExamples(days,e=>[...matchingSentences(e.riskDetails,withoutPattern),...matchingSentences(e.reviewContext,withoutPattern)])[0]||'';
   return goal;
 }
 export function generateAutomaticReport(selection,draft=newReportDraft()){
-  const choices=recordedGoalChoices(selection);
-  const sources=reportSources(selection);
-  const groups=choices.length?choices:sources.length?[{label:'Unlinked evidence',wording:'NDIS goal not recorded. Add the goal from my plan.',sources:sources.map(source=>source.id)}]:[];
-  const goals=groups.map((choice,i)=>automaticGoal(choice,selection,i));
-  const linked=new Set(goals.flatMap(goal=>goal.sources));
-  // Source evidence without a recorded goal remains explicitly unlinked, not a fabricated goal.
-  const unlinked=sources.filter(source=>!linked.has(source.id)).map(source=>source.id);
-  if(unlinked.length)goals.push(automaticGoal({label:'Unlinked evidence',wording:'These notes have no recorded goal link.',sources:unlinked},selection,goals.length));
+  const groups=new Map(),other='Other evidence to review',dateAreas=new Map();
+  const add=(label,id)=>{if(!groups.has(label))groups.set(label,new Set());groups.get(label).add(id);};
+  for(const row of selection.days||[]){
+    const areas=dayAreas(row);dateAreas.set(row.date,areas);
+    if(areas.length)for(const area of areas)add(area,'day:'+row.date);else add(other,'day:'+row.date);
+  }
+  for(const row of selection.records||[]){
+    // Saved records with no explicit support area remain available to assign manually.
+    const area=row.kind==='goal'?areaForCategory(row.title):null;
+    add(area||other,'record:'+row.id);
+  }
+  for(const row of selection.shifts||[]){
+    const areas=dateAreas.get(row.date)||[];
+    add(areas.length===1?areas[0]:other,'shift:'+row.id);
+  }
+  const order=[...Object.values(areaNames),other];
+  const choices=order.filter(label=>groups.has(label)).map(label=>({label,sources:[...groups.get(label)]}));
+  const goals=choices.map((choice,i)=>automaticArea(choice,selection,i));
+  const unlinked=[...(groups.get(other)||[])];
   return {...draft,auto:true,origin:'automatic',goals:goals.length?goals:[emptyReportGoal('g1')],nextId:Math.max(2,goals.length+1),unlinked,reviewedSignature:'',evidenceSignature:JSON.stringify([selection.days||[],selection.records||[],selection.shifts||[]])};
 }
 export function syncAutomaticDraft(selection,draft,force=false){
@@ -204,10 +214,12 @@ export function reportSignature(selection,draft){
 }
 export function reportReviewed(selection,draft){return !!draft?.reviewedSignature&&draft.reviewedSignature===reportSignature(selection,draft);}
 export function reportStatus(selection,draft){return reportReviewed(selection,draft)?'You marked this draft and the selected evidence as reviewed. Nothing has been submitted.':'Draft not marked reviewed. Check the wording and selected evidence before sharing.';}
-function sourceLabels(selection,goal){
-  const lookup=new Map(reportSources(selection).map(s=>[s.id,s.label]));
+function sourceRefs(selection,goal){
+  const lookup=new Map(reportSources(selection).map(source=>[source.id,source]));
   return [...new Set(goal.sources||[])].map(id=>lookup.get(id)).filter(Boolean);
 }
+function sourceLabels(selection,goal){return sourceRefs(selection,goal).map(source=>source.label);}
+const sourceAnchor=id=>'source-'+id.replace(':','-');
 function authoredGoals(draft){return (draft?.goals||[]).filter(goal=>reportFields.some(([key])=>text(goal.fields?.[key])));}
 function reportFieldHTML(value){
   const lines=text(value).split(/\n+/).map(line=>line.trim()).filter(Boolean);
@@ -222,29 +234,29 @@ function reportFieldHTML(value){
 }
 export function reportPreviewHTML(selection,draft,printable=false){
   const goals=authoredGoals(draft),reviewed=reportReviewed(selection,draft);
-  if(!goals.length)return printable?'':'<p class="pp-hint">Select notes below to build your report.</p>';
-  return '<section class="pp-report-preview"><h2>Participant review report draft</h2><div class="pp-report-disclaimer"><p class="pp-review-state">'+escape(reviewed?'Participant marked this draft reviewed.':'Draft, not marked reviewed.')+'</p><p>'+escape(draft?.origin==='automatic'?'Automatic summary of the selected notes. Check goals against the plan and confirm proposed supports and measures. Same-day shift notes give context, but do not establish goal outcomes. Full notes follow.':draft?.origin==='automatic-edited'?'Automatically assembled and edited by the participant.':'Participant-authored wording.')+' This is not a clinical assessment.</p></div>'+
+  if(!goals.length)return printable?'':'<p class="pp-hint">Choose evidence or add an area of support to start the report.</p>';
+  const status=reviewed?'Participant marked this draft reviewed.':'Draft, not marked reviewed.';
+  return '<section class="pp-report-preview"><h2>Support needs and functional impact</h2><div class="pp-report-disclaimer"><p class="pp-review-state">'+escape(status)+'</p><p>'+escape(draft?.origin==='automatic'?'Summary of selected records. Support requests and plan goals need your confirmation.':'Participant-edited report.')+' This is not a clinical assessment.</p></div>'+
     goals.map((goal,i)=>{
-      const labels=sourceLabels(selection,goal);
-      const lost=(goal.sources||[]).length-labels.length;
-      const caption=goal.kind==='unlinked'?'Other selected evidence':'Goal '+(i+1),title=text(goal.fields?.goal);
-      const linkList=labels.length?'<ul>'+labels.map(label=>'<li>'+escape(label)+'</li>').join('')+'</ul>':'<p class="pp-report-missing">No selected source linked to this goal.</p>';
+      const sources=sourceRefs(selection,goal),lost=(goal.sources||[]).length-sources.length;
+      const title=text(goal.fields?.area)||'Area of support '+(i+1);
+      const linkList=sources.length?'<ul>'+sources.map(source=>'<li><a href="#'+escape(sourceAnchor(source.id))+'"'+(printable?'':' data-pack-source="'+escape(sourceAnchor(source.id))+'"')+'>'+escape(source.label)+'</a></li>').join('')+'</ul>':'<p class="pp-report-missing">No selected source linked to this area.</p>';
       const linkWarning=lost?'<p class="pp-report-missing">A previously linked source is no longer selected.</p>':'';
-      const links=printable?'<div class="pp-report-links"><h4>Linked source evidence</h4>'+linkList+linkWarning+'</div>':
-        '<details class="pp-report-links"><summary>Linked source evidence, '+labels.length+'</summary>'+linkList+linkWarning+'</details>';
-      return '<article class="pp-report-goal"><header class="pp-report-goal-head"><p class="pp-report-kicker">'+escape(caption)+'</p><h3>'+escape(title||'No goal wording drafted.')+'</h3><p class="pp-report-source-count">'+labels.length+' linked source'+(labels.length===1?'':'s')+'</p></header><dl class="pp-report-fields">'+
-        reportFields.filter(([key])=>key!=='goal').map(([key,label])=>'<div class="pp-report-field-block pp-report-'+key+'"><dt>'+escape(label)+'</dt><dd'+(text(goal.fields?.[key])?'':' class="pp-report-missing"')+'>'+(text(goal.fields?.[key])?reportFieldHTML(goal.fields[key]):'Not drafted')+'</dd></div>').join('')+
-        '</dl>'+links+'</article>';
-    }).join('')+(draft?.unlinked?.length?'<div class="pp-report-links"><p>Notes without a goal link are listed separately.</p></div>':'')+'</section>';
+      const links=printable?'<div class="pp-report-links"><h4>Source evidence in the appendix</h4>'+linkList+linkWarning+'</div>':'<details class="pp-report-links"><summary>Linked source evidence, '+sources.length+'</summary>'+linkList+linkWarning+'</details>';
+      // Do not fill a printed report with empty repeated template labels. Requested support
+      // and the proposed hours remain visibly unspecified until the participant enters them.
+      const fields=reportFields.filter(([key])=>key!=='area').filter(([key])=>!printable||text(goal.fields?.[key])||['requested','frequency','duration'].includes(key));
+      return '<article class="pp-report-goal"><header class="pp-report-goal-head"><h3>'+escape(title)+'</h3></header><dl class="pp-report-fields">'+fields.map(([key,label])=>'<div class="pp-report-field-block pp-report-'+key+'"><dt>'+escape(label)+'</dt><dd'+(text(goal.fields?.[key])?'':' class="pp-report-missing"')+'>'+(text(goal.fields?.[key])?reportFieldHTML(goal.fields[key]):'Not specified')+'</dd></div>').join('')+'</dl>'+links+'</article>';
+    }).join('')+'</section>';
 }
-export function reportEditorHTML(selection,draft){
+export function reportEditorHTML(selection,draft,openAreas){
   const state=draft||newReportDraft(),sources=reportSources(selection),choices=recordedGoalChoices(selection);
-  return '<section class="pp-report-editor" aria-labelledby="pp-report-title"><header><div><h2 id="pp-report-title">Review report draft</h2><p class="pp-hint"><span data-report-mode>'+escape(state.auto?'This draft updates automatically when you select evidence. You can edit any field.':'Your edits are retained. Regenerate the report to replace them with an automatic draft.')+'</span> Confirm plan goals and proposed frequency or duration. Drafts stay in this unlocked session until you download. <a href="https://ndis.gov.au/providers/working-participants/allied-health-professionals/how-write-plan-reassessment-report" target="_blank" rel="noopener noreferrer">NDIS report guidance</a>.</p></div><button type="button" class="button" data-personal="report-add">Add goal</button></header>'+
+  return '<section class="pp-report-editor" aria-labelledby="pp-report-title"><header><div><h2 id="pp-report-title" class="sr-only">Edit support areas</h2><p class="pp-hint"><span data-report-mode>'+escape(state.auto?'Selected records fill the evidence fields. Enter your own support requests.':'Your edits are retained unless you rebuild the report.')+'</span> Drafts stay in this unlocked session until you download. <a href="https://ndis.gov.au/providers/working-participants/allied-health-professionals/how-write-plan-reassessment-report" target="_blank" rel="noopener noreferrer">NDIS report guidance</a>.</p></div><button type="button" class="button" data-personal="report-add">Add support area</button></header>'+
     state.goals.map((goal,i)=>{
-      const starter=choices.length?'<label class="pp-report-starter">Start from a recorded goal<select data-personal="report-use-goal" data-goal="'+escape(goal.id)+'"><option value="">Choose a recorded goal</option>'+choices.map((choice,j)=>'<option value="'+j+'">'+escape(choice.label)+'</option>').join('')+'</select><small>Suggested wording, confirm against your actual plan.</small></label>':'<p class="pp-hint">Select a goal below to see suggested wording.</p>';
-      const fields=reportFields.map(([key,label,placeholder])=>'<label class="pp-report-field'+(key==='goal'?' pp-report-wide':'')+'"><span>'+escape(label)+'</span><textarea data-personal="report-field" data-goal="'+escape(goal.id)+'" data-field="'+key+'" maxlength="5000" rows="'+(['frequency','duration'].includes(key)?2:3)+'" placeholder="'+escape(placeholder)+'">'+escape(goal.fields?.[key]||'')+'</textarea></label>').join('');
-      const links=sources.length?'<details class="pp-report-source-picker"><summary>Link evidence, '+sourceLabels(selection,goal).length+' linked</summary><div>'+sources.map(source=>'<label><input type="checkbox" data-personal="report-source" data-goal="'+escape(goal.id)+'" value="'+escape(source.id)+'" '+((goal.sources||[]).includes(source.id)?'checked':'')+'>'+escape(source.label)+'</label>').join('')+'</div></details>':'<p class="pp-hint">Choose evidence below to link it to this goal.</p>';
-      return '<article class="pp-report-edit-card"><header><h3>'+(goal.kind==='unlinked'?'Other selected evidence':'Goal '+(i+1))+'</h3><button type="button" class="button" data-personal="report-remove" data-goal="'+escape(goal.id)+'">Remove goal draft</button></header>'+starter+'<div class="pp-report-grid">'+fields+'</div>'+links+'</article>';
+      const starter=choices.length?'<label class="pp-report-starter">Link a relevant goal<select data-personal="report-use-goal" data-goal="'+escape(goal.id)+'"><option value="">Choose a recorded goal</option>'+choices.map((choice,j)=>'<option value="'+j+'">'+escape(choice.label)+'</option>').join('')+'</select><small>Suggested wording, confirm against your actual plan.</small></label>':'<p class="pp-hint">Enter the actual goal from your plan, if relevant.</p>';
+      const fields=reportFields.map(([key,label,placeholder])=>'<label class="pp-report-field'+(['area','goal','requested'].includes(key)?' pp-report-wide':'')+'"><span>'+escape(label)+'</span><textarea data-personal="report-field" data-goal="'+escape(goal.id)+'" data-field="'+key+'" maxlength="5000" rows="'+(key==='area'?1:['frequency','duration'].includes(key)?2:3)+'" placeholder="'+escape(placeholder)+'">'+escape(goal.fields?.[key]||'')+'</textarea></label>').join('');
+      const links=sources.length?'<details class="pp-report-source-picker"><summary>Link evidence, '+sourceLabels(selection,goal).length+' linked</summary><div>'+sources.map(source=>'<label><input type="checkbox" data-personal="report-source" data-goal="'+escape(goal.id)+'" value="'+escape(source.id)+'" '+((goal.sources||[]).includes(source.id)?'checked':'')+'>'+escape(source.label)+'</label>').join('')+'</div></details>':'<p class="pp-hint">Choose evidence to link to this area.</p>';
+      return '<details class="pp-report-edit-card" data-pr-detail="area-'+escape(goal.id)+'"'+(openAreas?.has('area-'+goal.id)||(!openAreas&&i===0)?' open':'')+'><summary>'+escape(text(goal.fields.area)||'Area '+(i+1))+'</summary><div class="pp-report-area-body"><div class="pp-report-grid">'+fields+'</div>'+starter+links+'<button type="button" class="button" data-personal="report-remove" data-goal="'+escape(goal.id)+'">Remove area</button></div></details>';
     }).join('')+
     '<label class="pp-report-review"><input type="checkbox" data-personal="report-reviewed" '+(reportReviewed(selection,state)?'checked':'')+' '+(selection.total||hasReportDraft(state)?'':'disabled')+'>I have reviewed this draft and the selected evidence.</label>'+
     '<p class="pp-review-state" data-report-status>'+escape(reportStatus(selection,state))+'</p></section>';

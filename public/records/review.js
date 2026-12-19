@@ -37,7 +37,7 @@ function resetFilter(state) {
 function visibleProps(state) {
   return {rows:state.rows.filter(row=>row.date.startsWith(state.month+'-')), allRows:state.rows,
     month:state.month, today:state.today, week:state.week, rating:state.rating, day:state.day, measure:state.measure,
-    shifts:state.shifts, selectedShifts:state.selectedShifts, goalRiskRecords:state.goalRiskRecords||[], selectedRecords:state.selectedRecords||new Set(), packQuery:state.packQuery||'',packFilter:state.packFilter||'all',reportDraft:state.reportDraft,reportOpen:state.openPanels?.has('report'),table:state.table, ratingsTable:state.ratingsTable, ratingsMode:state.ratingsMode, selectedDates:state.selectedDates, source:'personal'};
+    shifts:state.shifts, selectedShifts:state.selectedShifts, goalRiskRecords:state.goalRiskRecords||[], selectedRecords:state.selectedRecords||new Set(), packQuery:state.packQuery||'',packFilter:state.packFilter||'all',reportDraft:state.reportDraft,reportOpen:state.openPanels?.has('report'),openPanels:state.openPanels,table:state.table, ratingsTable:state.ratingsTable, ratingsMode:state.ratingsMode, selectedDates:state.selectedDates, source:'personal'};
 }
 
 function disclosure(state,key,label,markup) {
@@ -111,7 +111,7 @@ function attachHandlers(state) {
     const selected=reportSelection(),draft=state.reportDraft;
     const preview=view.querySelector('[data-report-preview]');if(preview)preview.innerHTML=reportPreviewHTML(selected,draft);
     const status=view.querySelector('[data-report-status]');if(status)status.textContent=reportStatus(selected,draft);
-    const mode=view.querySelector('[data-report-mode]');if(mode)mode.textContent=draft.auto?'This draft updates automatically when you select evidence. You can edit any field.':'Your edits are retained. Regenerate the report to replace them with an automatic draft.';
+    const mode=view.querySelector('[data-report-mode]');if(mode)mode.textContent=draft.auto?'Selected records fill the evidence fields. Enter your own support requests.':'Your edits are retained unless you rebuild the report.';
     const reviewed=view.querySelector('[data-personal="report-reviewed"]');if(reviewed){reviewed.checked=reportReviewed(selected,draft);reviewed.disabled=!selected.total&&!draft.goals.some(g=>reportFields.some(([key])=>String(g.fields[key]||'').trim()));}
     const download=view.querySelector('[data-personal="pack-download"]');if(download)download.disabled=reviewed?.disabled??false;
   }
@@ -122,6 +122,7 @@ function attachHandlers(state) {
       const goal=reportGoal(input.dataset.goal),key=input.dataset.field;
       if(!goal||!reportFields.some(([field])=>field===key))return;
       goal.fields[key]=String(input.value).slice(0,5000);markReportEdited(state.reportDraft);
+      if(key==='area'){const heading=input.closest('details.pp-report-edit-card')?.querySelector('summary');if(heading)heading.textContent=goal.fields.area.trim()||'Area of support';}
       refreshReportPreview();return;
     }
     if(input.dataset.personal!=='pack-search')return;
@@ -136,7 +137,7 @@ function attachHandlers(state) {
     if(dataset.personal==='report-use-goal'&&state.section==='pack'){
       const goal=reportGoal(dataset.goal),index=Number(value),choices=recordedGoalChoices(reportSelection());
       if(goal&&value!==''&&Number.isSafeInteger(index)&&choices[index]){
-        goal.fields.goal=choices[index].wording;goal.kind='goal';goal.sources=[...new Set([...goal.sources,...choices[index].sources])];
+        goal.fields.goal=choices[index].wording;goal.sources=[...new Set([...goal.sources,...choices[index].sources])];
         markReportEdited(state.reportDraft);draw(state,'[data-personal="report-field"][data-goal="'+goal.id+'"][data-field="goal"]');
       }
     }else if(dataset.personal==='report-source'&&state.section==='pack'){
@@ -145,7 +146,7 @@ function attachHandlers(state) {
       goal.sources=event.target.checked?[...new Set([...goal.sources,value])]:goal.sources.filter(id=>id!==value);
       markReportEdited(state.reportDraft);
       const picker=event.target.closest('details');const summary=picker?.querySelector('summary');
-      if(summary)summary.textContent='Link selected evidence to this goal, '+goal.sources.filter(id=>reportSources(reportSelection()).some(source=>source.id===id)).length+' linked';
+      if(summary)summary.textContent='Link evidence, '+goal.sources.filter(id=>reportSources(reportSelection()).some(source=>source.id===id)).length+' linked';
       refreshReportPreview();
     }else if(dataset.personal==='report-reviewed'&&state.section==='pack'){
       state.reportDraft.reviewedSignature=event.target.checked?reportSignature(reportSelection(),state.reportDraft):'';
@@ -175,6 +176,13 @@ function attachHandlers(state) {
     if(panel.open)state.openPanels.add(key);else state.openPanels.delete(key);
   },true);
   view.addEventListener('click',event=>{
+    const link=event.target.closest('a[data-pack-source]');
+    if(link?.dataset?.packSource){
+      event.preventDefault();
+      const target=view.querySelector('#'+link.dataset.packSource);
+      if(target){target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'start'});}
+      return;
+    }
     const button=event.target.closest('button[data-personal]');
     if (!button||button.disabled) return;
     const {personal:action,date,rating,mode}=button.dataset;
@@ -237,13 +245,13 @@ function attachHandlers(state) {
         for(const row of month.shifts)state.selectedShifts.set(row.id,row);
       }
       syncAutomaticDraft(reportSelection(),draft,true);
-      draw(state,'#pp-preview-title',true);
+      state.openPanels.add('report');if(draft.goals[0])state.openPanels.add('area-'+draft.goals[0].id);draw(state,'#pp-preview-title',true);
       view.querySelector('[role="status"]').textContent=reportSelection().total?'Automatic report generated from the selected evidence.':'No saved evidence for this month.';
     } else if (action==='report-add'&&state.section==='pack') {
       const draft=state.reportDraft;
       if(draft.goals.length>=20)return;
       const goal=emptyReportGoal('g'+draft.nextId++);draft.goals.push(goal);markReportEdited(draft);
-      state.openPanels.add('report');draw(state,'[data-personal="report-field"][data-goal="'+goal.id+'"][data-field="goal"]');
+      state.openPanels.add('report');state.openPanels.add('area-'+goal.id);draw(state,'[data-personal="report-field"][data-goal="'+goal.id+'"][data-field="area"]');
     } else if (action==='report-remove'&&state.section==='pack') {
       const draft=state.reportDraft;
       draft.goals=draft.goals.filter(goal=>goal.id!==button.dataset.goal);markReportEdited(draft);

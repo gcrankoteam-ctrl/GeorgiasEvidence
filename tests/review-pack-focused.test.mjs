@@ -34,7 +34,7 @@ test('adapter preserves dated goal, support and risk wording without inferring r
 test('pack preview has three focused sections with selected dated My day sources and original worker wording',()=>{
  const props=fixture(),html=packHTML(props);
  const part=html.slice(html.indexOf('class="pp-preview"'));
- assert.deepEqual([...part.matchAll(/<section class="pp-evidence-section pp-([^"]+)"/g)].map(m=>m[1]),['goals','risks','shifts']);
+ assert.deepEqual([...part.matchAll(/<section class="pp-evidence-section pp-([^"]+)"/g)].map(m=>m[1]),['days','records','shifts']);
  assert.match(part,/My written goal/);
  assert.match(part,/Dated context &lt;original&gt;/);
  assert.match(part,/Support enabled laundry/);
@@ -103,11 +103,11 @@ test('report draft uses recorded goals as editable adult goal starters and links
  assert.deepEqual(choices.find(c=>c.label==='Saved goal').sources,['record:goal-1']);
  assert.doesNotMatch(JSON.stringify(choices),/Unselected goal/);
  const editor=reportEditorHTML(selection,draft);
- for(const label of ['Current functional impact','Support needed and why','Recommended frequency','Recommended duration','Progress and outcomes so far','Barriers and risks','What may happen without support','How to measure progress'])assert.ok(editor.includes(label),label);
+ for(const label of ['Functional impact and assistance','Support needed and why','Proposed frequency','Proposed duration','Maintaining existing capacity','Progress and outcomes','Barriers and risks','What happens without support','How to assess outcomes','Relevant NDIS goals'])assert.ok(editor.includes(label),label);
  assert.match(editor,/confirm against your actual plan/);
  assert.match(editor,/I have reviewed this draft and the selected evidence/);
  assert.equal(hasReportDraft(draft),false);
- assert.doesNotMatch(reportPreviewHTML(selection,draft,true),/Recommended frequency/);
+ assert.doesNotMatch(reportPreviewHTML(selection,draft,true),/Proposed frequency/);
 });
 test('report preview includes only participant-authored recommendations, exact linked sources and an honest missing field status',()=>{
  const props=fixture(),selection=selectedEvidence(props),draft=newReportDraft(),goal=draft.goals[0];
@@ -126,7 +126,7 @@ test('report preview includes only participant-authored recommendations, exact l
  assert.match(reportPreviewHTML(selection,draft),/Participant marked this draft reviewed/);
  delete goal.fields.frequency;
  assert.equal(reportReviewed(selection,draft),false);
- assert.match(reportPreviewHTML(selection,draft),/Recommended frequency<\/dt><dd class="pp-report-missing">Not drafted/);
+ assert.match(reportPreviewHTML(selection,draft),/Proposed frequency<\/dt><dd class="pp-report-missing">Not specified/);
  draft.reviewedSignature=reportSignature(selection,draft);
  props.selectedShifts.clear();
  const changed=selectedEvidence(props);
@@ -148,7 +148,7 @@ test('printable report contains authored draft wording, review status and the or
  const api=runInNewContext(source+';({downloadPersonalPack})',scope);
  assert.equal(api.downloadPersonalPack(props),true);
  const html=await blob.text();
- assert.match(html,/Participant review report draft/);
+ assert.match(html,/Support needs and functional impact/);
  assert.match(html,/Written recommendation &lt;review&gt;/);
  assert.match(html,/Two visits a week/);
  assert.match(html,/marked this draft reviewed/);
@@ -202,26 +202,23 @@ test('automatic report assembles each recorded goal with dated evidence, actual 
  selection.shifts=selection.shifts.map(s=>({...s,text:'I helped with laundry. Without help, essential tasks might remain unfinished. The participant made progress with the task.'}));
  const draft=generateAutomaticReport(selection);
  assert.equal(draft.auto,true);
- const home=draft.goals.find(g=>g.fields.goal.includes('personal care'));
+ const home=draft.goals.find(g=>g.fields.area==='Personal care and daily living');
  assert.ok(home);
  assert.match(home.fields.support,/Support enabled laundry/);
  assert.match(home.fields.support,/Tasks with support: Laundry/);
- assert.match(home.fields.progress,/Maintained a routine/);
+ assert.match(home.fields.maintenance,/Maintained a routine/);assert.doesNotMatch(home.fields.progress,/Maintained a routine/);
  assert.match(home.fields.barriers,/Physical injury/);
  assert.match(home.fields.barriers,/Fatigue or poor sleep/);
  assert.match(home.fields.withoutSupport,/Without help, essential tasks might remain unfinished/);
- assert.match(home.fields.frequency,/1 of 1 dates/);
- assert.match(home.fields.frequency,/Future frequency not confirmed/);
- assert.match(home.fields.duration,/2 hours/);
- assert.match(home.fields.duration,/Future duration not confirmed/i);
- assert.match(home.fields.duration,/Worker notes: 3 hours/);
- assert.match(home.fields.duration,/Totals may overlap/);
+ assert.equal(home.fields.frequency,'');assert.equal(home.fields.duration,'');assert.equal(home.fields.requested,'');
+ assert.match(home.fields.recordedSupport,/1 selected My day date/);
+ assert.match(home.fields.recordedSupport,/Whole-day hours/);
  assert.deepEqual(home.sources,['day:2026-12-10','shift:5']);
- assert.match(home.fields.measure,/Suggested measure/);
+ assert.equal(home.fields.measure,'');assert.equal(home.fields.goal,'My written goal');
  assert.ok(draft.goals.some(g=>g.kind==='unlinked'&&g.sources.includes('record:risk-1')));
  const preview=reportPreviewHTML(selection,draft);
- assert.match(preview,/Automatic summary of the selected notes/);
- assert.match(preview,/Other selected evidence/);
+ assert.match(preview,/Summary of selected records/g);
+ assert.match(preview,/Other evidence to review/);
  assert.doesNotMatch(preview,/Unselected goal|Unselected shift|Private unselected note/);
 });
 test('automatic report avoids fabricating a goal, risk, outcome or recommendation when evidence is missing',()=>{
@@ -229,12 +226,9 @@ test('automatic report avoids fabricating a goal, risk, outcome or recommendatio
  const selection={days:[row],records:[],shifts:[],total:1};
  const draft=generateAutomaticReport(selection),goal=draft.goals[0];
  assert.equal(goal.kind,'unlinked');
- assert.match(goal.fields.goal,/NDIS goal not recorded/);
- assert.match(goal.fields.duration,/Days with conflicting hours omitted/);
- assert.match(goal.fields.frequency,/Future frequency not confirmed/);
- assert.match(goal.fields.withoutSupport,/No description of what happens without support/);
- assert.match(goal.fields.progress,/Attendance and hours alone do not establish improvement/);
- assert.doesNotMatch(goal.fields.duration,/3 hours/);
+ assert.equal(goal.fields.goal,'');assert.equal(goal.fields.frequency,'');assert.equal(goal.fields.duration,'');
+ assert.equal(goal.fields.withoutSupport,'');assert.equal(goal.fields.progress,'');
+ assert.equal(goal.fields.measure,'');assert.doesNotMatch(goal.fields.recordedSupport,/3 hours/);
 });
 test('automatic draft tracks changes in selected evidence and retains manual edits until explicitly regenerated',()=>{
  const props=fixture(),draft=newReportDraft(),selection=selectedEvidence(props);
@@ -272,7 +266,7 @@ test('generate from this month automatically selects the current month and creat
  handlers.click({target:{closest(){return {dataset:{personal:'report-generate'}};}}});
  assert.deepEqual([...state.selectedDates].sort(),['2026-12-09','2026-12-10','2026-12-11']);
  assert.equal(state.selectedRecords.size,2);assert.equal(state.selectedShifts.size,2);
- assert.ok(hasReportDraft(draft));assert.match(view.innerHTML,/Automatic summary of the selected notes/);
+ assert.ok(hasReportDraft(draft));assert.match(view.innerHTML,/Summary of selected records/g);
  assert.match(status.textContent,/Automatic report generated/);
  assert.equal(state.rows.length,4);assert.equal(state.goalRiskRecords.length,2);
 });
@@ -283,7 +277,7 @@ test('readable report places the report above the raw evidence and formats dated
  goal.fields.impact='Functional impact is described here.\n10 Dec 2026, My day: Original <dated> wording.\n10 Dec 2026, Shift note, Example worker: Original worker text.\nMy final written paragraph.';
  goal.sources=['day:2026-12-10','shift:5'];props.reportDraft=draft;
  const html=packHTML(props);
- assert.ok(html.indexOf('class="pp-report-page"')<html.indexOf('class="pp-layout"'));
+ assert.ok(html.indexOf('id="pp-choose-title"')<html.indexOf('class="pp-report-page"'));assert.ok(html.indexOf('class="pp-report-page"')<html.indexOf('class="pp-preview"'));
  assert.ok(html.includes('Selected source evidence'));
  const preview=reportPreviewHTML(selection,draft);
  assert.match(preview,/class="pp-report-goal-head"/);
@@ -294,7 +288,7 @@ test('readable report places the report above the raw evidence and formats dated
  assert.match(preview,/<details class="pp-report-links"><summary>Linked source evidence, 2/);
  const print=reportPreviewHTML(selection,draft,true);
  assert.match(print,/class="pp-report-examples"/);
- assert.match(print,/<div class="pp-report-links"><h4>Linked source evidence<\/h4>/);
+ assert.match(print,/<div class="pp-report-links"><h4>Source evidence in the appendix<\/h4>/);
  assert.doesNotMatch(print,/<details/);
 });
 test('automatic report groups examples by date and keeps the complete source notes in the pack',()=>{
@@ -344,6 +338,22 @@ test('automatic report uses plain draft wording while preserving the participant
  assert.match(goal.fields.impact,/I was tired; the noise was a lot\./);
  assert.equal((goal.fields.impact.match(/I was tired/g)||[]).length,1);
  assert.doesNotMatch([goal.fields.frequency,goal.fields.duration,goal.fields.measure,goal.fields.barriers].join(' '),/[;\u2013\u2014]/);
- assert.match(goal.fields.frequency,/Future frequency not confirmed/);
+ assert.equal(goal.fields.frequency,'');
  assert.match(packHTML(props),/I was tired; the noise was a lot\./);
+});
+
+
+test('report groups explicit tasks into support areas without assigning general notes or shifts twice',()=>{
+ const days=adaptPersonalNotes([day('multi','2026-12-10',{supportHours:5,choices:{goals:['Home and daily activities','Communication and autonomy'],helped:['Laundry','Communication']},notes:{wellbeing:'General wellbeing not assigned to one area',goals:'My written goal',maintained:'An unassigned maintenance observation'}})]);
+ const shifts=[{id:'multi-shift',date:'2026-12-10',worker:'Worker',text:'General observation',minutes:300}];
+ const props={rows:days,allRows:days,month,today,goalRiskRecords:[],shifts,selectedDates:new Set(days.map(row=>row.date)),selectedRecords:new Set(),selectedShifts:new Map([['multi-shift',shifts[0]]])};
+ const selected=selectedEvidence(props),draft=generateAutomaticReport(selected);props.reportDraft=draft;
+ const home=draft.goals.find(g=>g.fields.area==='Personal care and daily living'),communication=draft.goals.find(g=>g.fields.area==='Communication and decision making');
+ assert.ok(home&&communication);assert.match(home.fields.support,/Laundry/);assert.doesNotMatch(home.fields.support,/Communication/);assert.match(communication.fields.support,/Communication/);assert.doesNotMatch(communication.fields.support,/Laundry/);
+ assert.equal(home.fields.maintenance,'');assert.equal(communication.fields.maintenance,'');assert.equal(home.fields.goal,'');assert.equal(communication.fields.goal,'');
+ assert.equal(draft.goals.filter(g=>g.sources.includes('shift:multi-shift')).length,1);
+ const html=packHTML(props);assert.equal((html.match(/id="source-day-2026-12-10"/g)||[]).length,1);assert.equal((html.match(/id="source-shift-multi-shift"/g)||[]).length,1);
+ assert.match(html,/href="#source-day-2026-12-10" data-pack-source="source-day-2026-12-10"/);assert.match(html,/General wellbeing not assigned to one area/);
+ assert.match(html,/5 hours of support recorded across 1 selected day/);assert.match(html,/These hours may overlap/);assert.equal(home.fields.duration,'');
+ const printable=reportPreviewHTML(selected,draft,true);assert.doesNotMatch(printable,/data-pack-source/);assert.match(printable,/href="#source-day-2026-12-10"/);
 });
