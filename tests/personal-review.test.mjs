@@ -10,7 +10,7 @@ class Element extends EventTarget {
   innerHTML = '';
   attachShadow() { return this.shadowRoot = new Element(); }
   replaceChildren(...children) { this.children = children; }
-  querySelector() { return {focus() {}}; }
+  querySelector() { return {focus() {},closest(){return null;}}; }
   action(personal, args = {}, type = 'click') {
     const target = {dataset:{personal,...args}, value:args.value, closest:() => target};
     const event = new Event(type);
@@ -32,8 +32,8 @@ function withReview(t) {
   globalThis.document = {createElement:() => new Element()};
   t.after(() => { if (originalDocument) globalThis.document = originalDocument; else delete globalThis.document; });
   const host = new Element(), opened = [], added = [], months = [];
-  function mount(notes,section='overview') {
-    mountPersonalReview({host,notes,section,month:'2026-12',today:'2026-12-11',
+  function mount(notes,section='overview',shifts=[],workerOnly=false) {
+    mountPersonalReview({host,notes,section,shifts,workerOnly,month:'2026-12',today:'2026-12-11',
       onMonth:value => months.push(value), onOpenDay:(date,id) => opened.push([date,id]), onAddDay:date => added.push(date)});
     return host.shadowRoot.children.at(-1);
   }
@@ -122,4 +122,15 @@ test('personal tracker uses the funding journal grid and opens its own dated rec
   assert.match(html,/class="journal-cell marked" data-personal="day" data-date="2026-12-03"/);
   assert.match(html,/class="journal-cell" data-personal="day" data-date="2026-12-31" disabled/);
   assert.doesNotMatch(html,/onclick="journalNotes|class="pt-matrix"/);
+});
+
+test('live worker-only pack shows yearly shift wellbeing and goals and excludes private day notes', t=>{
+  const {mount}=withReview(t);
+  const shifts=[{id:'21',date:'2026-12-03',worker:'Worker A',text:"The support related to Georgia's goals of completing daily activities safely and consistently. Without support, self care could have become harder.",minutes:120,original:{wellbeing:{mood:'worse',energy:'usual'}}},{id:'22',date:'2025-12-03',worker:'Worker B',text:'Previous year shift',minutes:60}];
+  const view=mount([first,other],'pack',shifts,true);
+  assert.match(view.innerHTML,/Evidence included, 1/);
+  assert.match(view.innerHTML,/Wellbeing/);assert.match(view.innerHTML,/Goals/);assert.match(view.innerHTML,/Worse or a challenge/);
+  assert.doesNotMatch(view.innerHTML,/First attempt completed|My day notes|Previous year shift|Edit support requirements/);
+  view.action('shift-toggle',{shift:'21'});assert.match(view.innerHTML,/Evidence included, 0/);
+  view.action('pack-select-all');assert.match(view.innerHTML,/Evidence included, 1/);
 });

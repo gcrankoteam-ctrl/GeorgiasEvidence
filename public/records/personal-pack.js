@@ -33,8 +33,8 @@ function validShifts(shifts,today) {
   return [...unique.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id,undefined,{numeric:true}));
 }
 const inReviewYear=(row,props)=>!props.packYear||row.date.startsWith(props.packYear+'-');
-const selectedRows=props=>validRows(props.allRows,props.today).filter(row=>inReviewYear(row,props)&&props.selectedDates?.has(row.date));
-const selectedRecords=props=>validRecords(props.goalRiskRecords,props.today).filter(record=>inReviewYear(record,props)&&props.selectedRecords?.has(record.id));
+const selectedRows=props=>props.workerOnly?[]:validRows(props.allRows,props.today).filter(row=>inReviewYear(row,props)&&props.selectedDates?.has(row.date));
+const selectedRecords=props=>props.workerOnly?[]:validRecords(props.goalRiskRecords,props.today).filter(record=>inReviewYear(record,props)&&props.selectedRecords?.has(record.id));
 const selectedWorkers=props=>validShifts([...(props.selectedShifts||new Map()).values()],props.today).filter(row=>inReviewYear(row,props));
 const hasGoal=entry=>hasText(entry.goal)||hasText(entry.goalDetails)||!!listText(entry.goalCategories);
 const hasRisk=entry=>!!(listText(entry.riskChoices)||listText(entry.riskReasons)||hasText(entry.riskDetails));
@@ -50,10 +50,10 @@ function daySearch(row) {
 export function packCandidates(props) {
   const query=String(props.packQuery||'').trim().toLowerCase(),filter=props.packFilter||'all',inMonth=item=>props.packYear?inReviewYear(item,props):props.packAllMonths===true||item.date.startsWith(props.month+'-');
   const match=text=>!query||text.includes(query);
-  const days=filter==='shifts'?[]:validRows(props.packYear||props.packAllMonths?props.allRows:props.rows,props.today).filter(row=>inMonth(row)&&
+  const days=props.workerOnly||filter==='shifts'?[]:validRows(props.packYear||props.packAllMonths?props.allRows:props.rows,props.today).filter(row=>inMonth(row)&&
     (filter!=='goals'||noteEntries(row).some(hasGoal))&&(filter!=='risks'||noteEntries(row).some(hasRisk))&&
     (filter!=='selected'||props.selectedDates?.has(row.date))&&match(daySearch(row))).reverse();
-  const records=['days','shifts'].includes(filter)?[]:validRecords(props.goalRiskRecords,props.today).filter(row=>inMonth(row)&&
+  const records=props.workerOnly||['days','shifts'].includes(filter)?[]:validRecords(props.goalRiskRecords,props.today).filter(row=>inMonth(row)&&
     (filter!=='goals'||row.kind==='goal')&&(filter!=='risks'||row.kind==='risk')&&
     (filter!=='selected'||props.selectedRecords?.has(row.id))&&match(searchText(row.date,dayLabel(row.date),row.title,row.notes,row.outcome,row.status))).reverse();
   const shifts=['days','goals','risks'].includes(filter)?[]:validShifts(props.shifts,props.today).filter(note=>inMonth(note)&&
@@ -113,7 +113,7 @@ function workerEvidence(note,printable){
 export function selectedEvidence(props) {
   const days=selectedRows(props),records=selectedRecords(props),shifts=selectedWorkers(props);
   const dates=[...days,...records,...shifts].map(x=>x.date).sort();
-  return {days,records,shifts,dates,total:days.length+records.length+shifts.length};
+  return {days,records,shifts,dates,total:days.length+records.length+shifts.length,workerOnly:!!props.workerOnly};
 }
 function dateRange(dates){return dates.length?(dates[0]===dates.at(-1)?dayLabel(dates[0]):dayLabel(dates[0])+' to '+dayLabel(dates.at(-1))):'';}
 function summaryMarkup(selection) {
@@ -262,7 +262,68 @@ function recordCandidate(row,selected) {
 function shiftCandidate(note,selected) {
   return choice(shiftLabel(note),note.text,'data-personal="shift-toggle" data-shift="'+escape(note.id)+'"',selected);
 }
+const workerGoals=[
+ ['Daily activities',/daily activities/i],['Home',/safe.*(?:suitable|stable).*home|maintain.*home|^Home$/i],
+ ['Physical health',/physical (?:function|health)/i],['Communication',/communicat|being understood/i],
+ ['Emotional wellbeing',/emotional regulation|psychosocial wellbeing|mental health|emotional wellbeing/i],
+ ['Relationships and community',/relationship|community connection/i],['Professional and creative pursuits',/work skills|creative|economic|professional/i],['Independent living',/living independently/i]
+];
+const workerFactors=[['mood','Mood'],['anxiety','Anxiety'],['energy','Energy'],['cognition','Cognition'],['swallowing','Swallowing'],['pain','Pain']];
+const workerCategories=['Daily support','Community access','Appointment attendance','Emotional and social connection'];
+function workerValues(value){
+  if(Array.isArray(value))return value.flatMap(workerValues);
+  if(value&&typeof value==='object')return workerValues(value.text||value.label||value.name);
+  return hasText(value)?[value.trim()]:[];
+}
+function workerPassages(note,kind){
+  const raw=note.original||{},fields=kind==='goal'?[raw.goals,raw.goal]:[raw.risk,raw.risks,raw.later];
+  const direct=fields.flatMap(workerValues);
+  if(direct.length)return [...new Set(direct)];
+  const pattern=kind==='goal'?/^(?:The support related to .*goals|This work supported .*goals|It also related to the goals|Goals?\s*:)/i:/^(?:Without (?:this (?:help|support)|assistance|support)|If support had not been available|Going without support carried a risk|The risks of not having assistance|Other risks included|There was also a risk|Risks?\s*:)/i;
+  return [...new Set(note.text.split(/\n+|(?<=[.!?])\s+/).map(v=>v.trim()).filter(v=>pattern.test(v)))];
+}
+function workerRating(note,key){
+  const r=note.original||{},v=String(r.wellbeing?.[key]||r[key]||'').trim().toLowerCase();
+  if(/^(?:usual|as usual|ordinary|same as usual)$/.test(v))return 'Usual';
+  if(/^(?:much )?better(?: than usual)?$/.test(v))return 'Better';
+  if(/^(?:much )?worse(?: than usual)?$|^a challenge$/.test(v))return 'Worse or a challenge';
+  return null;
+}
+function workerTags(note){
+  const raw=note.original||{},reviewed=globalThis.window?.supportWorkerReviewedEvidence?.(raw);
+  const values=Array.isArray(reviewed)?reviewed:workerValues(raw.evidenceServices||raw.supportTags||raw.tags);
+  return new Set(values.flatMap(v=>String(v).split(/\s*[;|]\s*|,\s*(?=[A-Z])/)).map(v=>v.trim()));
+}
+function workerBars(title,labels,series,rows,note,printable){
+  const max=Math.max(1,...rows.map(r=>r.reduce((a,b)=>a+b,0))),height=labels.length*34+32;
+  const colours=['#5b8e83','#9baebc','#8a7893'];
+  const svg=labels.map((label,i)=>{let x=235;return '<text x="4" y="'+(i*34+22)+'">'+escape(label)+'</text>'+rows[i].map((v,j)=>{const width=v/max*225;const bar=v?'<rect x="'+x+'" y="'+(i*34+7)+'" width="'+width+'" height="20" fill="'+colours[j%3]+'"><title>'+escape(series[j]+': '+v)+'</title></rect>':'';x+=width;return bar;}).join('')+'<text x="'+(x+6)+'" y="'+(i*34+22)+'">'+Number(rows[i].reduce((a,b)=>a+b,0).toFixed(2))+'</text>';}).join('');
+  const table=fundingTable(['Recorded',...series],labels.map((l,i)=>[l,...rows[i].map(String)]));
+  return '<section class="pp-support-panel"><h2>'+title+'</h2>'+('<div class="pp-chart-legend">'+series.map((v,i)=>'<span><i style="background:'+colours[i%3]+'"></i>'+escape(v)+'</span>').join('')+'</div><svg class="pp-functionality-chart" viewBox="0 0 500 '+height+'" role="img" aria-label="'+title+'">'+svg+'</svg>'+(printable?table:'<details><summary>Recorded counts</summary>'+table+'</details>'))+'<p class="pp-funding-note">'+escape(note)+'</p></section>';
+}
+function workerDashboard(selection,year,printable=false){
+  const shifts=selection.shifts,timed=shifts.filter(hasDuration),dates=new Set(shifts.map(n=>n.date));
+  const stats=[['Support notes',shifts.length],['Dates covered',dates.size],['Recorded shift time',timed.length?duration(timed.reduce((a,n)=>a+n.minutes,0)):'Not recorded'],['Support workers',new Set(shifts.map(n=>n.worker).filter(hasText)).size]];
+  const months=Array.from({length:12},(_,i)=>{const month=year+'-'+String(i+1).padStart(2,'0'),notes=shifts.filter(n=>n.date.startsWith(month)),known=notes.filter(hasDuration);return {label:periodName(month).split(' ')[0],notes,minutes:known.reduce((a,n)=>a+n.minutes,0),known:known.length};});
+  const ratingStates=['Better','Usual','Worse or a challenge'];
+  const wellbeing=workerBars('Wellbeing',workerFactors.map(x=>x[1]),ratingStates,workerFactors.map(([key])=>ratingStates.map(v=>shifts.filter(n=>workerRating(n,key)===v).length)),'Worker observations by shift. Missing or unrecognised answers are excluded.',printable);
+  const goals=workerBars('Goals',workerGoals.map(x=>x[0]),['Shift notes'],workerGoals.map(([,pattern])=>[shifts.filter(n=>workerPassages(n,'goal').some(v=>pattern.test(v))).length]),'Explicit goal wording in worker notes. A shift may refer to more than one goal. No progress score is inferred.',printable);
+  const hours=workerBars('Support hours',months.map(m=>m.label),['Hours'],months.map(m=>[Number((m.minutes/60).toFixed(2))]),'Recorded shift hours only. Zero means no hours were recorded.',printable);
+  const categories=workerBars('Support breakdown',workerCategories,['Marked shift notes'],workerCategories.map(c=>[shifts.filter(n=>workerTags(n).has(c)).length]),'Categories explicitly marked in support notes.',printable);
+  const ref=n=>anchor('source-shift-'+n.id,shiftLabel(n),printable);
+  const excerpts=(kind,title)=>'<section class="pp-support-panel pp-story"><h2>'+title+'</h2>'+(shifts.some(n=>workerPassages(n,kind).length)?shifts.filter(n=>workerPassages(n,kind).length).map(n=>'<article><p class="pp-support-links">'+ref(n)+'</p>'+workerPassages(n,kind).map(v=>'<p>'+escape(v)+'</p>').join('')+'</article>').join(''):'<p class="pp-empty">No explicit '+kind+' wording recorded.</p>')+'</section>';
+  const tracker='<section class="pp-support-panel"><h2>Yearly tracker</h2>'+fundingTable(['Month','Shift notes','Recorded hours'],months.map(m=>[m.label,String(m.notes.length),m.known?duration(m.minutes):'Not recorded']))+'</section>';
+  const statsHTML='<div class="pp-support-stats">'+stats.map(([label,value])=>'<div class="pp-support-stat"><span>'+escape(label)+'</span><strong>'+escape(value)+'</strong></div>').join('')+'</div>';
+  return statsHTML+'<div class="pp-at-a-glance"><div class="pp-chart-column">'+wellbeing+goals+excerpts('risk','Risks')+'</div><div class="pp-chart-column">'+hours+tracker+categories+'</div></div>';
+}
+function workerPackHTML(props){
+  const selection=selectedEvidence(props),shown=packCandidates(props).shifts,selectedCount=shown.filter(n=>props.selectedShifts?.has(n.id)).length;
+  const year=props.packYear||props.month.slice(0,4);
+  return '<section class="pp-pack" aria-labelledby="pp-title"><header class="pp-head"><h2 id="pp-title" tabindex="-1">Review pack</h2><div class="pp-head-actions"><button type="button" class="button primary" data-personal="pack-download"'+(selection.total&&!props.exporting?'':' disabled')+'>'+(props.exporting?'Preparing PDF':'Download combined PDF')+'</button></div><p class="pp-export-status" data-pack-export-status role="status"></p><p>'+escape(dateRange(selection.dates)||year)+'</p></header><div class="pp-support-dashboard">'+workerDashboard(selection,year)+'</div><details class="pp-picker pp-choose" data-pr-detail="evidence"'+(props.evidenceOpen?' open':'')+'><summary id="pp-choose-title">Evidence included, '+selection.total+'</summary><div class="pp-filters"><label>Search<input type="search" data-personal="pack-search" value="'+escape(props.packQuery||'')+'" placeholder="Date, worker or note"></label><label>Source<select data-personal="pack-filter"><option value="all"'+(props.packFilter!=='selected'?' selected':'')+'>All support notes</option><option value="selected"'+(props.packFilter==='selected'?' selected':'')+'>Included evidence</option></select></label></div><div class="pp-bulk"><span>'+selectedCount+' of '+shown.length+' selected here</span><button type="button" class="button" data-personal="pack-select-shown">Select shown</button><button type="button" class="button" data-personal="pack-remove-shown">Remove shown</button><button type="button" class="button" data-personal="pack-clear">Clear selection</button><button type="button" class="button" data-personal="pack-select-all">Include all evidence</button></div><div class="pp-picker-columns">'+(shown.length?'<div class="pp-picker-group"><ul>'+shown.map(n=>shiftCandidate(n,props.selectedShifts?.has(n.id))).join('')+'</ul></div>':'<p class="pp-empty">No matching support notes.</p>')+'</div></details><details class="pp-preview" data-pr-detail="appendix"'+(props.appendixOpen?' open':'')+'><summary id="pp-evidence-title">Original support notes</summary>'+selection.shifts.map(n=>workerEvidence(n,false)).join('')+'</details></section>';
+}
+
 export function packHTML(props) {
+  if(props.workerOnly)return workerPackHTML(props);
   const selection=selectedEvidence(props),shown=packCandidates(props),{days,records,shifts}=shown,totalShown=days.length+records.length+shifts.length;
   const hasDraft=hasReportDraft(props.reportDraft),canDownload=selection.total||hasDraft;
   const selectedCount=days.filter(r=>props.selectedDates?.has(r.date)).length+records.filter(r=>props.selectedRecords?.has(r.id)).length+shifts.filter(r=>props.selectedShifts?.has(r.id)).length;
@@ -283,7 +344,8 @@ export function packHTML(props) {
 // is only a chart and tracker view, never an export boundary.
 export function combinedReviewHTML(props,appendix={markup:'',identity:''}){
   const selection=selectedEvidence(props),{days,records,shifts}=selection;
-  if(!selection.total&&!hasReportDraft(props.reportDraft))return '';
+  if(!selection.total&&(props.workerOnly||!hasReportDraft(props.reportDraft)))return '';
+  if(props.workerOnly)return '<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><title>Support worker shift notes</title></head><body><header><h1>Support worker shift notes</h1>'+(appendix.identity||'')+'<p>'+escape(dateRange(selection.dates))+'</p></header>'+workerDashboard(selection,props.packYear||props.month.slice(0,4),true)+'<section class="review-shift-appendix"><h2>Original support notes</h2>'+(appendix.markup||'')+'</section></body></html>';
   const timed=rows=>rows.filter(hasDuration);
   const time=rows=>timed(rows).length?duration(timed(rows).reduce((sum,row)=>sum+row.minutes,0)):'Not recorded';
   const fullPeriod=fundingTable(['Evidence','Records','Recorded support time'],[
@@ -313,8 +375,8 @@ export function combinedShiftRows(props){
 }
 export async function downloadPersonalPack(props,{isCurrent=()=>true,prepareAppendix=prepareCombinedShiftAppendix,buildPdf=async(html)=>{const {buildRecordPdf}=await import('../record-pdf.js');return buildRecordPdf(html,true,{reviewPack:true});}}={}){
   const selection=selectedEvidence(props);
-  if(!selection.total&&!hasReportDraft(props.reportDraft))return false;
-  const appendix=prepareAppendix(combinedShiftRows(props));
+  if(!selection.total&&(props.workerOnly||!hasReportDraft(props.reportDraft)))return false;
+  const appendix=prepareAppendix(combinedShiftRows(props),{includeForm:!props.workerOnly});
   if(!appendix||typeof appendix.markup!=='string')throw Error('The shift note export is unavailable. Refresh the app and try again.');
   const html=combinedReviewHTML(props,appendix);
   const blob=await buildPdf(html);
@@ -322,7 +384,7 @@ export async function downloadPersonalPack(props,{isCurrent=()=>true,prepareAppe
   if(!(blob instanceof Blob)||blob.type!=='application/pdf'||!blob.size)throw Error('The PDF could not be generated.');
   const link=document.createElement('a'),href=URL.createObjectURL(blob);
   const range=!selection.dates.length?'draft':selection.dates[0]===selection.dates.at(-1)?selection.dates[0]:selection.dates[0]+'-to-'+selection.dates.at(-1);
-  link.href=href;link.download='NDIS-review-and-shift-notes-'+range+'.pdf';link.hidden=true;
+  link.href=href;link.download=(props.workerOnly?'Support-worker-shift-notes-':'NDIS-review-and-shift-notes-')+range+'.pdf';link.hidden=true;
   document.body.appendChild(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(href),60000);
   return true;
@@ -331,7 +393,7 @@ export async function downloadPersonalPack(props,{isCurrent=()=>true,prepareAppe
  // Render the same worker-note markup and current blank form as the existing
  // notes export. Only selected rows are passed in, and all form definitions
  // and worker evidence helpers are read from the already loaded app.
-export function prepareCombinedShiftAppendix(records){
+export function prepareCombinedShiftAppendix(records,{includeForm=true}={}){
   const list=value=>Array.isArray(value)?value:[];
   const string=value=>value==null?'':typeof value==='object'?'':String(value);
   const html=value=>string(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -390,7 +452,7 @@ export function prepareCombinedShiftAppendix(records){
       return '<tr><td><article class="note"><h3>'+html(note.worker||'Support note')+'</h3><p class="meta">'+html([note.date||note.day||note.dateKey,note.hours!=null&&note.hours!==''?note.hours+' hours':''].filter(Boolean).join(' · '))+'</p>'+
         '<p class="meta report-submission">'+html(reportSubmissionTimestamp(note))+'</p>'+(dayLabels?'<p class="meta">'+html(dayLabels)+'</p>':'')+reportReviewedEvidence(note)+'<div class="note-text">'+highlightEvidenceText(text,window.supportWorkerReviewedEvidence(note),window.supportWorkerReviewedPassages(note,text))+'</div></article></td></tr>';
     }).join(''):'<tr><td><p class="muted">No matching shift notes.</p></td></tr>';
-    return '<section><table class="report-notes-table" role="presentation"><tbody>'+rows+'</tbody></table></section>'+reportBlankShiftNoteForm();
+    return '<section><table class="report-notes-table" role="presentation"><tbody>'+rows+'</tbody></table></section>'+(includeForm?reportBlankShiftNoteForm():'');
   }
   // Printable blank counterpart of the current shift note wizard. Only question
   // definitions are read; no draft, worker list, or current shift data is accessed.

@@ -16,7 +16,7 @@ const validMonth = month => validDate(month+'-01');
 
 function monthControl(state) {
   if(state.section==='pack'){
-    const years=new Set([state.today.slice(0,4),state.packYear||state.today.slice(0,4),...state.rows.map(r=>r.date.slice(0,4)),...(state.goalRiskRecords||[]).map(r=>r.date.slice(0,4)),...[...(state.packShifts||new Map()).values()].map(r=>r.date.slice(0,4))]);
+    const years=new Set([state.today.slice(0,4),state.packYear||state.today.slice(0,4),...[...(state.packShifts||new Map()).values()].map(r=>r.date.slice(0,4))]);
     return '<label class="pr-period"><span class="sr-only">Review year</span><select data-personal="pack-year">'+[...years].sort().reverse().map(year=>'<option value="'+year+'"'+(year===state.packYear?' selected':'')+'>'+year+' year view</option>').join('')+'</select></label>';
   }
   const current = new Date(state.today.slice(0,7)+'-01T12:00:00Z');
@@ -39,7 +39,7 @@ function resetFilter(state) {
 }
 
 function visibleProps(state) {
-  return {rows:state.rows.filter(row=>row.date.startsWith(state.month+'-')), allRows:state.rows,
+  return {workerOnly:state.section==='pack'&&state.workerOnly,rows:state.rows.filter(row=>row.date.startsWith(state.month+'-')), allRows:state.rows,
     month:state.month, today:state.today, week:state.week, rating:state.rating, day:state.day, measure:state.measure,
     shifts:state.section==='pack'?(state.packShifts?[...state.packShifts.values()]:state.shifts):state.shifts, selectedShifts:state.selectedShifts, goalRiskRecords:state.goalRiskRecords||[], selectedRecords:state.selectedRecords||new Set(), packQuery:state.packQuery||'',packFilter:state.packFilter||'all',packAllMonths:state.packAllMonths,packYear:state.section==='pack'?state.packYear:null,exporting:state.exporting,evidenceOpen:state.openPanels?.has('evidence'),appendixOpen:state.openPanels?.has('appendix'),reportDraft:state.reportDraft,reportOpen:state.openPanels?.has('report'),openPanels:state.openPanels,table:state.table, ratingsTable:state.ratingsTable, ratingsMode:state.ratingsMode, selectedDates:state.selectedDates, source:'personal'};
 }
@@ -84,8 +84,8 @@ function contents(state,props) {
 }
 
 function draw(state,selector='',scroll=false) {
-  if(state.section==='pack'&&state.reportDraft?.auto)syncAutomaticDraft(selectedEvidence(visibleProps(state)),state.reportDraft);
   const props=visibleProps(state);
+  if(state.section==='pack'&&!props.workerOnly&&state.reportDraft?.auto)syncAutomaticDraft(selectedEvidence(props),state.reportDraft);
   state.view.innerHTML='<header class="pr-hero"><div class="pr-heading">'+monthControl(state)+
     (state.section==='overview'?'<button type="button" class="button primary pr-add" data-personal="today">Today’s note</button>':'')+'</div>'+
     (state.section==='overview'?monthlyRecordsHTML(props):'')+'</header>'+
@@ -303,7 +303,7 @@ function attachHandlers(state) {
         if(isCurrent()&&status)status.textContent=error?.message||'The PDF could not be generated. Try again.';
       }).finally(()=>{
         state.exporting=false;
-        if(isCurrent()){const current=view.querySelector('[data-personal="pack-download"]');if(current){current.disabled=!reportSelection().total&&!hasReportDraft(state.reportDraft);current.textContent='Download combined PDF';}}
+        if(isCurrent()){const current=view.querySelector('[data-personal="pack-download"]');if(current){current.disabled=!reportSelection().total;current.textContent='Download combined PDF';}}
       });
     }
   });
@@ -316,7 +316,7 @@ export function clearPersonalReview(host) {
   host.shadowRoot?.replaceChildren();
 }
 
-export function mountPersonalReview({host,notes,shifts=[],goalRiskRecords=[],month,today,section='overview',onMonth,onOpenDay,onAddDay,onRecordView,onSection}) {
+export function mountPersonalReview({host,notes,shifts=[],goalRiskRecords=[],month,today,section='overview',workerOnly=true,onMonth,onOpenDay,onAddDay,onRecordView,onSection}) {
   if (!host||!validDate(today)||!validMonth(month)) return;
   let state=sessions.get(host);
   if (!state) {
@@ -337,7 +337,7 @@ export function mountPersonalReview({host,notes,shifts=[],goalRiskRecords=[],mon
   }
   const target=Object.hasOwn(sections,section)?section:'overview';
   if (month!==state.month||target!==state.section) resetFilter(state);
-  state.section=target;
+  state.section=target;state.workerOnly=workerOnly;
   const rows=adaptPersonalNotes(notes).filter(row=>validDate(row.date)&&row.date<=today);
   const dates=new Set(rows.map(row=>row.date));
   for (const date of state.selectedDates) if (!dates.has(date)) state.selectedDates.delete(date);

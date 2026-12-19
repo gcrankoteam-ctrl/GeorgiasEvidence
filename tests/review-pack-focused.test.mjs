@@ -422,3 +422,13 @@ test('PDF rendering accepts native iterable HTMLCollection children, not just ar
  const blob=await buildRecordPdf('<html><body></body></html>',true,{reviewPack:true});
  assert.equal(blob.type,'application/pdf');assert.match(await blob.text(),/^%PDF-1.4/);
 });
+
+test('worker-only year exports the original selected notes and worker wellbeing and goal charts, not participant sources',()=>{
+ const props={...fixture(),workerOnly:true,packYear:'2026'};
+ const original={id:'99',date:'2026-12-03',worker:'Worker',minutes:120,text:"The support related to Georgia's goals of completing daily activities safely and consistently. Without support, self care could have become harder.",original:{wellbeing:{mood:'worse',energy:'usual'}}};
+ props.shifts=[original];props.selectedShifts=new Map([[original.id,original]]);
+ const selection=selectedEvidence(props);
+ assert.equal(selection.days.length,0);assert.equal(selection.records.length,0);assert.deepEqual(selection.shifts,[original]);
+ const html=combinedReviewHTML(props,{markup:'<p>Retained original note text</p>'});
+ assert.match(html,/Wellbeing/);assert.match(html,/Goals/);assert.match(html,/<svg/);assert.match(html,/Retained original note text/);assert.doesNotMatch(html,/My day notes|Participant source evidence|Support requirements/);
+});
