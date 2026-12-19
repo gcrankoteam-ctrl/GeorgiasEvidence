@@ -430,5 +430,9 @@ test('worker-only year exports the original selected notes and worker wellbeing 
  const selection=selectedEvidence(props);
  assert.equal(selection.days.length,0);assert.equal(selection.records.length,0);assert.deepEqual(selection.shifts,[original]);
  const html=combinedReviewHTML(props,{markup:'<p>Retained original note text</p>'});
+ assert.match(html,/These shift notes are partially auto-generated from information recorded by my support workers/);
+ assert.match(html,/I created this system because I was finding that shift notes/);
+ assert.ok(html.indexOf('These shift notes are partially auto-generated')<html.indexOf('Wellbeing'));
+ assert.match(packHTML(props),/How the notes are generated/);
  assert.match(html,/Wellbeing/);assert.match(html,/Goals/);assert.match(html,/<svg/);assert.match(html,/Retained original note text/);assert.doesNotMatch(html,/My day notes|Participant source evidence|Support requirements/);
 });
