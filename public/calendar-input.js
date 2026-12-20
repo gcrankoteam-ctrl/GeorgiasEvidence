@@ -701,6 +701,6 @@ window.loadGoogleCalendarMonth=function loadGoogleCalendarMonth(key){
   }
   if(button){button.disabled=false;button.textContent='↻ Refresh';}
   banner.hidden=true;setConnectedStatus(calendarData.loadedAt);render();calendarCheckRenamedEvent(calendarData);
- }).withFailureHandler(failed).SUPPORT_APP_calendarMonth(key);
+ }).withFailureHandler(failed).SUPPORT_APP_calendarMonth(key,'fresh');
 };
 
