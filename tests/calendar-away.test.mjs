@@ -42,3 +42,20 @@ test('server calls the absence policy and app document bypasses old overbroad fi
  const result=await handler(new Request('https://example.test/app.html'));
  assert.match(await result.text(),/awayPolicyApplied/);
 });
+
+ test('renamed joint trip still cancels every support shift throughout the absence',()=>{
+ const source=fixture();
+ const renamed=source.events.find(e=>e.id==='owner');
+ renamed.title="Participant and Worker B's trip away";
+ const c=calendarWithAwayPolicy(source,participant);
+ for(const id of ['next','extra'])assert.ok(c.events.find(e=>e.id.startsWith('away-cancelled:'+id+':')&&e.description==='Participant is away'));
+ assert.ok(c.events.some(e=>e.id==='activity'));
+ assert.ok(c.events.some(e=>e.id==='resume'));
+ assert.ok(c.events.some(e=>e.id==='done'));
+ renamed.title="Worker B and Participant's trip away";
+ assert.ok(calendarWithAwayPolicy(source,participant).events.some(e=>e.id.startsWith('away-cancelled:extra:')));
+ renamed.title='Worker B away';renamed.description='Visiting Participant';
+ assert.ok(calendarWithAwayPolicy(source,participant).events.some(e=>e.id==='extra'));
+ renamed.title='Road trip';renamed.originalPerson=participant;
+ assert.ok(calendarWithAwayPolicy(source,participant).events.some(e=>e.id.startsWith('away-cancelled:extra:')));
+ });
