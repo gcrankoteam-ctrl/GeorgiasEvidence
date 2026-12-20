@@ -2,7 +2,13 @@
 (function(){
  const localToday=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Australia/Melbourne'}).format(new Date());
  let host=null,lastDate=null,serial=0,busy=false,loadedAt=0,active=false;
- async function call(action,args){const a=await auth,token=await a.accessToken();const r=await fetch('/api/rpc',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action,args}),signal:AbortSignal.timeout(25000)});const b=await r.json();if(!r.ok)throw Error(b.error||'Could not load the checklist.');return b.result;}
+ // Use the existing authenticated bridge. Its auth module is scoped inside
+ // bridge.js, not a global variable available to the worker form.
+ function call(action,args){return new Promise((resolve,reject)=>{
+  const runner=window.google?.script?.run;
+  if(!runner){reject(Error('Sign in to load today’s tasks.'));return;}
+  try{runner.withSuccessHandler(resolve).withFailureHandler(error=>reject(Error(error?.message||'Could not load the checklist.')))[action](...args);}catch(error){reject(error);}
+ });}
  function paint(result){if(!host||result?.date!==lastDate||!Array.isArray(result.tasks))return;const list=host.querySelector('[data-shift-checklist-items]'),status=host.querySelector('[data-shift-checklist-status]');list.replaceChildren();for(const task of result.tasks){const label=document.createElement('label');label.style.cssText='display:flex;align-items:flex-start;gap:10px;padding:7px 0;cursor:pointer';const check=document.createElement('input');check.type='checkbox';check.checked=task.done===true;check.style.cssText='width:20px;height:20px;flex:none';check.addEventListener('input',event=>event.stopPropagation());check.addEventListener('change',async event=>{event.stopPropagation();
   const selected=check.checked,date=lastDate,ticket=++serial;busy=true;for(const input of list.querySelectorAll('input'))input.disabled=true;status.textContent='Saving…';
   try{const updated=await call('SUPPORT_APP_shiftChecklistChange',[date,task.text,selected]);if(ticket!==serial||lastDate!==date)return;paint(updated);status.textContent='Saved to Georgia’s list.';}
