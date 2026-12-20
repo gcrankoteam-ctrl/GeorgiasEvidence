@@ -623,7 +623,7 @@ function workerDashboard(selection,year,printable=false,today=null){
     }
     return groups.filter(g=>g.notes.size);
   };
-  const renderGroups=(title,description,groups)=>{
+  const renderGroups=(title,description,groups,participantContext="")=>{
     const rows=groups.map(g=>{
       const entries=[...g.notes.values()];
       // Choose a brief, exact example with its date, not a generated claim.
@@ -632,9 +632,9 @@ function workerDashboard(selection,year,printable=false,today=null){
       return [g.label,count,dated(example.note)+': '+example.wording];
     });
     const sources=!printable&&groups.length?'<details class="pp-worker-data"><summary>View source notes by concern</summary>'+groups.map(g=>'<article><h3>'+escape(g.label)+'</h3><p class="pp-support-links">'+[...g.notes.values()].map(e=>ref(e.note)).join(', ')+'</p></article>').join('')+'</details>':'';
-    return '<section class="pp-support-panel pp-story"><h2>'+escape(title)+'</h2><p class="pp-funding-note">'+escape(description)+'</p>'+(rows.length?fundingTable(['Recorded theme','Shift notes','Example from a dated note'],rows)+sources:'<p class="pp-empty">No explicit wording recorded for this section.</p>')+'</section>';
+    return '<section class="pp-support-panel pp-story"><h2>'+escape(title)+'</h2>'+(participantContext?'<p>'+escape(participantContext)+'</p>':'')+'<p class="pp-funding-note">'+escape(description)+'</p>'+(rows.length?fundingTable(['Recorded theme','Shift notes','Example from a dated note'],rows)+sources:'<p class="pp-empty">No explicit wording recorded for this section.</p>')+'</section>';
   };
-  const physical=renderGroups('Physical function and physiotherapy evidence','Physical difficulties, assistance and physiotherapy references recorded by workers, relevant to reviewing the need for physiotherapy. Counts are shift notes, not therapy sessions or a recommendation for a particular frequency.',groupEvidence(physicalThemes,observedPhysicalPassages));
+  const physical=renderGroups('Physical function and physiotherapy evidence','Physical difficulties, assistance and physiotherapy references recorded by workers, relevant to reviewing the need for physiotherapy. Counts are shift notes, not therapy sessions or a recommendation for a particular frequency.',groupEvidence(physicalThemes,observedPhysicalPassages),String(year)==='2026'?'As at 20 December 2026, I have not been receiving regular physiotherapy or neurophysiotherapy. References to these therapies in my shift notes do not mean I have been receiving either regularly.':'');
   const risks=renderGroups('Risks without support','Workers’ recorded concerns about what could happen without assistance. These are anticipated risks, not incidents. A note may cover several themes.',groupEvidence(riskThemes,n=>workerRiskPassages(n).risk,true));
   const later=renderGroups('Concerns after the shift','Concerns recorded at the end of a shift. They do not establish that the concern subsequently occurred.',groupEvidence(laterThemes,n=>workerRiskPassages(n).later,true));
   const tracker='<section class="pp-support-panel"><h2>Yearly tracker</h2>'+fundingTable(['Month','Shift notes','Recorded hours'],months.map(m=>[m.label,String(m.notes.length),m.known?duration(m.minutes):'Not recorded']))+'</section>';

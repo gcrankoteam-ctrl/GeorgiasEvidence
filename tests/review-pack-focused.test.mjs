@@ -596,6 +596,8 @@ test('physical evidence is prioritised and anticipated risks and later concerns 
  const physical=html.split('<h2>Physical function and physiotherapy evidence</h2>')[1].split('</section>')[0];
  const risks=html.split('<h2>Risks without support</h2>')[1].split('</section>')[0];
  const later=html.split('<h2>Concerns after the shift</h2>')[1].split('</section>')[0];
+ assert.match(physical,/As at 20 December 2026, I have not been receiving regular physiotherapy or neurophysiotherapy/);
+ assert.match(packHTML(props),/I have not been receiving regular physiotherapy or neurophysiotherapy/);
  assert.match(physical,/Physiotherapy and neurophysio references<\/th><td>1/);
  assert.match(physical,/Pain and physical strain<\/th><td>1/);
  assert.match(physical,/Fatigue and endurance<\/th><td>1/);
