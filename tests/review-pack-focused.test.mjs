@@ -435,10 +435,11 @@ test('worker-only year exports the original selected notes and worker wellbeing 
  assert.ok(html.indexOf('These shift notes are partially auto-generated')<html.indexOf('<h2>Wellbeing</h2>'));
  const app=packHTML(props);
  assert.match(app,/How the notes are generated/);assert.match(app,/pp-worker-counts/);
- assert.match(app,/Evidence in the selected notes/);assert.match(html,/Evidence in the selected notes/);
+ assert.doesNotMatch(app,/Evidence in the selected notes|Goals evidenced|Enabled answers recorded|Matching goal outcomes recorded|Risks or later concerns recorded|Wellbeing observations recorded|Shift duration recorded/);
+ assert.doesNotMatch(html,/Evidence in the selected notes|Goals evidenced|Enabled answers recorded|Matching goal outcomes recorded|Risks or later concerns recorded|Wellbeing observations recorded|Shift duration recorded/);
  assert.match(html,/Worse or a challenge: 1/);assert.match(html,/Not recorded/);
  assert.match(html,/1 of 1/);
- assert.match(html,/Wellbeing/);assert.match(html,/Goals/);assert.match(html,/<svg/);assert.match(html,/Retained original note text/);assert.doesNotMatch(html,/My day notes|Participant source evidence|Support requirements/);
+ assert.match(html,/Wellbeing/);assert.match(html,/Goal attainment and maintenance/);assert.match(html,/<svg/);assert.match(html,/Retained original note text/);assert.doesNotMatch(html,/My day notes|Participant source evidence|Support requirements/);
 });
 
 test('12 August review periods do not overlap, and partial August months are visible',()=>{
@@ -453,7 +454,7 @@ test('12 August review periods do not overlap, and partial August months are vis
  const html=combinedReviewHTML(props,{markup:'Original notes'});
  assert.match(html,/Review period: 12 August 2026 to 11 August 2027/);
  assert.match(html,/12 to 31 Aug 2026/);assert.match(html,/1 to 11 Aug 2027/);
- assert.ok(html.indexOf('Evidence in the selected notes')<html.indexOf('These shift notes are partially auto-generated'));
+ assert.ok(html.indexOf('These shift notes are partially auto-generated')<html.indexOf('<h2>Wellbeing</h2>'));
 });
 
 test('current worker generated goal wording counts every recorded goal without inventing categories',()=>{
@@ -470,8 +471,6 @@ test('current worker generated goal wording counts every recorded goal without i
  const goalChart=charts.find(c=>c.labels.includes('Daily activities'));
  assert.deepEqual(goalChart.labels,['Daily activities','Home','Physical health','Communication','Emotional wellbeing','Relationships and community','Professional and creative pursuits','Other recorded goals']);
  assert.deepEqual(goalChart.rows,[[0,2],[0,2],[0,1],[0,2],[0,1],[0,1],[0,1],[0,1]]);
- assert.match(html,/Goals evidenced<\/th><td>10 of 11/);
- assert.match(html,/Risks or later concerns recorded<\/th><td>7 of 11/);
 });
 
 test('goal attainment uses matching recorded enabled outcomes, not mere goal mentions, tasks or hypothetical risks',()=>{
@@ -493,7 +492,6 @@ test('goal attainment uses matching recorded enabled outcomes, not mere goal men
  const chart=charts.find(c=>c.labels.includes('Daily activities'));
  assert.deepEqual(chart.series,['Outcome recorded','Goal only']);
  assert.deepEqual(chart.rows,[[1,1],[1,1],[1,0],[1,1],[1,0],[1,0],[1,0]]);
- assert.match(html,/Matching goal outcomes recorded<\/th><td>6 of 9/);
  assert.match(html,/Recorded goal outcome examples/);
  assert.match(html,/Help with personal care kept Georgia safer and protected their physical function/);
  assert.match(html,/This does not indicate whether the overall plan goal has been completed/);
@@ -522,7 +520,6 @@ test('the current form Enabled choices are shown in form order and counted indep
  const enabledChart=charts.find(c=>c.labels.includes('Safety and self care'));
  assert.deepEqual(enabledChart.labels,['Communicating','Safety and self care','Domestic tasks and meals','Professional and creative pursuits','Connection','Appointments','Autonomy']);
  assert.deepEqual(enabledChart.rows,[[1],[1],[2],[1],[1],[1],[1]]);
- assert.match(html,/Enabled answers recorded<\/th><td>8 of 9/);
  const goalChart=charts.find(c=>c.labels.includes('Daily activities'));
  assert.equal(goalChart.labels.length,8);
  assert.equal(goalChart.labels.at(-1),'Other recorded goals');
@@ -544,8 +541,6 @@ test('goal evidence links recorded Enabled answers and explicit tasks when no cu
  const charts=[...html.matchAll(/data-worker-chart="([^"]+)"/g)].map(m=>JSON.parse(m[1].replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&')));
  const chart=charts.find(c=>c.labels.includes('Daily activities'));
  assert.deepEqual(chart.rows,[[1,1],[0,1],[1,0],[1,1],[0,0],[0,0],[0,0]]);
- assert.match(html,/Goals evidenced<\/th><td>4 of 5/);
- assert.match(html,/Matching goal outcomes recorded<\/th><td>2 of 5/);
  assert.match(html,/An outcome requires a related Enabled answer/);
  assert.match(packHTML(props),/1 note without an identified goal link/);
 });
