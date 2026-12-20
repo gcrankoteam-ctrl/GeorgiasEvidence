@@ -1,0 +1,21 @@
+// The checklist is separate from the shift-note answers and saves immediately.
+(function(){
+ const localToday=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Australia/Melbourne'}).format(new Date());
+ let host=null,lastDate='',serial=0,busy=false,loadedAt=0;
+ async function call(action,args){const a=await auth,token=await a.accessToken();const r=await fetch('/api/rpc',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action,args}),signal:AbortSignal.timeout(25000)});const b=await r.json();if(!r.ok)throw Error(b.error||'Could not load the checklist.');return b.result;}
+ function paint(result){if(!host||result?.date!==lastDate||!Array.isArray(result.tasks))return;const list=host.querySelector('[data-shift-checklist-items]'),status=host.querySelector('[data-shift-checklist-status]');list.replaceChildren();for(const task of result.tasks){const label=document.createElement('label');label.style.cssText='display:flex;align-items:flex-start;gap:10px;padding:7px 0;cursor:pointer';const check=document.createElement('input');check.type='checkbox';check.checked=task.done===true;check.style.cssText='width:20px;height:20px;flex:none';check.addEventListener('input',event=>event.stopPropagation());check.addEventListener('change',async event=>{event.stopPropagation();
+  const selected=check.checked,date=lastDate,ticket=++serial;busy=true;for(const input of list.querySelectorAll('input'))input.disabled=true;status.textContent='Saving…';
+  try{const updated=await call('SUPPORT_APP_shiftChecklistChange',[date,task.text,selected]);if(ticket!==serial||lastDate!==date)return;paint(updated);status.textContent='Saved to Georgia’s list.';}
+  catch(e){if(ticket!==serial||date!==lastDate)return;check.checked=!selected;status.textContent=e.message;for(const input of list.querySelectorAll('input'))input.disabled=false;}
+  finally{if(ticket===serial)busy=false;}
+ });const text=document.createElement('span');text.textContent=task.text;label.append(check,text);list.append(label);}status.textContent=result.tasks.length?'Unticked tasks carry over to tomorrow.':'No saved tasks for today.';loadedAt=Date.now();}
+ async function load(force=false){if(!host||busy||host.hidden||(!force&&Date.now()-loadedAt<30000))return;const date=lastDate,ticket=++serial,status=host.querySelector('[data-shift-checklist-status]');busy=true;if(!loadedAt)status.textContent='Loading today’s tasks…';try{const result=await call('SUPPORT_APP_shiftChecklist',[date]);if(ticket===serial&&lastDate===date)paint(result);}catch(e){if(ticket===serial&&lastDate===date)status.textContent=e.message;}finally{if(ticket===serial)busy=false;}}
+ function sync(){const form=document.getElementById('note-form');if(!form||typeof exampleMode!=='undefined'&&exampleMode){if(host){serial++;busy=false;host=null;lastDate='';}return;}
+  const date=form.elements.namedItem('date')?.value||'';
+  if(!host||!form.contains(host)){host=document.createElement('section');host.id='shared-shift-checklist';host.className='panel';host.style.cssText='padding:16px;margin:12px 0;border:1px solid #bdcdd1;border-radius:8px;background:#f4f9f9';host.innerHTML='<h2 style="margin:0 0 8px">Today’s to do list</h2><div data-shift-checklist-items></div><p class="note-form-help" data-shift-checklist-status role="status"></p><button type="button" data-shift-checklist-refresh class="button secondary">Refresh tasks</button>';host.querySelector('button').onclick=()=>load(true);form.querySelector('[data-step="0"]')?.insertBefore(host,form.querySelector('[data-step="0"] .form-grid'));lastDate='';}
+  if(date!==lastDate){serial++;busy=false;lastDate=date;loadedAt=0;host.querySelector('[data-shift-checklist-items]').replaceChildren();host.hidden=date!==localToday();if(!host.hidden)load(true);}
+  else if(date!==localToday()){host.hidden=true;}
+ }
+ const ready=()=>{new MutationObserver(sync).observe(document.body,{childList:true,subtree:true});document.addEventListener('change',e=>{if(e.target.matches('#note-form [name="date"]'))sync();});setInterval(()=>{sync();load();},30000);window.addEventListener('focus',()=>{sync();load(true);});sync();};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready,{once:true});else ready();
+})();

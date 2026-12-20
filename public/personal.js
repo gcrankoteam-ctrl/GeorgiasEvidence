@@ -24,6 +24,7 @@
   const safe=s=>esc(s);
   const money=n=>(n/100).toLocaleString('en-AU',{style:'currency',currency:'AUD'});
   const formatDate=s=>s?new Date(s+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric',timeZone:'Australia/Melbourne'}):'';
+  let sharedTaskEvents=[];
   let rows=[],month='',filters={},ndisSummary=null,ndisLoading=false,ndisError='',ndisRequest=0,allowed=false,loaded=false,loading=false,error='',limited=false,form=null,dirty=false,saving=false,version=0;
   const openLinkedReview=window.location.hash==='#personal'&&new URLSearchParams(window.location.search).get('view')!=='my-day';
   let firstAppNavigation=true;
@@ -901,7 +902,7 @@
     if(reviewModule)reviewModule.clearPersonalReview(reviewHost);
     reviewHost=null;
   }
-  function wipe(){const eventDialog=document.getElementById('calendar-entry');if(eventDialog?.open&&eventDialog.querySelector('[data-email-upcoming-list]')){eventDialog.close();eventDialog.replaceChildren();}clearPrivateReview();reviewDetailOpen.clear();weeklyPreview=null;weeklyRecipient=0;weeklyTaskEditor=null;previewShifts=null;previewDate='';showLateDayPreview=false;lateHandoverDate='';lateHandoverPreview=null;lateHandoverBusy=false;lateHandoverMessage='';lateHandoverMode='late';document.getElementById('records-month-control')?.remove();trackerMonth='';selectedSavedNote='';savedNoteQuery='';loadedWithFinance=false;dailyDraft=null;recordsTab='day';dayOpen=new Set([0,1,2]);dayTextOpen.clear();dayWorkerCalendars.clear();dayWorkerPending.clear();dayHandoverRecipients.clear();dayHandoverPending.clear();showFactors=false;showDayPreview=false;dayMessage='';trendPeriod=4;trendOffset=0;trendWeek='';evidenceDisplay=[];excludedExport=new Set();excludedDays=new Set();exportPrivateObservations=false;version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
+  function wipe(){sharedTaskEvents=[];const eventDialog=document.getElementById('calendar-entry');if(eventDialog?.open&&eventDialog.querySelector('[data-email-upcoming-list]')){eventDialog.close();eventDialog.replaceChildren();}clearPrivateReview();reviewDetailOpen.clear();weeklyPreview=null;weeklyRecipient=0;weeklyTaskEditor=null;previewShifts=null;previewDate='';showLateDayPreview=false;lateHandoverDate='';lateHandoverPreview=null;lateHandoverBusy=false;lateHandoverMessage='';lateHandoverMode='late';document.getElementById('records-month-control')?.remove();trackerMonth='';selectedSavedNote='';savedNoteQuery='';loadedWithFinance=false;dailyDraft=null;recordsTab='day';dayOpen=new Set([0,1,2]);dayTextOpen.clear();dayWorkerCalendars.clear();dayWorkerPending.clear();dayHandoverRecipients.clear();dayHandoverPending.clear();showFactors=false;showDayPreview=false;dayMessage='';trendPeriod=4;trendOffset=0;trendWeek='';evidenceDisplay=[];excludedExport=new Set();excludedDays=new Set();exportPrivateObservations=false;version++;rows=[];loaded=false;loading=false;error='';limited=false;form=null;dirty=false;saving=false;filters={};month='';ndisSummary=null;ndisLoading=false;ndisError='';ndisRequest++;}
   const previousGo=window.go;
   const isRecordsView=v=>v==='personal';
   window.go=function(dest,requestedTab){
@@ -935,7 +936,7 @@
       menu();
       const requestedSession=financeToken;
       const result=await rpc(financeToken?'List':'DayList');if(request!==version||view!=='personal')return;
-      rows=Array.isArray(result.records)?result.records:[];loadedWithFinance=!!requestedSession&&requestedSession===financeToken;limited=result.limited===true;loaded=true;if(!dailyDraft||!dirty)dailyDraft=dayDraftFor(dailyDraft?.date||today(),rows,dailyDraft?.id);loadNdisSummary();
+      rows=Array.isArray(result.records)?result.records:[];sharedTaskEvents=Array.isArray(result.checklistEvents)?result.checklistEvents:[];loadedWithFinance=!!requestedSession&&requestedSession===financeToken;limited=result.limited===true;loaded=true;if(!dailyDraft||!dirty)dailyDraft=dayDraftFor(dailyDraft?.date||today(),rows,dailyDraft?.id);loadNdisSummary();
     }catch(e){if(request!==version||view!=='personal')return;error=e.message;if([401,403].includes(e.status)){allowed=false;accountChecked=false;rows=[];loaded=false;renderGeorgiaNotesNavigation();document.getElementById('finance-my-records-link')?.remove();}}
     finally{if(request===version&&view==='personal'){loading=false;if(loaded&&financeToken&&!loadedWithFinance&&!error){loaded=false;refresh();}else draw();}}
   }
@@ -1231,7 +1232,7 @@
     const previous=editedChecklistBlock(d);
     const items=Array.isArray(d.dayChecklist)?d.dayChecklist:[];
     const index=items.findIndex(item=>checklistKey(item?.text)===key);
-    const item={text:text.trim(),state};
+    const item={text:text.trim(),state,changedAt:new Date().toISOString()};
     if(Array.isArray(d.checklistOmit)){
       d.checklistOmit=d.checklistOmit.filter(k=>k!==key);
       if(!d.checklistOmit.length)delete d.checklistOmit;
@@ -1265,35 +1266,27 @@
     return next;
   }
   function dayChecklistItems(d,records=rows){
-    if(!checklistHistory.has(records)){
-      const history=records.filter(r=>typeof r.outcome==='string'&&/"(?:dayChecklist|checklistOmit|priorities)":/.test(r.outcome))
-        .map(asDaily).filter(Boolean)
-        .reverse().sort((a,b)=>a.date.localeCompare(b.date));
-      checklistHistory.set(records,history);
-    }
-    let tasks=new Map();
-    function apply(day,current){
-      if(!Array.isArray(day.dayChecklist))return;
-      for(const item of day.dayChecklist){
-        if(typeof item?.text!=='string')continue;
-        const key=checklistKey(item.text);
-        if(!key)continue;
-        if(item.state==='removed'||(!current&&item.state==='done'))tasks.delete(key);
-        else if(item.state==='open'||item.state==='done')tasks.set(key,{text:item.text,done:item.state==='done'});
-      }
-    }
-    for(const day of checklistHistory.get(records)){
-      if(day.date>=d.date)break;
-      apply(day,false);
-      // Seed the live list with the plan from the evening before rollout,
-      // not every historical priority. Older notes still work for their next day.
-      if(day.date>='2026-12-13'||Date.parse(d.date)-Date.parse(day.date)===86400000){
-        tasks=nextChecklist(tasks.values(),day);
-      }
-    }
-    apply(d,true);
-    return [...tasks.values()];
+    return globalThis.SupportChecklistModel.derive(d,records,sharedTaskEvents);
   }
+  // Refresh checkoffs made by workers without replacing an unsaved My Day draft.
+  let checklistRefreshInProgress=false;
+  async function refreshSharedChecklist(){
+    if(checklistRefreshInProgress||!allowed||!loaded||view!=='personal'||recordsTab!=='day'||!dailyDraft||dailyDraft.date!==today())return;
+    const ticket=version,draft=dailyDraft;checklistRefreshInProgress=true;
+    try{
+      const result=await rpc('DayList');
+      if(ticket!==version||view!=='personal'||dailyDraft!==draft)return;
+      sharedTaskEvents=Array.isArray(result.checklistEvents)?result.checklistEvents:[];
+      const list=document.querySelector('#personal-space [data-check-items]');
+      if(!list||list.contains(document.activeElement))return;
+      const tasks=dayChecklistItems(draft);const markup=checklistRows(tasks);
+      if(list.innerHTML!==markup)list.innerHTML=markup;
+      const tomorrow=document.querySelector('#personal-space [data-check-tomorrow]');
+      if(tomorrow&&document.activeElement!==tomorrow){tomorrow.value=checklistTomorrow(tasks,draft);tomorrow.rows=Math.min(12,Math.max(3,tomorrow.value.split('\n').length+1));}
+    }catch{}finally{checklistRefreshInProgress=false;}
+  }
+  setInterval(refreshSharedChecklist,30000);
+  window.addEventListener('focus',refreshSharedChecklist);
   const savedDayIndexes=new WeakMap();
   function savedDayPicker(d){
     if(!savedDayIndexes.has(rows)){
@@ -2178,8 +2171,8 @@ function automaticHandoverLines(d){
     refreshEditedChecklist(day,previous);
   }
   function checklistMarkup(d,tasks){
-    const hint=usesTomorrowList(d)?'Unticked tasks go on the Tomorrow list and into the handover draft.':
-      'Unticked tasks carry over. Tasks added here stay private.';
+    const hint=usesTomorrowList(d)?'Today’s saved list is shared with workers. Unticked tasks carry over to tomorrow.':
+      'Unticked tasks carry over. Today’s saved list is shared with workers.';
     return '<section class="day-checklist" aria-labelledby="checklist-title"><h3 id="checklist-title">To do list</h3>'+
       '<p class="journal-hint" id="checklist-hint">'+hint+'</p>'+
       '<div data-check-items>'+checklistRows(tasks)+'</div>'+

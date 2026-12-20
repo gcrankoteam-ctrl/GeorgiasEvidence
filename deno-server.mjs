@@ -1,3 +1,4 @@
+import {sharedChecklistResponse} from './lib/shared-checklist.mjs';
 import { handover } from './lib/handover.mjs';
 import { handle, drainQueue } from './lib/api-core.mjs';
 import { shiftGoalError } from './lib/shift-note-goal.mjs';
@@ -24,6 +25,8 @@ const assets = new Map([
   ['/app.html', ['app.html', 'text/html; charset=utf-8']],
   ['/wellbeing-report.js', ['wellbeing-report.js', 'text/javascript; charset=utf-8']],
   ['/shift-day.js', ['shift-day.js', 'text/javascript; charset=utf-8']],
+  ['/checklist-model.js', ['checklist-model.js', 'text/javascript; charset=utf-8']],
+  ['/worker-checklist.js', ['worker-checklist.js', 'text/javascript; charset=utf-8']],
   ['/personal.js', ['personal.js', 'text/javascript; charset=utf-8']],
   ['/records-note-adapter.js', ['records-note-adapter.js', 'text/javascript; charset=utf-8']],
   ['/records/review.js', ['records/review.js', 'text/javascript; charset=utf-8']],
@@ -85,6 +88,8 @@ export function createHandler({ env = {}, readFile = url => Deno.readFile(url), 
         },{once:true});</script>`;
         page = html.replace('</head>', prepare + '</head>');
       }
+      page = page.replace(/<head(?:\s[^>]*)?>/i, '$&<script src="/checklist-model.js" defer></script>');
+      page = page.replace(/<\/head>/i, '<script src="/worker-checklist.js" defer></script></head>');
       page = page.replace(/<\/head>/i, '<script src="/wellbeing-report.js" defer></script><script src="/shift-day.js" defer></script><script>document.addEventListener("DOMContentLoaded",function(){const previous=window.calendarAwaySuppressed;if(typeof previous==="function")window.calendarAwaySuppressed=function(line,day){if(typeof data!=="undefined"&&data?.calendar?.awayPolicyApplied)return false;return previous.apply(this,arguments);};});</script></head>');
       body = page.includes('src="/ui-invoice-patch.js"') ? page : page.replace(/<\/head>/i, links + '</head>');
     }
@@ -98,6 +103,8 @@ export function createHandler({ env = {}, readFile = url => Deno.readFile(url), 
     if (pathname.startsWith('/api/')) {
       try {
         if (pathname === '/api/nightly-handover') return protectedResponse(await handover(request, config));
+        const checklist=await sharedChecklistResponse(request,config,apiHandler);
+        if(checklist)return protectedResponse(checklist);
         const goalError=await shiftGoalError(request);
         if(goalError)return protectedResponse(Response.json({error:goalError},{status:400}));
         return protectedResponse(await awayPolicyResponse(await apiHandler(request, config), 'Georgia'));
