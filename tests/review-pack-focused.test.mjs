@@ -569,3 +569,22 @@ test('the active review period ends today and does not chart future months',()=>
  assert.match(html,/1 to 13 Dec 2026/);
  assert.doesNotMatch(html,/January 2027|1 to 11 Aug 2027/);
 });
+
+test('legacy wellbeing comparisons and support activities contribute without treating missing ratings as usual',()=>{
+ const base={date:'2026-12-03',worker:'Worker',minutes:60};
+ const shifts=[
+  {...base,id:'211',text:'Georgia reported lower mood and higher energy compared with their usual level. Georgia also reported less pain. Anxiety, thinking, and swallowing were as usual. I helped Georgia with grocery shopping and laundry. My assistance helped Georgia maintain relationships and social connection.',original:{reviewedEvidenceLabels:['Daily support']}},
+  {...base,id:'212',text:'Georgia reported challenges with thinking and swallowing. I accompanied Georgia to an appointment. Without support, community access might have been difficult.',original:{}},
+  {...base,id:'213',text:'There was a usual day. Without support, appointments could have been missed.',original:{wellbeing:{mood:'usual'}}},
+  {...base,id:'214',text:'Georgia had higher mood than usual.',original:{wellbeing:{mood:'not observed'}}}
+ ];
+ const props={...fixture(),workerOnly:true,packYear:'2026',shifts,selectedShifts:new Map(shifts.map(n=>[n.id,n]))};
+ const html=combinedReviewHTML(props,{markup:'Original notes'});
+ const charts=[...html.matchAll(/data-worker-chart="([^"]+)"/g)].map(m=>JSON.parse(m[1].replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&')));
+ const wellbeing=charts.find(c=>c.normaliseRows);
+ assert.deepEqual(wellbeing.labels,['Mood (2 of 4)','Anxiety (1 of 4)','Energy (1 of 4)','Cognition (2 of 4)','Swallowing (2 of 4)','Pain (1 of 4)']);
+ assert.deepEqual(wellbeing.rows,[[0,1,1],[0,1,0],[1,0,0],[0,1,1],[0,1,1],[1,0,0]]);
+ const categories=charts.find(c=>c.labels.includes('Community access'));
+ assert.deepEqual(categories.rows,[[1],[1],[1],[1]]);
+ assert.match(html,/Missing or unclear answers are not treated as usual/);
+});

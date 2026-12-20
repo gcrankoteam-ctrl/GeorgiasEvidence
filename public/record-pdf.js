@@ -353,11 +353,11 @@ export async function buildRecordPdf(report,notesPage,{reviewPack=false}={}){
         heading(title,2);
         if(mixed){let left=x;for(let i=0;i<series.length;i++){pdf.rectangle(left,y+1,9,9,validColour(colours[i]));drawText(series[i],left+13,y,9.5,false,muted);left+=length(series[i],9.5,false)+27;}y+=legendHeight;}
         for(let i=0;i<labels.length;i++){
-          ensure(rowHeight);const row=rows[i],total=sum(row);
+          ensure(rowHeight);const row=rows[i],total=sum(row),rowMax=chart.normaliseRows===true?Math.max(1,total):max;
           const counts=mixed?row.map((v,j)=>series[j]+': '+format(v)).join('  |  '):row.every(v=>v===null)?'Not recorded':format(total)+(series[0]==='Hours'?' h':total===1?' note':' notes');
           drawText(labels[i],x,y,10.5,true,ink);drawText(counts,right-length(counts,9.5,false),y,9.5,false,muted);
           pdf.rectangle(x,y+15,usable,8,'#e4edef');let left=x;
-          row.forEach((v,j)=>{const bar=Math.max(0,Math.min(right-left,(v??0)/max*usable));if(bar>0){pdf.rectangle(left,y+15,bar,8,validColour(colours[j]));left+=bar;}});
+          row.forEach((v,j)=>{const bar=Math.max(0,Math.min(right-left,(v??0)/rowMax*usable));if(bar>0){pdf.rectangle(left,y+15,bar,8,validColour(colours[j]));left+=bar;}});
           y+=rowHeight;
         }
         if(note)paragraph(note,{size:9.5,colour:muted,gapBefore:5,after:8});return;

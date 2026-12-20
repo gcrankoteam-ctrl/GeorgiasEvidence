@@ -306,7 +306,7 @@ const fullWorkerGoalWording=[
  'to continue living independently','continuing to live independently'
 ];
 const workerFactors=[['mood','Mood'],['anxiety','Anxiety'],['energy','Energy'],['cognition','Cognition'],['swallowing','Swallowing'],['pain','Pain']];
-const workerCategories=['Daily support','Community access','Appointment attendance','Emotional and social connection'];
+const workerCategories=['Daily support','Community access','Appointment support','Emotional and social connection'];
 function workerValues(value){
   if(Array.isArray(value))return value.flatMap(workerValues);
   if(value&&typeof value==='object')return workerValues(value.text||value.label||value.name||value.value);
@@ -414,19 +414,77 @@ function derivedWorkerGoals(note,enabled,currentGoals){
   for(const [pattern,goals] of taskGoalLinks)if(passages.some(v=>pattern.test(v)))for(const goal of goals)if(currentGoals.includes(goal))links.add(goal);
   return [...links];
 }
-function workerRating(note,key){
-  const r=note.original||{},v=String(r.wellbeing?.[key]||r[key]||'').trim().toLowerCase();
+const legacyWellbeing={
+  mood:['higher mood','lower mood','(?:general )?mood'],
+  anxiety:['lower anxiety','higher anxiety','anxiety'],
+  energy:['higher energy','lower energy','energy'],
+  cognition:['less difficulty thinking','more difficulty thinking','(?:thinking|cognition)'],
+  swallowing:['less difficulty swallowing','more difficulty swallowing','swallowing'],
+  pain:['less pain','more pain','pain']
+};
+function normalWorkerRating(value){
+  const v=String(value??'').trim().toLowerCase();
   if(/^(?:usual|as usual|ordinary|same as usual)$/.test(v))return 'Usual';
   if(/^(?:much )?better(?: than usual)?$/.test(v))return 'Better';
   if(/^(?:much )?worse(?: than usual)?$|^a challenge$/.test(v))return 'Worse or a challenge';
   return null;
 }
+function workerRating(note,key){
+  const r=note.original||{},label=key==='mood'?'general mood':key;
+  const direct=[r.wellbeing?.[key],r[key],r.wellbeing?.[label],r[label],...([r.wellbeing?.states,r.states].flatMap(v=>Array.isArray(v)?v:[]).filter(v=>String(v?.label||'').toLowerCase()===label).map(v=>v.value))];
+  for(const value of direct){const state=normalWorkerRating(value);if(state)return state;}
+  // An explicit unknown answer must not be silently substituted.
+  if(direct.some(v=>typeof v==='string'&&/not observed|not sure|not recorded|^n\/?a$/i.test(v)))return null;
+  const [better,worse,area]=legacyWellbeing[key],found=new Set();
+  const sentences=String(note.text||'').split(/\n+|(?<=[.!?])\s+/).map(v=>v.trim());
+  let previousComparison=false;
+  for(const sentence of sentences){
+    const baseline=/\b(?:compared with|than (?:is )?usual)\b[^.!?]*\busual(?:ly)?\b|\bthan (?:is )?usual\b/i.test(sentence);
+    const continued=previousComparison&&/^(?:Georgia|I|My observations|The note)\b.*\balso\b/i.test(sentence);
+    const negative=/\b(?:without (?:this |the )?(?:help|support|assistance)|could have|would have|might have|did not|didn['’]t|no longer)\b/i.test(sentence);
+    const contains=phrase=>new RegExp('\\b'+phrase+'\\b','i').test(sentence);
+    if(!negative&&(baseline||continued)){
+      if(contains(better))found.add('Better');
+      if(contains(worse))found.add('Worse or a challenge');
+    }
+    // The generator explicitly lists usual areas and challenge areas; do not
+    // assign a baseline to a factor merely because it is absent from the note.
+    if(!negative&&new RegExp('\\b'+area+'(?:\\s*(?:,\\s*(?:and\\s+)?|and\\s+)(?:mood|anxiety|energy|thinking|cognition|swallowing|pain))*\\s+(?:was|were) as usual\\b','i').test(sentence))found.add('Usual');
+    const challenge=sentence.match(/\b(?:difficult(?:y|ies)|challenges) with ([^.]+)|\b([\w ,]+) (?:had been difficult|presented difficulties|were areas of difficulty)\b/i);
+    if(!negative&&challenge&&new RegExp('\\b'+area+'\\b','i').test(challenge[1]||challenge[2]||''))found.add('Worse or a challenge');
+    previousComparison=!negative&&(baseline||continued);
+  }
+  return found.size===1?[...found][0]:null;
+}
+const supportCategoryAliases=[
+  [/^(?:daily support|domestic support|household support|personal care)$/i,'Daily support'],
+  [/^(?:community access|community participation|social access|outings)$/i,'Community access'],
+  [/^(?:appointment attendance|appointment support|appointments|appointment access)$/i,'Appointment support'],
+  [/^(?:emotional and social connection|emotional support|social connection|social support|relationship support)$/i,'Emotional and social connection']
+];
+const supportActivityPatterns=[
+  [/\b(?:laundry|dishes|dishwasher|cleaning|tidying|household tasks|domestic tasks|meals?|food preparation|preparing food|washing up|changing (?:the sheets|bed linen)|self care|personal care|admin(?:istration)?|organising|dog care|myra care|(?:looking after|caring for) myra)\b/i,'Daily support'],
+  [/\b(?:community (?:access|participation|life)|social access|outings?|errands?|grocer(?:y|ies|y shopping)|shopping|dog walk(?:ing)?|walk(?:ed|ing) (?:the dog|myra)|going out|social activities)\b/i,'Community access'],
+  [/\b(?:appointments?|attend(?:ed|ing)? (?:physio(?:therapy)?|speech therapy|occupational therapy|psychology))\b/i,'Appointment support'],
+  [/\b(?:emotional support|social connection|social support|companionship|maintain relationships|stay connected|socialis(?:ing|ation)|socializ(?:ing|ation)|reassurance|emotional regulation)\b/i,'Emotional and social connection']
+];
 function workerTags(note){
   const raw=note.original||{},reviewed=globalThis.window?.supportWorkerReviewedEvidence?.(raw);
-  const values=Array.isArray(reviewed)?reviewed:workerValues(raw.evidenceServices||raw.supportTags||raw.tags);
-  return new Set(values.flatMap(v=>String(v).split(/\s*[;|]\s*|,\s*(?=[A-Z])/)).map(v=>v.trim()));
+  const values=[raw.evidenceServices,raw.supportTags,raw.tags,raw.reviewedEvidenceLabels,reviewed].flatMap(workerValues);
+  const tags=new Set();
+  for(const value of values.flatMap(v=>String(v).split(/\s*[;|\n]\s*|,\s*(?=[A-Z])/)))for(const [pattern,category] of supportCategoryAliases)if(pattern.test(value.trim()))tags.add(category);
+  const enabled=enabledAnswersForWorker(note);
+  if(enabled.has('Domestic tasks and meals')||enabled.has('Safety and self care'))tags.add('Daily support');
+  if(enabled.has('Connection'))tags.add('Emotional and social connection');
+  if(enabled.has('Appointments'))tags.add('Appointment support');
+  const direct=[note.activities,raw.tasks,raw.activities,raw.taskChoices,raw.answers?.tasks,raw.choices?.tasks,raw['What did you support Georgia to do?']].flatMap(workerValues);
+  const positive=/^(?:I (?:(?:also )?helped|supported|assisted|stepped in|accompanied|drove|took|provided)|During the shift,? I supported|My support covered|Georgia had my help|The tasks I helped|Further support covered|The shift also included|With this support|My assistance helped|Having support meant|This help made|As a result of the assistance|The support helped|It also helped|The assistance also enabled)/i;
+  const negative=/\b(?:without (?:this |the )?(?:help|support|assistance)|could have|would have|might have|unable to|not able to|did not|didn['’]t|could not|couldn['’]t|cancelled|canceled)\b/i;
+  const passages=[...direct,...String(note.text||'').split(/\n+|(?<=[.!?])\s+/).map(v=>v.trim()).filter(v=>positive.test(v)),...[...enabled.values()].flat()].filter(v=>!negative.test(v));
+  for(const [pattern,category] of supportActivityPatterns)if(passages.some(v=>pattern.test(v)))tags.add(category);
+  return tags;
 }
-function workerBars(title,labels,series,rows,note,printable,denominator=null){
+function workerBars(title,labels,series,rows,note,printable,denominator=null,normaliseRows=false){
   const sum=row=>row.reduce((a,v)=>a+(v??0),0),max=Math.max(1,denominator??0,...rows.map(sum));
   const colours=series.length>1?['#347e70','#78949e','#a65e66']:['#347888'];
   const format=v=>v===null?'Not recorded':Number(v.toFixed(2)).toLocaleString('en-AU');
@@ -434,7 +492,8 @@ function workerBars(title,labels,series,rows,note,printable,denominator=null){
   const chartLegend=mixed?'<div class="pp-chart-legend pp-worker-legend">'+series.map((v,i)=>'<span><i style="background:'+colours[i]+'"></i>'+escape(v)+'</span>').join('')+'</div>':'';
   const htmlRows=labels.map((label,i)=>{
     const row=rows[i],missing=row.every(v=>v===null),total=sum(row);
-    const bars=row.map((v,j)=>v>0?'<span style="width:'+(v/max*100)+'%;background:'+colours[j]+'" title="'+escape(series[j]+': '+format(v))+'"></span>':'').join('');
+    const rowMax=normaliseRows?Math.max(1,total):max;
+    const bars=row.map((v,j)=>v>0?'<span style="width:'+(v/rowMax*100)+'%;background:'+colours[j]+'" title="'+escape(series[j]+': '+format(v))+'"></span>':'').join('');
     return '<div class="pp-worker-row"><div class="pp-worker-row-heading"><strong>'+escape(label)+'</strong><span>'+escape(missing?'Not recorded':format(total)+(mixed?(series[0]==='Better'?' ratings':total===1?' note':' notes'):series[0]==='Hours'?' h':total===1?' note':' notes'))+'</span></div><div class="pp-worker-track" aria-hidden="true">'+bars+'</div>'+(mixed?'<div class="pp-worker-counts">'+row.map((v,j)=>'<span><i style="background:'+colours[j]+'"></i><span>'+escape(series[j])+'</span> <strong>'+escape(format(v))+'</strong></span>').join('')+'</div>':'')+'</div>';
   }).join('');
   const table=fundingTable(['Recorded',...series],labels.map((l,i)=>[l,...rows[i].map(format)]));
@@ -444,14 +503,15 @@ function workerBars(title,labels,series,rows,note,printable,denominator=null){
   const text=(x,y,value,extra='')=>'<text x="'+x+'" y="'+y+'" font-family="Arial, sans-serif" font-size="14" fill="#24424b" '+extra+'>'+escape(value)+'</text>';
   const svgRows=labels.map((label,i)=>{
     const y=i*rowHeight+7+legendHeight,row=rows[i],missing=row.every(v=>v===null),total=sum(row);
-    let x=4;const bars=row.map((v,j)=>{const bw=(v??0)/max*632;const rect=bw>0?'<rect x="'+x+'" y="'+(y+18)+'" width="'+bw+'" height="10" fill="'+colours[j]+'"/>':'';x+=bw;return rect;}).join('');
+    const rowMax=normaliseRows?Math.max(1,total):max;
+    let x=4;const bars=row.map((v,j)=>{const bw=(v??0)/rowMax*632;const rect=bw>0?'<rect x="'+x+'" y="'+(y+18)+'" width="'+bw+'" height="10" fill="'+colours[j]+'"/>':'';x+=bw;return rect;}).join('');
     const counts=mixed?row.map((v,j)=>series[j]+': '+format(v)).join('  |  '):missing?'Not recorded':format(total)+(series[0]==='Hours'?' h':total===1?' note':' notes');
     return text(4,y+12,label,'font-weight="bold"')+text(636,y+12,counts,'text-anchor="end"')+'<rect x="4" y="'+(y+18)+'" width="632" height="10" fill="#e4edef" rx="2"/>'+bars;
   }).join('');
   // For wellbeing, label and counts are short enough to fit on a single line.
   const svgLegend=mixed?series.map((label,i)=>{const x=[4,150,295][i];return '<rect x="'+x+'" y="5" width="12" height="12" rx="2" fill="'+colours[i]+'"/>'+text(x+18,16,label);}).join(''):'';
   const svg='<svg class="pp-functionality-chart pp-worker-pdf-chart" viewBox="0 0 '+w+' '+height+'" role="img" aria-label="'+escape(title)+'">'+svgLegend+svgRows+'</svg>';
-  return '<section class="pp-support-panel pp-worker-chart" data-worker-chart="'+escape(JSON.stringify({labels,series,rows,max,colours}))+'"><h2>'+escape(title)+'</h2>'+(printable?svg:chartLegend+'<div class="pp-worker-rows" role="group" aria-label="'+escape(title)+'">'+htmlRows+'</div><details class="pp-worker-data"><summary>Recorded counts</summary>'+table+'</details>')+'<p class="pp-funding-note">'+escape(note)+'</p></section>';
+  return '<section class="pp-support-panel pp-worker-chart" data-worker-chart="'+escape(JSON.stringify({labels,series,rows,max,colours,normaliseRows}))+'"><h2>'+escape(title)+'</h2>'+(printable?svg:chartLegend+'<div class="pp-worker-rows" role="group" aria-label="'+escape(title)+'">'+htmlRows+'</div><details class="pp-worker-data"><summary>Recorded counts</summary>'+table+'</details>')+'<p class="pp-funding-note">'+escape(note)+'</p></section>';
 }
 function workerDashboard(selection,year,printable=false,today=null){
   const shifts=selection.shifts,timed=shifts.filter(hasDuration),dates=new Set(shifts.map(n=>n.date));
@@ -468,7 +528,8 @@ function workerDashboard(selection,year,printable=false,today=null){
     return {month,label,notes,minutes:known.reduce((a,n)=>a+n.minutes,0),known:known.length};
   }).filter(m=>m.month<=end.slice(0,7));
   const ratingStates=['Better','Usual','Worse or a challenge'];
-  const wellbeing=workerBars('Wellbeing',workerFactors.map(x=>x[1]),ratingStates,workerFactors.map(([key])=>ratingStates.map(v=>shifts.filter(n=>workerRating(n,key)===v).length)),'Each bar shows recorded observations out of all '+shifts.length+' selected shift notes. Unrecorded answers are not rated.',printable,shifts.length);
+  const ratingRows=workerFactors.map(([key])=>ratingStates.map(v=>shifts.filter(n=>workerRating(n,key)===v).length));
+  const wellbeing=workerBars('Wellbeing',workerFactors.map(([,label],i)=>label+' ('+ratingRows[i].reduce((a,b)=>a+b,0)+' of '+shifts.length+')'),ratingStates,ratingRows,'Each bar shows only recorded comparisons for that factor. The label shows how many of the selected shift notes have a recorded rating. Missing or unclear answers are not treated as usual. Earlier notes are read using their recorded wellbeing wording.',printable,shifts.length,true);
   const currentGoals=workerFormChoices('goals').map(([label])=>label);
   const goalEvidence=shifts.map(note=>{
     const evidence=goalCategoriesForWorker(note),enabled=enabledAnswersForWorker(note);
@@ -488,7 +549,7 @@ function workerDashboard(selection,year,printable=false,today=null){
   const enabledChoices=workerFormChoices('enabled');
   const enabledChart=workerBars('What support enabled',enabledChoices.map(([label])=>label),['Shift notes'],enabledChoices.map(([label])=>[goalEvidence.filter(e=>e.enabled.has(label)).length]),'Counts use the current shift note form’s Enabled choices, including earlier equivalent wording. A note can include several answers. These are recorded outcomes, not a new rating scale.',printable,shifts.length);
   const hours=workerBars('Support hours',months.map(m=>m.label),['Hours'],months.map(m=>[m.known?Number((m.minutes/60).toFixed(2)):null]),'Recorded shift hours only. Months without recorded durations are marked Not recorded.',printable);
-  const categories=workerBars('Support breakdown',workerCategories,['Marked shift notes'],workerCategories.map(c=>[shifts.filter(n=>workerTags(n).has(c)).length]),'Number of selected shift notes with each support category marked.',printable,shifts.length);
+  const categories=workerBars('Support breakdown',workerCategories,['Shift notes with evidence'],workerCategories.map(c=>[shifts.filter(n=>workerTags(n).has(c)).length]),'Recorded support categories, explicit support activities and Enabled answers. A note can cover more than one category. The counts indicate recorded evidence, not separate billed services.',printable,shifts.length);
   const ref=n=>anchor('source-shift-'+n.id,shiftLabel(n),printable);
   const outcomeExamples=currentGoals.flatMap(label=>{
     const groups=new Map();
