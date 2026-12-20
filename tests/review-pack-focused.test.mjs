@@ -583,3 +583,29 @@ test('legacy wellbeing comparisons and support activities contribute without tre
  assert.deepEqual(categories.rows,[[1],[1],[1],[1]]);
  assert.match(html,/Missing or unclear answers are not treated as usual/);
 });
+
+test('physical evidence is prioritised and anticipated risks and later concerns are grouped separately',()=>{
+ const base={date:'2026-12-03',worker:'Worker',minutes:60};
+ const shifts=[
+  {...base,id:'301',text:'Georgia experienced more pain than usual. Movement was difficult. I helped Georgia attend neurophysio. Without help, personal care and getting enough to eat and drink could have been exhausting and less safe. Essential jobs at home might have gone undone. Georgia’s health and safety could have suffered. When I left, I was worried about worsening fatigue and pain. I thought Georgia might need more help the next day.'},
+  {...base,id:'302',date:'2026-12-04',text:'Without support, Georgia could have experienced injury and physical strain. My concern after the shift was that sleep could be disrupted.'},
+  {...base,id:'303',date:'2026-12-05',text:'I helped Georgia with laundry.',original:{wellbeing:{energy:'worse'}}},
+ ];
+ const props={...fixture(),workerOnly:true,packYear:'2026',shifts,selectedShifts:new Map(shifts.map(n=>[n.id,n]))};
+ const html=combinedReviewHTML(props,{markup:'All original notes retained'});
+ const physical=html.split('<h2>Physical function and physiotherapy evidence</h2>')[1].split('</section>')[0];
+ const risks=html.split('<h2>Risks without support</h2>')[1].split('</section>')[0];
+ const later=html.split('<h2>Concerns after the shift</h2>')[1].split('</section>')[0];
+ assert.match(physical,/Physiotherapy and neurophysio references<\/th><td>1/);
+ assert.match(physical,/Pain and physical strain<\/th><td>1/);
+ assert.match(physical,/Fatigue and endurance<\/th><td>1/);
+ assert.doesNotMatch(physical,/could have experienced injury|worsening fatigue and pain/);
+ assert.match(risks,/Physical health, movement and safety<\/th><td>2/);
+ assert.match(risks,/Household and daily tasks<\/th><td>1/);
+ assert.match(later,/Pain and injury risk<\/th><td>1/);
+ assert.match(later,/Support needed the next day<\/th><td>1/);
+ assert.match(later,/Fatigue and sleep<\/th><td>2/);
+ assert.match(html,/All original notes retained/);
+ assert.ok(html.indexOf('Physical function and physiotherapy evidence')<html.indexOf('<h2>Wellbeing</h2>'));
+ assert.match(packHTML(props),/View source notes by concern/);
+});

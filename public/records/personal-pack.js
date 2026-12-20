@@ -323,11 +323,58 @@ function workerPassages(note,kind){
     const exact=segments.flatMap(v=>fullWorkerGoalWording.filter(phrase=>v.toLowerCase().includes(phrase)));
     return [...new Set([...explicit,...stated,...exact])];
   }
-  const fields=[raw.risk,raw.risks,raw.later];
-  const direct=fields.flatMap(workerValues);
-  if(direct.length)return [...new Set(direct)];
-  const pattern=/^(?:Without (?:this (?:help|support)|help|assistance|support)|If support had not been available|Going without support carried a risk|The risks of not having assistance|Other risks included|There was also a risk|Risks?\s*:|When I left, I (?:was worried|thought))/i;
-  return [...new Set(note.text.split(/\n+|(?<=[.!?])\s+/).map(v=>v.trim()).filter(v=>pattern.test(v)))];
+  return workerRiskPassages(note)[kind]||[];
+}
+// Keep anticipated risks separate from concerns at the end of a shift.
+// The current generator also writes additional risk sentences without repeating
+// the opening "Without help" phrase, so recover the known continuation wording.
+function workerRiskPassages(note){
+  const raw=note.original||{};
+  const meaningful=v=>!/^(?:no(?:ne| concerns?| risks?)?|not (?:recorded|applicable)|n\/?a|unknown|other)[.!]?$/i.test(v.trim());
+  const risk=[raw.risk,raw.risks,raw.answers?.risk,raw.choices?.risk,raw.fields?.risk].flatMap(workerValues).filter(meaningful);
+  const later=[raw.later,raw.laterConcerns,raw.answers?.later,raw.choices?.later,raw.fields?.later].flatMap(workerValues).filter(meaningful);
+  const firstRisk=/^(?:Without (?:this (?:help|support)|help|assistance|support)|If support had not been available|Going without support carried a risk|The risks of not having assistance|Other risks included|There was also a risk|Risks?\s*:)/i;
+  const firstLater=/^(?:When I left,? I (?:was worried|was concerned|thought)|My concern after the shift|I remained concerned|I was also concerned|At the end of the shift,? I remained concerned|Concerns after the shift|I left with concerns|After the support period,? my concerns|There were also concerns|Later concerns?\s*:)/i;
+  const riskContinuation=/^(?:Getting enough to eat and drink and managing personal care safely could have been exhausting|Personal care and getting enough to eat and drink could have been exhausting and less safe|Essential jobs at home might have gone undone|Georgia[’']s health and safety could have suffered|Difficulty communicating could have left Georgia with less say in decisions|Georgia could have become more isolated from their community|Severe fatigue, low motivation and low mood could have increased the risk of isolation and a mental health crisis|Georgia might have missed their appointment)[.!]?$/i;
+  let section='';
+  for(const sentence of String(note.text||'').split(/\n+|(?<=[.!?])\s+/).map(v=>v.trim()).filter(Boolean)){
+    if(firstRisk.test(sentence)||(section==='risk'&&riskContinuation.test(sentence))){risk.push(sentence);section='risk';}
+    else if(firstLater.test(sentence)||(section==='later'&&/^I thought Georgia might need more help the next day[.!]?$/i.test(sentence))){later.push(sentence);section='later';}
+    else section='';
+  }
+  return {risk:[...new Set(risk)],later:[...new Set(later)]};
+}
+const riskThemes=[
+  ['Physical health, movement and safety',/\b(?:physical (?:health|safety|wellbeing|function|strain|decline)|health and safety|injur(?:y|ies)|falls?|movement|mobility|pain|balance)\b/i],
+  ['Personal care, eating and drinking',/\b(?:self[- ]care|personal care|nutrition|hydration|food and fluids|eat(?:ing)? and drink(?:ing)?|choking|swallowing|preparing meals|food preparation)\b/i],
+  ['Fatigue and mental health',/\b(?:fatigue|exhaust(?:ion|ing|ed)|energy|mood|motivation|mental health|anxiety|overload|emotional distress|withdrawal|crisis)\b/i],
+  ['Household and daily tasks',/\b(?:household|chores|essential jobs at home|daily tasks|admin(?:istrative)? tasks|routine not completed)\b/i],
+  ['Communication, choice and control',/\b(?:communicat\w*|misunderstand\w*|being understood|less say|control|autonomy)\b/i],
+  ['Relationships and community',/\b(?:relationships?|isolat\w*|community|social connection|social participation)\b/i],
+  ['Appointments and participation',/\b(?:appointments?|work|productivity|creative|professional participation)\b/i],
+  ['More support needed',/\b(?:more (?:help|support)|support (?:required|needed) later|additional support)\b/i]
+];
+const laterThemes=[
+  ['Pain and injury risk',/\b(?:pain|injur(?:y|ies)|physical safety)\b/i],
+  ['Fatigue and sleep',/\b(?:fatigue|exhaust\w*|sleep|energy)\b/i],
+  ['Anxiety and mood',/\b(?:anxiety|mood|mental health|distress)\b/i],
+  ['Communication and thinking',/\b(?:communicat\w*|thinking|cognition)\b/i],
+  ['Support needed the next day',/\b(?:more (?:help|support)|next day|additional support)\b/i]
+];
+const physicalThemes=[
+  ['Physiotherapy and neurophysio references',/\b(?:neuro[ -]?physio(?:therapy)?|physio(?:therapy)?|physiotherapist)\b/i],
+  ['Movement, balance and physical function',/\b(?:movement|mobility|balance|walking|physical function|physical deterioration|reduced physical capacity|physical decline|moving hard|reduced capacity for movement)\b/i],
+  ['Pain and physical strain',/\b(?:pain|physical strain|strain on (?:their|Georgia.s) body|physically demanding)\b/i],
+  ['Fatigue and endurance',/\b(?:fatigue|physical exhaustion|low(?:er)? energy|energy rating: worse|stamina|physically exhausted|exhaustion|conserve energy|save energy)\b/i],
+  ['Physical safety and injury prevention',/\b(?:injur(?:y|ies)|falls?|physical safety|personal care (?:kept|lowered)|self care more safely|staying safe|staying safe more difficult)\b/i]
+];
+function observedPhysicalPassages(note){
+  const raw=note.original||{};
+  const hypothetical=/\b(?:without (?:this |the |any )?(?:help|support|assistance)|could have|would have|might have|could increase|could worsen|might need|was worried|was concerned|concerns? (?:after|about)|goals? (?:of|for|to)|supported Georgia.s goals?)\b/i;
+  const anticipated=new Set([...workerRiskPassages(note).risk,...workerRiskPassages(note).later]);
+  const wording=[...String(note.text||'').split(/\n+|(?<=[.!?])\s+/).map(v=>v.trim()),...([raw.activities,raw.tasks].flatMap(workerValues))].filter(v=>v&&!hypothetical.test(v)&&!anticipated.has(v));
+  for(const [key,label] of [['pain','Pain'],['energy','Energy']])if(workerRating(note,key)==='Worse or a challenge'&&!wording.some(v=>new RegExp('\\b'+key+'\\b','i').test(v)))wording.push('Recorded '+label.toLowerCase()+' rating: worse or a challenge.');
+  return [...new Set(wording)];
 }
 function goalCategoriesForWorker(note){
   const passages=workerPassages(note,'goal');
@@ -562,25 +609,39 @@ function workerDashboard(selection,year,printable=false,today=null){
     return ['<article><h3>'+escape(label)+'</h3><p>'+escape(wording)+'</p><p class="pp-support-links">'+escape(plural(notes.size,'shift note')+' with this wording. Example: ')+ref(first)+'</p></article>'];
   });
   const outcomesSection=outcomeExamples.length?'<section class="pp-support-panel pp-story"><h2>Recorded goal outcome examples</h2>'+outcomeExamples.join('')+'</section>':'';
-  const excerpts=(kind,title)=>{
-    const groups=new Map();
-    for(const n of shifts)for(const wording of workerPassages(n,kind)){
-      const group=groups.get(wording)||new Map();group.set(n.id,n);groups.set(wording,group);
+  const compact=new Intl.DateTimeFormat('en-AU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+  const dated=n=>compact.format(new Date(n.date+'T12:00Z'));
+  const groupEvidence=(themes,passages,other=false)=>{
+    const groups=themes.map(([label,pattern])=>({label,pattern,notes:new Map()}));
+    if(other)groups.push({label:'Other recorded concerns',pattern:null,notes:new Map()});
+    for(const n of shifts)for(const wording of passages(n)){
+      const matched=groups.filter(g=>g.pattern?.test(wording));
+      for(const g of matched.length?matched:other?[groups.at(-1)]:[]){
+        const values=g.notes.get(n.id)||{note:n,wording:new Set()};
+        values.wording.add(wording);g.notes.set(n.id,values);
+      }
     }
-    const items=[...groups].sort((a,b)=>b[1].size-a[1].size);
-    return '<section class="pp-support-panel pp-story"><h2>'+title+'</h2>'+(items.length?items.map(([wording,notes])=>{
-      const byDate=new Map();for(const note of notes.values())byDate.set(note.date,(byDate.get(note.date)||0)+1);
-      const dates=[...byDate].sort((a,b)=>a[0].localeCompare(b[0]));
-      const compact=new Intl.DateTimeFormat('en-AU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
-      const references=printable?dates.map(([date,count])=>escape(compact.format(new Date(date+'T12:00Z'))+(count>1?' ('+count+' notes)':''))).join(', '):[...notes.values()].map(ref).join(', ');
-      return '<article><h3>'+escape(plural(notes.size,'shift note')+' on '+plural(dates.length,'date'))+'</h3><p>'+escape(wording)+'</p><p class="pp-support-links">'+references+'</p></article>';
-    }).join(''):'<p class="pp-empty">No explicit '+kind+' wording recorded.</p>')+'</section>';
+    return groups.filter(g=>g.notes.size);
   };
+  const renderGroups=(title,description,groups)=>{
+    const rows=groups.map(g=>{
+      const entries=[...g.notes.values()];
+      // Choose a brief, exact example with its date, not a generated claim.
+      const examples=entries.flatMap(e=>[...e.wording].map(wording=>({wording,note:e.note}))).sort((a,b)=>a.wording.length-b.wording.length||a.note.date.localeCompare(b.note.date));
+      const example=examples[0], count=String(entries.length);
+      return [g.label,count,dated(example.note)+': '+example.wording];
+    });
+    const sources=!printable&&groups.length?'<details class="pp-worker-data"><summary>View source notes by concern</summary>'+groups.map(g=>'<article><h3>'+escape(g.label)+'</h3><p class="pp-support-links">'+[...g.notes.values()].map(e=>ref(e.note)).join(', ')+'</p></article>').join('')+'</details>':'';
+    return '<section class="pp-support-panel pp-story"><h2>'+escape(title)+'</h2><p class="pp-funding-note">'+escape(description)+'</p>'+(rows.length?fundingTable(['Recorded theme','Shift notes','Example from a dated note'],rows)+sources:'<p class="pp-empty">No explicit wording recorded for this section.</p>')+'</section>';
+  };
+  const physical=renderGroups('Physical function and physiotherapy evidence','Physical difficulties, assistance and physiotherapy references recorded by workers, relevant to reviewing the need for physiotherapy. Counts are shift notes, not therapy sessions or a recommendation for a particular frequency.',groupEvidence(physicalThemes,observedPhysicalPassages));
+  const risks=renderGroups('Risks without support','Workers’ recorded concerns about what could happen without assistance. These are anticipated risks, not incidents. A note may cover several themes.',groupEvidence(riskThemes,n=>workerRiskPassages(n).risk,true));
+  const later=renderGroups('Concerns after the shift','Concerns recorded at the end of a shift. They do not establish that the concern subsequently occurred.',groupEvidence(laterThemes,n=>workerRiskPassages(n).later,true));
   const tracker='<section class="pp-support-panel"><h2>Yearly tracker</h2>'+fundingTable(['Month','Shift notes','Recorded hours'],months.map(m=>[m.label,String(m.notes.length),m.known?duration(m.minutes):'Not recorded']))+'</section>';
   const statsHTML=printable?fundingTable(stats.map(([label])=>label),[stats.map(([,value])=>String(value))]):'<div class="pp-support-stats">'+stats.map(([label,value])=>'<div class="pp-support-stat"><span>'+escape(label)+'</span><strong>'+escape(value)+'</strong></div>').join('')+'</div>';
   const unlinked=goalEvidence.filter(e=>!e.passages.length&&!e.categories.length);
   const inspection=!printable&&unlinked.length?'<details class="pp-worker-data"><summary>'+escape(plural(unlinked.length,'note')+' without an identified goal link')+'</summary><p>Check the original wording of these notes.</p><p class="pp-support-links">'+unlinked.map(e=>ref(e.note)).join(', ')+'</p></details>':'';
-  return statsHTML+inspection+(printable?shiftNoteIntroductionHTML():'')+'<div class="pp-worker-review-grid">'+wellbeing+goals+enabledChart+(outcomesSection?'<div class="pp-worker-wide">'+outcomesSection+'</div>':'')+categories+hours+(printable?'':'<div class="pp-worker-wide">'+tracker+'</div>')+'<div class="pp-worker-wide">'+excerpts('risk','Risks without support and later concerns')+'</div></div>';
+  return statsHTML+inspection+(printable?shiftNoteIntroductionHTML():'')+'<div class="pp-worker-review-grid"><div class="pp-worker-wide">'+physical+'</div>'+wellbeing+goals+enabledChart+(outcomesSection?'<div class="pp-worker-wide">'+outcomesSection+'</div>':'')+categories+hours+(printable?'':'<div class="pp-worker-wide">'+tracker+'</div>')+'<div class="pp-worker-wide">'+risks+'</div><div class="pp-worker-wide">'+later+'</div></div>';
 }
 const shiftNoteIntroduction = [
   "These shift notes are partially auto-generated from information recorded by my support workers about individual shifts, using the attached form. As part of this process, workers need to write their own observations, review and approve their complete notes. They can edit their notes and what support they relate to before or after they submit them, but the original submission timestamps can't be changed.",
