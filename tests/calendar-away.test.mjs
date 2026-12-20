@@ -16,7 +16,7 @@ test('worker absence only suppresses that worker’s regular shift; participant 
  for(const id of ['next','extra']){
    assert.ok(!c.events.some(e=>e.id===id));
    const cancelled=c.events.find(e=>e.id.startsWith('away-cancelled:'+id+':'));
-   assert.equal(cancelled.type,'Cancelled');assert.equal(cancelled.canEdit,false);
+   assert.equal(cancelled.type,'Cancelled');assert.equal(cancelled.canEdit,false);assert.equal(cancelled.description,'Participant is away');
  }
  assert.match(c.days[1].lines.join(' '),/Worker A - cancelled/);
  assert.match(c.days[2].lines.join(' '),/Worker B - cancelled/);
