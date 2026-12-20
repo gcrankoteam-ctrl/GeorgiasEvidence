@@ -1,5 +1,6 @@
 import { handover } from './lib/handover.mjs';
 import { handle, drainQueue } from './lib/api-core.mjs';
+import { shiftGoalError } from './lib/shift-note-goal.mjs';
 
 const securityHeaders = {
   'Cache-Control': 'no-store',
@@ -95,6 +96,8 @@ export function createHandler({ env = {}, readFile = url => Deno.readFile(url), 
     if (pathname.startsWith('/api/')) {
       try {
         if (pathname === '/api/nightly-handover') return protectedResponse(await handover(request, config));
+        const goalError=await shiftGoalError(request);
+        if(goalError)return protectedResponse(Response.json({error:goalError},{status:400}));
         return protectedResponse(await apiHandler(request, config));
       } catch {
         return protectedResponse(Response.json({ error: 'The service is temporarily unavailable. Please try again.' }, { status: 503 }));

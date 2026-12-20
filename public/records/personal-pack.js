@@ -38,8 +38,8 @@ export function reviewPlanYear(date){
   const year=Number(date.slice(0,4));
   return String(year-(date.slice(5,10)<'08-12'?1:0));
 }
-export function reviewPlanRange(year){return {start:year+'-08-12',end:String(Number(year)+1)+'-08-11'};}
-export function reviewPlanLabel(year){const {start,end}=reviewPlanRange(year);return dayLabel(start)+' to '+dayLabel(end);}
+export function reviewPlanRange(year,today=null){const start=year+'-08-12',fullEnd=String(Number(year)+1)+'-08-11';return {start,end:today&&today>=start&&today<fullEnd?today:fullEnd};}
+export function reviewPlanLabel(year,today=null){const {start,end}=reviewPlanRange(year,today);return dayLabel(start)+' to '+dayLabel(end);}
 const inReviewYear=(row,props)=>props.workerOnly?reviewPlanYear(row.date)===(props.packYear||reviewPlanYear(props.today)):!props.packYear||row.date.startsWith(props.packYear+'-');
 const selectedRows=props=>props.workerOnly?[]:validRows(props.allRows,props.today).filter(row=>inReviewYear(row,props)&&props.selectedDates?.has(row.date));
 const selectedRecords=props=>props.workerOnly?[]:validRecords(props.goalRiskRecords,props.today).filter(record=>inReviewYear(record,props)&&props.selectedRecords?.has(record.id));
@@ -383,6 +383,37 @@ function goalOutcomesForWorker(categories,enabled){
   }
   return result;
 }
+// Link actual form outcomes and support tasks to the relevant current goal.
+// This is a classification of the recorded support, not a substituted form answer.
+const enabledGoalLinks={
+ 'Communicating':['Communication'],
+ 'Safety and self care':['Daily activities','Physical health'],
+ 'Domestic tasks and meals':['Daily activities','Home'],
+ 'Professional and creative pursuits':['Professional and creative pursuits'],
+ 'Connection':['Relationships and community'],
+ 'Appointments':['Communication','Relationships and community'],
+ 'Autonomy':['Communication']
+};
+const taskGoalLinks=[
+ [/\b(?:cleaning(?: and tidying)?|tidying|laundry|chang(?:ed|ing) (?:the )?sheets|food preparation|meal prep(?:aration)?|preparing food)\b/i,['Daily activities','Home']],
+ [/\b(?:admin(?:istration)?|organi[sz]ing|getting things organised|self[- ]care|personal care|dog walking|myra care|looking after myra)\b/i,['Daily activities']],
+ [/\b(?:communication|communicating)\b/i,['Communication']],
+ [/\b(?:social activit(?:y|ies)|socialis(?:ing|ation)|socializ(?:ing|ation))\b/i,['Relationships and community']],
+ [/\b(?:professional participation|work tasks|creative projects|work)\b/i,['Professional and creative pursuits']]
+];
+function derivedWorkerGoals(note,enabled,currentGoals){
+  const links=new Set();
+  for(const [choice] of enabled)for(const goal of enabledGoalLinks[choice]||[])if(currentGoals.includes(goal))links.add(goal);
+  if(links.size)return [...links];
+  const raw=note.original||{};
+  const direct=[raw.tasks,raw.activities,raw.taskChoices,raw.answers?.tasks,raw.choices?.tasks,raw['What did you support Georgia to do?']].flatMap(workerValues);
+  const positive=/^(?:I (?:helped|supported|stepped in)|During the shift,? I supported|My support covered|Georgia had my help|The tasks I helped|I provided (?:practical )?help|Further support covered|The shift also included)/i;
+  const negative=/\b(?:without (?:this |the )?(?:help|support|assistance)|could have|would have|might have|unable to|not able to|did not|didn['’]t|could not|couldn['’]t)\b/i;
+  const written=note.text.split(/\n+|(?<=[.!?])\s+/).map(v=>v.trim()).filter(v=>positive.test(v)&&!negative.test(v));
+  const passages=[...direct.filter(v=>!negative.test(v)),...written];
+  for(const [pattern,goals] of taskGoalLinks)if(passages.some(v=>pattern.test(v)))for(const goal of goals)if(currentGoals.includes(goal))links.add(goal);
+  return [...links];
+}
 function workerRating(note,key){
   const r=note.original||{},v=String(r.wellbeing?.[key]||r[key]||'').trim().toLowerCase();
   if(/^(?:usual|as usual|ordinary|same as usual)$/.test(v))return 'Usual';
@@ -422,28 +453,38 @@ function workerBars(title,labels,series,rows,note,printable,denominator=null){
   const svg='<svg class="pp-functionality-chart pp-worker-pdf-chart" viewBox="0 0 '+w+' '+height+'" role="img" aria-label="'+escape(title)+'">'+svgLegend+svgRows+'</svg>';
   return '<section class="pp-support-panel pp-worker-chart" data-worker-chart="'+escape(JSON.stringify({labels,series,rows,max,colours}))+'"><h2>'+escape(title)+'</h2>'+(printable?svg:chartLegend+'<div class="pp-worker-rows" role="group" aria-label="'+escape(title)+'">'+htmlRows+'</div><details class="pp-worker-data"><summary>Recorded counts</summary>'+table+'</details>')+'<p class="pp-funding-note">'+escape(note)+'</p></section>';
 }
-function workerDashboard(selection,year,printable=false){
+function workerDashboard(selection,year,printable=false,today=null){
   const shifts=selection.shifts,timed=shifts.filter(hasDuration),dates=new Set(shifts.map(n=>n.date));
   const stats=[['Support notes',shifts.length],['Dates covered',dates.size],['Recorded shift time',timed.length?duration(timed.reduce((a,n)=>a+n.minutes,0)):'Not recorded'],['Support workers',new Set(shifts.map(n=>n.worker).filter(hasText)).size]];
-  const {start,end}=reviewPlanRange(year);
+  const {start,end}=reviewPlanRange(year,today);
   const months=Array.from({length:13},(_,i)=>{
     const month=new Date(Date.UTC(Number(year),7+i,1)).toISOString().slice(0,7);
     const notes=shifts.filter(n=>n.date.startsWith(month)&&n.date>=start&&n.date<=end),known=notes.filter(hasDuration);
-    const label=i===0?'12 to 31 Aug '+year:i===12?'1 to 11 Aug '+String(Number(year)+1):periodName(month);
-    return {label,notes,minutes:known.reduce((a,n)=>a+n.minutes,0),known:known.length};
-  });
+    const lastDay=new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7)),0)).getUTCDate();
+    const first=month===start.slice(0,7)?Number(start.slice(8)):1;
+    const last=month===end.slice(0,7)?Number(end.slice(8)):lastDay;
+    const shortMonth=new Intl.DateTimeFormat('en-AU',{month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01T12:00Z'));
+    const label=first!==1||last!==lastDay?first+' to '+last+' '+shortMonth:periodName(month);
+    return {month,label,notes,minutes:known.reduce((a,n)=>a+n.minutes,0),known:known.length};
+  }).filter(m=>m.month<=end.slice(0,7));
   const ratingStates=['Better','Usual','Worse or a challenge'];
   const wellbeing=workerBars('Wellbeing',workerFactors.map(x=>x[1]),ratingStates,workerFactors.map(([key])=>ratingStates.map(v=>shifts.filter(n=>workerRating(n,key)===v).length)),'Each bar shows recorded observations out of all '+shifts.length+' selected shift notes. Unrecorded answers are not rated.',printable,shifts.length);
-  const goalEvidence=shifts.map(note=>{const evidence=goalCategoriesForWorker(note),enabled=enabledAnswersForWorker(note);return {note,...evidence,enabled,outcomes:goalOutcomesForWorker(evidence.categories,enabled)};});
   const currentGoals=workerFormChoices('goals').map(([label])=>label);
-  const customGoals=goalEvidence.filter(e=>e.passages.length&&!e.categories.some(c=>currentGoals.includes(c)));
+  const goalEvidence=shifts.map(note=>{
+    const evidence=goalCategoriesForWorker(note),enabled=enabledAnswersForWorker(note);
+    const recorded=evidence.categories.filter(c=>currentGoals.includes(c));
+    const derived=recorded.length?[]:derivedWorkerGoals(note,enabled,currentGoals);
+    const categories=[...new Set([...recorded,...derived])];
+    return {note,...evidence,categories,recorded,derived,enabled,outcomes:goalOutcomesForWorker(categories,enabled)};
+  });
+  const customGoals=goalEvidence.filter(e=>e.passages.length&&!e.categories.length);
   const goalLabels=currentGoals.concat(customGoals.length?['Other recorded goals']:[]);
   const goalRows=currentGoals.map(label=>{
     const linked=goalEvidence.filter(e=>e.categories.includes(label));
     const outcomes=linked.filter(e=>e.outcomes.has(label)).length;
     return [outcomes,linked.length-outcomes];
   }).concat(customGoals.length?[[0,customGoals.length]]:[]);
-  const goals=workerBars('Goal attainment and maintenance',goalLabels,['Outcome recorded','Goal only'],goalRows,'Current form goal choices. An outcome is counted when a related answer to Enabled is identified in the same shift note. Goal only means no matching Enabled answer was identified. This does not indicate whether the overall plan goal has been completed.',printable,shifts.length);
+  const goals=workerBars('Goal attainment and maintenance',goalLabels,['Outcome recorded','Goal only'],goalRows,'Goal links use the current form’s goal answers, recorded Enabled answers or explicit support tasks. An outcome requires a related Enabled answer in the same shift note. Goal only means a link was identified without a matching outcome. This does not indicate whether the overall plan goal has been completed.',printable,shifts.length);
   const enabledChoices=workerFormChoices('enabled');
   const enabledChart=workerBars('What support enabled',enabledChoices.map(([label])=>label),['Shift notes'],enabledChoices.map(([label])=>[goalEvidence.filter(e=>e.enabled.has(label)).length]),'Counts use the current shift note form’s Enabled choices, including earlier equivalent wording. A note can include several answers. These are recorded outcomes, not a new rating scale.',printable,shifts.length);
   const hours=workerBars('Support hours',months.map(m=>m.label),['Hours'],months.map(m=>[m.known?Number((m.minutes/60).toFixed(2)):null]),'Recorded shift hours only. Months without recorded durations are marked Not recorded.',printable);
@@ -477,14 +518,16 @@ function workerDashboard(selection,year,printable=false){
   const tracker='<section class="pp-support-panel"><h2>Yearly tracker</h2>'+fundingTable(['Month','Shift notes','Recorded hours'],months.map(m=>[m.label,String(m.notes.length),m.known?duration(m.minutes):'Not recorded']))+'</section>';
   const statsHTML=printable?fundingTable(stats.map(([label])=>label),[stats.map(([,value])=>String(value))]):'<div class="pp-support-stats">'+stats.map(([label,value])=>'<div class="pp-support-stat"><span>'+escape(label)+'</span><strong>'+escape(value)+'</strong></div>').join('')+'</div>';
   const evidenceCounts=[
-    ['Goals explicitly recorded',goalEvidence.filter(e=>e.passages.length).length],
+    ['Goals evidenced',goalEvidence.filter(e=>e.passages.length||e.categories.length).length],
     ['Enabled answers recorded',goalEvidence.filter(e=>e.enabled.size>0).length],
     ['Matching goal outcomes recorded',goalEvidence.filter(e=>currentGoals.some(g=>e.outcomes.has(g))).length],
     ['Risks or later concerns recorded',shifts.filter(n=>workerPassages(n,'risk').length).length],
     ['Wellbeing observations recorded',shifts.filter(n=>workerFactors.some(([key])=>workerRating(n,key)!==null)).length],
     ['Shift duration recorded',timed.length]
   ];
-  const coverage='<section class="pp-worker-coverage"><h2>Evidence in the selected notes</h2>'+fundingTable(['Evidence','Shift notes'],evidenceCounts.map(([label,count])=>[label,count+' of '+shifts.length]))+'</section>';
+  const unlinked=goalEvidence.filter(e=>!e.passages.length&&!e.categories.length);
+  const inspection=!printable&&unlinked.length?'<details class="pp-worker-data"><summary>'+escape(plural(unlinked.length,'note')+' without an identified goal link')+'</summary><p>Check the original wording of these notes.</p><p class="pp-support-links">'+unlinked.map(e=>ref(e.note)).join(', ')+'</p></details>':'';
+  const coverage='<section class="pp-worker-coverage"><h2>Evidence in the selected notes</h2>'+fundingTable(['Evidence','Shift notes'],evidenceCounts.map(([label,count])=>[label,count+' of '+shifts.length]))+inspection+'</section>';
   return statsHTML+coverage+(printable?shiftNoteIntroductionHTML():'')+'<div class="pp-worker-review-grid">'+wellbeing+goals+enabledChart+(outcomesSection?'<div class="pp-worker-wide">'+outcomesSection+'</div>':'')+categories+hours+(printable?'':'<div class="pp-worker-wide">'+tracker+'</div>')+'<div class="pp-worker-wide">'+excerpts('risk','Risks without support and later concerns')+'</div></div>';
 }
 const shiftNoteIntroduction = [
@@ -495,7 +538,7 @@ function shiftNoteIntroductionHTML(){return shiftNoteIntroduction.map(text=>'<p 
 function workerPackHTML(props){
   const selection=selectedEvidence(props),shown=packCandidates(props).shifts,selectedCount=shown.filter(n=>props.selectedShifts?.has(n.id)).length;
   const year=props.packYear||reviewPlanYear(props.today);
-  return '<section class="pp-pack" aria-labelledby="pp-title"><header class="pp-head"><h2 id="pp-title" tabindex="-1">Review pack</h2><div class="pp-head-actions"><button type="button" class="button primary" data-personal="pack-download"'+(selection.total&&!props.exporting?'':' disabled')+'>'+(props.exporting?'Preparing PDF':'Download combined PDF')+'</button></div><p class="pp-export-status" data-pack-export-status role="status"></p><p>'+escape(selection.dates.length?'Selected notes: '+dateRange(selection.dates):'No support notes selected for this review period')+'</p></header><details class="pp-picker" data-pr-detail="note-introduction"'+(props.openPanels?.has('note-introduction')?' open':'')+'><summary>How the notes are generated</summary>'+shiftNoteIntroductionHTML()+'</details><div class="pp-support-dashboard">'+workerDashboard(selection,year)+'</div><details class="pp-picker pp-choose" data-pr-detail="evidence"'+(props.evidenceOpen?' open':'')+'><summary id="pp-choose-title">Evidence included, '+selection.total+'</summary><div class="pp-filters"><label>Search<input type="search" data-personal="pack-search" value="'+escape(props.packQuery||'')+'" placeholder="Date, worker or note"></label><label>Source<select data-personal="pack-filter"><option value="all"'+(props.packFilter!=='selected'?' selected':'')+'>All support notes</option><option value="selected"'+(props.packFilter==='selected'?' selected':'')+'>Included evidence</option></select></label></div><div class="pp-bulk"><span>'+selectedCount+' of '+shown.length+' selected here</span><button type="button" class="button" data-personal="pack-select-shown">Select shown</button><button type="button" class="button" data-personal="pack-remove-shown">Remove shown</button><button type="button" class="button" data-personal="pack-clear">Clear selection</button><button type="button" class="button" data-personal="pack-select-all">Include all evidence</button></div><div class="pp-picker-columns">'+(shown.length?'<div class="pp-picker-group"><ul>'+shown.map(n=>shiftCandidate(n,props.selectedShifts?.has(n.id))).join('')+'</ul></div>':'<p class="pp-empty">No matching support notes.</p>')+'</div></details><details class="pp-preview" data-pr-detail="appendix"'+(props.appendixOpen?' open':'')+'><summary id="pp-evidence-title">Original support notes</summary>'+selection.shifts.map(n=>workerEvidence(n,false)).join('')+'</details></section>';
+  return '<section class="pp-pack" aria-labelledby="pp-title"><header class="pp-head"><h2 id="pp-title" tabindex="-1">Review pack</h2><div class="pp-head-actions"><button type="button" class="button primary" data-personal="pack-download"'+(selection.total&&!props.exporting?'':' disabled')+'>'+(props.exporting?'Preparing PDF':'Download combined PDF')+'</button></div><p class="pp-export-status" data-pack-export-status role="status"></p><p>'+escape(selection.dates.length?'Selected notes: '+dateRange(selection.dates):'No support notes selected for this review period')+'</p></header><details class="pp-picker" data-pr-detail="note-introduction"'+(props.openPanels?.has('note-introduction')?' open':'')+'><summary>How the notes are generated</summary>'+shiftNoteIntroductionHTML()+'</details><div class="pp-support-dashboard">'+workerDashboard(selection,year,false,props.today)+'</div><details class="pp-picker pp-choose" data-pr-detail="evidence"'+(props.evidenceOpen?' open':'')+'><summary id="pp-choose-title">Evidence included, '+selection.total+'</summary><div class="pp-filters"><label>Search<input type="search" data-personal="pack-search" value="'+escape(props.packQuery||'')+'" placeholder="Date, worker or note"></label><label>Source<select data-personal="pack-filter"><option value="all"'+(props.packFilter!=='selected'?' selected':'')+'>All support notes</option><option value="selected"'+(props.packFilter==='selected'?' selected':'')+'>Included evidence</option></select></label></div><div class="pp-bulk"><span>'+selectedCount+' of '+shown.length+' selected here</span><button type="button" class="button" data-personal="pack-select-shown">Select shown</button><button type="button" class="button" data-personal="pack-remove-shown">Remove shown</button><button type="button" class="button" data-personal="pack-clear">Clear selection</button><button type="button" class="button" data-personal="pack-select-all">Include all evidence</button></div><div class="pp-picker-columns">'+(shown.length?'<div class="pp-picker-group"><ul>'+shown.map(n=>shiftCandidate(n,props.selectedShifts?.has(n.id))).join('')+'</ul></div>':'<p class="pp-empty">No matching support notes.</p>')+'</div></details><details class="pp-preview" data-pr-detail="appendix"'+(props.appendixOpen?' open':'')+'><summary id="pp-evidence-title">Original support notes</summary>'+selection.shifts.map(n=>workerEvidence(n,false)).join('')+'</details></section>';
 }
 
 export function packHTML(props) {
@@ -521,7 +564,7 @@ export function packHTML(props) {
 export function combinedReviewHTML(props,appendix={markup:'',identity:''}){
   const selection=selectedEvidence(props),{days,records,shifts}=selection;
   if(!selection.total&&(props.workerOnly||!hasReportDraft(props.reportDraft)))return '';
-  if(props.workerOnly)return '<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><title>Support worker shift notes</title></head><body><header><h1>Support worker shift notes</h1>'+(appendix.identity||'')+'<p>Review period: '+escape(reviewPlanLabel(props.packYear||reviewPlanYear(props.today)))+'</p><p>Selected notes: '+escape(dateRange(selection.dates))+'</p></header>'+workerDashboard(selection,props.packYear||reviewPlanYear(props.today),true)+'<section class="review-shift-appendix"><h2>Original support notes</h2>'+(appendix.markup||'')+'</section></body></html>';
+  if(props.workerOnly)return '<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><title>Support worker shift notes</title></head><body><header><h1>Support worker shift notes</h1>'+(appendix.identity||'')+'<p>Review period: '+escape(reviewPlanLabel(props.packYear||reviewPlanYear(props.today),props.today))+'</p><p>Selected notes: '+escape(dateRange(selection.dates))+'</p></header>'+workerDashboard(selection,props.packYear||reviewPlanYear(props.today),true,props.today)+'<section class="review-shift-appendix"><h2>Original support notes</h2>'+(appendix.markup||'')+'</section></body></html>';
   const timed=rows=>rows.filter(hasDuration);
   const time=rows=>timed(rows).length?duration(timed(rows).reduce((sum,row)=>sum+row.minutes,0)):'Not recorded';
   const fullPeriod=fundingTable(['Evidence','Records','Recorded support time'],[
@@ -643,7 +686,7 @@ export function prepareCombinedShiftAppendix(records,{includeForm=true}={}){
     const editLine='<p class="report-form-edit">Add detail or edit wording</p><div class="report-form-blank"></div>';
     const context=key=>{
       const group=contextChoices[key];
-      return question(group.title,choices(group.choices,!!group.single)+editLine);
+      return question(group.title+(key==='goals'?' (required)':''),choices(group.choices,!!group.single)+editLine);
     };
     const step=(num,title,body)=>'<section class="report-form-step"><h3>'+num+'. '+html(title)+'</h3>'+body+'</section>';
     const tasks=taskChoices.map(t=>({'Dog walking':'Myra Care','Social activity':'Socialising','Changed sheets':'Sheet change'}[t]||t));

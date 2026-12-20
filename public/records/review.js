@@ -18,7 +18,7 @@ function monthControl(state) {
   if(state.section==='pack'){
     const yearFor=date=>state.workerOnly?reviewPlanYear(date):date.slice(0,4);
     const years=new Set([yearFor(state.today),state.packYear||yearFor(state.today),...[...(state.packShifts||new Map()).values()].map(r=>yearFor(r.date))]);
-    return '<label class="pr-period"><span class="sr-only">Review year</span><select data-personal="pack-year">'+[...years].sort().reverse().map(year=>'<option value="'+year+'"'+(year===state.packYear?' selected':'')+'>'+(state.workerOnly?reviewPlanLabel(year):year+' year view')+'</option>').join('')+'</select></label>';
+    return '<label class="pr-period"><span class="sr-only">Review year</span><select data-personal="pack-year">'+[...years].sort().reverse().map(year=>'<option value="'+year+'"'+(year===state.packYear?' selected':'')+'>'+(state.workerOnly?reviewPlanLabel(year,state.today):year+' year view')+'</option>').join('')+'</select></label>';
   }
   const current = new Date(state.today.slice(0,7)+'-01T12:00:00Z');
   const months = new Set([state.month,...state.rows.map(row => row.date.slice(0,7)),...(state.goalRiskRecords||[]).map(r=>r.date.slice(0,7)),...(state.shifts||[]).map(r=>r.date.slice(0,7))]);

@@ -470,7 +470,7 @@ test('current worker generated goal wording counts every recorded goal without i
  const goalChart=charts.find(c=>c.labels.includes('Daily activities'));
  assert.deepEqual(goalChart.labels,['Daily activities','Home','Physical health','Communication','Emotional wellbeing','Relationships and community','Professional and creative pursuits','Other recorded goals']);
  assert.deepEqual(goalChart.rows,[[0,2],[0,2],[0,1],[0,2],[0,1],[0,1],[0,1],[0,1]]);
- assert.match(html,/Goals explicitly recorded<\/th><td>10 of 11/);
+ assert.match(html,/Goals evidenced<\/th><td>10 of 11/);
  assert.match(html,/Risks or later concerns recorded<\/th><td>7 of 11/);
 });
 
@@ -528,4 +528,44 @@ test('the current form Enabled choices are shown in form order and counted indep
  assert.equal(goalChart.labels.at(-1),'Other recorded goals');
  assert.ok(!goalChart.labels.includes('Independent living'));
  assert.match(packHTML(props),/What support enabled/);
+});
+
+test('goal evidence links recorded Enabled answers and explicit tasks when no current goal wording is recognised',()=>{
+ const base={date:'2026-12-03',worker:'Worker',minutes:60};
+ const shifts=[
+  {...base,id:'190',text:'Help with personal care kept Georgia safer and protected their physical function.'},
+  {...base,id:'191',text:'I helped with laundry and cleaning and tidying.'},
+  {...base,id:'192',text:'Georgia could get their meaning across with less effort.'},
+  {...base,id:'193',text:'Without support, Georgia could have needed help with laundry.'},
+  {...base,id:'194',text:'This supported Georgia’s goal for everyday communication. Chores and meals took less effort and were safer with help.'}
+ ];
+ const props={...fixture(),workerOnly:true,packYear:'2026',shifts,selectedShifts:new Map(shifts.map(n=>[n.id,n]))};
+ const html=combinedReviewHTML(props,{markup:'Original notes'});
+ const charts=[...html.matchAll(/data-worker-chart="([^"]+)"/g)].map(m=>JSON.parse(m[1].replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&')));
+ const chart=charts.find(c=>c.labels.includes('Daily activities'));
+ assert.deepEqual(chart.rows,[[1,1],[0,1],[1,0],[1,1],[0,0],[0,0],[0,0]]);
+ assert.match(html,/Goals evidenced<\/th><td>4 of 5/);
+ assert.match(html,/Matching goal outcomes recorded<\/th><td>2 of 5/);
+ assert.match(html,/An outcome requires a related Enabled answer/);
+ assert.match(packHTML(props),/1 note without an identified goal link/);
+});
+
+test('new shift note writes require a genuine goal answer at the API boundary',async()=>{
+ const {hasShiftGoal}=await import('../lib/shift-note-goal.mjs');
+ const {createHandler}=await import('../deno-server.mjs');
+ for(const bad of ['',null,{},'none','N/A','no goal today','not applicable','I don’t know'])assert.equal(hasShiftGoal(bad),false,String(bad));
+ for(const good of ['Daily activities','Maintain a safe, stable and suitable home','A specific custom goal'])assert.equal(hasShiftGoal(good),true);
+ let calls=0;
+ const handler=createHandler({apiHandler:async request=>{calls++;return Response.json(await request.json());}});
+ const request=goals=>new Request('https://app.example/api/rpc',{method:'POST',headers:{Origin:'https://app.example',Authorization:'Bearer example','Content-Type':'application/json'},body:JSON.stringify({action:'SUPPORT_APP_submit',args:[{fields:{goals}}]})});
+ const response=await handler(request(''));
+ assert.equal(response.status,400);assert.match((await response.json()).error,/Goal category is required/);assert.equal(calls,0);
+ const valid=await handler(request('Daily activities'));assert.equal(valid.status,200);assert.equal(calls,1);
+});
+test('the active review period ends today and does not chart future months',()=>{
+ const props={...fixture(),workerOnly:true,packYear:'2026',today:'2026-12-13'};
+ const html=combinedReviewHTML(props,{markup:'Original notes'});
+ assert.match(html,/Review period: 12 August 2026 to 13 December 2026/);
+ assert.match(html,/1 to 13 Dec 2026/);
+ assert.doesNotMatch(html,/January 2027|1 to 11 Aug 2027/);
 });
