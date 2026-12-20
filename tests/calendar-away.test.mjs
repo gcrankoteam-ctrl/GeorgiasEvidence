@@ -13,12 +13,13 @@ test('worker absence only suppresses that worker’s regular shift; participant 
  const source=fixture(),c=calendarWithAwayPolicy(source,participant);
  assert.equal(c.events.some(e=>e.id==='r'),false);
  for(const id of ['x','r2','appt','away','owner','resume','done','activity'])assert.ok(c.events.some(e=>e.id===id),id);
- for(const id of ['next','extra']){
+ assert.ok(!c.events.some(e=>e.id==='next'||e.id.startsWith('away-cancelled:next:')));
+ for(const id of ['extra']){
    assert.ok(!c.events.some(e=>e.id===id));
    const cancelled=c.events.find(e=>e.id.startsWith('away-cancelled:'+id+':'));
    assert.equal(cancelled.type,'Cancelled');assert.equal(cancelled.canEdit,false);assert.equal(cancelled.description,'Participant is away');
  }
- assert.match(c.days[1].lines.join(' '),/Worker A - cancelled/);
+ assert.doesNotMatch(c.days[1].lines.join(' '),/Worker A - cancelled|Worker A · 09:00/);
  assert.match(c.days[2].lines.join(' '),/Worker B - cancelled/);
  assert.match(c.days[0].lines.join(' '),/Worker A · 14:00/);
  assert.doesNotMatch(c.days[0].lines.join(' '),/Worker A · 09:00.*Worker A · 14:00/);
@@ -48,7 +49,8 @@ test('server calls the absence policy and app document bypasses old overbroad fi
  const renamed=source.events.find(e=>e.id==='owner');
  renamed.title="Participant and Worker B's trip away";
  const c=calendarWithAwayPolicy(source,participant);
- for(const id of ['next','extra'])assert.ok(c.events.find(e=>e.id.startsWith('away-cancelled:'+id+':')&&e.description==='Participant is away'));
+ assert.ok(!c.events.some(e=>e.id==='next'||e.id.startsWith('away-cancelled:next:')));
+ for(const id of ['extra'])assert.ok(c.events.find(e=>e.id.startsWith('away-cancelled:'+id+':')&&e.description==='Participant is away'));
  assert.ok(c.events.some(e=>e.id==='activity'));
  assert.ok(c.events.some(e=>e.id==='resume'));
  assert.ok(c.events.some(e=>e.id==='done'));
@@ -58,4 +60,16 @@ test('server calls the absence policy and app document bypasses old overbroad fi
  assert.ok(calendarWithAwayPolicy(source,participant).events.some(e=>e.id==='extra'));
  renamed.title='Road trip';renamed.originalPerson=participant;
  assert.ok(calendarWithAwayPolicy(source,participant).events.some(e=>e.id.startsWith('away-cancelled:extra:')));
+ });
+
+ test('overlapping worker and participant absence does not cancel a shift that was already removed',()=>{
+ const a=E('absence','Worker A away','Away','2026-12-18',{until:'2027-03-01'}),p=E('participant',participant+' away','Away','2026-12-22',{until:'2026-12-27'}),r=E('r','Worker A','Regular','2026-12-22'),b=E('b','Worker B','Regular','2026-12-22'),x=E('x','Worker A','Additional','2026-12-22',{time:'13:00'});
+ const source={monthKey:'2026-12',days:[day(22,[a,p,r,b,x])],events:[a,p,r,b,x],labels:[a,p,r,b,x]};
+ const c=calendarWithAwayPolicy(source,participant);
+ assert.ok(c.events.some(e=>e.id==='absence'));
+ assert.ok(!c.events.some(e=>e.id==='r'||e.id.startsWith('away-cancelled:r:')));
+ assert.ok(!c.labels.some(e=>e.id==='r'||e.id.startsWith('away-cancelled-label:r:')));
+ assert.ok(c.events.some(e=>e.id.startsWith('away-cancelled:b:')));
+ assert.ok(c.events.some(e=>e.id.startsWith('away-cancelled:x:')));
+ assert.doesNotMatch(c.days[0].lines.join(' '),/Worker A - cancelled · 09:00/);
  });
