@@ -1,6 +1,7 @@
 import { handover } from './lib/handover.mjs';
 import { handle, drainQueue } from './lib/api-core.mjs';
 import { shiftGoalError } from './lib/shift-note-goal.mjs';
+import { awayPolicyResponse } from './lib/calendar-away.mjs';
 
 const securityHeaders = {
   'Cache-Control': 'no-store',
@@ -84,7 +85,7 @@ export function createHandler({ env = {}, readFile = url => Deno.readFile(url), 
         },{once:true});</script>`;
         page = html.replace('</head>', prepare + '</head>');
       }
-      page = page.replace(/<\/head>/i, '<script src="/wellbeing-report.js" defer></script><script src="/shift-day.js" defer></script></head>');
+      page = page.replace(/<\/head>/i, '<script src="/wellbeing-report.js" defer></script><script src="/shift-day.js" defer></script><script>document.addEventListener("DOMContentLoaded",function(){const previous=window.calendarAwaySuppressed;if(typeof previous==="function")window.calendarAwaySuppressed=function(line,day){if(typeof data!=="undefined"&&data?.calendar?.awayPolicyApplied)return false;return previous.apply(this,arguments);};});</script></head>');
       body = page.includes('src="/ui-invoice-patch.js"') ? page : page.replace(/<\/head>/i, links + '</head>');
     }
     const bytesToHash = typeof body === 'string' ? new TextEncoder().encode(body) : body;
@@ -99,7 +100,7 @@ export function createHandler({ env = {}, readFile = url => Deno.readFile(url), 
         if (pathname === '/api/nightly-handover') return protectedResponse(await handover(request, config));
         const goalError=await shiftGoalError(request);
         if(goalError)return protectedResponse(Response.json({error:goalError},{status:400}));
-        return protectedResponse(await apiHandler(request, config));
+        return protectedResponse(await awayPolicyResponse(await apiHandler(request, config), 'Georgia'));
       } catch {
         return protectedResponse(Response.json({ error: 'The service is temporarily unavailable. Please try again.' }, { status: 503 }));
       }
