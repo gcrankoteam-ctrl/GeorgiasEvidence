@@ -26,10 +26,11 @@
    host=document.createElement('section');host.id='shared-shift-checklist';host.className='panel';host.style.cssText='padding:16px;margin:12px 0;border:1px solid #bdcdd1;border-radius:8px;background:#f4f9f9';
    host.innerHTML='<h2 style="margin:0 0 8px">Today’s to do list</h2><div data-shift-checklist-items></div><p class="note-form-help" data-shift-checklist-status role="status"></p><button type="button" data-shift-checklist-refresh class="button secondary">Refresh tasks</button>';
    host.querySelector('button').onclick=()=>load(true);
-   // Outside wizard fieldsets so it stays visible on every step, even before
-   // selecting the shift date. Never load data for another day.
+   // Place the checklist immediately below the shift name, date and hours.
+   // On other steps the usual wizard hides this first-step section.
+   const basics=form.querySelector('[data-step="0"] .form-grid');
    const progress=form.querySelector('.wizard-progress');
-   if(progress)progress.after(host);else form.prepend(host);
+   if(basics)basics.after(host);else if(progress)progress.after(host);else form.prepend(host);
    lastDate=null;active=false;
   }
   if(date!==lastDate||allowed!==active){
