@@ -228,7 +228,7 @@ function calendarAwayAboveEvents(day){
    .filter(line=>line&&!/^(?:away|missed|cancelled|canceled|no notes?|none|website label:\s*(?:away|missed|cancelled(?:\/missed)?))$/i.test(line))
    .map(line=>line.replace(/^(?:away|missed|cancelled|canceled)\s*[:\-]\s*/i,'').trim())
    .filter(Boolean).join('\n');
-  return '<article class="calendar-away-card calendar-detail-'+kind+'"><p class="calendar-away-name">'+esc(title)+'</p><p class="calendar-away-range">'+esc(calendarAwayDateRange(e))+'</p>'+(note?'<p class="calendar-away-description">'+esc(note)+'</p>':'')+'</article>';
+  return '<article class="calendar-away-card calendar-detail-'+kind+'"><p class="calendar-away-name">'+esc(title)+'</p><p class="calendar-away-range">'+esc(calendarAwayDateRange(e))+'</p>'+(note?'<p class="calendar-away-description">'+esc(note)+'</p>':'')+calendarRenameButton(e)+'</article>';
  }).join('')+'</section>';
 }
 
@@ -337,7 +337,7 @@ function calendarEventInputs(day){
   const supported=String(e.support||'').trim().toLowerCase()==='supported';
   const displayTitle=String(e.title||'Untitled event').trim().replace(/^Rebecca(?:\s*-\s*Psychology)?$/i,'Rebecca - Psychology');
   const borderType=appointmentFunding?appointmentFunding:!isShift&&/^(?:activity|outing|other|other activity|other activities)$/i.test(rawType)?(/^(?:activity|outing)$/i.test(rawType)&&supported?'supported-activity':'other-activity'):isShift&&/^(regular|support|regular shift|support shift|other)$/i.test(rawType)?'shift':/^(additional|additional shift)$/i.test(rawType)?'additional':/^(changed|shift time change)$/i.test(rawType)?'changed':/^(cancelled|missed)$/i.test(rawType)?rawType.toLowerCase():'shift';
-  return '<article class="calendar-event-detail-card calendar-detail-'+borderType+'"><h4 class="calendar-event-detail-heading">'+esc(displayTitle)+'</h4><p class="calendar-event-detail-meta">'+esc(activityHeading||type)+' · '+esc(time||period)+'</p>'+(rows?'<dl class="calendar-event-detail-list">'+rows+'</dl>':'')+(detailsMarkup?'<div class="calendar-event-note calendar-detail-notes"><h5>Details and notes</h5>'+detailsMarkup+'</div>':'')+(e.canEdit?'<div class="calendar-event-actions" style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="button secondary" onclick="openGoogleCalendarInput(\'\','+esc(JSON.stringify(String(e.id||'')))+')">Edit event</button>'+(calendarCanCancelEvent(e)?'<button type="button" class="button secondary" onclick="openCalendarCancellation('+esc(JSON.stringify(String(e.id)))+','+isShift+')">Cancel event</button>':'')+(isShift?calendarAwayButton(e,Number(day.number)):'')+'</div>':'')+'</article>';
+  return '<article class="calendar-event-detail-card calendar-detail-'+borderType+'"><h4 class="calendar-event-detail-heading">'+esc(displayTitle)+'</h4><p class="calendar-event-detail-meta">'+esc(activityHeading||type)+' · '+esc(time||period)+'</p>'+(rows?'<dl class="calendar-event-detail-list">'+rows+'</dl>':'')+(detailsMarkup?'<div class="calendar-event-note calendar-detail-notes"><h5>Details and notes</h5>'+detailsMarkup+'</div>':'')+(e.canEdit?'<div class="calendar-event-actions" style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="button secondary" onclick="openGoogleCalendarInput(\'\','+esc(JSON.stringify(String(e.id||'')))+')">Edit event</button>'+calendarRenameButton({...e,isShift})+(calendarCanCancelEvent(e)?'<button type="button" class="button secondary" onclick="openCalendarCancellation('+esc(JSON.stringify(String(e.id)))+','+isShift+')">Cancel event</button>':'')+(isShift?calendarAwayButton(e,Number(day.number)):'')+'</div>':'')+'</article>';
  };
  return events.length?'<section class="panel calendar-event-details-panel" style="margin-top:16px"><h3>Events ('+events.length+')</h3>'+events.map(display).join('')+'</section>':'';
 }
@@ -360,6 +360,59 @@ function calendarInputDialog(title,body){
  const dialog=document.getElementById('calendar-entry');
  dialog.innerHTML=`<div class="panel-head"><h2>${esc(title)}</h2><button class="textbutton" type="button" onclick="document.getElementById('calendar-entry').close()">Close</button></div>${body}`;
  if(!dialog.open)dialog.showModal();return dialog;
+}
+// Name-only edits use the existing event save with its original ID and ETag.
+// Worker names identify shifts and absences; those stay in the roster/edit flow.
+function calendarCanRenameEvent(event){
+ if(!event?.canEdit||!event.id||!event.etag||event.derivedAwayCancellation)return false;
+ const type=String(event.type||'').trim();
+ if(event.isShift===true)return false;
+ if(/^(?:appointment|non[ -]?ndis appointment|activity|outing|other activit(?:y|ies))$/i.test(type))return true;
+ if(/^other$/i.test(type)&&event.isShift===false)return true;
+ return /^(?:cancelled(?:\/missed)?|canceled|missed)$/i.test(type)&&/^(?:appointment|activity|outing)$/i.test(String(event.originalEventType||''));
+}
+function calendarRenameButton(event){
+ return calendarCanRenameEvent(event)?'<button type="button" class="button secondary" onclick="openCalendarRename('+esc(JSON.stringify(String(event.id)))+')">Rename</button>':'';
+}
+function calendarRenameInput(item,name,requestId){
+ if(!calendarCanRenameEvent(item))throw Error('Refresh the calendar before renaming this event.');
+ const title=String(name||'').trim();
+ if(!title||title.length>200)throw Error('Enter an event name of up to 200 characters.');
+ const allDay=item.allDay===true;
+ // Preserve the original category, timing, support and details, including
+ // all-day ranges and cancellation metadata. Do not create a replacement.
+ return {
+  id:item.id,etag:item.etag,scheduleVersion:item.scheduleVersion||'',requestId,
+  title,type:item.type,day:item.day,until:allDay?item.until||item.day:item.day,
+  allDay,time:allDay?'':item.time||'',hours:allDay?'':item.hours,
+  support:item.support||'',
+  description:String(item.description||item.details||'').split(/\r?\n/).filter(line=>!/^Website label:\s*/i.test(line)).join('\n'),
+  originalDate:item.originalDate||item.day,originalPerson:item.originalPerson||item.title,
+  originalEventType:item.originalEventType||'',covering:false,coverEventId:'',coverEtag:''
+ };
+}
+function openCalendarRename(id){
+ let item=(data?.calendar?.events||[]).find(e=>String(e.id)===String(id));
+ if(item&&/^other$/i.test(String(item.type||''))&&item.isShift!==false){
+  const day=(data?.calendar?.days||[]).find(d=>calendarDateKey(Number(d.number))===item.day);
+  if(day){const model=calendarDayDisplayModel(day);const selected=model.events.find(e=>String(e.id)===String(id));if(selected)item={...item,isShift:model.shifts.includes(selected)};}
+ }
+ if(!calendarCanRenameEvent(item))return;
+ const old=String(item.title||'').trim();
+ const dialog=calendarInputDialog('Rename event',`<form class="form-grid calendar-event-form"><p class="wide">Change the event name only. The date, time, category and details stay the same.</p><label class="form-field wide"><span>Event name</span><input name="title" type="text" value="${esc(old)}" maxlength="200" required></label><p class="wide" role="status" id="direct-result"></p><div class="wide" style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="button secondary" onclick="this.closest('dialog').close()">Keep name</button><button class="button" type="submit">Save name</button></div></form>`);
+ const form=dialog.querySelector('form'),field=form.elements.namedItem('title'),status=form.querySelector('#direct-result');
+ field.focus();field.select();
+ let submittedName='',requestId='';
+ form.onsubmit=event=>{
+  event.preventDefault();if(!form.reportValidity())return;
+  const name=field.value.trim();
+  if(name===old){status.textContent='The event name is unchanged.';return;}
+  if(name!==submittedName){submittedName=name;requestId=crypto.randomUUID();}
+  try{
+   const input=calendarRenameInput(item,name,requestId);
+   saveCalendarInput(form,'SUPPORT_APP_calendarEventSave',input,()=>{calendarEventDrafts.delete(id);persistCalendarEventDrafts();});
+  }catch(error){status.textContent=error.message;}
+ };
 }
 // Cancellation uses the existing version-checked save, never a deletion.
 function calendarCanCancelEvent(event){
@@ -630,3 +683,4 @@ window.loadGoogleCalendarMonth=function loadGoogleCalendarMonth(key){
   banner.hidden=true;setConnectedStatus(calendarData.loadedAt);render();
  }).withFailureHandler(failed).SUPPORT_APP_calendarMonth(key);
 };
+
