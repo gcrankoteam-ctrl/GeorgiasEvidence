@@ -362,10 +362,12 @@ function calendarInputDialog(title,body){
  if(!dialog.open)dialog.showModal();return dialog;
 }
 // Name-only edits use the existing event save with its original ID and ETag.
-// Worker names identify shifts and absences; those stay in the roster/edit flow.
+// Worker names identify regular shifts; those stay in the roster/edit flow.
+// Renaming a real Away event changes the person to whom the absence applies.
 function calendarCanRenameEvent(event){
  if(!event?.canEdit||!event.id||!event.etag||event.derivedAwayCancellation)return false;
  const type=String(event.type||'').trim();
+ if(/^away$/i.test(type))return true;
  if(event.isShift===true)return false;
  if(/^(?:appointment|non[ -]?ndis appointment|activity|outing|other activit(?:y|ies))$/i.test(type))return true;
  if(/^other$/i.test(type)&&event.isShift===false)return true;
@@ -399,7 +401,9 @@ function openCalendarRename(id){
  }
  if(!calendarCanRenameEvent(item))return;
  const old=String(item.title||'').trim();
- const dialog=calendarInputDialog('Rename event',`<form class="form-grid calendar-event-form"><p class="wide">Change the event name only. The date, time, category and details stay the same.</p><label class="form-field wide"><span>Event name</span><input name="title" type="text" value="${esc(old)}" maxlength="200" required></label><p class="wide" role="status" id="direct-result"></p><div class="wide" style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="button secondary" onclick="this.closest('dialog').close()">Keep name</button><button class="button" type="submit">Save name</button></div></form>`);
+ const away=/^away$/i.test(String(item.type||''));
+ const explanation=away?'Change who is marked as away. This changes which shifts the absence rule affects. The away dates and details stay the same.':'Change the event name only. The date, time, category and details stay the same.';
+ const dialog=calendarInputDialog(away?'Rename away event':'Rename event',`<form class="form-grid calendar-event-form"><p class="wide">${esc(explanation)}</p><label class="form-field wide"><span>Event name</span><input name="title" type="text" value="${esc(old)}" maxlength="200" required></label><p class="wide" role="status" id="direct-result"></p><div class="wide" style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="button secondary" onclick="this.closest('dialog').close()">Keep name</button><button class="button" type="submit">Save name</button></div></form>`);
  const form=dialog.querySelector('form'),field=form.elements.namedItem('title'),status=form.querySelector('#direct-result');
  field.focus();field.select();
  let submittedName='',requestId='';

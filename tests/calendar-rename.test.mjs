@@ -18,11 +18,20 @@ test('all day ranges and real cancelled activity metadata survive renaming',()=>
  const x=f.calendarRenameInput(e,'Renamed','request');
  assert.equal(x.type,'Cancelled');assert.equal(x.originalEventType,'Activity');assert.equal(x.originalPerson,'Original');assert.equal(x.until,'2026-12-24');assert.equal(x.time,'');assert.equal(x.hours,'');
 });
-test('read-only, virtual cancellations, shifts and absences are not renamed as ordinary events',()=>{
- for(const item of [{...event,canEdit:false},{...event,etag:''},{...event,derivedAwayCancellation:true},{...event,type:'Regular'},{...event,type:'Away'},{...event,type:'Other',isShift:true}]){
+test('read-only, virtual cancellations, and regular shifts are not renamed as ordinary events',()=>{
+ for(const item of [{...event,canEdit:false},{...event,etag:''},{...event,derivedAwayCancellation:true},{...event,type:'Regular'},{...event,type:'Other',isShift:true}]){
   assert.equal(f.calendarCanRenameEvent(item),false);assert.equal(f.calendarRenameButton(item),'');assert.throws(()=>f.calendarRenameInput(item,'name','request'));
  }
  assert.throws(()=>f.calendarRenameInput(event,'  ','request'));
  assert.throws(()=>f.calendarRenameInput(event,'a'.repeat(201),'request'));
  assert.ok(f.calendarCanRenameEvent({...event,type:'Other',isShift:false}));
+});
+
+test('rename an editable away event preserves its absence dates and category',()=>{
+ const away={...event,title:'Worker A',type:'Away',allDay:true,until:'2026-12-27',isShift:true};
+ assert.equal(f.calendarCanRenameEvent(away),true);
+ assert.match(f.calendarRenameButton(away),/Rename/);
+ const x=f.calendarRenameInput(away,'Worker B','request');
+ assert.equal(x.title,'Worker B');assert.equal(x.type,'Away');assert.equal(x.day,away.day);assert.equal(x.until,away.until);assert.equal(x.allDay,true);
+ assert.match(source,/This changes which shifts the absence rule affects/);
 });
