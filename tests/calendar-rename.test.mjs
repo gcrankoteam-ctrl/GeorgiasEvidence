@@ -32,6 +32,19 @@ test('rename an editable away event preserves its absence dates and category',()
  assert.equal(f.calendarCanRenameEvent(away),true);
  assert.match(f.calendarRenameButton(away),/Rename/);
  const x=f.calendarRenameInput(away,'Worker B','request');
- assert.equal(x.title,'Worker B');assert.equal(x.type,'Away');assert.equal(x.day,away.day);assert.equal(x.until,away.until);assert.equal(x.allDay,true);
+ assert.equal(x.title,'Worker B');assert.equal(x.originalPerson,'Worker B');assert.equal(x.type,'Away');assert.equal(x.day,away.day);assert.equal(x.until,away.until);assert.equal(x.allDay,true);
  assert.match(source,/This changes which shifts the absence rule affects/);
+});
+
+test('away rename confirmation checks both returned event name and person before reporting success',()=>{
+ const prefix=source.slice(0,source.indexOf('function calendarRefreshAfterSavedChange'));
+ const sandbox={calendarLastSaveMessage:'',document:{querySelectorAll:()=>[]}};
+ const check=runInNewContext(prefix+';({set:(x)=>calendarRenameVerification=x,get:()=>calendarLastSaveMessage,check:calendarCheckRenamedEvent})',sandbox);
+ check.set({id:'a',title:'Worker B',away:true,month:'2026-12',attempts:0});
+ check.check({monthKey:'2026-12',events:[{id:'a',title:'Worker A away',originalPerson:'Worker A'}]});
+ assert.match(check.get(),/Waiting/);
+ check.check({monthKey:'2026-12',events:[{id:'a',title:'Worker B away',originalPerson:'Worker A'}]});
+ assert.match(check.get(),/Waiting/);
+ check.check({monthKey:'2026-12',events:[{id:'a',title:'Worker B away',originalPerson:'Worker B'}]});
+ assert.match(check.get(),/Name updated/);
 });

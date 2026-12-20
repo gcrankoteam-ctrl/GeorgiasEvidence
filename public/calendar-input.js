@@ -1,4 +1,17 @@
 const calendarSavedRefreshTimers=[];
+let calendarRenameVerification=null;
+function calendarCheckRenamedEvent(calendar){
+ const pending=calendarRenameVerification;if(!pending||calendar?.monthKey!==pending.month)return;
+ const updated=(calendar.events||[]).find(event=>String(event.id)===pending.id);
+ const normal=value=>String(value||'').replace(/\baway\b/gi,'').replace(/^[\s:()\-]+|[\s:()\-]+$/g,'').trim().toLowerCase();
+ const matches=value=>pending.away?normal(value)===normal(pending.title):String(value||'').trim()===pending.title;
+ if(updated&&matches(updated.title)&&(!pending.away||!updated.originalPerson||matches(updated.originalPerson))){
+  calendarLastSaveMessage='Name updated in Google Calendar.';calendarRenameVerification=null;
+ }else{
+  pending.attempts++;calendarLastSaveMessage=pending.attempts>=4?'Google Calendar has not confirmed the renamed event. Check the event before trying again.':'Rename submitted. Waiting for Google Calendar to return the updated name.';
+ }
+ document.querySelectorAll('.calendar-save-feedback').forEach(el=>el.textContent=calendarLastSaveMessage);
+}
 function calendarRefreshAfterSavedChange(month){
  calendarSavedRefreshTimers.splice(0).forEach(clearTimeout);
  for(const delay of [60000,120000,240000])calendarSavedRefreshTimers.push(setTimeout(()=>{
@@ -380,16 +393,16 @@ function calendarRenameInput(item,name,requestId){
  if(!calendarCanRenameEvent(item))throw Error('Refresh the calendar before renaming this event.');
  const title=String(name||'').trim();
  if(!title||title.length>200)throw Error('Enter an event name of up to 200 characters.');
- const allDay=item.allDay===true;
+ const allDay=item.allDay===true,away=/^away$/i.test(String(item.type||''));
  // Preserve the original category, timing, support and details, including
  // all-day ranges and cancellation metadata. Do not create a replacement.
  return {
   id:item.id,etag:item.etag,scheduleVersion:item.scheduleVersion||'',requestId,
-  title,type:item.type,day:item.day,until:allDay?item.until||item.day:item.day,
+  title,type:item.type,day:item.day,until:allDay||away?item.until||item.day:item.day,
   allDay,time:allDay?'':item.time||'',hours:allDay?'':item.hours,
   support:item.support||'',
   description:String(item.description||item.details||'').split(/\r?\n/).filter(line=>!/^Website label:\s*/i.test(line)).join('\n'),
-  originalDate:item.originalDate||item.day,originalPerson:item.originalPerson||item.title,
+  originalDate:item.originalDate||item.day,originalPerson:away?title:item.originalPerson||item.title,
   originalEventType:item.originalEventType||'',covering:false,coverEventId:'',coverEtag:''
  };
 }
@@ -414,7 +427,10 @@ function openCalendarRename(id){
   if(name!==submittedName){submittedName=name;requestId=crypto.randomUUID();}
   try{
    const input=calendarRenameInput(item,name,requestId);
-   saveCalendarInput(form,'SUPPORT_APP_calendarEventSave',input,()=>{calendarEventDrafts.delete(id);persistCalendarEventDrafts();});
+   saveCalendarInput(form,'SUPPORT_APP_calendarEventSave',input,()=>{
+    calendarRenameVerification={id:String(item.id),title:name,away,month:data?.calendar?.monthKey||String(item.day||'').slice(0,7),requestId,attempts:0};
+    calendarEventDrafts.delete(id);persistCalendarEventDrafts();
+   });
   }catch(error){status.textContent=error.message;}
  };
 }
@@ -632,7 +648,7 @@ function saveCalendarInput(form,action,input,onSaved){
   if(result.saved!==true)return;
   if(onSaved)onSaved();
   if(action==='SUPPORT_APP_calendarEventSave'){
-   calendarLastSaveMessage=result.message||'Event saved. Calendar displays may take a few minutes to refresh.';
+   calendarLastSaveMessage=calendarRenameVerification?.requestId===input.requestId?'Rename submitted. Waiting for Google Calendar to return the updated name.':result.message||'Event saved. Calendar displays may take a few minutes to refresh.';
    form.reset();
    form.querySelector('button[type="submit"]').disabled=true;
    const dialog=document.getElementById('calendar-entry');if(dialog?.open&&dialog.contains(form))dialog.close();
@@ -684,7 +700,7 @@ window.loadGoogleCalendarMonth=function loadGoogleCalendarMonth(key){
    return;
   }
   if(button){button.disabled=false;button.textContent='↻ Refresh';}
-  banner.hidden=true;setConnectedStatus(calendarData.loadedAt);render();
+  banner.hidden=true;setConnectedStatus(calendarData.loadedAt);render();calendarCheckRenamedEvent(calendarData);
  }).withFailureHandler(failed).SUPPORT_APP_calendarMonth(key);
 };
 
