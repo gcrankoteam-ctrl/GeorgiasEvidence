@@ -494,7 +494,7 @@ test('goal attainment uses matching recorded enabled outcomes, not mere goal men
  assert.deepEqual(chart.rows,[[1,1],[1,1],[1,0],[1,1],[1,0],[1,0],[1,0]]);
  assert.match(html,/Recorded goal outcome examples/);
  assert.match(html,/Help with personal care kept Georgia safer and protected their physical function/);
- assert.match(html,/Recorded outcomes do not establish plan goal completion/);
+ assert.match(html,/An outcome does not mean the whole goal was achieved/);
  assert.match(packHTML(props),/Goals and recorded outcomes/);
 });
 
@@ -637,7 +637,7 @@ test('worker functional evidence counts distinct selected notes and separates un
  assert.ok(result.examples.length<=8);
  const props={...fixture(),workerOnly:true,packYear:'2026',shifts:notes,selectedShifts:new Map(notes.filter(n=>n.id!=='e').map(n=>[n.id,n]))};
  for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original shift notes'})]){
-  assert.match(html,/What I needed help with/);
+  assert.match(html,/Other help and safety concerns/);
   assert.match(html,/Where my needs may not have been met/);
   assert.match(html,/Examples from my shift notes/);
   assert.match(html,/What the notes do not tell me/);
@@ -663,9 +663,9 @@ test('unmet needs can be indicated by recorded observations and anticipated conc
  assert.equal(find('Safe movement, transfers and positioning'),undefined);
  const props={...fixture(),workerOnly:true,packYear:'2026',shifts:notes,selectedShifts:new Map(notes.map(n=>[n.id,n]))};
  for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original notes'})]){
-   assert.match(html,/Where my needs may not have been met/);assert.ok(html.indexOf('Where my needs may not have been met')<html.indexOf('Functional difficulties relevant to therapy'));assert.match(html,/Help notes/);assert.match(html,/Concern notes/);assert.doesNotMatch(html,/<th scope="col">Dates<\/th>/);
-   assert.match(html,/May still need help, Personal care, eating and drinking/);
-   assert.match(html,/Help documented, Communication/);
+   assert.match(html,/Where my needs may not have been met/);assert.ok(html.indexOf('Where my needs may not have been met')<html.indexOf('What I managed and what I found difficult'));assert.match(html,/Notes with observations/);assert.match(html,/Notes with concerns/);assert.doesNotMatch(html,/<th scope="col">Dates<\/th>/);
+   assert.match(html,/Personal care, eating and drinking/);
+   assert.match(html,/Communication, choices and being understood/);
    assert.match(html,/Concern after shift, 2 Dec 2026/);
    assert.doesNotMatch(html,/No explicit wording about unmet needs or support intensity/);
    assert.doesNotMatch(html,/Evidence for requested supports/);
@@ -690,9 +690,14 @@ test('submission review prioritises concrete source wording and avoids duplicate
  assert.ok(r.examples.every(e=>e.note.text.includes(e.wording)));
  const props={...fixture(),workerOnly:true,packYear:'2026',shifts:notes,selectedShifts:new Map(notes.map(n=>[n.id,n]))};
  for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original shift notes and blank form'})]){
-  assert.match(html,/Functional difficulties relevant to therapy/);
-  assert.match(html,/Therapy references do not count as therapy sessions/);
-  assert.ok(html.indexOf('Examples from my shift notes')<html.indexOf('What I needed help with'));
+  assert.match(html,/What I managed and what I found difficult/);
+  assert.match(html,/References to these therapies in my shift notes do not mean I have been receiving either regularly/);
+  assert.ok(html.indexOf('Examples from my shift notes')<html.indexOf('Where my needs may not have been met'));
+  assert.ok(html.indexOf('Where my needs may not have been met')<html.indexOf('What I managed and what I found difficult'));
+  assert.ok(html.indexOf('Concerns after the shift')<html.indexOf('<h2>Wellbeing</h2>'));
+  const summary=html.slice(html.indexOf('Examples from my shift notes'),html.indexOf('<h2>Physical function</h2>'));
+  assert.equal(summary.split('I physically assisted Georgia to transfer from the wheelchair because standing was difficult due to pain.').length-1,1);
+  assert.doesNotMatch(summary,/May still need help,|Help documented,/);
   assert.doesNotMatch(html,/Evidence for requested supports/);
  }
 });
@@ -719,9 +724,9 @@ test('capacity evidence distinguishes assistance, independent activity, continui
  assert.ok(r.periods.rows.some(g=>g.name==='Mobility'&&g.early===1&&g.late===1));
  const props={...fixture(),today:'2026-12-21',workerOnly:true,packYear:'2026',shifts:notes,selectedShifts:new Map(notes.map(n=>[n.id,n]))};
  for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original notes and example form'})]){
-  assert.match(html,/Independent means explicitly recorded/);
-  assert.match(html,/Difficulty despite help/);
-  assert.match(html,/Difficulty recorded over time/);
+  assert.match(html,/Independent means workers recorded/);
+  assert.match(html,/Still difficult with help/);
+  assert.match(html,/How often difficulties were recorded/);
   assert.match(html,/Therapy gaps or interruptions recorded/);
   assert.doesNotMatch(html,/<th scope="col">Dates<\/th>/);
  }
