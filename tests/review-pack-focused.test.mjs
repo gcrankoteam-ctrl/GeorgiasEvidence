@@ -644,3 +644,30 @@ test('worker functional evidence counts distinct selected notes and separates un
   assert.doesNotMatch(html,/Evidence for requested supports/);
  }
 });
+
+test('unmet needs can be indicated by recorded observations and anticipated concerns without asserting a shortfall',()=>{
+ const notes=[
+   {id:'a',date:'2026-12-01',text:'I helped Georgia with personal care. Without help, personal care could have been exhausting and less safe.'},
+   {id:'b',date:'2026-12-02',text:'Georgia experienced more pain and fatigue than usual. When I left, I was worried about worsening fatigue and pain.'},
+   {id:'c',date:'2026-12-03',text:'I helped Georgia with laundry. Without help, essential jobs at home might have gone undone.'},
+   {id:'d',date:'2026-12-04',text:'No concerns. Georgia did not need support with mobility.'},
+   {id:'e',date:'2026-12-05',text:'I helped Georgia communicate and be understood.'}
+ ];
+ const r=workerFunctionalEvidence(notes),find=theme=>r.inferredNeeds.find(g=>g.theme===theme);
+ assert.equal(r.intensities.length,0);
+ assert.equal(find('Personal care, eating and drinking').observations.length,1);
+ assert.equal(find('Personal care, eating and drinking').concerns.length,1);
+ assert.equal(find('Managing fatigue, pain and recovery').later.length,1);
+ assert.equal(find('Household tasks and essential routines').concerns.length,1);
+ assert.equal(find('Communication, choices and being understood').concerns.length,0);
+ assert.equal(find('Safe movement, transfers and positioning'),undefined);
+ const props={...fixture(),workerOnly:true,packYear:'2026',shifts:notes,selectedShifts:new Map(notes.map(n=>[n.id,n]))};
+ for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original notes'})]){
+   assert.match(html,/Needs indicated by observations and concerns/);
+   assert.match(html,/Possible unmet need, Personal care, eating and drinking/);
+   assert.match(html,/Continuing need, Communication/);
+   assert.match(html,/Concern after shift, 2 Dec 2026/);
+   assert.doesNotMatch(html,/No explicit wording about unmet needs or support intensity/);
+   assert.doesNotMatch(html,/Evidence for requested supports/);
+ }
+});
