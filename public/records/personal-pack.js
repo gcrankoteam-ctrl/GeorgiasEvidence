@@ -558,7 +558,7 @@ function workerBars(title,labels,series,rows,note,printable,denominator=null,nor
   // For wellbeing, label and counts are short enough to fit on a single line.
   const svgLegend=mixed?series.map((label,i)=>{const x=[4,150,295][i];return '<rect x="'+x+'" y="5" width="12" height="12" rx="2" fill="'+colours[i]+'"/>'+text(x+18,16,label);}).join(''):'';
   const svg='<svg class="pp-functionality-chart pp-worker-pdf-chart" viewBox="0 0 '+w+' '+height+'" role="img" aria-label="'+escape(title)+'">'+svgLegend+svgRows+'</svg>';
-  return '<section class="pp-support-panel pp-worker-chart" data-worker-chart="'+escape(JSON.stringify({labels,series,rows,max,colours,normaliseRows}))+'"><h2>'+escape(title)+'</h2>'+(printable?svg:chartLegend+'<div class="pp-worker-rows" role="group" aria-label="'+escape(title)+'">'+htmlRows+'</div><details class="pp-worker-data"><summary>Recorded counts</summary>'+table+'</details>')+'<p class="pp-funding-note">'+escape(note)+'</p></section>';
+  return '<section class="pp-support-panel pp-worker-chart" data-worker-chart="'+escape(JSON.stringify({labels,series,rows,max,colours,normaliseRows}))+'"><h2>'+escape(title)+'</h2>'+(printable?svg:chartLegend+'<div class="pp-worker-rows" role="group" aria-label="'+escape(title)+'">'+htmlRows+'</div><details class="pp-worker-data"><summary>Recorded counts</summary>'+table+'</details>')+(note?'<p class="pp-funding-note">'+escape(note)+'</p>':'')+'</section>';
 }
 // Count distinct selected shift notes, not inferred events or service claims.
 // Use verbatim sentences for evidence and leave anticipated risks in their own section.
@@ -679,7 +679,7 @@ export function workerFunctionalEvidence(shifts){
 }
 function workerFunctionalEvidenceHTML(shifts,printable,ref,dated){
   const analysis=workerFunctionalEvidence(shifts),range=entries=>dateRange(entries.map(e=>e.note.date).sort());
-  const explanation='Each count is a number of notes, not separate incidents. One note can appear in several rows.';
+  const explanation='Counts are notes, not incidents. A note can appear in several rows.';
   const rows=groups=>groups.map(g=>[g.domain,g.theme,String(g.entries.length),range(g.entries)]);
   const detail=(title,groups)=>!printable&&groups.length?'<details class="pp-worker-data"><summary>'+escape(title)+'</summary>'+groups.map(g=>'<article><h3>'+escape(g.theme)+'</h3><p class="pp-support-links">'+g.entries.map(e=>ref(e.note)).join(', ')+'</p></article>').join('')+'</details>':'';
   const domains=['Mobility','Self-Care','Self-Management','Communication','Social Interaction','Learning'];
@@ -689,14 +689,14 @@ function workerFunctionalEvidenceHTML(shifts,printable,ref,dated){
   const table=findings.length?fundingTable(['Area','Difficulty or help','Notes','Dates'],rows(findings)):'<p>No specific descriptions found.</p>';
   const confirmed=analysis.intensities.length?'<h3>Time, staffing and unfinished tasks</h3>'+fundingTable(['Type','What was recorded','Notes','Dates'],rows(analysis.intensities)):'';
   const allEntries=g=>[...new Map([...g.observations,...g.concerns].map(e=>[e.note.id,e])).values()];
-  const inferred=analysis.inferredNeeds.length?'<p>My workers recorded what I needed help with and what concerned them when I did not have that help. The notes do not always tell me whether I got the help later.</p>'+fundingTable(['Area of need','Help notes','Concern notes','Dates'],analysis.inferredNeeds.map(g=>[(g.concerns.length?'May still need help, ':'Help documented, ')+g.theme,String(g.observations.length),String(g.concerns.length),range(allEntries(g))])):'';
+  const inferred=analysis.inferredNeeds.length?'<p>Concerns indicate possible gaps, not confirmed missed support.</p>'+fundingTable(['Area of need','Help notes','Concern notes','Dates'],analysis.inferredNeeds.map(g=>[(g.concerns.length?'May still need help, ':'Help documented, ')+g.theme,String(g.observations.length),String(g.concerns.length),range(allEntries(g))])):'';
   const needs=inferred+confirmed||'<p>No specific observations or concerns found.</p>';
   // Therapy-related functional evidence, not a recommendation for particular
   // disciplines, hours or treatment frequency. Reuse the observations and
   // concerns already counted and show examples as recorded.
   const therapyThemes=new Set(['Safe movement, transfers and positioning','Personal care, eating and drinking','Managing fatigue, pain and recovery','Managing distress and emotional wellbeing','Communication, choices and being understood','Planning, appointments and remembering tasks']);
   const therapyGroups=analysis.inferredNeeds.filter(g=>therapyThemes.has(g.theme));
-  const therapy=therapyGroups.length?'<section class="pp-support-panel pp-story"><h2>Functional difficulties relevant to therapy</h2><p>What workers recorded about my functioning and help needed. Concerns describe what workers worried might happen. References to therapy are not records of therapy delivered.</p>'+fundingTable(['Area','Observation notes','Concern notes','Dates'],therapyGroups.map(g=>[g.theme,String(g.observations.length),String(g.concerns.length),range(allEntries(g))]))+detail('See the notes about these difficulties',therapyGroups.map(g=>({theme:g.theme,entries:allEntries(g)})))+'</section>':'';
+  const therapy=therapyGroups.length?'<section class="pp-support-panel pp-story"><h2>Functional difficulties relevant to therapy</h2><p>Therapy references do not count as therapy sessions.</p>'+fundingTable(['Area','Observation notes','Concern notes','Dates'],therapyGroups.map(g=>[g.theme,String(g.observations.length),String(g.concerns.length),range(allEntries(g))]))+detail('See the notes about these difficulties',therapyGroups.map(g=>({theme:g.theme,entries:allEntries(g)})))+'</section>':'';
 
   const example=(entry,label)=>'<p><strong>'+escape(label+', '+dated(entry.note))+'</strong></p><p>'+escape(entry.wording)+'</p>'+(!printable?'<p class="pp-support-links">'+ref(entry.note)+'</p>':'');
   const derivedExamples=analysis.inferredNeeds.map(g=>{
@@ -710,9 +710,9 @@ function workerFunctionalEvidenceHTML(shifts,printable,ref,dated){
   const excerpts=analysis.examples.length?'<ol>'+analysis.examples.map(e=>'<li><span>'+escape(dated(e.note)+', '+e.theme)+'</span><p>'+escape(e.wording)+'</p>'+(!printable?'<p>'+ref(e.note)+'</p>':'')+'</li>').join('')+'</ol>':'<p>No specific examples found.</p>';
   const gaps=analysis.gaps.length?fundingTable(['Wording to check','Notes','Dates','Example'],analysis.gaps.map(g=>[g.theme,String(g.entries.length),range(g.entries),dated(g.entries[0].note)+'. '+g.entries[0].wording])):'';
   return '<section class="pp-support-panel pp-story"><h2>Where my needs may not have been met</h2><p class="pp-funding-note">'+escape(explanation)+'</p>'+needs+detail('See all notes about these needs',analysis.inferredNeeds.map(g=>({theme:g.theme,entries:allEntries(g)})))+detail('See the notes about time, staffing and unfinished tasks',analysis.intensities)+'</section>'+therapy+
-  '<section class="pp-support-panel pp-story"><h2>Examples from my shift notes</h2><p>Dated examples of specific difficulties, assistance and what happened. Repeated wording is not included twice.</p>'+excerpts+'</section>'+
+  '<section class="pp-support-panel pp-story"><h2>Examples from my shift notes</h2>'+excerpts+'</section>'+
   '<section class="pp-support-panel pp-story"><h2>What I needed help with</h2>'+table+(absent.length?'<p>Areas not specifically described: '+escape(absent.join(', '))+'.</p>':'')+detail('See the notes about each difficulty',findings)+'</section>'+needEvidence+
-  '<section class="pp-support-panel pp-story"><h2>What the notes do not tell me</h2>'+gaps+'<p>Missing shift duration: '+escape(String(analysis.missingDuration))+' of '+escape(String(shifts.length))+' notes.</p>'+(!analysis.gaps.length?'<p>No commonly vague phrases identified. Other detail may still be missing.</p>':'')+detail('See the complete notes',analysis.gaps)+'</section>';
+  '<section class="pp-support-panel pp-story"><h2>What the notes do not tell me</h2>'+gaps+'<p>Missing shift duration: '+escape(String(analysis.missingDuration))+' of '+escape(String(shifts.length))+' notes.</p>'+(!analysis.gaps.length?'<p>No common vague phrases identified.</p>':'')+detail('See the complete notes',analysis.gaps)+'</section>';
 }
 
 function workerDashboard(selection,year,printable=false,today=null){
@@ -731,7 +731,7 @@ function workerDashboard(selection,year,printable=false,today=null){
   }).filter(m=>m.month<=end.slice(0,7));
   const ratingStates=['Better','Usual','Worse or a challenge'];
   const ratingRows=workerFactors.map(([key])=>ratingStates.map(v=>shifts.filter(n=>workerRating(n,key)===v).length));
-  const wellbeing=workerBars('Wellbeing',workerFactors.map(([,label],i)=>label+' ('+ratingRows[i].reduce((a,b)=>a+b,0)+' of '+shifts.length+')'),ratingStates,ratingRows,'Missing or unclear answers are not counted as usual.',printable,shifts.length,true);
+  const wellbeing=workerBars('Wellbeing',workerFactors.map(([,label],i)=>label+' ('+ratingRows[i].reduce((a,b)=>a+b,0)+' of '+shifts.length+')'),ratingStates,ratingRows,'Missing or unclear answers are excluded.',printable,shifts.length,true);
   const currentGoals=workerFormChoices('goals').map(([label])=>label);
   const goalEvidence=shifts.map(note=>{
     const evidence=goalCategoriesForWorker(note),enabled=enabledAnswersForWorker(note);
@@ -747,11 +747,11 @@ function workerDashboard(selection,year,printable=false,today=null){
     const outcomes=linked.filter(e=>e.outcomes.has(label)).length;
     return [outcomes,linked.length-outcomes];
   }).concat(customGoals.length?[[0,customGoals.length]]:[]);
-  const goals=workerBars('Goals and recorded outcomes',goalLabels,['Outcome recorded','Goal only'],goalRows,'Links to my goals come from workers’ answers or the tasks recorded. Outcomes are counted only where there is a matching answer. This does not indicate whether the overall plan goal has been completed.',printable,shifts.length);
+  const goals=workerBars('Goals and recorded outcomes',goalLabels,['Outcome recorded','Goal only'],goalRows,'Goal links may be inferred from tasks. Recorded outcomes do not establish plan goal completion.',printable,shifts.length);
   const enabledChoices=workerFormChoices('enabled');
-  const enabledChart=workerBars('What support enabled',enabledChoices.map(([label])=>label),['Shift notes'],enabledChoices.map(([label])=>[goalEvidence.filter(e=>e.enabled.has(label)).length]),'What workers said their help enabled. A note can include several answers.',printable,shifts.length);
-  const hours=workerBars('Support hours',months.map(m=>m.label),['Hours'],months.map(m=>[m.known?Number((m.minutes/60).toFixed(2)):null]),'Only hours recorded in my shift notes are counted.',printable);
-  const categories=workerBars('Support breakdown',workerCategories,['Shift notes with evidence'],workerCategories.map(c=>[shifts.filter(n=>workerTags(n).has(c)).length]),'One shift may involve more than one type of help.',printable,shifts.length);
+  const enabledChart=workerBars('What support enabled',enabledChoices.map(([label])=>label),['Shift notes'],enabledChoices.map(([label])=>[goalEvidence.filter(e=>e.enabled.has(label)).length]),'',printable,shifts.length);
+  const hours=workerBars('Support hours',months.map(m=>m.label),['Hours'],months.map(m=>[m.known?Number((m.minutes/60).toFixed(2)):null]),'',printable);
+  const categories=workerBars('Support breakdown',workerCategories,['Shift notes with evidence'],workerCategories.map(c=>[shifts.filter(n=>workerTags(n).has(c)).length]),'',printable,shifts.length);
   const ref=n=>anchor('source-shift-'+n.id,shiftLabel(n),printable);
   const outcomeExamples=currentGoals.flatMap(label=>{
     const groups=new Map();
@@ -787,12 +787,12 @@ function workerDashboard(selection,year,printable=false,today=null){
       return [g.label,count,dated(example.note)+': '+example.wording];
     });
     const sources=!printable&&groups.length?'<details class="pp-worker-data"><summary>View source notes by concern</summary>'+groups.map(g=>'<article><h3>'+escape(g.label)+'</h3><p class="pp-support-links">'+[...g.notes.values()].map(e=>ref(e.note)).join(', ')+'</p></article>').join('')+'</details>':'';
-    return '<section class="pp-support-panel pp-story"><h2>'+escape(title)+'</h2>'+(participantContext?'<p>'+escape(participantContext)+'</p>':'')+'<p class="pp-funding-note">'+escape(description)+'</p>'+(rows.length?fundingTable(['Recorded theme','Shift notes','Example from a dated note'],rows)+sources:'<p class="pp-empty">No explicit wording recorded for this section.</p>')+'</section>';
+    return '<section class="pp-support-panel pp-story"><h2>'+escape(title)+'</h2>'+(participantContext?'<p>'+escape(participantContext)+'</p>':'')+(description?'<p class="pp-funding-note">'+escape(description)+'</p>':'')+(rows.length?fundingTable(['Recorded theme','Shift notes','Example from a dated note'],rows)+sources:'<p class="pp-empty">No explicit wording recorded for this section.</p>')+'</section>';
   };
   const functionalEvidence=workerFunctionalEvidenceHTML(shifts,printable,ref,dated);
-  const physical=renderGroups('Physical function','My workers’ observations of my physical difficulties and help needed. Counts are notes, not therapy sessions.',groupEvidence(physicalThemes,observedPhysicalPassages),String(year)==='2026'?'As at 20 December 2026, I have not been receiving regular physiotherapy or neurophysiotherapy. References to these therapies in my shift notes do not mean I have been receiving either regularly.':'');
-  const risks=renderGroups('Risks without support','What my workers were worried might happen without their help, not incidents.',groupEvidence(riskThemes,n=>workerRiskPassages(n).risk,true));
-  const later=renderGroups('Concerns after the shift','What my workers were worried about when they left.',groupEvidence(laterThemes,n=>workerRiskPassages(n).later,true));
+  const physical=renderGroups('Physical function','',groupEvidence(physicalThemes,observedPhysicalPassages),String(year)==='2026'?'As at 20 December 2026, I have not been receiving regular physiotherapy or neurophysiotherapy. References to these therapies in my shift notes do not mean I have been receiving either regularly.':'');
+  const risks=renderGroups('Risks without support','Anticipated risks, not incidents.',groupEvidence(riskThemes,n=>workerRiskPassages(n).risk,true));
+  const later=renderGroups('Concerns after the shift','',groupEvidence(laterThemes,n=>workerRiskPassages(n).later,true));
   const tracker='<section class="pp-support-panel"><h2>Yearly tracker</h2>'+fundingTable(['Month','Shift notes','Recorded hours'],months.map(m=>[m.label,String(m.notes.length),m.known?duration(m.minutes):'Not recorded']))+'</section>';
   const statsHTML=printable?fundingTable(stats.map(([label])=>label),[stats.map(([,value])=>String(value))]):'<div class="pp-support-stats">'+stats.map(([label,value])=>'<div class="pp-support-stat"><span>'+escape(label)+'</span><strong>'+escape(value)+'</strong></div>').join('')+'</div>';
   const unlinked=goalEvidence.filter(e=>!e.passages.length&&!e.categories.length);
