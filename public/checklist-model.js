@@ -16,7 +16,7 @@
   const updates=new Map();for(const event of events)if(event&&typeof event.text==='string'&&key(event.text)&&event.date<=date&&typeof event.done==='boolean'){if(!updates.has(event.date))updates.set(event.date,[]);updates.get(event.date).push(event);}
   let tasks=new Map();
   function apply(day){const changes=new Map();for(const item of Array.isArray(day.dayChecklist)?day.dayChecklist:[]){const k=key(item?.text);if(!k||!['open','done','removed'].includes(item.state))continue;changes.set(k,item.changedAt||day._savedAt||'');if(item.state==='removed')tasks.delete(k);else tasks.set(k,{text:item.text,done:item.state==='done'});}return changes;}
-  function overlay(when,changes){for(const e of (updates.get(when)||[]).sort((a,b)=>String(a.updated_at).localeCompare(String(b.updated_at)))){const k=key(e.text);if(tasks.has(k)&&String(e.updated_at||'')>=String(changes.get(k)||'')){tasks.set(k,{...tasks.get(k),done:e.done});}}}
+  function overlay(when,changes){for(const e of (updates.get(when)||[]).sort((a,b)=>String(a.updated_at).localeCompare(String(b.updated_at)))){const k=key(e.text);if(e.added===true&&!tasks.has(k)&&String(e.updated_at||'')>String(changes.get(k)||''))tasks.set(k,{text:e.text,done:e.done});if(tasks.has(k)&&String(e.updated_at||'')>=String(changes.get(k)||'')){tasks.set(k,{...tasks.get(k),done:e.done});}}}
   for(const when of [...new Set([...days.keys(),...updates.keys()])].filter(x=>x<date).sort()){
    const entries=days.get(when)||[],changes=new Map();
    for(const day of entries)for(const [k,v] of apply(day))changes.set(k,v);
