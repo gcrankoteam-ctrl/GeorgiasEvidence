@@ -594,8 +594,11 @@ test('physical evidence is prioritised and anticipated risks and later concerns 
  const props={...fixture(),workerOnly:true,packYear:'2026',shifts,selectedShifts:new Map(shifts.map(n=>[n.id,n]))};
  const html=combinedReviewHTML(props,{markup:'All original notes retained'});
  const physical=html.split('<h2>Physical function</h2>')[1].split('</section>')[0];
- const risks=html.split('<h2>Risks without support</h2>')[1].split('</section>')[0];
- const later=html.split('<h2>Concerns after the shift</h2>')[1].split('</section>')[0];
+ const preview=packHTML(props);
+ const risks=preview.split('<h2>Risks without support</h2>')[1].split('</section>')[0];
+ const later=preview.split('<h2>Concerns after the shift</h2>')[1].split('</section>')[0];
+ assert.doesNotMatch(html,/<h2>Risks without support<\/h2>|<h2>Concerns after the shift<\/h2>/);
+ assert.match(html,/Concerns after the shift<\/th>/);
  assert.match(physical,/As at 20 December 2026, I have not been receiving regular physiotherapy or neurophysiotherapy/);
  assert.match(packHTML(props),/I have not been receiving regular physiotherapy or neurophysiotherapy/);
  assert.match(physical,/Physiotherapy and neurophysio references<\/th><td>1/);
@@ -692,7 +695,8 @@ test('submission review prioritises concrete source wording and avoids duplicate
  for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original shift notes and blank form'})]){
   assert.match(html,/What I managed and what I found difficult/);
   assert.match(html,/References to these therapies in my shift notes do not mean I have been receiving either regularly/);
-  assert.ok(html.indexOf('What stands out in my notes')<html.indexOf('Where my needs may not have been met'));
+  assert.ok(html.indexOf('What stands out in my notes')<html.indexOf('How often difficulties were recorded'));
+  assert.ok(html.indexOf('How often difficulties were recorded')<html.indexOf('Where my needs may not have been met'));
   assert.ok(html.indexOf('What I managed and what I found difficult')<html.indexOf('Examples from my shift notes'));
   assert.ok(html.indexOf('Where my needs may not have been met')<html.indexOf('What I managed and what I found difficult'));
   assert.ok(html.indexOf('Concerns after the shift')<html.indexOf('<h2>Wellbeing</h2>'));
@@ -766,12 +770,42 @@ test('overview highlights physical difficulty and distinguishes actual social is
  for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original notes'})]){
   const overview=html.split('<h2>What stands out in my notes</h2>')[1].split('</section>')[0];
   assert.match(overview,/Physical difficulty/);
-  assert.match(overview,/Mobility difficulties were recorded in 3 notes/);
+  assert.match(overview,/Difficulty with mobility was recorded in a larger share of later notes/);
   assert.match(overview,/Social isolation/);
-  assert.match(overview,/Workers recorded isolation or restricted social contact in 1 note/);
-  assert.match(overview,/Workers recorded concerns about isolation in 1 note/);
-  assert.match(overview,/Therapy gaps or interruptions were recorded in 1 note/);
-  assert.match(overview,/from 1 of 3 earlier notes to 2 of 3 later notes/);
-  assert.ok(html.indexOf('What stands out in my notes')<html.indexOf('Where my needs may not have been met'));
+  assert.match(overview,/Workers recorded isolation or restricted social contact/);
+  assert.match(overview,/Workers raised concerns about isolation/);
+  assert.match(overview,/Workers recorded gaps or interruptions in therapy/);
+  assert.doesNotMatch(overview,/\b[0-9]+ notes?\b/);
+  assert.match(html,/Mobility<\/th><td>1 of 3<\/td><td>2 of 3/);
+  assert.match(html,/Isolation or restricted contact<\/th><td>1 of 3<\/td><td>0 of 3/);
+  assert.ok(html.indexOf('What stands out in my notes')<html.indexOf('How often difficulties were recorded'));
+  assert.ok(html.indexOf('How often difficulties were recorded')<html.indexOf('Where my needs may not have been met'));
  }
+});
+
+test('review summary presents trends first and uses one deduplicated collection of at most eight examples',()=>{
+ const texts=[
+  'I physically assisted Georgia to transfer from the wheelchair because standing was difficult due to pain.',
+  'Georgia cancelled physiotherapy because they could not stand to transfer into the car.',
+  'Georgia said they had not spoken to anyone other than support workers for two weeks.',
+  'Georgia needed three verbal prompts to finish dressing.',
+  'Georgia needed four verbal prompts to complete dressing.',
+  'Georgia needed five verbal prompts to complete dressing.',
+  'Georgia needed two workers to transfer from the bed to the wheelchair.',
+  'Georgia had a fall in the bathroom.',
+  'Georgia could not finish walking during the transfer.',
+  'When I left, I was worried about swallowing because Georgia had coughed repeatedly during the meal.',
+  'I physically assisted Georgia to transfer from the wheelchair because standing was difficult due to pain.'
+ ];
+ const shifts=texts.map((text,i)=>({id:String(i),date:'2026-12-'+String(i+1).padStart(2,'0'),worker:'Worker',minutes:60,text}));
+ const props={...fixture(),workerOnly:true,packYear:'2026',shifts,selectedShifts:new Map(shifts.map(n=>[n.id,n]))};
+ const html=combinedReviewHTML(props,{markup:'Complete original notes'});
+ const summary=html.split('<section class="review-shift-appendix">')[0];
+ const examples=summary.split('<h2>Examples from my shift notes</h2>')[1].split('</section>')[0];
+ assert.ok((examples.match(/<article>/g)||[]).length<=8);
+ assert.doesNotMatch(summary,/More examples from my notes|Recorded goal outcome examples|Example from my notes/);
+ assert.equal(summary.split(texts[0]).length-1,1);
+ assert.match(examples,/had not spoken to anyone other than support workers for two weeks/);
+ assert.match(examples,/cancelled physiotherapy because they could not stand/);
+ assert.match(html,/Complete original notes/);
 });
