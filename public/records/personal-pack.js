@@ -585,19 +585,34 @@ export function specificWorkerExample(wording,note){
   const text=String(wording||'').trim();
   if(!text||!String(note?.text||'').includes(text)||/^Recorded .+ rating:/i.test(text))return false;
   if(['goals','enabled'].some(key=>workerFormChoices(key).some(([label,answer])=>[label,answer].some(v=>formNormal(v)===formNormal(text)))))return false;
-  const task=/\b(?:transfer(?:s|red|ring)?|wheelchair|walk(?:ed|ing)?|stand(?:ing|s)?|stood|stairs?|shower(?:ed|ing)?|bath(?:ed|ing)?|dress(?:ed|ing)?|toilet(?:ing)?|swallow(?:ed|ing)?|chok(?:ed|ing|e)|laundry|washing|dishes|sheets|grocery|shopping|(?:food|meal) prepar\w*|prepar\w* (?:food|(?:a |the )?meal)|cook(?:ed|ing)?|eat(?:ing)?|drank|drink(?:ing)?|medication|appointment|physiotherap\w*|neuro[ -]?physio\w*|physio|occupational therapy|speech (?:therapy|pathology)|instructions?|verbal prompts?|phone call|conversation|communicat\w*|outings?)\b/i;
+  const task=/\b(?:transfer(?:s|red|ring)?|wheelchair|walk(?:ed|ing)?|stand(?:ing|s)?|stood|stairs?|shower(?:ed|ing)?|bath(?:ed|ing)?|dress(?:ed|ing)?|toilet(?:ing)?|swallow(?:ed|ing)?|chok(?:ed|ing|e)|laundry|washing|dishes|sheets|grocery|shopping|(?:food|meal) prepar\w*|prepar\w* (?:food|(?:a |the )?meal)|cook(?:ed|ing)?|eat(?:ing)?|drank|drink(?:ing)?|medication|appointment|physiotherap\w*|neuro[ -]?physio\w*|physio|occupational therapy|speech (?:therapy|pathology)|instructions?|verbal prompts?|phone call|conversation|communicat\w*|outings?|visits?|friends?|social (?:contact|connection|events?)|community activities|isolation|isolated)\b/i;
   const actual=/\b(?:unable|could not|couldn['’]t|struggl\w*|difficult\w*|more effort|left unfinished|not completed|cancelled|canceled|missed|took longer|stopped|completed|managed|walked|stood|transferred|showered|dressed|attended|independently|without assistance|without help|needed (?:\w+ ){0,3}(?:repeated|physical|verbal)|(?:physically|verbally) assist\w*|prompted|reminded|guided|held|lifted|steadied|choked|nearly fell|almost fell|had a fall)\b/i;
-  const detail=/\b(?:\d+(?:\.\d+)?\s*(?:hours?|minutes?|times?|steps?|metres?|meters?|workers?)|(?:1|2)\s*:\s*1|two workers|repeatedly|twice|several times|because|due to|after attempting|after trying|during (?:the |a )?(?:transfer|shower|meal|appointment|walk)|from (?:the |a |their )?wheelchair|from (?:the |their )?bed|(?:to|from) the (?:bathroom|toilet|bed|car))\b/i;
-  const factualEvent=/\b(?:had a fall|nearly fell|almost fell|choked(?!\s+up)|fell(?!\s+(?:asleep|ill|behind|short|silent))|sustained (?:an? )?injur\w*)\b/i;
-  const concreteHelp=/\b(?:helped|assisted|supported|accompanied)\b/i.test(text)&&/\b(?:transfer(?:s|red|ring)?|attend(?:ed|ing)? (?:\w+ ){0,2}(?:neuro[ -]?physio\w*|physio\w*|physiotherap\w*|occupational therapy|speech therapy|appointment)|(?:hold|lift|carry|reach|cut|open|pour|stand|walk)\b)\b/i.test(text);
-  const conditional=/\b(?:could have|would have|might have|may have|might need|could (?:fall|choke|become|worsen)|might (?:fall|choke)|without (?:this |the |any )?(?:help|support|assistance)[,;]|if (?:help|support|assistance)|(?:worried|concerned) about|concerns? (?:after|about))\b/i.test(text)||/^Without (?:this |the |any )?(?:help|support|assistance)\b/i.test(text);
-  // Anticipated risks need a specific reason or circumstance. A generic
-  // prediction alone is not an example of something that happened.
-  if(conditional)return task.test(text)&&detail.test(text);
-  if(factualEvent.test(text)&&!/\b(?:no|not|didn't|did not|never)\s+(?:fall|fell|choke|choked|injur\w*)\b/i.test(text))return true;
-  if(concreteHelp)return true;
-  if(task.test(text)&&actual.test(text))return true;
-  return detail.test(text)&&/\b(?:help|assist\w*|support|fatigue|pain|exhaust\w*|distress|safety|difficulty|shift|therapy|therapist)\b/i.test(text)&&/\b(?:needed|required|experienced|could not|reported|observed|stopped|ran out|extended|missed|cancelled|canceled|helped|assisted|struggl\w*)\b/i.test(text);
+  // Require more than a named activity, a broad comparison or a generic
+  // form response. A useful example describes how, how much, or what occurred.
+  const quantity=/\b(?:\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|several|half an?|twice)\s*(?:months?|weeks?|days?|hours?|minutes?|seconds?|times?|steps?|metres?|meters?|workers?|(?:verbal )?prompts?|attempts?|breaks?)\b/i;
+  const repeated=/\b(?:repeatedly|repeated (?:verbal |physical )?(?:prompts?|attempts?|breaks?)|coughed several times|had to stop(?: and rest)?|stopped to rest)\b/i;
+  const observed=/\b(?:coughed|choked(?!\s+up)|spilled|dropped|stumbled|lost (?:their |his |her )?balance|legs? gave way|fell(?!\s+(?:asleep|ill|behind|short|silent))|nearly fell|almost fell|had a fall|vomited|cried|could not (?:finish|stand|walk|swallow|lift|hold|reach|grip|transfer|get|sit|eat|drink)|unable to (?:finish|stand|walk|swallow|lift|hold|reach|grip|transfer|get|sit|eat|drink))\b/i;
+  const mechanism=/\b(?:held|supported|steadied|lifted|guided|positioned) (?:\w+ ){0,5}(?:elbow|arm|hand|leg|shoulder|head|trunk|back|hips?|knees?|cup|spoon)\b|\b(?:cut (?:\w+ ){0,4}(?:food|meal) into|read (?:\w+ ){0,3}instructions? aloud|from (?:the |their )?(?:bed|chair|wheelchair|toilet) to (?:the |their )?(?:bed|chair|wheelchair|toilet|car))\b/i;
+  const setting=/\b(?:during (?:the |a |their )?(?:transfer|shower|meal|appointment|walk)|while (?:\w+ ){0,4}(?:standing|walking|transferring|eating|drinking|dressing|showering|swallowing)|(?:in|on|at|into|out of|to|from) (?:the |their )?(?:bathroom|toilet|kitchen|bedroom|stairs|car|wheelchair|bed|shower|chair))\b/i;
+  const specificCause=/\b(?:because|due to|after|when|while)\b[^.!?]{0,100}\b(?:standing|walking|transferring|swallowing|lifting|gripping|holding|reaching|dressing|showering|choking|coughing|coughed|could not|unable to|lost (?:their )?balance|legs? gave way)\b/i;
+  const physicalImpact=/\b(?:pain|fatigue|exhaust\w*|distress|difficulty|struggl\w*|unable|could not)\b/i;
+  const specificAction=/\b(?:helped|assisted|supported|prompted|guided|held|lifted|steadied|accompanied|needed|required|reported|observed|cancelled|canceled|missed|stopped|ran out|extended|left unfinished|not completed)\b/i;
+  const conditional=/\b(?:could have|would have|might have|may have|might need|could (?:fall|choke|become|worsen)|might (?:fall|choke)|if (?:help|support|assistance)|(?:worried|concerned) (?:about|that)|concerns? (?:after|about))\b/i.test(text)||/^Without (?:this |the |any )?(?:help|support|assistance)\b/i.test(text);
+  const sparseContact=/\b(?:had not|hadn['’]t|has not|hasn['’]t) (?:seen|spoken to|talked to|met|visited) (?:anyone|friends?|family|other people|people outside support)\b/i;
+  if(!conditional&&sparseContact.test(text)&&quantity.test(text))return true;
+  const negatedEvent=/\b(?:no|not|didn't|did not|never)\s+(?:fall|fell|choke|choked|injur\w*)\b/i.test(text);
+  // A prediction is not a specific example unless the note gives the actual
+  // event or observation behind it. Do not infer an incident from a concern.
+  if(conditional)return task.test(text)&&/\b(?:because|after|when)\b/i.test(text)&&observed.test(text)&&(setting.test(text)||repeated.test(text)||quantity.test(text));
+  if(negatedEvent)return false;
+  if(task.test(text)&&(actual.test(text)||specificAction.test(text))){
+    if(quantity.test(text)||repeated.test(text)||mechanism.test(text))return true;
+    if(specificCause.test(text)&&(physicalImpact.test(text)||observed.test(text)))return true;
+    if(observed.test(text)&&setting.test(text))return true;
+  }
+  // A concrete incident, extension or support arrangement can be specific
+  // without fitting one of the functional task keywords.
+  return (observed.test(text)&&setting.test(text))||((quantity.test(text)||mechanism.test(text))&&specificAction.test(text)&&/\b(?:help|assist\w*|support|fatigue|pain|exhaust\w*|distress|safety|difficulty|shift|therapy|therapist|workers?)\b/i.test(text));
 }
 const preferFunctionalEntry=(previous,note,wording)=>!previous||Number(specificWorkerExample(wording,note))>Number(specificWorkerExample(previous.wording,previous.note))||(specificWorkerExample(wording,note)===specificWorkerExample(previous.wording,previous.note)&&functionalExcerptScore(wording)>functionalExcerptScore(previous.wording));
 const strongestFunctionalEntry=entries=>[...entries].filter(e=>specificWorkerExample(e.wording,e.note)).sort((a,b)=>functionalExcerptScore(b.wording)-functionalExcerptScore(a.wording)||b.note.date.localeCompare(a.note.date)||a.wording.length-b.wording.length)[0];
@@ -759,6 +774,51 @@ export function workerCapacityEvidence(shifts){
 function workerFunctionalEvidenceHTML(shifts,printable,ref,dated){
   const analysis=workerFunctionalEvidence(shifts),capacity=workerCapacityEvidence(shifts);
   const explanation='The numbers count shift notes. One note can cover more than one area. Zero means no matching wording was found.';
+  const summary=[];
+  const noteCount=n=>n+' '+(n===1?'note':'notes');
+  const movement=analysis.inferredNeeds.find(g=>g.theme==='Safe movement, transfers and positioning');
+  const fatiguePain=analysis.inferredNeeds.find(g=>g.theme==='Managing fatigue, pain and recovery');
+  const physicalNotes=new Set([...(movement?.observations||[]),...(fatiguePain?.observations||[])].map(e=>e.note.id));
+  const mobility=capacity.groups.find(g=>g.name==='Mobility');
+  if(physicalNotes.size||mobility?.difficulty.size)summary.push('Physical difficulty. '+[mobility?.difficulty.size?'Mobility difficulties were recorded in '+noteCount(mobility.difficulty.size):movement?.observations.length?'Help or difficulties with movement, transfers or physical safety were described in '+noteCount(movement.observations.length):'',fatiguePain?.observations.length?'Fatigue, pain or recovery were described in '+noteCount(fatiguePain.observations.length):'',mobility?.despite.size?'Mobility remained difficult despite help in '+noteCount(mobility.despite.size):''].filter(Boolean).join('. ')+'.');
+  // Explicit isolation is distinct from broader social support or a goal to
+  // reduce future isolation. Count observations and concerns separately.
+  const isolationObserved=new Set(),isolationConcern=new Set();
+  const isolation=/\b(?:isolat\w*|social withdrawal|socially withdrawn|no social contact|loss of social contact|(?:had not|hadn['’]t|has not|hasn['’]t) (?:seen|spoken to|talked to|met|visited) (?:anyone|friends?|family|other people))\b/i;
+  const actualIsolation=/\b(?:felt isolated|was (?:socially )?isolated|became (?:socially )?isolated|had become (?:socially )?isolated|experienced (?:social )?isolation|reported (?:feeling |being )?(?:socially )?isolated|reported (?:social )?isolation|had no social contact|had withdrawn socially|was socially withdrawn|(?:had not|hadn['’]t|has not|hasn['’]t) (?:seen|spoken to|talked to|met|visited) (?:anyone|friends?|family|other people))\b/i;
+  const possibleIsolation=/\b(?:without (?:this |the |any )?(?:help|support|assistance)|risk|worried|concern\w*)\b|\b(?:could|might|would)\b[^.!?]{0,75}\b(?:isolat\w*|social withdrawal|no social contact)\b/i;
+  const negativeIsolation=/\b(?:not|no longer|never) (?:felt |feeling |been |be |socially )?isolated\b/i;
+  for(const n of shifts){
+    const anticipated=workerRiskPassages(n);
+    const concernText=new Set([...anticipated.risk,...anticipated.later]);
+    for(const sentence of String(n.text||'').split(/\n+|(?<=[.!?])\s+/).map(v=>v.trim()).filter(Boolean)){
+      if(!isolation.test(sentence)||negativeIsolation.test(sentence))continue;
+      if(concernText.has(sentence)||possibleIsolation.test(sentence)){
+        if(!/\b(?:goals? (?:of|for|to)|supported .*?goals?|no (?:risk|concern)|not (?:worried|concerned))\b/i.test(sentence))isolationConcern.add(n.id);
+      }else if(actualIsolation.test(sentence))isolationObserved.add(n.id);
+    }
+    if([...concernText].some(v=>isolation.test(v)&&!negativeIsolation.test(v)&&!/\b(?:no (?:risk|concern)|not (?:worried|concerned))\b/i.test(v)))isolationConcern.add(n.id);
+  }
+  if(isolationObserved.size||isolationConcern.size)summary.push('Social isolation. '+[isolationObserved.size?'Workers recorded isolation or restricted social contact in '+noteCount(isolationObserved.size):'',isolationConcern.size?'Workers recorded concerns about isolation without or between support in '+noteCount(isolationConcern.size):''].filter(Boolean).join('. ')+'.');
+  const social=analysis.inferredNeeds.find(g=>g.theme==='Social connection and community access');
+  if(social?.observations.length||social?.concerns.length)summary.push('Social connection and community access. '+[social.observations.length?'Help or difficulties were recorded in '+noteCount(social.observations.length):'',social.concerns.length?'Concerns were recorded in '+noteCount(social.concerns.length):''].filter(Boolean).join('. ')+'.');
+  const recurring=[...analysis.inferredNeeds].filter(g=>![movement?.theme,fatiguePain?.theme,social?.theme].includes(g.theme)).filter(g=>g.observations.length).sort((a,b)=>b.observations.length-a.observations.length||b.concerns.length-a.concerns.length).slice(0,3);
+  if(recurring.length)summary.push('My workers most often recorded difficulties or help with '+recurring.map(g=>g.theme.toLowerCase()+' ('+noteCount(g.observations.length)+')').join(', ')+'.');
+  const concerns=[...analysis.inferredNeeds].filter(g=>g.concerns.length&&g.theme!==social?.theme).sort((a,b)=>b.concerns.length-a.concerns.length).slice(0,2);
+  if(concerns.length)summary.push('Their most frequent concerns were about '+concerns.map(g=>g.theme.toLowerCase()+' ('+noteCount(g.concerns.length)+')').join(' and ')+'.');
+  const continued=[...capacity.groups].filter(g=>g.despite.size&&g.name!=='Mobility').sort((a,b)=>b.despite.size-a.despite.size);
+  if(continued.length)summary.push('Even with help, difficulty was recorded with '+continued.slice(0,2).map(g=>g.name.toLowerCase()+' ('+noteCount(g.despite.size)+')').join(' and ')+'.');
+  const recorded=analysis.intensities.filter(g=>g.domain==='Unmet need').slice(0,2);
+  if(recorded.length)summary.push('Workers also recorded '+recorded.map(g=>g.theme.toLowerCase()+' ('+noteCount(g.entries.length)+')').join(' and ')+'.');
+  const therapyGap=capacity.changes.find(g=>g.label==='Therapy gaps or interruptions recorded');
+  if(therapyGap)summary.push('Therapy gaps or interruptions were recorded in '+noteCount(therapyGap.entries.length)+'.');
+  const time=capacity.periods;
+  if(time&&time.early.length>=3&&time.late.length>=3){
+    const difference=r=>r.late/time.late.length-r.early/time.early.length;
+    const biggest=[...time.rows].filter(r=>r.early+r.late>=2&&Math.abs(difference(r))>=0.1).sort((a,b)=>Math.abs(difference(b))-Math.abs(difference(a)))[0];
+    if(biggest)summary.push('The largest change in how often difficulties were recorded was in '+biggest.name.toLowerCase()+', from '+biggest.early+' of '+time.early.length+' earlier notes to '+biggest.late+' of '+time.late.length+' later notes.');
+  }
+  const overview=summary.length?'<section class="pp-support-panel pp-story"><h2>What stands out in my notes</h2><ul>'+summary.map(line=>{const label=/^(Physical difficulty|Social isolation|Social connection and community access)\. /.exec(line);return '<li>'+(label?'<strong>'+escape(label[1])+'.</strong> '+escape(line.slice(label[0].length)):escape(line))+'</li>';}).join('')+'</ul></section>':'';
   const rows=groups=>groups.map(g=>[g.domain,g.theme,String(g.entries.length)]);
   const detail=(title,groups)=>!printable&&groups.length?'<details class="pp-worker-data"><summary>'+escape(title)+'</summary>'+groups.map(g=>'<article><h3>'+escape(g.theme)+'</h3><p class="pp-support-links">'+g.entries.map(e=>ref(e.note)).join(', ')+'</p></article>').join('')+'</details>':'';
   const domains=['Mobility','Self-Care','Self-Management','Communication','Social Interaction','Learning'];
@@ -806,8 +866,7 @@ function workerFunctionalEvidenceHTML(shifts,printable,ref,dated){
   const needEvidence=supportEvidence?(printable?'<section><h3>More examples from my notes</h3>'+supportEvidence+'</section>':'<details class="pp-worker-data"><summary>More examples from my notes</summary>'+supportEvidence+'</details>'):'';
   const excerpts=analysis.examples.length?analysis.examples.map(e=>'<article><p><strong>'+escape(dated(e.note)+', '+e.theme)+'</strong></p><p>'+escape(e.wording)+'</p>'+(!printable?'<p class="pp-support-links">'+ref(e.note)+'</p>':'')+'</article>').join(''):'<p>No specific examples found.</p>';
   const gaps=analysis.gaps.length?fundingTable(['Wording to check','Notes'],analysis.gaps.map(g=>[g.theme,String(g.entries.length)])):'';
-  return (analysis.examples.length?'<section class="pp-support-panel pp-story"><h2>Examples from my shift notes</h2>'+excerpts+'</section>':'')+
-  '<section class="pp-support-panel pp-story"><h2>Where my needs may not have been met</h2><p class="pp-funding-note">'+escape(explanation)+'</p>'+needs+detail('See all notes about these needs',analysis.inferredNeeds.map(g=>({theme:g.theme,entries:allEntries(g)})))+detail('See the notes about time, staffing and unfinished tasks',analysis.intensities)+'</section>'+therapy+
+  return overview+'<section class="pp-support-panel pp-story"><h2>Where my needs may not have been met</h2><p class="pp-funding-note">'+escape(explanation)+'</p>'+needs+detail('See all notes about these needs',analysis.inferredNeeds.map(g=>({theme:g.theme,entries:allEntries(g)})))+detail('See the notes about time, staffing and unfinished tasks',analysis.intensities)+'</section>'+therapy+(analysis.examples.length?'<section class="pp-support-panel pp-story"><h2>Examples from my shift notes</h2>'+excerpts+'</section>':'')+
   (table?'<section class="pp-support-panel pp-story"><h2>Other help and safety concerns</h2>'+table+detail('See the notes about each difficulty',findings)+'</section>':'')+needEvidence+
   (gaps||analysis.missingDuration?'<section class="pp-support-panel pp-story"><h2>What the notes do not tell me</h2>'+gaps+(analysis.missingDuration?'<p>Shift length was missing from '+escape(String(analysis.missingDuration))+' of '+escape(String(shifts.length))+' notes.</p>':'')+detail('See the complete notes',analysis.gaps)+'</section>':'');
 }
