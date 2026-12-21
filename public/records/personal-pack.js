@@ -588,6 +588,25 @@ export function workerFunctionalEvidence(shifts){
   const vague=/\b(?:had a (?:bad|rough|good|great) day|not themselves|was (?:fine|okay|ok|unwell)|seemed (?:off|fine|okay|ok)|did well|no issues|all good|supported as needed|helped with everything)\b/i;
   const hypothetical=/\b(?:without (?:this |the |any )?(?:help|support|assistance)|if (?:there (?:was|were)|support|help|assistance)|could have|would have|might have|may have|could (?:increase|worsen|become|fall|choke)|might (?:need|fall|choke)|at risk of|risk of|was (?:worried|concerned)|risks? (?:included|of)|concerns? (?:after|about)|goals? (?:of|for|to)|supported .*?goals?)\b/i;
   const negated=/\b(?:no (?:falls?|injur(?:y|ies)|incidents?|difficulty|difficulties|pain|fatigue|help|assistance|support|distress)|(?:fall|injury|incident|assistance|support|help) (?:was|were) not (?:needed|required|recorded|observed)|did not (?:fall|choke|need|require)|didn['’]t (?:fall|choke|need|require)|without (?:difficulty|pain|assistance|help)|independently without|no longer needed)\b/i;
+  // Concerns are not confirmed events. Pair them with recorded observations
+  // where available, and describe the possible gap rather than assert it occurred.
+  const needThemes=[
+    ['Safe movement, transfers and positioning',/\b(?:mobility|movement|walking|standing|balance|transfers?|positioning|wheelchair|falls?|fell|injur(?:y|ies)|physical safety|health and safety|physical function|physical decline|physical deterioration)\b/i],
+    ['Personal care, eating and drinking',/\b(?:self[- ]care|personal care|shower(?:ing)?|bath(?:ing)?|dress(?:ing)?|toilet(?:ing)?|meals?|eating|drinking|swallow(?:ing)?|choking|choked|nutrition|hydration|food and fluids|food preparation)\b/i],
+    ['Household tasks and essential routines',/\b(?:household|domestic|chores|essential (?:jobs|tasks)|daily tasks|laundry|cleaning|tidying|dishes|routines?|home becoming harder)\b/i],
+    ['Managing fatigue, pain and recovery',/\b(?:fatigue|exhaust\w*|energy|endurance|stamina|pain|physical strain|sleep|pacing|rest)\b/i],
+    ['Managing distress and emotional wellbeing',/\b(?:distress|overwhelm\w*|anxiety|mood|mental health|emotional regulation|motivation|crisis)\b/i],
+    ['Communication, choices and being understood',/\b(?:communicat\w*|misunderstand\w*|being understood|meaning across|point across|less say|autonomy|choices|control)\b/i],
+    ['Social connection and community access',/\b(?:social|community|relationships?|isolation|isolated|withdrawal|outings?|participation)\b/i],
+    ['Planning, appointments and remembering tasks',/\b(?:planning|organis\w*|organiz\w*|appointments?|admin(?:istration|istrative tasks)?|thinking|cognition|remember(?:ing)?|memory|instructions?|learning)\b/i],
+    ['Continued help after the shift',/\b(?:more (?:help|support)|additional (?:help|support)|next day|support (?:required|needed) later|after the shift|between shifts)\b/i]
+  ];
+  const possibleNeeds=new Map();
+  const addNeed=(theme,kind,note,wording)=>{
+    const group=possibleNeeds.get(theme)||{theme,observations:new Map(),concerns:new Map(),later:new Map()};
+    if(!group[kind].has(note.id))group[kind].set(note.id,{note,wording});
+    possibleNeeds.set(theme,group);
+  };
   const findings=new Map(),intensities=new Map(),gaps=new Map(),examples=new Map();
   const add=(map,domain,theme,note,wording)=>{
     const key=domain+'|'+theme,group=map.get(key)||{domain,theme,notes:new Map()};
@@ -600,7 +619,17 @@ export function workerFunctionalEvidence(shifts){
   };
   for(const note of shifts){
     const segments=[...new Set(String(note.text||'').split(/\n+|(?<=[.!?])\s+/).map(v=>v.trim()).filter(Boolean))];
-    const anticipated=new Set([...workerRiskPassages(note).risk,...workerRiskPassages(note).later]);
+    const recordedConcerns=workerRiskPassages(note);
+    const anticipated=new Set([...recordedConcerns.risk,...recordedConcerns.later]);
+    const validConcern=wording=>!/^(?:no (?:concerns?|risks?)|none|not applicable|n\/?a)[.!]?$/i.test(wording)&&!/\b(?:no (?:concerns?|risks?) (?:about|of)|not (?:worried|concerned)|no longer (?:worried|concerned))\b/i.test(wording);
+    // Some edits use a concern outside the standard form wording.
+    const extraConcerns=segments.filter(wording=>hypothetical.test(wording)&&/\b(?:without (?:this |the |any )?(?:help|support|assistance)|concern|worried|at risk|risk of|might need)\b/i.test(wording)&&!/\bgoals?\b/i.test(wording));
+    const observations=[...new Set([...segments,...observedPhysicalPassages(note)])].filter(wording=>!hypothetical.test(wording)&&!negated.test(wording)&&!anticipated.has(wording)&&!extraConcerns.includes(wording)&&(barrier.test(wording)||/\b(?:worse or a challenge|more difficulty|lower energy|lower mood|higher anxiety|became distressed)\b/i.test(wording)));
+    for(const [theme,pattern] of needThemes){
+      for(const wording of observations)if(pattern.test(wording))addNeed(theme,'observations',note,wording);
+      for(const wording of [...recordedConcerns.risk,...extraConcerns])if(validConcern(wording)&&pattern.test(wording))addNeed(theme,'concerns',note,wording);
+      for(const wording of recordedConcerns.later)if(validConcern(wording)&&pattern.test(wording)){addNeed(theme,'concerns',note,wording);addNeed(theme,'later',note,wording);}
+    }
     for(const wording of segments){
       if(vague.test(wording))add(gaps,'Detail missing','Vague wording to check',note,wording);
       if(hypothetical.test(wording)||negated.test(wording)||anticipated.has(wording))continue;
@@ -620,7 +649,11 @@ export function workerFunctionalEvidence(shifts){
   for(const item of ranked)if(!usedThemes.has(item.theme)&&representative.length<8){usedThemes.add(item.theme);representative.push(item);}
   for(const item of ranked)if(representative.length<8&&!representative.includes(item))representative.push(item);
   const order=map=>[...map.values()].map(g=>({...g,entries:[...g.notes.values()].sort((a,b)=>a.note.date.localeCompare(b.note.date))})).sort((a,b)=>b.entries.length-a.entries.length||a.domain.localeCompare(b.domain)||a.theme.localeCompare(b.theme));
-  return {findings:order(findings),intensities:order(intensities),gaps:order(gaps),examples:representative,missingDuration:shifts.filter(n=>!hasDuration(n)).length};
+  const inferredNeeds=[...possibleNeeds.values()].map(g=>{
+    const sorted=map=>[...map.values()].sort((a,b)=>a.note.date.localeCompare(b.note.date));
+    return {theme:g.theme,observations:sorted(g.observations),concerns:sorted(g.concerns),later:sorted(g.later)};
+  }).sort((a,b)=>b.concerns.length-a.concerns.length||b.observations.length-a.observations.length||a.theme.localeCompare(b.theme));
+  return {findings:order(findings),intensities:order(intensities),inferredNeeds,gaps:order(gaps),examples:representative,missingDuration:shifts.filter(n=>!hasDuration(n)).length};
 }
 function workerFunctionalEvidenceHTML(shifts,printable,ref,dated){
   const analysis=workerFunctionalEvidence(shifts),range=entries=>dateRange(entries.map(e=>e.note.date).sort());
@@ -630,7 +663,12 @@ function workerFunctionalEvidenceHTML(shifts,printable,ref,dated){
   const domains=['Mobility','Self-Care','Self-Management','Communication','Social Interaction','Learning'];
   const absent=domains.filter(d=>!analysis.findings.some(g=>g.domain===d));
   const table=analysis.findings.length?fundingTable(['Functional domain or observation','Recorded barrier or assistance','Shift notes','Date range'],rows(analysis.findings)):'<p>No matching factual descriptions identified.</p>';
-  const needs=analysis.intensities.length?fundingTable(['Type','Recorded need or intensity','Shift notes','Date range'],rows(analysis.intensities))+'<ul>'+analysis.intensities.map(g=>'<li>'+escape(g.theme)+': '+escape(dated(g.entries[0].note)+'. '+g.entries[0].wording)+'</li>').join('')+'</ul>':'<p>No explicit wording about unmet needs or support intensity was identified. This does not establish that all needs were met.</p>';
+  const confirmed=analysis.intensities.length?'<h3>Explicitly recorded gaps and intensity</h3>'+fundingTable(['Type','Recorded need or intensity','Shift notes','Date range'],rows(analysis.intensities))+'<ul>'+analysis.intensities.map(g=>'<li>'+escape(g.theme)+': '+escape(dated(g.entries[0].note)+'. '+g.entries[0].wording)+'</li>').join('')+'</ul>':'';
+  const inferred=analysis.inferredNeeds.length?'<h3>Needs indicated by observations and concerns</h3><p>Workers’ observations indicate continuing support needs. Concerns about what may happen without help, or after a shift, indicate possible unmet needs. They do not confirm that support was unavailable or that harm occurred. The examples below show the basis for each interpretation.</p>'+fundingTable(['Need indicated','Observation notes','Concern notes','Dated evidence'],analysis.inferredNeeds.map(g=>{
+    const examples=[g.observations.length?'Observation, '+dated(g.observations[0].note)+'. '+g.observations[0].wording:'',g.concerns.length?(g.later.length?'Concern after shift, '+dated(g.later[0].note)+'. '+g.later[0].wording:'Concern without support, '+dated(g.concerns[0].note)+'. '+g.concerns[0].wording):''].filter(Boolean);
+    return [(g.concerns.length?'Possible unmet need, ':'Continuing need, ')+g.theme,String(g.observations.length),String(g.concerns.length),examples.join(' ')]; 
+  }))+detail('View source notes for indicated needs',analysis.inferredNeeds.map(g=>({theme:g.theme,entries:[...new Map([...g.observations,...g.concerns].map(e=>[e.note.id,e])).values()]}))):'';
+  const needs=confirmed+inferred||'<p>No specific observations or concerns matching these needs were identified in the selected notes.</p>';
   const excerpts=analysis.examples.length?'<ol>'+analysis.examples.map(e=>'<li><p><strong>'+escape(dated(e.note)+' '+e.theme)+'</strong></p><p>'+escape(e.wording)+'</p>'+(!printable?'<p>'+ref(e.note)+'</p>':'')+'</li>').join('')+'</ol>':'<p>No matching specific excerpts identified.</p>';
   const gaps=analysis.gaps.length?fundingTable(['Wording to check','Shift notes','Date range','Example from a dated note'],analysis.gaps.map(g=>[g.theme,String(g.entries.length),range(g.entries),dated(g.entries[0].note)+'. '+g.entries[0].wording])):'<p>No matching vague phrases identified. This is not a completeness check.</p>';
   return '<section class="pp-support-panel pp-story"><h2>Functional barriers and assistance</h2><p class="pp-funding-note">'+escape(explanation)+'</p>'+table+(absent.length?'<p>Domains with no matching wording identified: '+escape(absent.join(', '))+'.</p>':'')+detail('View notes by functional barrier',analysis.findings)+'</section>'+
