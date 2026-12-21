@@ -434,7 +434,7 @@ test('worker-only year exports the original selected notes and worker wellbeing 
  assert.match(html,/I created this system because I was finding that shift notes/);
  assert.ok(html.indexOf('These shift notes are partially auto-generated')<html.indexOf('<h2>Wellbeing</h2>'));
  const app=packHTML(props);
- assert.match(app,/How the notes are generated/);assert.match(app,/The NDIA describes support logs/);assert.match(html,/Documentation by support type/);assert.match(html,/not verified payment claims/);assert.match(app,/pp-worker-counts/);
+ assert.match(app,/How the notes are generated/);assert.doesNotMatch(app,/The NDIA describes support logs|NDIA guidance|Documentation by support type/);assert.doesNotMatch(html,/The NDIA describes support logs|NDIA guidance|Documentation by support type/);assert.match(app,/pp-worker-counts/);
  assert.doesNotMatch(app,/Evidence in the selected notes|Goals evidenced|Enabled answers recorded|Matching goal outcomes recorded|Risks or later concerns recorded|Wellbeing observations recorded|Shift duration recorded/);
  assert.doesNotMatch(html,/Evidence in the selected notes|Goals evidenced|Enabled answers recorded|Matching goal outcomes recorded|Risks or later concerns recorded|Wellbeing observations recorded|Shift duration recorded/);
  assert.match(html,/Worse or a challenge: 1/);assert.match(html,/Not recorded/);
