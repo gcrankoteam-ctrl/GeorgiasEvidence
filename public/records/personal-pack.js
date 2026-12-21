@@ -560,6 +560,85 @@ function workerBars(title,labels,series,rows,note,printable,denominator=null,nor
   const svg='<svg class="pp-functionality-chart pp-worker-pdf-chart" viewBox="0 0 '+w+' '+height+'" role="img" aria-label="'+escape(title)+'">'+svgLegend+svgRows+'</svg>';
   return '<section class="pp-support-panel pp-worker-chart" data-worker-chart="'+escape(JSON.stringify({labels,series,rows,max,colours,normaliseRows}))+'"><h2>'+escape(title)+'</h2>'+(printable?svg:chartLegend+'<div class="pp-worker-rows" role="group" aria-label="'+escape(title)+'">'+htmlRows+'</div><details class="pp-worker-data"><summary>Recorded counts</summary>'+table+'</details>')+'<p class="pp-funding-note">'+escape(note)+'</p></section>';
 }
+// Count distinct selected shift notes, not inferred events or service claims.
+// Use verbatim sentences for evidence and leave anticipated risks in their own section.
+export function workerFunctionalEvidence(shifts){
+  const domains=[
+    ['Mobility','Movement, transfers or positioning',/\b(?:walk(?:ing)?|standing|mobility|movement|balance|transfers?|positioning|wheelchair|stairs|getting (?:up|out of bed))\b/i],
+    ['Self-Care','Personal care, eating or drinking',/\b(?:personal care|self[- ]care|shower(?:ing)?|bath(?:ing)?|dress(?:ing|ed)?|toilet(?:ing)?|eating|drinking|swallowing|mealtimes?|meal preparation|prepar(?:e|ing) (?:food|meals?))\b/i],
+    ['Self-Management','Household tasks, planning or routines',/\b(?:household|domestic|laundry|cleaning|dishes|chores|organis(?:ing|ation)|organiz(?:ing|ation)|planning|admin(?:istration| tasks)?|appointments?|routine|medication|thinking)\b/i],
+    ['Communication','Expressing or understanding information',/\b(?:communicat\w*|being understood|get(?:ting)? (?:their|my) (?:meaning|point) across|speech|understand(?:ing)?)\b/i],
+    ['Social Interaction','Social or community participation',/\b(?:social|community|relationships?|interaction|outings?|visits?|socialis(?:e|ing)|socializ(?:e|ing))\b/i],
+    ['Learning','Learning, remembering or following instructions',/\b(?:learn(?:ing|ed)?|remember(?:ing)?|memory|instructions?|new skills?|practice)\b/i]
+  ];
+  const barrier=/\b(?:difficult(?:y|ies)?|struggl\w*|unable|could not|couldn['’]t|hard(?:er)?|needed|required|help(?:ed)?|assist(?:ed|ance)?|support(?:ed)?|prompt(?:ed|ing)?|remind(?:ed|er)?|supervis(?:ed|ion)|guid(?:ed|ance)|physical strain|pain|fatigue|exhaust\w*|took longer|not completed)\b/i;
+  const assistance=[
+    ['Support provided','Physical assistance',/\b(?:physical(?:ly)? (?:help|assist|support)(?:ed|ance)?|hands[- ]on (?:help|assistance|support)|(?:helped|assisted|supported) (?:\w+ ){0,3}(?:transfer|stand|walk|dress|shower|toilet)|(?:lifted|steadied|held) (?:\w+ ){0,3}(?:arm|body|hand|leg|person))\b/i],
+    ['Support provided','Verbal assistance or prompting',/\b(?:verbal (?:help|assistance|prompts?|prompting|instructions?|guidance)|(?:prompted|reminded|guided) (?:\w+ ){0,5}|repeated instructions)\b/i],
+    ['Safety','Actual safety incident',/\b(?:fell(?!\s+(?:asleep|ill|behind|short|silent))|had a fall|experienced a fall|choked(?!\s+up)|sustained (?:an? )?injur(?:y|ies)|injured (?:their|my|his|her)|near[- ]miss|nearly fell|almost fell)\b/i],
+    ['Distress','Recorded distress or escalation',/\b(?:became (?:very )?(?:distressed|overwhelmed|agitated)|was (?:very )?(?:distressed|overwhelmed|agitated)|(?:distress|anxiety|agitation) escalated|panic attack|crying|shouting)\b/i]
+  ];
+  const intensity=[
+    ['Unmet need','Support time insufficient',/\b(?:ran out of (?:shift |support |funded )?time|not enough (?:time|support hours|funded hours)|(?:funded|scheduled|allocated) (?:hours|time) (?:was|were) insufficient|needed more (?:time|hours) than (?:was |were )?(?:available|allocated|scheduled)|shift ended before|support (?:was|were) unavailable|no (?:support worker|worker) (?:was )?available)\b/i],
+    ['Unmet need','Task or support not completed',/\b(?:(?:task|activity|care|meal|appointment|laundry|personal care|shower|bath|toileting|dressing|support|visit)s? (?:was |were )?(?:left unfinished|not completed|not provided|missed|unmet)|(?:unable to|could not|couldn['’]t|did not) (?:finish|complete|provide|receive|attend|access) (?:the |all |any )?(?:task|activity|care|meal|appointment|laundry|shower|bath|toileting|dressing|support|visit)|(?:needed|required) (?:help|support|assistance) (?:but|and) (?:none|no one|it was unavailable))\b/i],
+    ['Unmet need','Activity cancelled or stopped due to capacity',/\b(?:(?:cancelled|canceled|abandoned|stopped|cut short|did not attend|unable to attend)\b.{0,85}\b(?:fatigue|pain|exhaust\w*|capacity|energy|distress)|(?:fatigue|pain|exhaust\w*|capacity|energy|distress)\b.{0,85}\b(?:cancelled|canceled|abandoned|stopped|cut short|did not attend|unable to attend))\b/i],
+    ['Support intensity','Shift or task took longer than scheduled',/\b(?:took longer than (?:planned|scheduled|expected|allocated)|(?:stayed|worked|ran) (?:\w+ ){0,4}(?:past|beyond|over) (?:the )?(?:scheduled|allocated|shift|finish)|(?:extended|prolonged) (?:the )?shift|shift (?:was )?extended)\b/i],
+    ['Support intensity','Recorded 1:1 or 2:1 support',/\b(?:1\s*:\s*1|2\s*:\s*1|one[- ]to[- ]one|two[- ]to[- ]one|two (?:support )?workers (?:were |was )?(?:needed|required|provided|assisted|helped))\b/i]
+  ];
+  const vague=/\b(?:had a (?:bad|rough|good|great) day|not themselves|was (?:fine|okay|ok|unwell)|seemed (?:off|fine|okay|ok)|did well|no issues|all good|supported as needed|helped with everything)\b/i;
+  const hypothetical=/\b(?:without (?:this |the |any )?(?:help|support|assistance)|if (?:there (?:was|were)|support|help|assistance)|could have|would have|might have|may have|could (?:increase|worsen|become|fall|choke)|might (?:need|fall|choke)|at risk of|risk of|was (?:worried|concerned)|risks? (?:included|of)|concerns? (?:after|about)|goals? (?:of|for|to)|supported .*?goals?)\b/i;
+  const negated=/\b(?:no (?:falls?|injur(?:y|ies)|incidents?|difficulty|difficulties|pain|fatigue|help|assistance|support|distress)|(?:fall|injury|incident|assistance|support|help) (?:was|were) not (?:needed|required|recorded|observed)|did not (?:fall|choke|need|require)|didn['’]t (?:fall|choke|need|require)|without (?:difficulty|pain|assistance|help)|independently without|no longer needed)\b/i;
+  const findings=new Map(),intensities=new Map(),gaps=new Map(),examples=new Map();
+  const add=(map,domain,theme,note,wording)=>{
+    const key=domain+'|'+theme,group=map.get(key)||{domain,theme,notes:new Map()};
+    if(!group.notes.has(note.id))group.notes.set(note.id,{note,wording});
+    map.set(key,group);
+  };
+  const candidate=(note,wording,theme,rank)=>{
+    const previous=examples.get(note.id);
+    if(!previous||rank>previous.rank)examples.set(note.id,{note,wording,theme,rank});
+  };
+  for(const note of shifts){
+    const segments=[...new Set(String(note.text||'').split(/\n+|(?<=[.!?])\s+/).map(v=>v.trim()).filter(Boolean))];
+    const anticipated=new Set([...workerRiskPassages(note).risk,...workerRiskPassages(note).later]);
+    for(const wording of segments){
+      if(vague.test(wording))add(gaps,'Detail missing','Vague wording to check',note,wording);
+      if(hypothetical.test(wording)||negated.test(wording)||anticipated.has(wording))continue;
+      for(const [domain,theme,pattern] of domains)if(pattern.test(wording)&&barrier.test(wording)){
+        add(findings,domain,theme,note,wording);candidate(note,wording,theme,1);
+      }
+      for(const [domain,theme,pattern] of assistance)if(pattern.test(wording)){
+        add(findings,domain,theme,note,wording);candidate(note,wording,theme,domain==='Safety'?5:2);
+      }
+      for(const [domain,theme,pattern] of intensity)if(pattern.test(wording)){
+        add(intensities,domain,theme,note,wording);candidate(note,wording,theme,domain==='Unmet need'?6:4);
+      }
+    }
+  }
+  const ranked=[...examples.values()].sort((a,b)=>b.rank-a.rank||a.note.date.localeCompare(b.note.date));
+  const usedThemes=new Set(),representative=[];
+  for(const item of ranked)if(!usedThemes.has(item.theme)&&representative.length<8){usedThemes.add(item.theme);representative.push(item);}
+  for(const item of ranked)if(representative.length<8&&!representative.includes(item))representative.push(item);
+  const order=map=>[...map.values()].map(g=>({...g,entries:[...g.notes.values()].sort((a,b)=>a.note.date.localeCompare(b.note.date))})).sort((a,b)=>b.entries.length-a.entries.length||a.domain.localeCompare(b.domain)||a.theme.localeCompare(b.theme));
+  return {findings:order(findings),intensities:order(intensities),gaps:order(gaps),examples:representative,missingDuration:shifts.filter(n=>!hasDuration(n)).length};
+}
+function workerFunctionalEvidenceHTML(shifts,printable,ref,dated){
+  const analysis=workerFunctionalEvidence(shifts),range=entries=>dateRange(entries.map(e=>e.note.date).sort());
+  const explanation='Counts are the number of selected shift notes containing matching recorded wording. A note can appear in several rows. Counts are not the number of separate incidents or the total number of shifts on which a need was present.';
+  const rows=groups=>groups.map(g=>[g.domain,g.theme,String(g.entries.length),range(g.entries)]);
+  const detail=(title,groups)=>!printable&&groups.length?'<details class="pp-worker-data"><summary>'+escape(title)+'</summary>'+groups.map(g=>'<article><h3>'+escape(g.theme)+'</h3><p class="pp-support-links">'+g.entries.map(e=>ref(e.note)).join(', ')+'</p></article>').join('')+'</details>':'';
+  const domains=['Mobility','Self-Care','Self-Management','Communication','Social Interaction','Learning'];
+  const absent=domains.filter(d=>!analysis.findings.some(g=>g.domain===d));
+  const table=analysis.findings.length?fundingTable(['Functional domain or observation','Recorded barrier or assistance','Shift notes','Date range'],rows(analysis.findings)):'<p>No matching factual descriptions identified.</p>';
+  const needs=analysis.intensities.length?fundingTable(['Type','Recorded need or intensity','Shift notes','Date range'],rows(analysis.intensities))+'<ul>'+analysis.intensities.map(g=>'<li>'+escape(g.theme)+': '+escape(dated(g.entries[0].note)+'. '+g.entries[0].wording)+'</li>').join('')+'</ul>':'<p>No explicit wording about unmet needs or support intensity was identified. This does not establish that all needs were met.</p>';
+  const excerpts=analysis.examples.length?'<ol>'+analysis.examples.map(e=>'<li><p><strong>'+escape(dated(e.note)+' '+e.theme)+'</strong></p><p>'+escape(e.wording)+'</p>'+(!printable?'<p>'+ref(e.note)+'</p>':'')+'</li>').join('')+'</ol>':'<p>No matching specific excerpts identified.</p>';
+  const gaps=analysis.gaps.length?fundingTable(['Wording to check','Shift notes','Date range','Example from a dated note'],analysis.gaps.map(g=>[g.theme,String(g.entries.length),range(g.entries),dated(g.entries[0].note)+'. '+g.entries[0].wording])):'<p>No matching vague phrases identified. This is not a completeness check.</p>';
+  return '<section class="pp-support-panel pp-story"><h2>Functional barriers and assistance</h2><p class="pp-funding-note">'+escape(explanation)+'</p>'+table+(absent.length?'<p>Domains with no matching wording identified: '+escape(absent.join(', '))+'.</p>':'')+detail('View notes by functional barrier',analysis.findings)+'</section>'+
+  '<section class="pp-support-panel pp-story"><h2>Recorded unmet needs and support intensity</h2>'+needs+detail('View source notes for unmet needs and intensity',analysis.intensities)+'</section>'+
+  '<section class="pp-support-panel pp-story"><h2>Representative shift note excerpts</h2><p>Up to eight dated excerpts from different selected notes, prioritising explicit unmet needs, safety events and assistance. These are original excerpts, not funding recommendations.</p>'+excerpts+'</section>'+
+  '<section class="pp-support-panel pp-story"><h2>Evidence gaps</h2>'+gaps+'<p>Shift notes without a recorded duration: '+escape(String(analysis.missingDuration))+' of '+escape(String(shifts.length))+'. Vague wording above needs checking against the complete note.</p>'+detail('View notes with vague wording',analysis.gaps)+'</section>';
+}
+
 function workerDashboard(selection,year,printable=false,today=null){
   const shifts=selection.shifts,timed=shifts.filter(hasDuration),dates=new Set(shifts.map(n=>n.date));
   const stats=[['Support notes',shifts.length],['Dates covered',dates.size],['Recorded shift time',timed.length?duration(timed.reduce((a,n)=>a+n.minutes,0)):'Not recorded'],['Support workers',new Set(shifts.map(n=>n.worker).filter(hasText)).size]];
@@ -634,6 +713,7 @@ function workerDashboard(selection,year,printable=false,today=null){
     const sources=!printable&&groups.length?'<details class="pp-worker-data"><summary>View source notes by concern</summary>'+groups.map(g=>'<article><h3>'+escape(g.label)+'</h3><p class="pp-support-links">'+[...g.notes.values()].map(e=>ref(e.note)).join(', ')+'</p></article>').join('')+'</details>':'';
     return '<section class="pp-support-panel pp-story"><h2>'+escape(title)+'</h2>'+(participantContext?'<p>'+escape(participantContext)+'</p>':'')+'<p class="pp-funding-note">'+escape(description)+'</p>'+(rows.length?fundingTable(['Recorded theme','Shift notes','Example from a dated note'],rows)+sources:'<p class="pp-empty">No explicit wording recorded for this section.</p>')+'</section>';
   };
+  const functionalEvidence=workerFunctionalEvidenceHTML(shifts,printable,ref,dated);
   const physical=renderGroups('Physical function','Physical difficulties, assistance and therapy references recorded by workers. Counts are shift notes, not therapy sessions.',groupEvidence(physicalThemes,observedPhysicalPassages),String(year)==='2026'?'As at 20 December 2026, I have not been receiving regular physiotherapy or neurophysiotherapy. References to these therapies in my shift notes do not mean I have been receiving either regularly.':'');
   const risks=renderGroups('Risks without support','What workers recorded might happen without help. These are risks, not incidents. A note can mention several.',groupEvidence(riskThemes,n=>workerRiskPassages(n).risk,true));
   const later=renderGroups('Concerns after the shift','What workers were concerned about after leaving. The notes do not tell me whether these concerns later happened.',groupEvidence(laterThemes,n=>workerRiskPassages(n).later,true));
@@ -641,7 +721,7 @@ function workerDashboard(selection,year,printable=false,today=null){
   const statsHTML=printable?fundingTable(stats.map(([label])=>label),[stats.map(([,value])=>String(value))]):'<div class="pp-support-stats">'+stats.map(([label,value])=>'<div class="pp-support-stat"><span>'+escape(label)+'</span><strong>'+escape(value)+'</strong></div>').join('')+'</div>';
   const unlinked=goalEvidence.filter(e=>!e.passages.length&&!e.categories.length);
   const inspection=!printable&&unlinked.length?'<details class="pp-worker-data"><summary>'+escape(plural(unlinked.length,'note')+' without an identified goal link')+'</summary><p>Check the original wording of these notes.</p><p class="pp-support-links">'+unlinked.map(e=>ref(e.note)).join(', ')+'</p></details>':'';
-  return statsHTML+inspection+(printable?shiftNoteIntroductionHTML():'')+'<div class="pp-worker-review-grid"><div class="pp-worker-wide">'+physical+'</div>'+wellbeing+goals+enabledChart+(outcomesSection?'<div class="pp-worker-wide">'+outcomesSection+'</div>':'')+categories+hours+(printable?'':'<div class="pp-worker-wide">'+tracker+'</div>')+'<div class="pp-worker-wide">'+risks+'</div><div class="pp-worker-wide">'+later+'</div></div>';
+  return statsHTML+inspection+(printable?shiftNoteIntroductionHTML():'')+'<div class="pp-worker-review-grid"><div class="pp-worker-wide">'+functionalEvidence+'</div><div class="pp-worker-wide">'+physical+'</div>'+wellbeing+goals+enabledChart+(outcomesSection?'<div class="pp-worker-wide">'+outcomesSection+'</div>':'')+categories+hours+(printable?'':'<div class="pp-worker-wide">'+tracker+'</div>')+'<div class="pp-worker-wide">'+risks+'</div><div class="pp-worker-wide">'+later+'</div></div>';
 }
 const shiftNoteIntroduction = [
   "These shift notes are partially auto-generated from information recorded by my support workers about individual shifts, using the attached form. As part of this process, workers need to write their own observations, review and approve their complete notes. They can edit their notes and what support they relate to before or after they submit them, but the original submission timestamps can't be changed.",
