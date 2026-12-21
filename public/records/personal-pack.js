@@ -124,6 +124,16 @@ export function selectedEvidence(props) {
   return {days,records,shifts,dates,total:days.length+records.length+shifts.length,workerOnly:!!props.workerOnly};
 }
 function dateRange(dates){return dates.length?(dates[0]===dates.at(-1)?dayLabel(dates[0]):dayLabel(dates[0])+' to '+dayLabel(dates.at(-1))):'';}
+// Date labels describe the actual selected notes in each comparison group.
+// Compact the same month or year without hiding a change of year.
+function comparisonDateRange(notes){
+  const dates=notes.map(n=>n.date).sort(),start=dates[0],end=dates.at(-1);
+  if(!start)return '';
+  if(start===end)return dayLabel(start);
+  if(start.slice(0,7)===end.slice(0,7))return Number(start.slice(8))+' to '+dayLabel(end);
+  if(start.slice(0,4)===end.slice(0,4))return dayLabel(start).replace(/ \d{4}$/,'')+' to '+dayLabel(end);
+  return dayLabel(start)+' to '+dayLabel(end);
+}
 function summaryMarkup(selection) {
   const {days,records,shifts,dates,total}=selection;
   if(!total)return '';
@@ -780,14 +790,16 @@ function workerFunctionalEvidenceHTML(shifts,printable,ref,dated,additionalExamp
   const physicalNotes=new Set([...(movement?.observations||[]),...(fatiguePain?.observations||[])].map(e=>e.note.id));
   const mobility=capacity.groups.find(g=>g.name==='Mobility');
   const time=capacity.periods;
+  const earlierDates=time?comparisonDateRange(time.early):'',laterDates=time?comparisonDateRange(time.late):'';
+  let hasNarrativeComparison=false;
   const timeTrend=(ids,description)=>{
     if(!time||time.early.length<3||time.late.length<3)return '';
     const earlier=time.early.filter(n=>ids.has(n.id)).length,later=time.late.filter(n=>ids.has(n.id)).length;
     const difference=later/time.late.length-earlier/time.early.length;
     if(earlier+later<2)return '';
-    if(earlier&&later&&Math.abs(difference)<0.1)return description+' was recorded in both the earlier and later notes.';
-    if(difference>=0.1)return description+' was recorded in a larger share of later notes.';
-    if(difference<=-0.1)return description+' was recorded in a smaller share of later notes.';
+    if(earlier&&later&&Math.abs(difference)<0.1){hasNarrativeComparison=true;return description+' was recorded in both the earlier and later notes.';}
+    if(difference>=0.1){hasNarrativeComparison=true;return description+' was recorded in a larger share of later notes.';}
+    if(difference<=-0.1){hasNarrativeComparison=true;return description+' was recorded in a smaller share of later notes.';}
     return '';
   };
   if(physicalNotes.size||mobility?.difficulty.size)summary.push('Physical difficulty. '+[mobility?.difficulty.size?(timeTrend(new Set(mobility.difficulty.keys()),'Difficulty with mobility')||'Workers recorded difficulties with mobility.'):movement?.observations.length?'Workers described help or difficulties with movement, transfers or physical safety.':'',fatiguePain?.observations.length?'Fatigue, pain or recovery were also recorded.':'',mobility?.despite.size?'Mobility was still difficult despite help.':''].filter(Boolean).join(' '));
@@ -824,7 +836,7 @@ function workerFunctionalEvidenceHTML(shifts,printable,ref,dated,additionalExamp
   if(trends.length)summary.push(trends.slice(0,2).join(' '));
   const changes=capacity.changes.filter(g=>g.label!=='Therapy gaps or interruptions recorded').map(g=>g.label.replace(/ recorded$/,'').toLowerCase());
   if(changes.length)summary.push('Workers also described '+changes.join(', ')+'.');
-  const overview=summary.length?'<section class="pp-support-panel pp-story"><h2>What stands out in my notes</h2><ul>'+summary.map(line=>{const label=/^(Physical difficulty|Social isolation|Social connection and community access)\. /.exec(line);return '<li>'+(label?'<strong>'+escape(label[1])+'.</strong> '+escape(line.slice(label[0].length)):escape(line))+'</li>';}).join('')+'</ul></section>':'';
+  const overview=summary.length?'<section class="pp-support-panel pp-story"><h2>What stands out in my notes</h2>'+(hasNarrativeComparison?'<p><strong>Earlier notes:</strong> '+escape(earlierDates)+'. <strong>Later notes:</strong> '+escape(laterDates)+'.</p>':'')+'<ul>'+summary.map(line=>{const label=/^(Physical difficulty|Social isolation|Social connection and community access)\. /.exec(line);return '<li>'+(label?'<strong>'+escape(label[1])+'.</strong> '+escape(line.slice(label[0].length)):escape(line))+'</li>';}).join('')+'</ul></section>':'';
   const rows=groups=>groups.map(g=>[g.domain,g.theme,String(g.entries.length)]);
   const detail=(title,groups)=>!printable&&groups.length?'<details class="pp-worker-data"><summary>'+escape(title)+'</summary>'+groups.map(g=>'<article><h3>'+escape(g.theme)+'</h3><p class="pp-support-links">'+g.entries.map(e=>ref(e.note)).join(', ')+'</p></article>').join('')+'</details>':'';
   const domains=['Mobility','Self-Care','Self-Management','Communication','Social Interaction','Learning'];
@@ -842,7 +854,7 @@ function workerFunctionalEvidenceHTML(shifts,printable,ref,dated,additionalExamp
   const comparisonRows=periods?[...periods.rows.map(r=>[r.name,r.early,r.late]),...[
     ['Isolation or restricted contact',isolationObserved],['Concerns about isolation',isolationConcern]
   ].map(([label,ids])=>[label,periods.early.filter(n=>ids.has(n.id)).length,periods.late.filter(n=>ids.has(n.id)).length])].filter(r=>r[1]||r[2]):[];
-  const trend=comparisonRows.length?'<h2>How often difficulties were recorded</h2><p>'+escape(dateRange(periods.early.map(n=>n.date).sort())+' compared with '+dateRange(periods.late.map(n=>n.date).sort()))+'</p>'+fundingTable(['Area','Earlier notes','Later notes'],comparisonRows.map(r=>[r[0],r[1]+' of '+periods.early.length,r[2]+' of '+periods.late.length])):'';
+  const trend=comparisonRows.length?'<h2>How often difficulties were recorded</h2>'+fundingTable(['Area','Earlier, '+earlierDates,'Later, '+laterDates],comparisonRows.map(r=>[r[0],r[1]+' of '+periods.early.length,r[2]+' of '+periods.late.length])):'';
   const changeTable=capacity.changes.length?'<h3>Changes my workers noticed</h3>'+fundingTable(['Recorded change','Notes'],capacity.changes.map(g=>[g.label,String(g.entries.length)])):'';
   const therapy='<section class="pp-support-panel pp-story"><h2>What I managed and what I found difficult</h2><p>Independent means workers recorded that I did something without help.</p>'+countTable+changeTable+detail('See notes about changes and therapy gaps',capacity.changes.map(g=>({theme:g.label,entries:g.entries})))+'</section>';
 

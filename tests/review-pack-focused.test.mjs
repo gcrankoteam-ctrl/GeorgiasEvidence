@@ -770,6 +770,8 @@ test('overview highlights physical difficulty and distinguishes actual social is
  for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original notes'})]){
   const overview=html.split('<h2>What stands out in my notes</h2>')[1].split('</section>')[0];
   assert.match(overview,/Physical difficulty/);
+  assert.match(overview,/<strong>Earlier notes:<\/strong> 1 to 3 December 2026\. <strong>Later notes:<\/strong> 14 to 16 December 2026/);
+  assert.match(html,/<th scope="col">Earlier, 1 to 3 December 2026<\/th><th scope="col">Later, 14 to 16 December 2026<\/th>/);
   assert.match(overview,/Difficulty with mobility was recorded in a larger share of later notes/);
   assert.match(overview,/Social isolation/);
   assert.match(overview,/Workers recorded isolation or restricted social contact/);
@@ -808,4 +810,15 @@ test('review summary presents trends first and uses one deduplicated collection 
  assert.match(examples,/had not spoken to anyone other than support workers for two weeks/);
  assert.match(examples,/cancelled physiotherapy because they could not stand/);
  assert.match(html,/Complete original notes/);
+});
+
+test('earlier and later labels use actual selected note dates including a change of year',()=>{
+ const dates=['2026-10-10','2026-11-05','2026-12-04','2027-01-12','2027-02-10','2027-03-01'];
+ const shifts=dates.map((date,i)=>({id:String(i),date,worker:'Worker',minutes:60,text:i===0||i>=3?'Georgia had difficulty walking.':'Georgia felt isolated.'}));
+ const props={...fixture(),today:'2027-03-02',workerOnly:true,packYear:'2026',shifts,selectedShifts:new Map(shifts.map(n=>[n.id,n]))};
+ for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original notes'})]){
+  assert.match(html,/Earlier notes:<\/strong> 10 October to 4 December 2026/);
+  assert.match(html,/Later notes:<\/strong> 12 January to 1 March 2027/);
+  assert.match(html,/<th scope="col">Earlier, 10 October to 4 December 2026<\/th><th scope="col">Later, 12 January to 1 March 2027<\/th>/);
+ }
 });
