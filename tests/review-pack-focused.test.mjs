@@ -643,7 +643,7 @@ test('worker functional evidence counts distinct selected notes and separates un
  for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original shift notes'})]){
   assert.match(html,/Other help and safety concerns/);
   assert.match(html,/Where my needs may not have been met/);
-  assert.match(html,/Examples from my shift notes/);
+  assert.match(html,/class="pp-review-example"/);
   assert.match(html,/What the notes do not tell me/);
   assert.doesNotMatch(html,/Evidence for requested supports/);
  }
@@ -698,10 +698,10 @@ test('submission review prioritises concrete source wording and avoids duplicate
   assert.match(html,/References to these therapies in my shift notes do not mean I have been receiving either regularly/);
   assert.ok(html.indexOf('What stands out in my notes')<html.indexOf('How often difficulties were recorded'));
   assert.ok(html.indexOf('How often difficulties were recorded')<html.indexOf('Where my needs may not have been met'));
-  assert.ok(html.indexOf('What I managed and what I found difficult')<html.indexOf('Examples from my shift notes'));
+  assert.ok(html.includes('What I managed and what I found difficult'));
   assert.ok(html.indexOf('Where my needs may not have been met')<html.indexOf('What I managed and what I found difficult'));
   assert.ok(html.indexOf('Concerns after the shift')<html.indexOf('<h2>Wellbeing</h2>'));
-  const summary=html.slice(html.indexOf('Examples from my shift notes'),html.indexOf('<h2>Physical function</h2>'));
+  const summary=html.slice(html.indexOf('<h2>Monthly summary</h2>'),html.indexOf('<h2>Physical function</h2>'));
   assert.equal(summary.split('I physically assisted Georgia to transfer from the wheelchair because standing was difficult due to pain.').length-1,1);
   assert.doesNotMatch(summary,/May still need help,|Help documented,/);
   assert.doesNotMatch(html,/Evidence for requested supports/);
@@ -786,7 +786,7 @@ test('overview highlights physical difficulty and distinguishes actual social is
  }
 });
 
-test('review summary presents trends first and uses one deduplicated collection of at most eight examples',()=>{
+test('review summary places dated excerpts with the relevant topic and deduplicates across the pack',()=>{
  const texts=[
   'I physically assisted Georgia to transfer from the wheelchair because standing was difficult due to pain.',
   'Georgia cancelled physiotherapy because they could not stand to transfer into the car.',
@@ -804,12 +804,12 @@ test('review summary presents trends first and uses one deduplicated collection 
  const props={...fixture(),workerOnly:true,packYear:'2026',shifts,selectedShifts:new Map(shifts.map(n=>[n.id,n]))};
  const html=combinedReviewHTML(props,{markup:'Complete original notes'});
  const summary=html.split('<section class="review-shift-appendix">')[0];
- const examples=summary.split('<h2>Examples from my shift notes</h2>')[1].split('</section>')[0];
+ const examples=summary.split('<h2>Other specific examples from my shift notes</h2>')[1]?.split('</section>')[0]||'';
  assert.ok((examples.match(/<article>/g)||[]).length<=8);
  assert.doesNotMatch(summary,/More examples from my notes|Recorded goal outcome examples|Example from my notes/);
  assert.equal(summary.split(texts[0]).length-1,1);
- assert.match(examples,/had not spoken to anyone other than support workers for two weeks/);
- assert.match(examples,/cancelled physiotherapy because they could not stand/);
+ assert.match(summary,/had not spoken to anyone other than support workers for two weeks/);
+ assert.match(summary,/cancelled physiotherapy because they could not stand/);
  assert.match(html,/Complete original notes/);
 });
 
@@ -848,9 +848,8 @@ test('monthly narrative uses unique support days, consecutive periods, and actua
   assert.match(monthly,/Mood was recorded as worse than usual or a challenge on 1 support day/);
   assert.match(monthly,/relationships and community without support/);
   assert.doesNotMatch(monthly,/My capacity to work hasn't been affected/);
-  const examples=html.split('<h2>Examples from my shift notes</h2>')[1].split('</section>')[0];
-  assert.match(examples,/Georgia needed three verbal prompts to finish dressing/);
-  assert.doesNotMatch(examples,/Georgia had a fall in the bathroom/);
+  assert.match(monthly,/Georgia needed three verbal prompts to finish dressing/);
+  assert.doesNotMatch(monthly,/Georgia had a fall in the bathroom/);
  }
 });
 
@@ -878,5 +877,34 @@ test('monthly changes compare recorded frequency and distinct support days witho
   assert.match(changes,/longest period of consecutive recorded support days was longer than in November 2026/);
   assert.doesNotMatch(changes,/fatigue or low energy/);
   assert.doesNotMatch(changes,/improved|deteriorated|no longer isolated/);
+ }
+});
+
+test('monthly comparisons show specific earlier and later observations without repeating the quote',()=>{
+ const early='Georgia could not stand without physical help after three attempts.';
+ const late='Georgia had difficulty standing and needed two workers to transfer from the bed to the wheelchair.';
+ const extra='Georgia had to sit down while washing dishes.';
+ const missed='Georgia cancelled physiotherapy because they could not stand to transfer into the car.';
+ const shifts=[
+  {date:'2026-11-01',text:early,original:{notes:early}},
+  {date:'2026-11-03',text:'Georgia completed laundry independently.'},
+  {date:'2026-11-05',text:'Georgia had a good day.'},
+  {date:'2026-11-07',text:'Georgia attended an appointment.'},
+  {date:'2026-12-01',text:late,original:{notes:late}},
+  {date:'2026-12-02',text:missed,original:{notes:missed}},
+  {date:'2026-12-03',text:'Georgia had more difficulty walking and needed three breaks.'},
+  {date:'2026-12-04',text:extra,original:{notes:extra}}
+ ].map((n,i)=>({...n,id:String(i),worker:'Worker',minutes:60}));
+ const props={...fixture(),workerOnly:true,packYear:'2026',shifts,selectedShifts:new Map(shifts.map(n=>[n.id,n]))};
+ assert.equal(specificWorkerExample(extra,{text:extra}),true);
+ for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original notes'})]){
+   const summary=html.split('<h2>Monthly summary</h2>')[1].split('<h2>Physical function</h2>')[0];
+   const change=summary.split('Changes compared with November 2026')[1].split('</article>')[0];
+   assert.match(change,/Earlier, Mobility difficulty, 1 Nov 2026/);
+   assert.match(change,/Later, Mobility difficulty, [123] Dec 2026/);
+   for(const wording of [early,late,extra,missed])assert.equal(summary.split(wording).length-1,1,wording);
+   assert.doesNotMatch(summary,/Georgia had a good day\./);
+   assert.match(summary,/5 Nov 2026.*wording does not explain what happened/);
+   assert.match(summary,/Recorded shift time was 4 hours/);
  }
 });
