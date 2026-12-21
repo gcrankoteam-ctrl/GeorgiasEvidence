@@ -663,7 +663,7 @@ test('unmet needs can be indicated by recorded observations and anticipated conc
  assert.equal(find('Safe movement, transfers and positioning'),undefined);
  const props={...fixture(),workerOnly:true,packYear:'2026',shifts:notes,selectedShifts:new Map(notes.map(n=>[n.id,n]))};
  for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original notes'})]){
-   assert.match(html,/What the notes suggest I still need help with/);
+   assert.match(html,/Where my needs may not have been met/);assert.ok(html.indexOf('Where my needs may not have been met')<html.indexOf('What I needed help with'));assert.match(html,/Help notes/);assert.match(html,/Concern notes/);
    assert.match(html,/May still need help, Personal care, eating and drinking/);
    assert.match(html,/Help documented, Communication/);
    assert.match(html,/Concern after shift, 2 Dec 2026/);
