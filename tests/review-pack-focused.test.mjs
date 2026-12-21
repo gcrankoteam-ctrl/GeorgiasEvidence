@@ -494,7 +494,7 @@ test('goal attainment uses matching recorded enabled outcomes, not mere goal men
  assert.deepEqual(chart.rows,[[1,1],[1,1],[1,0],[1,1],[1,0],[1,0],[1,0]]);
  assert.match(html,/Recorded goal outcome examples/);
  assert.match(html,/Help with personal care kept Georgia safer and protected their physical function/);
- assert.match(html,/This does not indicate whether the overall plan goal has been completed/);
+ assert.match(html,/Recorded outcomes do not establish plan goal completion/);
  assert.match(packHTML(props),/Goals and recorded outcomes/);
 });
 
@@ -691,7 +691,7 @@ test('submission review prioritises concrete source wording and avoids duplicate
  const props={...fixture(),workerOnly:true,packYear:'2026',shifts:notes,selectedShifts:new Map(notes.map(n=>[n.id,n]))};
  for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original shift notes and blank form'})]){
   assert.match(html,/Functional difficulties relevant to therapy/);
-  assert.match(html,/References to therapy are not records of therapy delivered/);
+  assert.match(html,/Therapy references do not count as therapy sessions/);
   assert.ok(html.indexOf('Examples from my shift notes')<html.indexOf('What I needed help with'));
   assert.doesNotMatch(html,/Evidence for requested supports/);
  }
