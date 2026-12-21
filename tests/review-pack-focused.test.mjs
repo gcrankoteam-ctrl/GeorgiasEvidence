@@ -852,3 +852,30 @@ test('monthly narrative uses unique support days, consecutive periods, and actua
   assert.doesNotMatch(examples,/Georgia had a fall in the bathroom/);
  }
 });
+
+test('monthly changes compare recorded frequency and distinct support days without assuming missing ratings improved',()=>{
+ const before=[
+  {date:'2026-11-01',text:'Georgia had difficulty standing.',pain:'usual',energy:'worse'},
+  {date:'2026-11-03',text:'Georgia felt isolated.',pain:'usual',energy:'worse'},
+  {date:'2026-11-05',text:'Georgia felt isolated.',pain:'usual',energy:'usual'},
+  {date:'2026-11-07',text:'Georgia completed laundry independently.',pain:'usual',energy:'usual'}
+ ];
+ const after=[
+  {date:'2026-12-01',text:'Georgia had difficulty walking. Without support, Georgia could become more isolated.',pain:'worse'},
+  {date:'2026-12-02',text:'Georgia still struggled with standing despite help. Without support, Georgia could become more isolated.',pain:'worse'},
+  {date:'2026-12-03',text:'Georgia had difficulty walking.',pain:'worse'},
+  {date:'2026-12-04',text:'Georgia had difficulty walking.',pain:'usual'}
+ ];
+ const shifts=[...before,...after].map((e,i)=>({id:String(i),date:e.date,text:e.text,minutes:60,worker:'Worker',original:{wellbeing:{pain:e.pain,energy:e.energy}}}));
+ const props={...fixture(),workerOnly:true,packYear:'2026',shifts,selectedShifts:new Map(shifts.map(n=>[n.id,n]))};
+ for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original notes'})]){
+  const monthly=html.split('<h2>Monthly summary</h2>')[1].split('</section>')[0];
+  const changes=monthly.split('<h3>Changes compared with November 2026</h3>')[1].split('</article>')[0];
+  assert.match(changes,/mobility difficulty in a larger share of shift notes in December 2026 than in November 2026/);
+  assert.match(changes,/isolation or restricted contact in a smaller share of shift notes/);
+  assert.match(changes,/concern about isolation in a larger share of shift notes/);
+  assert.match(changes,/longest period of consecutive recorded support days was longer than in November 2026/);
+  assert.doesNotMatch(changes,/fatigue or low energy/);
+  assert.doesNotMatch(changes,/improved|deteriorated|no longer isolated/);
+ }
+});
