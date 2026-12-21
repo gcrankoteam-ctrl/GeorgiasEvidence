@@ -624,8 +624,27 @@ export function specificWorkerExample(wording,note){
   // without fitting one of the functional task keywords.
   return (observed.test(text)&&setting.test(text))||((quantity.test(text)||mechanism.test(text))&&specificAction.test(text)&&/\b(?:help|assist\w*|support|fatigue|pain|exhaust\w*|distress|safety|difficulty|shift|therapy|therapist|workers?)\b/i.test(text));
 }
-const preferFunctionalEntry=(previous,note,wording)=>!previous||Number(specificWorkerExample(wording,note))>Number(specificWorkerExample(previous.wording,previous.note))||(specificWorkerExample(wording,note)===specificWorkerExample(previous.wording,previous.note)&&functionalExcerptScore(wording)>functionalExcerptScore(previous.wording));
-const strongestFunctionalEntry=entries=>[...entries].filter(e=>specificWorkerExample(e.wording,e.note)).sort((a,b)=>functionalExcerptScore(b.wording)-functionalExcerptScore(a.wording)||b.note.date.localeCompare(a.note.date)||a.wording.length-b.wording.length)[0];
+const writtenPassageCache=new WeakMap();
+export function workerEnteredPassages(note){
+  if(!note||typeof note!=='object')return [];
+  if(writtenPassageCache.has(note))return writtenPassageCache.get(note);
+  const raw=note.original||{},fields=[raw,raw.fields,raw.answers].filter(v=>v&&typeof v==='object');
+  const keys=['notes','writtenNotes','writtenNote','workerObservations','observations','taskDetails','outingDetails','details','Something worth noting about this day?','Please elaborate on any outing or appointment.','Outing or appointment details'];
+  const approved=String(note.text||'');
+  const passages=[...new Set(fields.flatMap(f=>keys.flatMap(key=>workerValues(f[key]))).flatMap(v=>v.split(/\n+|(?<=[.!?])\s+/).map(t=>t.trim())).filter(v=>v&&approved.includes(v)))];
+  writtenPassageCache.set(note,passages);
+  return passages;
+}
+// In older records the entered field is not always returned separately. The
+// current generator puts observations first, so favour specific opening text
+// when it precedes identifiable form wording, without calling it handwritten.
+function workerEnteredPriority(note,wording){
+  if(workerEnteredPassages(note).some(v=>v===wording||v.includes(wording)))return 2;
+  const paragraphs=String(note?.text||'').split(/\n\s*\n/).map(v=>v.trim()).filter(Boolean);
+  return paragraphs.length>1&&paragraphs[0].includes(wording)&&paragraphs.slice(1).some(v=>/^(?:I (?:also )?helped Georgia with|The shift supported Georgia|This supported Georgia|Without (?:help|support)|When I left)/i.test(v))?1:0;
+}
+const preferFunctionalEntry=(previous,note,wording)=>!previous||Number(specificWorkerExample(wording,note))>Number(specificWorkerExample(previous.wording,previous.note))||(specificWorkerExample(wording,note)===specificWorkerExample(previous.wording,previous.note)&&(workerEnteredPriority(note,wording)>workerEnteredPriority(previous.note,previous.wording)||(workerEnteredPriority(note,wording)===workerEnteredPriority(previous.note,previous.wording)&&functionalExcerptScore(wording)>functionalExcerptScore(previous.wording))));
+const strongestFunctionalEntry=entries=>[...entries].filter(e=>specificWorkerExample(e.wording,e.note)).sort((a,b)=>workerEnteredPriority(b.note,b.wording)-workerEnteredPriority(a.note,a.wording)||functionalExcerptScore(b.wording)-functionalExcerptScore(a.wording)||b.note.date.localeCompare(a.note.date)||a.wording.length-b.wording.length)[0];
 export function workerFunctionalEvidence(shifts){
   const domains=[
     ['Mobility','Movement, transfers or positioning',/\b(?:walk(?:ing|ed)?|stand(?:ing|s)?|stood|mobility|movement|balance|transfer(?:s|red|ring)?|positioning|wheelchair|stairs|getting (?:up|out of bed))\b/i],
@@ -682,7 +701,7 @@ export function workerFunctionalEvidence(shifts){
   const candidate=(note,wording,theme,rank)=>{
     if(!specificWorkerExample(wording,note))return;
     const previous=examples.get(note.id);
-    const score=rank*3+functionalExcerptScore(wording);
+    const score=rank*3+functionalExcerptScore(wording)+workerEnteredPriority(note,wording)*20;
     if(!previous||score>previous.score)examples.set(note.id,{note,wording,theme,rank,score});
   };
   for(const note of shifts){
@@ -879,6 +898,9 @@ function workerFunctionalEvidenceHTML(shifts,printable,ref,dated,additionalExamp
   for(const g of analysis.inferredNeeds)bucket(g.theme,g.observations);
   for(const g of capacity.changes)if(g!==therapyGap)bucket(g.label,g.entries);
   for(const g of additionalExamples)bucket(g.theme,g.entries);
+  const typedEntries=shifts.flatMap(note=>workerEnteredPassages(note).map(wording=>({note,wording}))).filter(e=>specificWorkerExample(e.wording,e.note));
+  for(const g of buckets.filter(g=>/^(?:Physical difficulty|Social isolation or restricted contact|Concern about isolation|Therapy gaps or interruptions recorded)$/.test(g.theme))){const e=strongestFunctionalEntry(g.entries.filter(e=>!usedExamples.has(key(e))));if(e)choose({...e,theme:g.theme});}
+  for(const e of typedEntries.sort((a,b)=>functionalExcerptScore(b.wording)-functionalExcerptScore(a.wording)))choose({...e,theme:'Worker observation'});
   for(const g of buckets){
     const e=strongestFunctionalEntry(g.entries.filter(e=>!usedExamples.has(key(e))));
     if(e)choose({...e,theme:g.theme});
@@ -891,6 +913,50 @@ function workerFunctionalEvidenceHTML(shifts,printable,ref,dated,additionalExamp
   (gaps||analysis.missingDuration?'<section class="pp-support-panel pp-story"><h2>What the notes do not tell me</h2>'+gaps+(analysis.missingDuration?'<p>Shift length was missing from '+escape(String(analysis.missingDuration))+' of '+escape(String(shifts.length))+' notes.</p>':'')+detail('See the complete notes',analysis.gaps)+'</section>':'');
 }
 
+function monthlyWorkerNarrative(shifts,goalEvidence){
+  const grouped=new Map();
+  for(const n of shifts){const key=n.date.slice(0,7);if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(n);}
+  const join=items=>items.length<2?items.join(''):items.slice(0,-1).join(', ')+' and '+items.at(-1);
+  const compact=new Intl.DateTimeFormat('en-AU',{day:'numeric',month:'short',timeZone:'UTC'});
+  const shortDate=d=>compact.format(new Date(d+'T12:00Z'));
+  const monthLabel=new Intl.DateTimeFormat('en-AU',{month:'long',year:'numeric',timeZone:'UTC'});
+  const goalNames={'Daily activities':'managing daily activities safely','Home':'keeping my home safe and stable','Physical health':'maintaining my physical function and health','Communication':'communicating and being understood','Emotional wellbeing':'looking after my emotional wellbeing','Relationships and community':'maintaining social connection','Professional and creative pursuits':'taking part in work and creative activities'};
+  const outcomeNames={'Safety and self care':'manage self care more safely','Domestic tasks and meals':'manage household tasks and meals with less physical strain','Communicating':'communicate and be understood with less effort','Connection':'stay connected and participate in the community','Appointments':'access appointments and take part in work and social life','Autonomy':'retain control of decisions','Professional and creative pursuits':'preserve energy for work and creative activities'};
+  const sections=[];
+  for(const [month,notes] of [...grouped].sort((a,b)=>a[0].localeCompare(b[0]))){
+    const dates=[...new Set(notes.map(n=>n.date))].sort(),runs=[];
+    for(const date of dates){
+      const last=runs.at(-1);
+      if(last&&Date.parse(date+'T00:00Z')-Date.parse(last.at(-1)+'T00:00Z')===86400000)last.push(date);
+      else runs.push([date]);
+    }
+    const consecutive=runs.filter(r=>r.length>=2),longest=[...consecutive].sort((a,b)=>b.length-a.length)[0];
+    const moodDays=new Set(notes.filter(n=>workerRating(n,'mood')==='Worse or a challenge').map(n=>n.date));
+    const continuity='I had recorded support on '+plural(dates.length,'day')+'.'+(consecutive.length?' This included '+plural(consecutive.length,'period')+' of support on consecutive days. The longest was '+plural(longest.length,'day')+', from '+shortDate(longest[0])+' to '+shortDate(longest.at(-1))+'.':'')+(moodDays.size?' Mood was recorded as worse than usual or a challenge on '+plural(moodDays.size,'support day')+'.':'');
+    const ids=new Set(notes.map(n=>n.id)),goals=goalEvidence.filter(e=>ids.has(e.note.id));
+    const rankedGoals=Object.keys(goalNames).map(label=>({label,count:new Set(goals.filter(e=>e.recorded.includes(label)).map(e=>e.note.id)).size})).filter(g=>g.count).sort((a,b)=>b.count-a.count);
+    const rankedOutcomes=Object.keys(outcomeNames).map(label=>({label,count:goals.filter(e=>e.enabled.has(label)).length})).filter(g=>g.count).sort((a,b)=>b.count-a.count);
+    const outOfHouseDays=new Set(notes.filter(n=>String(n.text||'').split(/\n+|(?<=[.!?])\s+/).some(v=>/\b(?:Georgia (?:went out|left the house|went to (?:the shops|a café|the cafe|the supermarket)|attended (?:the |an? )?appointment)|we (?:went out|went to (?:the shops|the supermarket|a café|the cafe)|walked to)|I (?:accompanied|drove|took) Georgia to)\b/i.test(v)&&!/\b(?:without (?:help|support|assistance)|could have|might have|would have|did not|could not|unable to|cancelled|canceled)\b/i.test(v))).map(n=>n.date));
+    const goalText=[rankedOutcomes.length?'My workers recorded that support helped me '+join(rankedOutcomes.slice(0,3).map(g=>outcomeNames[g.label]))+'.':'',outOfHouseDays.size?'Workers specifically recorded that I got out of the house on '+plural(outOfHouseDays.size,'day')+'.':'',rankedGoals.length?'The main goals recorded were '+join(rankedGoals.slice(0,2).map(g=>goalNames[g.label]))+'.':''].filter(Boolean).join(' ');
+    const actualNotes=notes.map(n=>{
+      const passages=workerEnteredPassages(n);
+      return passages.length?{...n,text:passages.join('\n'),original:{}}:n;
+    });
+    const evidence=workerFunctionalEvidence(actualNotes),capacity=workerCapacityEvidence(actualNotes);
+    const themes=evidence.inferredNeeds.filter(g=>g.observations.length).sort((a,b)=>b.observations.length-a.observations.length);
+    const physical=themes.filter(g=>['Safe movement, transfers and positioning','Managing fatigue, pain and recovery'].includes(g.theme));
+    const isolation=actualNotes.flatMap(note=>String(note.text||'').split(/\n+|(?<=[.!?])\s+/).map(wording=>({note,wording:wording.trim()}))).filter(e=>/\b(?:felt isolated|was (?:socially )?isolated|had not (?:seen|spoken to|talked to) (?:anyone|friends?|family)|had no social contact)\b/i.test(e.wording)&&!/\b(?:could|might|would|not isolated)\b/i.test(e.wording));
+    const other=themes.filter(g=>!physical.includes(g)).slice(0,2);
+    const mobility=capacity.groups.find(g=>g.name==='Mobility');
+    const difficultyText=[physical.length?'Workers described difficulties or help with '+join(physical.map(g=>g.theme.toLowerCase()))+'.':'',mobility?.despite.size?'Mobility was difficult even with help.':'',isolation.length?'Workers described isolation or restricted social contact.':'',other.length?'Other areas where difficulty or help was recorded included '+join(other.map(g=>g.theme.toLowerCase()))+'.':''].filter(Boolean).join(' ');
+    const riskCounts=riskThemes.map(([label,pattern])=>({label,count:notes.filter(n=>workerRiskPassages(n).risk.some(v=>pattern.test(v))).length})).filter(g=>g.count).sort((a,b)=>b.count-a.count);
+    const laterCounts=laterThemes.map(([label,pattern])=>({label,count:notes.filter(n=>workerRiskPassages(n).later.some(v=>pattern.test(v))).length})).filter(g=>g.count).sort((a,b)=>b.count-a.count);
+    const riskText=[riskCounts.length?'My workers most often raised concerns about '+join(riskCounts.slice(0,2).map(g=>g.label.toLowerCase()))+' without support.':'',laterCounts.length?'After shifts, they were most often concerned about '+join(laterCounts.slice(0,2).map(g=>g.label.toLowerCase()))+'.':''].filter(Boolean).join(' ');
+    const paragraphs=[['Support continuity',continuity],['Goals',goalText],['Physical function and daily needs',difficultyText],['Risks',riskText]].filter(([,v])=>v);
+    sections.push('<article><h2>'+escape(monthLabel.format(new Date(month+'-01T12:00Z')))+'</h2>'+paragraphs.map(([label,value])=>'<h3>'+escape(label)+'</h3><p>'+escape(value)+'</p>').join('')+'</article>');
+  }
+  return sections.length?'<section class="pp-support-panel pp-story"><h2>Monthly summary</h2>'+sections.join('')+'</section>':'';
+}
 function workerDashboard(selection,year,printable=false,today=null){
   const shifts=selection.shifts,timed=shifts.filter(hasDuration),dates=new Set(shifts.map(n=>n.date));
   const stats=[['Support notes',shifts.length],['Dates covered',dates.size],['Recorded shift time',timed.length?duration(timed.reduce((a,n)=>a+n.minutes,0)):'Not recorded'],['Support workers',new Set(shifts.map(n=>n.worker).filter(hasText)).size]];
@@ -953,6 +1019,7 @@ function workerDashboard(selection,year,printable=false,today=null){
   const riskGroups=groupEvidence(riskThemes,n=>workerRiskPassages(n).risk,true);
   const laterGroups=groupEvidence(laterThemes,n=>workerRiskPassages(n).later,true);
   const asExamples=(groups,prefix='')=>groups.map(g=>({theme:prefix+g.label,entries:[...g.notes.values()].flatMap(e=>[...e.wording].map(wording=>({note:e.note,wording})))}));
+  const monthlyNarrative=monthlyWorkerNarrative(shifts,goalEvidence);
   const functionalEvidence=workerFunctionalEvidenceHTML(shifts,printable,ref,dated,[...asExamples(physicalGroups),...asExamples(laterGroups,'Concern after shift, '),...asExamples(riskGroups,'Anticipated risk, '),...outcomeExamples]);
   const physical=renderGroups('Physical function',String(year)==='2026'?'':'Therapy mentions are not a count of sessions.',physicalGroups,String(year)==='2026'?'As at 20 December 2026, I have not been receiving regular physiotherapy or neurophysiotherapy. References to these therapies in my shift notes do not mean I have been receiving either regularly.':'');
   const risks=renderGroups('Risks without support','Anticipated risks, not actual incidents.',riskGroups);
@@ -962,7 +1029,7 @@ function workerDashboard(selection,year,printable=false,today=null){
   const statsHTML=printable?fundingTable(stats.map(([label])=>label),[stats.map(([,value])=>String(value))]):'<div class="pp-support-stats">'+stats.map(([label,value])=>'<div class="pp-support-stat"><span>'+escape(label)+'</span><strong>'+escape(value)+'</strong></div>').join('')+'</div>';
   const unlinked=goalEvidence.filter(e=>!e.passages.length&&!e.categories.length);
   const inspection=!printable&&unlinked.length?'<details class="pp-worker-data"><summary>'+escape(plural(unlinked.length,'note')+' without an identified goal link')+'</summary><p>Check the original wording of these notes.</p><p class="pp-support-links">'+unlinked.map(e=>ref(e.note)).join(', ')+'</p></details>':'';
-  return statsHTML+inspection+(printable?shiftNoteIntroductionHTML():'')+'<div class="pp-worker-review-grid"><div class="pp-worker-wide">'+functionalEvidence+'</div><div class="pp-worker-wide">'+physical+'</div>'+concernDetails+wellbeing+goals+enabledChart+categories+hours+(printable?'':'<div class="pp-worker-wide">'+tracker+'</div>')+'</div>';
+  return statsHTML+inspection+(printable?shiftNoteIntroductionHTML():'')+'<div class="pp-worker-review-grid"><div class="pp-worker-wide">'+monthlyNarrative+functionalEvidence+'</div><div class="pp-worker-wide">'+physical+'</div>'+concernDetails+wellbeing+goals+enabledChart+categories+hours+(printable?'':'<div class="pp-worker-wide">'+tracker+'</div>')+'</div>';
 }
 const shiftNoteIntroduction = [
   "These shift notes are partially auto-generated from information recorded by my support workers about individual shifts, using the attached form. As part of this process, workers need to write their own observations, review and approve their complete notes. They can edit their notes and what support they relate to before or after they submit them, but the original submission timestamps can't be changed.",
