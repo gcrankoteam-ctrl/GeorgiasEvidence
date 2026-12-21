@@ -692,7 +692,8 @@ test('submission review prioritises concrete source wording and avoids duplicate
  for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original shift notes and blank form'})]){
   assert.match(html,/What I managed and what I found difficult/);
   assert.match(html,/References to these therapies in my shift notes do not mean I have been receiving either regularly/);
-  assert.ok(html.indexOf('Examples from my shift notes')<html.indexOf('Where my needs may not have been met'));
+  assert.ok(html.indexOf('What stands out in my notes')<html.indexOf('Where my needs may not have been met'));
+  assert.ok(html.indexOf('What I managed and what I found difficult')<html.indexOf('Examples from my shift notes'));
   assert.ok(html.indexOf('Where my needs may not have been met')<html.indexOf('What I managed and what I found difficult'));
   assert.ok(html.indexOf('Concerns after the shift')<html.indexOf('<h2>Wellbeing</h2>'));
   const summary=html.slice(html.indexOf('Examples from my shift notes'),html.indexOf('<h2>Physical function</h2>'));
@@ -734,10 +735,11 @@ test('capacity evidence distinguishes assistance, independent activity, continui
 
 test('review examples are specific verbatim passages, while generic answers remain counted and original notes remain intact',()=>{
  const base={date:'2026-12-03',worker:'Worker',minutes:60};
- const generic=['I helped with personal care.','I helped with laundry.','Georgia had a bad day.','Help with personal care kept Georgia safer and protected their physical function.','Without help, Georgia could have fallen.','When I left, I was worried about worsening fatigue and pain.'];
- const specific=['I physically assisted Georgia to transfer from the wheelchair because standing was difficult due to pain.','Georgia needed three verbal prompts to finish dressing.','Georgia cancelled physiotherapy due to fatigue.','When I left, I was worried about swallowing because Georgia had coughed repeatedly during the meal.'];
+ const generic=['I helped with personal care.','I helped with laundry.','Georgia had a bad day.','Help with personal care kept Georgia safer and protected their physical function.','Without help, Georgia could have fallen.','When I left, I was worried about worsening fatigue and pain.','I helped Georgia transfer from the wheelchair.','Georgia had more difficulty walking.','Georgia could not shower independently.','Georgia had a fall.','Georgia cancelled physiotherapy due to fatigue.','Georgia walked without assistance.'];
+ const specific=['I physically assisted Georgia to transfer from the wheelchair because standing was difficult due to pain.','Georgia needed three verbal prompts to finish dressing.','Georgia cancelled physiotherapy because they could not stand to transfer into the car.','When I left, I was worried about swallowing because Georgia had coughed repeatedly during the meal.'];
  for(const wording of generic)assert.equal(specificWorkerExample(wording,{text:wording}),false,wording);
  for(const wording of specific)assert.equal(specificWorkerExample(wording,{text:wording}),true,wording);
+ assert.equal(specificWorkerExample('Georgia said they had not spoken to anyone other than support workers for two weeks.',{text:'Georgia said they had not spoken to anyone other than support workers for two weeks.'}),true);
  assert.equal(specificWorkerExample('Recorded energy rating: worse or a challenge.',{text:'I helped with laundry.'}),false);
  const shifts=[...generic,...specific].map((text,i)=>({...base,id:String(i),text,original:{wellbeing:{energy:'worse'}}}));
  const props={...fixture(),workerOnly:true,packYear:'2026',shifts,selectedShifts:new Map(shifts.map(n=>[n.id,n]))};
@@ -748,4 +750,28 @@ test('review examples are specific verbatim passages, while generic answers rema
  for(const wording of specific)assert.ok(summary.includes(wording),wording);
  assert.ok(html.includes(original));
  assert.ok(workerFunctionalEvidence(shifts).findings.some(g=>g.theme==='Personal care, eating or drinking'&&g.entries.some(e=>e.note.text===generic[0])));
+});
+
+test('overview highlights physical difficulty and distinguishes actual social isolation from concerns and goals',()=>{
+ const texts=[
+  'Georgia felt isolated. Georgia had difficulty standing.',
+  'Without support, Georgia could have become more socially isolated.',
+  'This supported Georgia’s goal for social connection and reducing isolation.',
+  'Georgia still struggled with standing despite help.',
+  'Georgia cancelled physiotherapy due to fatigue.',
+  'Georgia had difficulty walking. Georgia was not socially isolated.'
+ ];
+ const shifts=texts.map((text,i)=>({id:String(i),date:i<3?'2026-12-0'+(i+1):'2026-12-1'+(i+1),text,minutes:60,worker:'Worker'}));
+ const props={...fixture(),today:'2026-12-21',workerOnly:true,packYear:'2026',shifts,selectedShifts:new Map(shifts.map(n=>[n.id,n]))};
+ for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original notes'})]){
+  const overview=html.split('<h2>What stands out in my notes</h2>')[1].split('</section>')[0];
+  assert.match(overview,/Physical difficulty/);
+  assert.match(overview,/Mobility difficulties were recorded in 3 notes/);
+  assert.match(overview,/Social isolation/);
+  assert.match(overview,/Workers recorded isolation or restricted social contact in 1 note/);
+  assert.match(overview,/Workers recorded concerns about isolation in 1 note/);
+  assert.match(overview,/Therapy gaps or interruptions were recorded in 1 note/);
+  assert.match(overview,/from 1 of 3 earlier notes to 2 of 3 later notes/);
+  assert.ok(html.indexOf('What stands out in my notes')<html.indexOf('Where my needs may not have been met'));
+ }
 });
