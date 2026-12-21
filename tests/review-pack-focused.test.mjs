@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {adaptPersonalNotes} from '../public/records-note-adapter.js';
-import {packHTML,packCandidates,selectedEvidence,combinedReviewHTML,combinedShiftRows,downloadPersonalPack,prepareCombinedShiftAppendix,reviewPlanYear,reviewPlanRange} from '../public/records/personal-pack.js';
+import {workerFunctionalEvidence,packHTML,packCandidates,selectedEvidence,combinedReviewHTML,combinedShiftRows,downloadPersonalPack,prepareCombinedShiftAppendix,reviewPlanYear,reviewPlanRange} from '../public/records/personal-pack.js';
 import {reportEditorHTML,reportPreviewHTML,hasReportDraft,reportStatus,newReportDraft,recordedGoalChoices,reportSources,reportSignature,reportReviewed,reportFields,emptyReportGoal,generateAutomaticReport,syncAutomaticDraft,markReportEdited} from '../public/records/personal-report.js';
 
 const today='2026-12-13',month='2026-12';
@@ -612,4 +612,35 @@ test('physical evidence is prioritised and anticipated risks and later concerns 
  assert.doesNotMatch(packHTML(props),/Evidence for requested supports|Requested support|Estimated support needs/);
  assert.ok(html.indexOf('Physical function')<html.indexOf('<h2>Wellbeing</h2>'));
  assert.match(packHTML(props),/View source notes by concern/);
+});
+
+test('worker functional evidence counts distinct selected notes and separates unmet needs from risks',()=>{
+ const notes=[
+  {id:'a',date:'2026-12-01',text:'I helped Georgia transfer from the wheelchair. I helped Georgia transfer from the wheelchair. The shower was left unfinished. There was not enough time.'},
+  {id:'b',date:'2026-12-02',text:'Georgia cancelled the outing due to fatigue. The shift was extended. Georgia had a bad day.'},
+  {id:'c',date:'2026-12-03',text:'Without support Georgia could have fallen. Georgia fell asleep. Georgia did not fall. No assistance was needed. There was a risk of choking.'},
+  {id:'d',date:'2026-12-04',text:'I provided verbal prompts to follow instructions. Georgia had a fall. Two workers were needed for safety.'},
+  {id:'e',date:'2026-12-05',text:'I helped Georgia transfer from the wheelchair. Georgia needed help communicating.'}
+ ];
+ const result=workerFunctionalEvidence(notes);
+ const finding=theme=>result.findings.find(g=>g.theme===theme);
+ const intensity=theme=>result.intensities.find(g=>g.theme===theme);
+ assert.equal(finding('Movement, transfers or positioning').entries.length,2);
+ assert.equal(finding('Actual safety incident').entries.length,1);
+ assert.equal(finding('Actual safety incident').entries[0].note.id,'d');
+ assert.equal(intensity('Task or support not completed').entries.length,1);
+ assert.equal(intensity('Support time insufficient').entries.length,1);
+ assert.equal(intensity('Activity cancelled or stopped due to capacity').entries.length,1);
+ assert.equal(intensity('Recorded 1:1 or 2:1 support').entries.length,1);
+ assert.equal(result.gaps[0].entries[0].wording,'Georgia had a bad day.');
+ assert.ok(result.examples.every(e=>e.note.text.includes(e.wording)));
+ assert.ok(result.examples.length<=8);
+ const props={...fixture(),workerOnly:true,packYear:'2026',shifts:notes,selectedShifts:new Map(notes.filter(n=>n.id!=='e').map(n=>[n.id,n]))};
+ for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original shift notes'})]){
+  assert.match(html,/Functional barriers and assistance/);
+  assert.match(html,/Recorded unmet needs and support intensity/);
+  assert.match(html,/Representative shift note excerpts/);
+  assert.match(html,/Evidence gaps/);
+  assert.doesNotMatch(html,/Evidence for requested supports/);
+ }
 });
