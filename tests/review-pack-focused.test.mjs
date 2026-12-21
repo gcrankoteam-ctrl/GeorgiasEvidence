@@ -593,7 +593,7 @@ test('physical evidence is prioritised and anticipated risks and later concerns 
  ];
  const props={...fixture(),workerOnly:true,packYear:'2026',shifts,selectedShifts:new Map(shifts.map(n=>[n.id,n]))};
  const html=combinedReviewHTML(props,{markup:'All original notes retained'});
- const physical=html.split('<h2>Physical function and physiotherapy evidence</h2>')[1].split('</section>')[0];
+ const physical=html.split('<h2>Physical function</h2>')[1].split('</section>')[0];
  const risks=html.split('<h2>Risks without support</h2>')[1].split('</section>')[0];
  const later=html.split('<h2>Concerns after the shift</h2>')[1].split('</section>')[0];
  assert.match(physical,/As at 20 December 2026, I have not been receiving regular physiotherapy or neurophysiotherapy/);
@@ -608,6 +608,8 @@ test('physical evidence is prioritised and anticipated risks and later concerns 
  assert.match(later,/Support needed the next day<\/th><td>1/);
  assert.match(later,/Fatigue and sleep<\/th><td>2/);
  assert.match(html,/All original notes retained/);
- assert.ok(html.indexOf('Physical function and physiotherapy evidence')<html.indexOf('<h2>Wellbeing</h2>'));
+ assert.doesNotMatch(html,/Evidence for requested supports|Requested support|Estimated support needs/);
+ assert.doesNotMatch(packHTML(props),/Evidence for requested supports|Requested support|Estimated support needs/);
+ assert.ok(html.indexOf('Physical function')<html.indexOf('<h2>Wellbeing</h2>'));
  assert.match(packHTML(props),/View source notes by concern/);
 });
