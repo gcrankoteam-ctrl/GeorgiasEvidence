@@ -45,7 +45,7 @@ export async function buildRecordPdf(report,notesPage,{reviewPack=false}={}){
   const doc=new DOMParser().parseFromString(report,'text/html');
   const width=notesPage?595.28:841.89,height=notesPage?841.89:595.28,margin=notesPage?26:32,right=width-margin;
   const pageBottom=height-39;let bottom=pageBottom,overviewMode=false;
-  let top=42,appendix=false,reviewShifts=false,x=margin,usable=right-x,y=top,pages=0;
+  let top=42,appendix=false,reviewShifts=false,reviewContext=false,x=margin,usable=right-x,y=top,pages=0;
   const pdf=recordPdfWriter(width,height),measureCanvas=document.createElement('canvas'),measure=measureCanvas.getContext('2d');
   const clean=value=>String(value??'').replace(/[\u00ad\u200b\u2060\ufeff]/g,'').replace(/[\u00a0\u202f]/g,' ').replace(/\r\n?/g,'\n');
   const textWithBreaks=node=>{
@@ -76,7 +76,7 @@ export async function buildRecordPdf(report,notesPage,{reviewPack=false}={}){
   // A note continues without an additional worker/date heading on later pages.
   function nextPage(){
     pdf.addPage();pages++;top=42;y=top;
-    drawText(reviewPack?(appendix?'SHIFT NOTE FORM':reviewShifts?'SUPPORT WORKER SHIFT NOTES':'NDIS PLAN REVIEW'):notesPage?(appendix?'SHIFT NOTE FORM':'SUPPORT WORKER SHIFT NOTES'):'SUPPORT AND FINANCIAL RECORDS',margin,16,8,true,teal);
+    drawText(reviewPack?(reviewContext?'SAFEGUARDING CONTEXT':appendix?'SHIFT NOTE FORM':reviewShifts?'SUPPORT WORKER SHIFT NOTES':'NDIS PLAN REVIEW'):notesPage?(appendix?'SHIFT NOTE FORM':'SUPPORT WORKER SHIFT NOTES'):'SUPPORT AND FINANCIAL RECORDS',margin,16,8,true,teal);
     pdf.line(margin,31,right,31,edge,0.6);pdf.line(margin,height-29,right,height-29,edge,0.6);
     const footer='Page '+pages;drawText(footer,right-length(footer,8,false),height-23,8,false,muted);
   }
@@ -362,6 +362,10 @@ export async function buildRecordPdf(report,notesPage,{reviewPack=false}={}){
         }
         if(note)paragraph(note,{size:9.5,colour:muted,gapBefore:5,after:8});return;
       }
+      for(const child of node.children)await render(child);return;
+    }
+    if(reviewPack&&node.matches('.review-context-appendix')){
+      appendix=false;reviewShifts=false;reviewContext=true;x=margin;usable=right-x;nextPage();
       for(const child of node.children)await render(child);return;
     }
     if(reviewPack&&node.matches('.review-source-appendix,.review-shift-appendix')){
