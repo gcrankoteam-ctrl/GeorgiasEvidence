@@ -609,7 +609,11 @@ export function specificWorkerExample(wording,note){
   const specificAction=/\b(?:helped|assisted|supported|prompted|guided|held|lifted|steadied|accompanied|needed|required|reported|observed|cancelled|canceled|missed|stopped|ran out|extended|left unfinished|not completed)\b/i;
   const conditional=/\b(?:could have|would have|might have|may have|might need|could (?:fall|choke|become|worsen)|might (?:fall|choke)|if (?:help|support|assistance)|(?:worried|concerned) (?:about|that)|concerns? (?:after|about))\b/i.test(text)||/^Without (?:this |the |any )?(?:help|support|assistance)\b/i.test(text);
   const sparseContact=/\b(?:had not|hadn['’]t|has not|hasn['’]t) (?:(?:seen|spoken to|talked to|met|visited) (?:anyone|friends?|family|other people|people outside support)|left (?:the |their )?(?:house|home)|been (?:out|outside))\b/i;
-  if(!conditional&&sparseContact.test(text)&&quantity.test(text))return true;
+  const paidOnlyContact=/\b(?:only (?:social )?contact (?:was|had been|has been) (?:with )?(?:their |the |paid )?support workers?|(?:had |has )?only (?:seen|spoken to|talked to|met) (?:their |the |paid )?support workers?)\b/i;
+  if(!conditional&&(sparseContact.test(text)||paidOnlyContact.test(text))&&(quantity.test(text)||/\b(?:since|over the past|this week|last week|this month)\b/i.test(text)))return true;
+  const concreteConnection=/\b(?:met|was able to meet|went to meet|spoke|talked|caught up|visited|had (?:a |an )?(?:conversation|meeting))\b[^.!?]{0,85}\b(?:colleagues?|friends?|family|neighbou?rs?)\b/i;
+  const connectionDetail=/\b(?:face[- ]to[- ]face|in person|for the first time|previously only|via email|by email|after [^.!?]{0,30} (?:weeks?|months?|years?))\b/i;
+  if(!conditional&&concreteConnection.test(text)&&connectionDetail.test(text)&&!/\b(?:could not|unable to|did not|didn['’]t|never managed|cancelled|canceled|planned to|hoped to|wanted to|would like to)\b/i.test(text))return true;
   const restWithTask=/\b(?:had to (?:sit|lie|stop|rest)|needed to (?:sit|lie|stop|rest)|took (?:a |several )?breaks?)\b[^.!?]{0,100}\b(?:while|during|after|before|to finish)\b/i;
   if(!conditional&&task.test(text)&&restWithTask.test(text)&&!/\b(?:did not|didn['’]t|never|no longer) (?:have to|need to|take)\b/i.test(text))return true;
   const negatedEvent=/\b(?:no|not|didn't|did not|never)\s+(?:fall|fell|choke|choked|injur\w*)\b/i.test(text);
@@ -827,8 +831,11 @@ function workerIsolationEvidence(shifts){
   // Explicit isolation is distinct from broader social support or a goal to
   // reduce future isolation. Count observations and concerns separately.
   const isolationObserved=new Set(),isolationConcern=new Set();
-  const isolation=/\b(?:isolat\w*|social withdrawal|socially withdrawn|no social contact|loss of social contact|(?:had not|hadn['’]t|has not|hasn['’]t) (?:seen|spoken to|talked to|met|visited) (?:anyone|friends?|family|other people))\b/i;
-  const actualIsolation=/\b(?:felt isolated|was (?:socially )?isolated|became (?:socially )?isolated|had become (?:socially )?isolated|experienced (?:social )?isolation|reported (?:feeling |being )?(?:socially )?isolated|reported (?:social )?isolation|had no social contact|had withdrawn socially|was socially withdrawn|(?:had not|hadn['’]t|has not|hasn['’]t) (?:seen|spoken to|talked to|met|visited) (?:anyone|friends?|family|other people))\b/i;
+  const paidOnly=/\b(?:only (?:social )?contact (?:was|had been|has been) (?:with )?(?:their |the |paid )?support workers?|(?:had |has )?only (?:seen|spoken to|talked to|met) (?:their |the |paid )?support workers?)\b/i;
+  const isolationBase=/\b(?:isolat\w*|social withdrawal|socially withdrawn|no social contact|loss of social contact|(?:had not|hadn['’]t|has not|hasn['’]t) (?:seen|spoken to|talked to|met|visited) (?:anyone|friends?|family|other people))\b/i;
+  const actualIsolationBase=/\b(?:felt isolated|was (?:socially )?isolated|became (?:socially )?isolated|had become (?:socially )?isolated|experienced (?:social )?isolation|reported (?:feeling |being )?(?:socially )?isolated|reported (?:social )?isolation|had no social contact|had withdrawn socially|was socially withdrawn|(?:had not|hadn['’]t|has not|hasn['’]t) (?:seen|spoken to|talked to|met|visited) (?:anyone|friends?|family|other people))\b/i;
+  const isolation={test:text=>isolationBase.test(text)||paidOnly.test(text)};
+  const actualIsolation={test:text=>actualIsolationBase.test(text)||paidOnly.test(text)};
   const possibleIsolation=/\b(?:without (?:this |the |any )?(?:help|support|assistance)|risk|worried|concern\w*)\b|\b(?:could|might|would)\b[^.!?]{0,75}\b(?:isolat\w*|social withdrawal|no social contact)\b/i;
   const negativeIsolation=/\b(?:not|no longer|never) (?:felt |feeling |been |be |socially )?isolated\b/i;
   for(const n of shifts){
@@ -1020,7 +1027,8 @@ function monthlyWorkerNarrative(shifts,goalEvidence,reviewExamples){
     const allPassages=approvedPassages(notes);
     const themes=evidence.inferredNeeds.filter(g=>g.observations.length).sort((a,b)=>b.observations.length-a.observations.length);
     const physical=themes.filter(g=>['Safe movement, transfers and positioning','Managing fatigue, pain and recovery'].includes(g.theme));
-    const isolation=allPassages.filter(e=>/\b(?:felt isolated|was (?:socially )?isolated|had not (?:seen|spoken to|talked to) (?:anyone|friends?|family)|had no social contact)\b/i.test(e.wording)&&!/\b(?:could|might|would|not isolated)\b/i.test(e.wording));
+    const monthlyIsolation=workerIsolationEvidence(notes);
+    const isolation=allPassages.filter(e=>monthlyIsolation.actualIsolation.test(e.wording)&&!monthlyIsolation.possibleIsolation.test(e.wording)&&!monthlyIsolation.negativeIsolation.test(e.wording));
     const other=themes.filter(g=>!physical.includes(g)).slice(0,2);
     const mobility=capacity.groups.find(g=>g.name==='Mobility');
     const difficultyText=[physical.length?'Workers described difficulties or help with '+join(physical.map(g=>g.theme.toLowerCase()))+'.':'',mobility?.despite.size?'Mobility was difficult even with help.':'',isolation.length?'Workers described isolation or restricted social contact.':'',other.length?'Other areas where difficulty or help was recorded included '+join(other.map(g=>g.theme.toLowerCase()))+'.':''].filter(Boolean).join(' ');
@@ -1065,6 +1073,70 @@ function monthlyWorkerNarrative(shifts,goalEvidence,reviewExamples){
     sections.push('<article><h2>'+escape(monthLabel.format(new Date(month+'-01T12:00Z')))+'</h2>'+paragraphs.map(([label,value,examples])=>'<h3>'+escape(label)+'</h3>'+(value?'<p>'+escape(value)+'</p>':'')+examples).join('')+'</article>');
   }
   return sections.length?'<section class="pp-support-panel pp-story"><h2>Monthly summary</h2>'+sections.join('')+'</section>':'';
+}
+// Summarise the selected records, not the calendar or an assumed baseline.
+function workerOpeningSummary(shifts,months,goalEvidence,reviewExamples,riskGroups,laterGroups){
+  if(!shifts.length)return '';
+  const join=items=>items.length<2?items.join(''):items.slice(0,-1).join(', ')+' and '+items.at(-1);
+  const dates=shifts.map(n=>n.date).sort(),timed=shifts.filter(hasDuration),minutes=timed.reduce((sum,n)=>sum+n.minutes,0);
+  const opening=(dates[0]===dates.at(-1)?'On '+dayLabel(dates[0]):'Between '+dayLabel(dates[0])+' and '+dayLabel(dates.at(-1)))+', my support workers recorded '+plural(shifts.length,'shift')+(timed.length?', totalling '+(minutes>=600&&minutes%60?'approximately '+Math.round(minutes/60)+' hours':duration(minutes))+' of recorded support'+(timed.length<shifts.length?' across '+plural(timed.length,'shift')+' with a recorded duration':''):'')+'.';
+  const capacity=workerCapacityEvidence(shifts);
+  const actual=approvedPassages(shifts).filter(e=>!workerRiskPassages(e.note).risk.includes(e.wording)&&!workerRiskPassages(e.note).later.includes(e.wording)&&!/\b(?:without (?:support|help|assistance)|could have|would have|might have|at risk of|was (?:worried|concerned))\b/i.test(e.wording));
+  const help=/\b(?:helped|assisted|supported|prompted|reminded|guided|provided|needed|required|with (?:help|assistance|support))\b/i;
+  const taskRules=[
+    ['household tasks',/\b(?:household|domestic|laundry|cleaning|dishes|chores|tidying|meal preparation)\b/i],
+    ['eating and drinking',/\b(?:eat(?:ing)?|drink(?:ing)?|mealtimes?|swallowing|meals?)\b/i],
+    ['self care',/\b(?:self[- ]care|personal care|dressing|shower(?:ing)?|toilet(?:ing)?)\b/i],
+    ['communication',/\b(?:communicat\w*|being understood|meaning across|point across)\b/i],
+    ['planning and daily routines',/\b(?:planning|thinking|organis\w*|routine|admin(?:istration)?|remembering)\b/i],
+    ['movement and transfers',/\b(?:movement|walking|standing|balance|transfers?|wheelchair)\b/i],
+    ['getting out and seeing other people',/\b(?:outings?|social connection|community activities|appointments?|colleagues?|friends?)\b/i]
+  ];
+  const distinct=entries=>new Set(entries.map(e=>e.note.id)).size;
+  const recurring=taskRules.map(([label,pattern])=>({label,count:distinct(actual.filter(e=>help.test(e.wording)&&pattern.test(e.wording)&&!/\b(?:no (?:help|support|assistance)|did not need|did not require)\b/i.test(e.wording)))})).filter(e=>e.count>=2).sort((a,b)=>b.count-a.count);
+  const observedRules=[
+    ['physical exhaustion or fatigue',/\b(?:fatigue|exhaust\w*|low energy|stamina)\b/i],
+    ['pain or physical strain',/\b(?:pain|strain|physical effort)\b/i],
+    ['difficulties with thinking and planning',/\b(?:difficult\w*|struggl\w*|more effort|harder)\b[^.!?]{0,80}\b(?:thinking|planning|cognition|remembering)\b|\b(?:thinking|planning|cognition|remembering)\b[^.!?]{0,80}\b(?:difficult\w*|harder|struggl\w*)\b/i],
+    ['difficulty moving or transferring',/\b(?:difficult\w*|struggl\w*|unable|could not)\b[^.!?]{0,80}\b(?:walk\w*|stand\w*|transfer\w*|movement)\b/i]
+  ];
+  const observations=observedRules.filter(([,pattern])=>distinct(actual.filter(e=>pattern.test(e.wording)&&!/\b(?:no (?:pain|fatigue|difficulty)|without (?:pain|difficulty)|less (?:pain|strain|fatigue)|improved)\b/i.test(e.wording)))>=2).map(([label])=>label);
+  const tasks=[recurring.length?'Recurring support needs included assistance with '+join(recurring.slice(0,6).map(e=>e.label))+'.':'',observations.length?'Workers repeatedly recorded '+join(observations)+'.':''].filter(Boolean).join(' ');
+  const monthLabel=m=>new Intl.DateTimeFormat('en-AU',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(m+'-01T12:00Z'));
+  const measures=months.filter(m=>m.notes.length).map(m=>{
+    const rated=m.notes.filter(n=>workerFactors.some(([key])=>workerRating(n,key)));
+    const worse=rated.filter(n=>workerFactors.some(([key])=>workerRating(n,key)==='Worse or a challenge'));
+    return {...m,rated:rated.length,worse:worse.length};
+  });
+  const pairs=measures.slice(1).map((after,i)=>({before:measures[i],after})).filter(({before,after})=>before.rated>=3&&after.rated>=3&&before.worse+after.worse>=2).map(p=>({...p,delta:p.after.worse/p.after.rated-p.before.worse/p.before.rated})).filter(p=>Math.abs(p.delta)>=0.1).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
+  const pair=pairs.find(p=>p.delta>0)||pairs[0];
+  const ratingPhrase=(m,withMonth=true)=>m.worse+' of '+m.rated+' '+(m.rated===m.notes.length?'shift notes':'notes with a recorded wellbeing rating')+(withMonth?' in '+monthLabel(m.month):'');
+  const changes=[];
+  if(pair)changes.push('Reports of at least one wellbeing area being worse than usual or a challenge were more frequent in '+monthLabel((pair.delta>0?pair.after:pair.before).month)+', appearing in '+(pair.delta>0?ratingPhrase(pair.after,false)+' compared with '+ratingPhrase(pair.before):ratingPhrase(pair.before,false)+' compared with '+ratingPhrase(pair.after))+'.');
+  const subsequent=pair?shifts.filter(n=>n.date.slice(0,7)>pair.after.month):shifts;
+  const laterCapacity=workerCapacityEvidence(subsequent);
+  const improved=laterCapacity.changes.some(g=>g.label==='Improvement recorded'),continued=laterCapacity.groups.some(g=>g.difficulty.size||g.despite.size);
+  if(improved&&continued)changes.push((pair?'Later records':'The records')+' describe improvements as well as continued difficulties.');
+  else if(pair&&continued)changes.push('Later records continued to describe difficulties.');
+  if(capacity.groups.some(g=>g.despite.size))changes.push('Workers also recorded difficulties that continued even with assistance.');
+  const isolation=workerIsolationEvidence(shifts),social=[];
+  if(isolation.isolationObserved.size)social.push('Workers recorded periods of isolation or restricted contact with other people.');
+  if(isolation.isolationConcern.size)social.push('Workers also raised concerns about isolation without support.');
+  const recordedIsolation=actual.filter(e=>isolation.actualIsolation.test(e.wording)&&!isolation.possibleIsolation.test(e.wording)&&!isolation.negativeIsolation.test(e.wording));
+  const isolationExample=reviewExamples.take(recordedIsolation);
+  // Paid worker contact is not treated as informal contact. Only explicit
+  // meetings, conversations or visits with friends, family or colleagues qualify.
+  const socialOutcome=actual.filter(e=>/\b(?:met|was able to meet|went to meet|spoke|talked|visited|caught up|had (?:a |an )?(?:conversation|meeting))\b[^.!?]{0,85}\b(?:colleagues?|friends?|family|neighbou?rs?)\b/i.test(e.wording)&&!/\b(?:could not|unable|did not|cancelled|canceled|planned to|hoped to|wanted to|would like to)\b/i.test(e.wording));
+  const specificSocial=reviewExamples.take(socialOutcome,'');
+  const goalById=new Map(goalEvidence.map(e=>[e.note.id,e]));
+  const completed=actual.filter(e=>/\b(?:completed|managed|finished|attended|was able to|went to|walked to|cooked|prepared|communicated)\b/i.test(e.wording)&&!/\b(?:could not|unable|did not|cancelled|canceled|left unfinished|not completed)\b/i.test(e.wording)&&goalById.get(e.note.id)?.categories.length);
+  const achieved=[specificSocial];
+  for(const [,pattern] of taskRules){if(achieved.filter(Boolean).length>=3)break;const example=reviewExamples.take(completed.filter(e=>pattern.test(e.wording)));if(example)achieved.push(example);}
+  const riskNames=riskGroups.filter(g=>g.notes.size>=2&&g.pattern).sort((a,b)=>b.notes.size-a.notes.size).slice(0,5).map(g=>g.label.toLowerCase());
+  const laterNames=laterGroups.filter(g=>g.notes.size>=2&&g.pattern).sort((a,b)=>b.notes.size-a.notes.size).slice(0,3).map(g=>g.label.toLowerCase());
+  const risks=[riskNames.length?'Without support, workers repeatedly identified risks relating to '+join(riskNames)+'.':'',laterNames.length?'After shifts, they raised recurring concerns about '+join(laterNames)+'.':''].filter(Boolean).join(' ');
+  const paragraphs=[opening,tasks,changes.join(' '),social.join(' ')].filter(Boolean);
+  return '<section class="pp-support-panel pp-story"><h2>Summary of my support needs</h2>'+paragraphs.map(p=>'<p>'+escape(p)+'</p>').join('')+isolationExample+(risks?'<p>'+escape(risks)+'</p>':'')+(achieved.some(Boolean)?'<h3>What was achieved</h3>'+achieved.join(''):'')+'</section>';
 }
 function workerDashboard(selection,year,printable=false,today=null){
   const shifts=selection.shifts,timed=shifts.filter(hasDuration),dates=new Set(shifts.map(n=>n.date));
@@ -1129,6 +1201,7 @@ function workerDashboard(selection,year,printable=false,today=null){
   const laterGroups=groupEvidence(laterThemes,n=>workerRiskPassages(n).later,true);
   const asExamples=(groups,prefix='')=>groups.map(g=>({theme:prefix+g.label,entries:[...g.notes.values()].flatMap(e=>[...e.wording].map(wording=>({note:e.note,wording})))}));
   const reviewExamples=reviewExampleRenderer(dated,ref,printable);
+  const openingSummary=workerOpeningSummary(shifts,months,goalEvidence,reviewExamples,riskGroups,laterGroups);
   const monthlyNarrative=monthlyWorkerNarrative(shifts,goalEvidence,reviewExamples);
   const functionalEvidence=workerFunctionalEvidenceHTML(shifts,printable,ref,dated,[...asExamples(physicalGroups),...asExamples(laterGroups,'Concern after shift, '),...asExamples(riskGroups,'Anticipated risk, '),...outcomeExamples],reviewExamples);
   const physical=renderGroups('Physical function',String(year)==='2026'?'':'Therapy mentions are not a count of sessions.',physicalGroups,String(year)==='2026'?'As at 20 December 2026, I have not been receiving regular physiotherapy or neurophysiotherapy. References to these therapies in my shift notes do not mean I have been receiving either regularly.':'');
@@ -1139,7 +1212,7 @@ function workerDashboard(selection,year,printable=false,today=null){
   const statsHTML=printable?fundingTable(stats.map(([label])=>label),[stats.map(([,value])=>String(value))]):'<div class="pp-support-stats">'+stats.map(([label,value])=>'<div class="pp-support-stat"><span>'+escape(label)+'</span><strong>'+escape(value)+'</strong></div>').join('')+'</div>';
   const unlinked=goalEvidence.filter(e=>!e.passages.length&&!e.categories.length);
   const inspection=!printable&&unlinked.length?'<details class="pp-worker-data"><summary>'+escape(plural(unlinked.length,'note')+' without an identified goal link')+'</summary><p>Check the original wording of these notes.</p><p class="pp-support-links">'+unlinked.map(e=>ref(e.note)).join(', ')+'</p></details>':'';
-  return statsHTML+inspection+(printable?shiftNoteIntroductionHTML():'')+'<div class="pp-worker-review-grid"><div class="pp-worker-wide">'+monthlyNarrative+functionalEvidence+'</div><div class="pp-worker-wide">'+physical+'</div>'+concernDetails+wellbeing+goals+enabledChart+categories+hours+(printable?'':'<div class="pp-worker-wide">'+tracker+'</div>')+'</div>';
+  return statsHTML+inspection+(printable?shiftNoteIntroductionHTML():'')+'<div class="pp-worker-review-grid"><div class="pp-worker-wide">'+openingSummary+monthlyNarrative+functionalEvidence+'</div><div class="pp-worker-wide">'+physical+'</div>'+concernDetails+wellbeing+goals+enabledChart+categories+hours+(printable?'':'<div class="pp-worker-wide">'+tracker+'</div>')+'</div>';
 }
 const shiftNoteIntroduction = [
   "These shift notes are partially auto-generated from information recorded by my support workers about individual shifts, using the attached form. As part of this process, workers need to write their own observations, review and approve their complete notes. They can edit their notes and what support they relate to before or after they submit them, but the original submission timestamps can't be changed.",
@@ -1170,24 +1243,12 @@ export function packHTML(props) {
     '<details class="pp-preview" data-pr-detail="appendix"'+(props.appendixOpen?' open':'')+'><summary id="pp-evidence-title">Appendix. Selected source evidence</summary>'+(selection.total?renderSections(selection):'<p class="pp-empty">No source records selected.</p>')+'</details></section>';
 
 }
-// External material is context only, kept after the complete participant evidence
-// and blank form so it cannot be mistaken for a recorded individual finding.
-function safeguardingContextAppendix(){
-  return '<section class="review-context-appendix"><h2>Social connection and safeguarding</h2>'+
-    '<p>Support from paid workers is not the same as having friends, family and other unpaid connections. These relationships matter to safety as well as social participation.</p>'+
-    '<p>The NDIS Quality and Safeguarding Framework describes informal networks as a safeguard. The NDIA also asks participants to consider their connection to social and community supports when preparing for a plan reassessment.</p>'+
-    '<p>In their July 2020 submission to the inquiry into the NDIS Quality and Safeguards Commission, Leighton Jay, Jessica Quilty and Ann Drieberg drew attention to the vulnerability associated with social isolation and the need for support to develop and sustain friendships.</p>'+
-    '<h3>References</h3>'+
-    '<p>NDIS Quality and Safeguarding Framework, section 2.1.3, Strengthening natural supports, p. 26.</p>'+
-    '<p>NDIA, How to prepare for a plan reassessment, Step 2, Gather information and evidence.</p>'+
-    '<p>Jay, L., Quilty, J. and Drieberg, A. (July 2020). Submission to the Inquiry into the NDIS Quality and Safeguards Commission, Submission 40, pp. 7 and 8. Independent submission, not NDIA policy.</p></section>';
-}
 // Review summary covers the entire included evidence range. The on-screen month
 // is only a chart and tracker view, never an export boundary.
 export function combinedReviewHTML(props,appendix={markup:'',identity:''}){
   const selection=selectedEvidence(props),{days,records,shifts}=selection;
   if(!selection.total&&(props.workerOnly||!hasReportDraft(props.reportDraft)))return '';
-  if(props.workerOnly)return '<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><title>Support worker shift notes</title></head><body><header><h1>Support worker shift notes</h1>'+(appendix.identity||'')+'<p>Review period: '+escape(reviewPlanLabel(props.packYear||reviewPlanYear(props.today),props.today))+'</p><p>Selected notes: '+escape(dateRange(selection.dates))+'</p></header>'+workerDashboard(selection,props.packYear||reviewPlanYear(props.today),true,props.today)+'<section class="review-shift-appendix"><h2>Original support notes</h2>'+(appendix.markup||'')+'</section>'+safeguardingContextAppendix()+'</body></html>';
+  if(props.workerOnly)return '<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><title>Support worker shift notes</title></head><body><header><h1>Support worker shift notes</h1>'+(appendix.identity||'')+'<p>Review period: '+escape(reviewPlanLabel(props.packYear||reviewPlanYear(props.today),props.today))+'</p><p>Selected notes: '+escape(dateRange(selection.dates))+'</p></header>'+workerDashboard(selection,props.packYear||reviewPlanYear(props.today),true,props.today)+'<section class="review-shift-appendix"><h2>Original support notes</h2>'+(appendix.markup||'')+'</section></body></html>';
   const timed=rows=>rows.filter(hasDuration);
   const time=rows=>timed(rows).length?duration(timed(rows).reduce((sum,row)=>sum+row.minutes,0)):'Not recorded';
   const fullPeriod=fundingTable(['Evidence','Records','Recorded support time'],[
@@ -1204,7 +1265,7 @@ export function combinedReviewHTML(props,appendix={markup:'',identity:''}){
     '<p>'+escape(dateRange(selection.dates)||'Draft')+'</p></header>'+
     '<section><h2>Recorded support</h2>'+fullPeriod+'<p>Daily and shift hours may overlap and are not added together. All included evidence is covered across the review period.</p></section>'+
     supportBreakdown(selection,true)+goalsAndRisks(selection,true)+reportPreviewHTML(selection,props.reportDraft,true)+participant+
-    '<section class="review-shift-appendix"><h2>Support worker shift notes</h2><p>'+escape(dateRange(shifts.map(s=>s.date).sort())||'No shift notes included.')+'</p>'+(appendix.markup||'')+'</section>'+safeguardingContextAppendix()+'</body></html>';
+    '<section class="review-shift-appendix"><h2>Support worker shift notes</h2><p>'+escape(dateRange(shifts.map(s=>s.date).sort())||'No shift notes included.')+'</p>'+(appendix.markup||'')+'</section></body></html>';
 }
 // Original metadata is carried from the saved shift note into the existing PDF
 // renderer, not reconstructed from the summary or filtered by the displayed month.

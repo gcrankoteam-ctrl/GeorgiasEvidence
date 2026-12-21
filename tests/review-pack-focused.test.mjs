@@ -909,32 +909,34 @@ test('monthly comparisons show specific earlier and later observations without r
  }
 });
 
-test('external safeguarding material is placed after the original notes and blank form, outside the evidence summary',()=>{
- const p=fixture();
- for(const workerOnly of [true,false]){
-   const html=combinedReviewHTML({...p,workerOnly,packYear:'2026'},{markup:'<p>Original note</p><section class="report-form-appendix"><h2>Blank form example</h2></section>'});
-   const appendix=html.indexOf('class="review-context-appendix"');
-   assert.ok(appendix>html.indexOf('Blank form example'));
-   assert.ok(appendix>html.indexOf('Original note'));
-   assert.doesNotMatch(html.slice(0,appendix),/Submission 40/);
-   assert.match(html.slice(appendix),/Strengthening natural supports/);
-   assert.match(html.slice(appendix),/Submission 40, pp\. 7 and 8\. Independent submission, not NDIA policy/);
- }
-});
 
-test('PDF renderer gives safeguarding context its own final page and resets the form header',async t=>{
- const {buildRecordPdf}=await import('../public/record-pdf.js');
- const element=(tag,content,kids=[],cls='')=>({nodeType:1,tagName:tag,textContent:content,children:kids,childNodes:kids,matches:s=>s.split(',').includes('.'+cls),querySelector:()=>null,querySelectorAll:()=>[]});
- const form=element('SECTION','Blank form',[element('H2','Blank form')],'report-form-appendix');
- const context=element('SECTION','Social connection and safeguarding',[element('H2','Social connection and safeguarding'),element('P','Independent submission, not NDIA policy.')],'review-context-appendix');
- const body=element('BODY','',[element('H1','Review pack'),form,context]);
- const oldDoc=globalThis.document,oldParser=globalThis.DOMParser;
- globalThis.DOMParser=class{parseFromString(){return {body,querySelectorAll:()=>[]}}};
- globalThis.document={createElement:()=>({getContext:()=>({measureText:s=>({width:String(s).length*5})})})};
- t.after(()=>{globalThis.document=oldDoc;globalThis.DOMParser=oldParser;});
- const blob=await buildRecordPdf('<html></html>',true,{reviewPack:true});
- const data=await blob.text(),hex=s=>Buffer.from(s).toString('hex');
- assert.match(data,/\/Count 3\b/);
- assert.ok(data.indexOf(hex('SHIFT NOTE FORM'))<data.indexOf(hex('SAFEGUARDING CONTEXT')));
- assert.ok(data.indexOf(hex('SAFEGUARDING CONTEXT'))<data.indexOf(hex('Social connection and safeguarding')));
+test('opening summary uses selected dates, recorded hours and comparable wellbeing ratings, with actual social evidence rather than outside policy',()=>{
+ const contact='Georgia said their only social contact had been with support workers for two weeks.';
+ const hypothetical='Georgia hoped to meet colleagues face to face for the first time.';
+ assert.equal(specificWorkerExample(hypothetical,{text:hypothetical}),false);
+ const meeting='Georgia was able to meet a few colleagues face to face, who had previously only been collaborators via email, and talk about their dogs.';
+ const shifts=[
+  {date:'2026-08-12',text:'I helped with laundry.',original:{wellbeing:{energy:'usual'}}},
+  {date:'2026-08-13',text:'I helped with personal care.',original:{wellbeing:{energy:'worse'}}},
+  {date:'2026-08-14',text:'I helped with laundry.',original:{wellbeing:{energy:'usual'}}},
+  {date:'2026-09-01',text:contact,original:{notes:contact,wellbeing:{energy:'worse'}}},
+  {date:'2026-09-02',text:'Without support, Georgia could become more isolated.',original:{wellbeing:{energy:'worse'}}},
+  {date:'2026-09-03',text:'Georgia had difficulty walking.',original:{wellbeing:{energy:'worse'}}},
+  {date:'2026-09-04',text:'I helped with personal care.',original:{wellbeing:{energy:'not observed'}}},
+  {date:'2026-12-06',text:meeting,original:{notes:meeting}},
+  {date:'2026-12-07',text:'Private note not selected.'}
+ ].map((n,i)=>({...n,id:String(i),worker:'Worker',minutes:120}));
+ const props={...fixture(),today:'2026-12-21',workerOnly:true,packYear:'2026',shifts,selectedShifts:new Map(shifts.slice(0,-1).map(n=>[n.id,n]))};
+ for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Complete original notes and blank form'})]){
+  const opening=html.split('<h2>Summary of my support needs</h2>')[1].split('</section>')[0];
+  assert.match(opening,/Between 12 August 2026 and 6 December 2026, my support workers recorded 8 shifts, totalling 16 hours of recorded support/);
+  assert.match(opening,/3 of 3 notes with a recorded wellbeing rating compared with 1 of 3 shift notes in August 2026/);
+  assert.match(opening,/only social contact had been with support workers for two weeks/);
+  assert.match(opening,/What was achieved/);
+  assert.match(opening,/meet a few colleagues face to face/);
+  assert.doesNotMatch(opening,/Private note not selected|Without support, Georgia could become more isolated/);
+  assert.doesNotMatch(html,/review-context-appendix|Submission 40|Social connection and safeguarding/);
+  const summary=html.split('<h2>Summary of my support needs</h2>')[1].split(/<details class="pp-picker pp-choose"|<section class="review-shift-appendix">/)[0];
+  assert.equal(summary.split(meeting).length-1,1);
+ }
 });
