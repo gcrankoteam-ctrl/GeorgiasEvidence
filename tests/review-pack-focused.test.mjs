@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {adaptPersonalNotes} from '../public/records-note-adapter.js';
-import {specificWorkerExample,workerCapacityEvidence,workerFunctionalEvidence,packHTML,packCandidates,selectedEvidence,combinedReviewHTML,combinedShiftRows,downloadPersonalPack,prepareCombinedShiftAppendix,reviewPlanYear,reviewPlanRange} from '../public/records/personal-pack.js';
+import {workerEnteredPassages,specificWorkerExample,workerCapacityEvidence,workerFunctionalEvidence,packHTML,packCandidates,selectedEvidence,combinedReviewHTML,combinedShiftRows,downloadPersonalPack,prepareCombinedShiftAppendix,reviewPlanYear,reviewPlanRange} from '../public/records/personal-pack.js';
 import {reportEditorHTML,reportPreviewHTML,hasReportDraft,reportStatus,newReportDraft,recordedGoalChoices,reportSources,reportSignature,reportReviewed,reportFields,emptyReportGoal,generateAutomaticReport,syncAutomaticDraft,markReportEdited} from '../public/records/personal-report.js';
 
 const today='2026-12-13',month='2026-12';
@@ -820,5 +820,35 @@ test('earlier and later labels use actual selected note dates including a change
   assert.match(html,/Earlier notes:<\/strong> 10 October to 4 December 2026/);
   assert.match(html,/Later notes:<\/strong> 12 January to 1 March 2027/);
   assert.match(html,/<th scope="col">Earlier, 10 October to 4 December 2026<\/th><th scope="col">Later, 12 January to 1 March 2027<\/th>/);
+ }
+});
+
+test('monthly narrative uses unique support days, consecutive periods, and actual worker entered observations',()=>{
+ const manual='Georgia needed three verbal prompts to finish dressing.';
+ const generated='I physically assisted Georgia to transfer from the wheelchair because standing was difficult due to pain.';
+ const removed='Georgia had a fall in the bathroom.';
+ const shifts=[
+  {id:'a',date:'2026-11-29',text:'Georgia had difficulty walking.',worker:'Worker',minutes:60},
+  {id:'b',date:'2026-12-01',text:manual+'\n\n'+generated,worker:'Worker',minutes:60,original:{notes:manual+' '+removed,wellbeing:{mood:'worse'},enabled:'Manage domestic tasks, eating and drinking with less physical strain and greater safety',goals:'Maintain a safe, stable and suitable home'}},
+  {id:'c',date:'2026-12-01',text:'I helped Georgia with laundry.',worker:'Worker',minutes:60},
+  {id:'d',date:'2026-12-02',text:'Without support, Georgia could have become more socially isolated.',worker:'Worker',minutes:60},
+  {id:'e',date:'2026-12-04',text:'Georgia needed four verbal prompts to finish dressing.',worker:'Worker',minutes:60}
+ ];
+ assert.deepEqual(workerEnteredPassages(shifts[1]),[manual]);
+ const props={...fixture(),workerOnly:true,packYear:'2026',shifts,selectedShifts:new Map(shifts.map(n=>[n.id,n]))};
+ for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original notes'})]){
+  const monthly=html.split('<h2>Monthly summary</h2>')[1].split('</section>')[0];
+  assert.match(monthly,/<h2>November 2026<\/h2>/);
+  assert.match(monthly,/<h2>December 2026<\/h2>/);
+  assert.match(monthly,/I had recorded support on 3 days/);
+  assert.match(monthly,/The longest was 2 days, from 1 Dec to 2 Dec/);
+  assert.match(monthly,/manage household tasks and meals with less physical strain/);
+  assert.match(monthly,/keeping my home safe and stable/);
+  assert.match(monthly,/Mood was recorded as worse than usual or a challenge on 1 support day/);
+  assert.match(monthly,/relationships and community without support/);
+  assert.doesNotMatch(monthly,/My capacity to work hasn't been affected/);
+  const examples=html.split('<h2>Examples from my shift notes</h2>')[1].split('</section>')[0];
+  assert.match(examples,/Georgia needed three verbal prompts to finish dressing/);
+  assert.doesNotMatch(examples,/Georgia had a fall in the bathroom/);
  }
 });
