@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {adaptPersonalNotes} from '../public/records-note-adapter.js';
-import {workerCapacityEvidence,workerFunctionalEvidence,packHTML,packCandidates,selectedEvidence,combinedReviewHTML,combinedShiftRows,downloadPersonalPack,prepareCombinedShiftAppendix,reviewPlanYear,reviewPlanRange} from '../public/records/personal-pack.js';
+import {specificWorkerExample,workerCapacityEvidence,workerFunctionalEvidence,packHTML,packCandidates,selectedEvidence,combinedReviewHTML,combinedShiftRows,downloadPersonalPack,prepareCombinedShiftAppendix,reviewPlanYear,reviewPlanRange} from '../public/records/personal-pack.js';
 import {reportEditorHTML,reportPreviewHTML,hasReportDraft,reportStatus,newReportDraft,recordedGoalChoices,reportSources,reportSignature,reportReviewed,reportFields,emptyReportGoal,generateAutomaticReport,syncAutomaticDraft,markReportEdited} from '../public/records/personal-report.js';
 
 const today='2026-12-13',month='2026-12';
@@ -492,8 +492,8 @@ test('goal attainment uses matching recorded enabled outcomes, not mere goal men
  const chart=charts.find(c=>c.labels.includes('Daily activities'));
  assert.deepEqual(chart.series,['Outcome recorded','Goal only']);
  assert.deepEqual(chart.rows,[[1,1],[1,1],[1,0],[1,1],[1,0],[1,0],[1,0]]);
- assert.match(html,/Recorded goal outcome examples/);
- assert.match(html,/Help with personal care kept Georgia safer and protected their physical function/);
+ assert.doesNotMatch(html,/Recorded goal outcome examples/);
+ assert.doesNotMatch(html,/Help with personal care kept Georgia safer and protected their physical function/);
  assert.match(html,/An outcome does not mean the whole goal was achieved/);
  assert.match(packHTML(props),/Goals and recorded outcomes/);
 });
@@ -666,7 +666,7 @@ test('unmet needs can be indicated by recorded observations and anticipated conc
    assert.match(html,/Where my needs may not have been met/);assert.ok(html.indexOf('Where my needs may not have been met')<html.indexOf('What I managed and what I found difficult'));assert.match(html,/Notes with observations/);assert.match(html,/Notes with concerns/);assert.doesNotMatch(html,/<th scope="col">Dates<\/th>/);
    assert.match(html,/Personal care, eating and drinking/);
    assert.match(html,/Communication, choices and being understood/);
-   assert.match(html,/Concern after shift, 2 Dec 2026/);
+   assert.doesNotMatch(html,/Concern after shift, 2 Dec 2026/);
    assert.doesNotMatch(html,/No explicit wording about unmet needs or support intensity/);
    assert.doesNotMatch(html,/Evidence for requested supports/);
  }
@@ -685,7 +685,7 @@ test('submission review prioritises concrete source wording and avoids duplicate
  const r=workerFunctionalEvidence(notes),texts=r.examples.map(e=>e.wording);
  assert.ok(texts.includes('I physically assisted Georgia to transfer from the wheelchair because standing was difficult due to pain.'));
  assert.ok(texts.includes('Georgia could not communicate clearly and needed repeated verbal prompts for 20 minutes.'));
- assert.equal(texts.filter(v=>v==='I helped with personal care.').length,1);
+ assert.equal(texts.filter(v=>v==='I helped with personal care.').length,0);
  assert.ok(!texts.some(v=>v.includes('could have fallen')));
  assert.ok(r.examples.every(e=>e.note.text.includes(e.wording)));
  const props={...fixture(),workerOnly:true,packYear:'2026',shifts:notes,selectedShifts:new Map(notes.map(n=>[n.id,n]))};
@@ -730,4 +730,22 @@ test('capacity evidence distinguishes assistance, independent activity, continui
   assert.match(html,/Therapy gaps or interruptions recorded/);
   assert.doesNotMatch(html,/<th scope="col">Dates<\/th>/);
  }
+});
+
+test('review examples are specific verbatim passages, while generic answers remain counted and original notes remain intact',()=>{
+ const base={date:'2026-12-03',worker:'Worker',minutes:60};
+ const generic=['I helped with personal care.','I helped with laundry.','Georgia had a bad day.','Help with personal care kept Georgia safer and protected their physical function.','Without help, Georgia could have fallen.','When I left, I was worried about worsening fatigue and pain.'];
+ const specific=['I physically assisted Georgia to transfer from the wheelchair because standing was difficult due to pain.','Georgia needed three verbal prompts to finish dressing.','Georgia cancelled physiotherapy due to fatigue.','When I left, I was worried about swallowing because Georgia had coughed repeatedly during the meal.'];
+ for(const wording of generic)assert.equal(specificWorkerExample(wording,{text:wording}),false,wording);
+ for(const wording of specific)assert.equal(specificWorkerExample(wording,{text:wording}),true,wording);
+ assert.equal(specificWorkerExample('Recorded energy rating: worse or a challenge.',{text:'I helped with laundry.'}),false);
+ const shifts=[...generic,...specific].map((text,i)=>({...base,id:String(i),text,original:{wellbeing:{energy:'worse'}}}));
+ const props={...fixture(),workerOnly:true,packYear:'2026',shifts,selectedShifts:new Map(shifts.map(n=>[n.id,n]))};
+ const original=generic.join(' ');
+ const html=combinedReviewHTML(props,{markup:original});
+ const summary=html.slice(0,html.indexOf('<section class="review-shift-appendix">'));
+ for(const wording of generic)assert.ok(!summary.includes(wording),wording);
+ for(const wording of specific)assert.ok(summary.includes(wording),wording);
+ assert.ok(html.includes(original));
+ assert.ok(workerFunctionalEvidence(shifts).findings.some(g=>g.theme==='Personal care, eating or drinking'&&g.entries.some(e=>e.note.text===generic[0])));
 });

@@ -578,7 +578,29 @@ function functionalExcerptScore(wording){
   ];
   return tests.reduce((score,[pattern,points])=>score+(pattern.test(text)?points:0),0);
 }
-const strongestFunctionalEntry=entries=>[...entries].sort((a,b)=>functionalExcerptScore(b.wording)-functionalExcerptScore(a.wording)||b.note.date.localeCompare(a.note.date)||a.wording.length-b.wording.length)[0];
+// A summary example must be an exact passage from the approved note, not
+// a form label, a generated rating description, or a broad claim about support.
+// Counts continue to include all applicable recorded answers.
+export function specificWorkerExample(wording,note){
+  const text=String(wording||'').trim();
+  if(!text||!String(note?.text||'').includes(text)||/^Recorded .+ rating:/i.test(text))return false;
+  if(['goals','enabled'].some(key=>workerFormChoices(key).some(([label,answer])=>[label,answer].some(v=>formNormal(v)===formNormal(text)))))return false;
+  const task=/\b(?:transfer(?:s|red|ring)?|wheelchair|walk(?:ed|ing)?|stand(?:ing|s)?|stood|stairs?|shower(?:ed|ing)?|bath(?:ed|ing)?|dress(?:ed|ing)?|toilet(?:ing)?|swallow(?:ed|ing)?|chok(?:ed|ing|e)|laundry|washing|dishes|sheets|grocery|shopping|(?:food|meal) prepar\w*|prepar\w* (?:food|(?:a |the )?meal)|cook(?:ed|ing)?|eat(?:ing)?|drank|drink(?:ing)?|medication|appointment|physiotherap\w*|neuro[ -]?physio\w*|physio|occupational therapy|speech (?:therapy|pathology)|instructions?|verbal prompts?|phone call|conversation|communicat\w*|outings?)\b/i;
+  const actual=/\b(?:unable|could not|couldn['’]t|struggl\w*|difficult\w*|more effort|left unfinished|not completed|cancelled|canceled|missed|took longer|stopped|completed|managed|walked|stood|transferred|showered|dressed|attended|independently|without assistance|without help|needed (?:\w+ ){0,3}(?:repeated|physical|verbal)|(?:physically|verbally) assist\w*|prompted|reminded|guided|held|lifted|steadied|choked|nearly fell|almost fell|had a fall)\b/i;
+  const detail=/\b(?:\d+(?:\.\d+)?\s*(?:hours?|minutes?|times?|steps?|metres?|meters?|workers?)|(?:1|2)\s*:\s*1|two workers|repeatedly|twice|several times|because|due to|after attempting|after trying|during (?:the |a )?(?:transfer|shower|meal|appointment|walk)|from (?:the |a |their )?wheelchair|from (?:the |their )?bed|(?:to|from) the (?:bathroom|toilet|bed|car))\b/i;
+  const factualEvent=/\b(?:had a fall|nearly fell|almost fell|choked(?!\s+up)|fell(?!\s+(?:asleep|ill|behind|short|silent))|sustained (?:an? )?injur\w*)\b/i;
+  const concreteHelp=/\b(?:helped|assisted|supported|accompanied)\b/i.test(text)&&/\b(?:transfer(?:s|red|ring)?|attend(?:ed|ing)? (?:\w+ ){0,2}(?:neuro[ -]?physio\w*|physio\w*|physiotherap\w*|occupational therapy|speech therapy|appointment)|(?:hold|lift|carry|reach|cut|open|pour|stand|walk)\b)\b/i.test(text);
+  const conditional=/\b(?:could have|would have|might have|may have|might need|could (?:fall|choke|become|worsen)|might (?:fall|choke)|without (?:this |the |any )?(?:help|support|assistance)[,;]|if (?:help|support|assistance)|(?:worried|concerned) about|concerns? (?:after|about))\b/i.test(text)||/^Without (?:this |the |any )?(?:help|support|assistance)\b/i.test(text);
+  // Anticipated risks need a specific reason or circumstance. A generic
+  // prediction alone is not an example of something that happened.
+  if(conditional)return task.test(text)&&detail.test(text);
+  if(factualEvent.test(text)&&!/\b(?:no|not|didn't|did not|never)\s+(?:fall|fell|choke|choked|injur\w*)\b/i.test(text))return true;
+  if(concreteHelp)return true;
+  if(task.test(text)&&actual.test(text))return true;
+  return detail.test(text)&&/\b(?:help|assist\w*|support|fatigue|pain|exhaust\w*|distress|safety|difficulty|shift|therapy|therapist)\b/i.test(text)&&/\b(?:needed|required|experienced|could not|reported|observed|stopped|ran out|extended|missed|cancelled|canceled|helped|assisted|struggl\w*)\b/i.test(text);
+}
+const preferFunctionalEntry=(previous,note,wording)=>!previous||Number(specificWorkerExample(wording,note))>Number(specificWorkerExample(previous.wording,previous.note))||(specificWorkerExample(wording,note)===specificWorkerExample(previous.wording,previous.note)&&functionalExcerptScore(wording)>functionalExcerptScore(previous.wording));
+const strongestFunctionalEntry=entries=>[...entries].filter(e=>specificWorkerExample(e.wording,e.note)).sort((a,b)=>functionalExcerptScore(b.wording)-functionalExcerptScore(a.wording)||b.note.date.localeCompare(a.note.date)||a.wording.length-b.wording.length)[0];
 export function workerFunctionalEvidence(shifts){
   const domains=[
     ['Mobility','Movement, transfers or positioning',/\b(?:walk(?:ing|ed)?|stand(?:ing|s)?|stood|mobility|movement|balance|transfer(?:s|red|ring)?|positioning|wheelchair|stairs|getting (?:up|out of bed))\b/i],
@@ -622,17 +644,18 @@ export function workerFunctionalEvidence(shifts){
   const addNeed=(theme,kind,note,wording)=>{
     const group=possibleNeeds.get(theme)||{theme,observations:new Map(),concerns:new Map(),later:new Map()};
     const previous=group[kind].get(note.id);
-    if(!previous||functionalExcerptScore(wording)>functionalExcerptScore(previous.wording))group[kind].set(note.id,{note,wording});
+    if(preferFunctionalEntry(previous,note,wording))group[kind].set(note.id,{note,wording});
     possibleNeeds.set(theme,group);
   };
   const findings=new Map(),intensities=new Map(),gaps=new Map(),examples=new Map();
   const add=(map,domain,theme,note,wording)=>{
     const key=domain+'|'+theme,group=map.get(key)||{domain,theme,notes:new Map()};
     const previous=group.notes.get(note.id);
-    if(!previous||functionalExcerptScore(wording)>functionalExcerptScore(previous.wording))group.notes.set(note.id,{note,wording});
+    if(preferFunctionalEntry(previous,note,wording))group.notes.set(note.id,{note,wording});
     map.set(key,group);
   };
   const candidate=(note,wording,theme,rank)=>{
+    if(!specificWorkerExample(wording,note))return;
     const previous=examples.get(note.id);
     const score=rank*3+functionalExcerptScore(wording);
     if(!previous||score>previous.score)examples.set(note.id,{note,wording,theme,rank,score});
@@ -705,7 +728,7 @@ export function workerCapacityEvidence(shifts){
   ];
   const groups=areas.map(([name,pattern])=>({name,pattern,assisted:new Map(),independent:new Map(),difficulty:new Map(),despite:new Map(),effort:new Map()}));
   const changes=new Map(changeRules.map(([label])=>[label,new Map()]));
-  const put=(map,note,wording)=>{const prev=map.get(note.id);if(!prev||functionalExcerptScore(wording)>functionalExcerptScore(prev.wording))map.set(note.id,{note,wording});};
+  const put=(map,note,wording)=>{const prev=map.get(note.id);if(preferFunctionalEntry(prev,note,wording))map.set(note.id,{note,wording});};
   for(const note of shifts){
     const anticipated=workerRiskPassages(note),excluded=new Set([...anticipated.risk,...anticipated.later]);
     for(const wording of [...new Set(String(note.text||'').split(/\n+|(?<=[.!?])\s+/).map(s=>s.trim()).filter(Boolean))]){
@@ -782,8 +805,8 @@ function workerFunctionalEvidenceHTML(shifts,printable,ref,dated){
   const supportEvidence=derivedExamples+confirmedExamples+capacityExamples;
   const needEvidence=supportEvidence?(printable?'<section><h3>More examples from my notes</h3>'+supportEvidence+'</section>':'<details class="pp-worker-data"><summary>More examples from my notes</summary>'+supportEvidence+'</details>'):'';
   const excerpts=analysis.examples.length?analysis.examples.map(e=>'<article><p><strong>'+escape(dated(e.note)+', '+e.theme)+'</strong></p><p>'+escape(e.wording)+'</p>'+(!printable?'<p class="pp-support-links">'+ref(e.note)+'</p>':'')+'</article>').join(''):'<p>No specific examples found.</p>';
-  const gaps=analysis.gaps.length?fundingTable(['Wording to check','Notes','Example'],analysis.gaps.map(g=>[g.theme,String(g.entries.length),dated(g.entries[0].note)+'. '+g.entries[0].wording])):'';
-  return '<section class="pp-support-panel pp-story"><h2>Examples from my shift notes</h2>'+excerpts+'</section>'+
+  const gaps=analysis.gaps.length?fundingTable(['Wording to check','Notes'],analysis.gaps.map(g=>[g.theme,String(g.entries.length)])):'';
+  return (analysis.examples.length?'<section class="pp-support-panel pp-story"><h2>Examples from my shift notes</h2>'+excerpts+'</section>':'')+
   '<section class="pp-support-panel pp-story"><h2>Where my needs may not have been met</h2><p class="pp-funding-note">'+escape(explanation)+'</p>'+needs+detail('See all notes about these needs',analysis.inferredNeeds.map(g=>({theme:g.theme,entries:allEntries(g)})))+detail('See the notes about time, staffing and unfinished tasks',analysis.intensities)+'</section>'+therapy+
   (table?'<section class="pp-support-panel pp-story"><h2>Other help and safety concerns</h2>'+table+detail('See the notes about each difficulty',findings)+'</section>':'')+needEvidence+
   (gaps||analysis.missingDuration?'<section class="pp-support-panel pp-story"><h2>What the notes do not tell me</h2>'+gaps+(analysis.missingDuration?'<p>Shift length was missing from '+escape(String(analysis.missingDuration))+' of '+escape(String(shifts.length))+' notes.</p>':'')+detail('See the complete notes',analysis.gaps)+'</section>':'');
@@ -830,6 +853,7 @@ function workerDashboard(selection,year,printable=false,today=null){
   const outcomeExamples=currentGoals.flatMap(label=>{
     const groups=new Map();
     for(const e of goalEvidence)for(const wording of e.outcomes.get(label)||[]){
+      if(!specificWorkerExample(wording,e.note))continue;
       const notes=groups.get(wording)||new Map();notes.set(e.note.id,e.note);groups.set(wording,notes);
     }
     const best=[...groups].sort((a,b)=>b[1].size-a[1].size)[0];
@@ -856,12 +880,12 @@ function workerDashboard(selection,year,printable=false,today=null){
     const rows=groups.map(g=>{
       const entries=[...g.notes.values()];
       // Choose a brief, exact example with its date, not a generated claim.
-      const examples=entries.flatMap(e=>[...e.wording].map(wording=>({wording,note:e.note}))).sort((a,b)=>a.wording.length-b.wording.length||a.note.date.localeCompare(b.note.date));
-      const example=examples[0], count=String(entries.length);
-      return [g.label,count,dated(example.note)+': '+example.wording];
+      const examples=entries.flatMap(e=>[...e.wording].map(wording=>({wording,note:e.note})));
+      const example=strongestFunctionalEntry(examples),count=String(entries.length);
+      return [g.label,count,example?dated(example.note)+': '+example.wording:''];
     });
     const sources=!printable&&groups.length?'<details class="pp-worker-data"><summary>View source notes by concern</summary>'+groups.map(g=>'<article><h3>'+escape(g.label)+'</h3><p class="pp-support-links">'+[...g.notes.values()].map(e=>ref(e.note)).join(', ')+'</p></article>').join('')+'</details>':'';
-    return '<section class="pp-support-panel pp-story"><h2>'+escape(title)+'</h2>'+(participantContext?'<p>'+escape(participantContext)+'</p>':'')+(description?'<p class="pp-funding-note">'+escape(description)+'</p>':'')+(rows.length?fundingTable(['Area','Notes','Example from my notes'],rows)+sources:'<p class="pp-empty">No specific examples found in these notes.</p>')+'</section>';
+    return '<section class="pp-support-panel pp-story"><h2>'+escape(title)+'</h2>'+(participantContext?'<p>'+escape(participantContext)+'</p>':'')+(description?'<p class="pp-funding-note">'+escape(description)+'</p>':'')+(rows.length?(rows.some(row=>row[2])?fundingTable(['Area','Notes','Example from my notes'],rows):fundingTable(['Area','Notes'],rows.map(row=>row.slice(0,2))))+sources:'<p class="pp-empty">No specific examples found in these notes.</p>')+'</section>';
   };
   const functionalEvidence=workerFunctionalEvidenceHTML(shifts,printable,ref,dated);
   const physical=renderGroups('Physical function',String(year)==='2026'?'':'Therapy mentions are not a count of sessions.',groupEvidence(physicalThemes,observedPhysicalPassages),String(year)==='2026'?'As at 20 December 2026, I have not been receiving regular physiotherapy or neurophysiotherapy. References to these therapies in my shift notes do not mean I have been receiving either regularly.':'');
