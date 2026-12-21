@@ -800,6 +800,27 @@ export function workerCapacityEvidence(shifts){
   }
   return {groups,changes:[...changes].filter(([,entries])=>entries.size).map(([label,entries])=>({label,entries:[...entries.values()]})),periods};
 }
+function workerIsolationEvidence(shifts){
+  // Explicit isolation is distinct from broader social support or a goal to
+  // reduce future isolation. Count observations and concerns separately.
+  const isolationObserved=new Set(),isolationConcern=new Set();
+  const isolation=/\b(?:isolat\w*|social withdrawal|socially withdrawn|no social contact|loss of social contact|(?:had not|hadn['’]t|has not|hasn['’]t) (?:seen|spoken to|talked to|met|visited) (?:anyone|friends?|family|other people))\b/i;
+  const actualIsolation=/\b(?:felt isolated|was (?:socially )?isolated|became (?:socially )?isolated|had become (?:socially )?isolated|experienced (?:social )?isolation|reported (?:feeling |being )?(?:socially )?isolated|reported (?:social )?isolation|had no social contact|had withdrawn socially|was socially withdrawn|(?:had not|hadn['’]t|has not|hasn['’]t) (?:seen|spoken to|talked to|met|visited) (?:anyone|friends?|family|other people))\b/i;
+  const possibleIsolation=/\b(?:without (?:this |the |any )?(?:help|support|assistance)|risk|worried|concern\w*)\b|\b(?:could|might|would)\b[^.!?]{0,75}\b(?:isolat\w*|social withdrawal|no social contact)\b/i;
+  const negativeIsolation=/\b(?:not|no longer|never) (?:felt |feeling |been |be |socially )?isolated\b/i;
+  for(const n of shifts){
+    const anticipated=workerRiskPassages(n);
+    const concernText=new Set([...anticipated.risk,...anticipated.later]);
+    for(const sentence of String(n.text||'').split(/\n+|(?<=[.!?])\s+/).map(v=>v.trim()).filter(Boolean)){
+      if(!isolation.test(sentence)||negativeIsolation.test(sentence))continue;
+      if(concernText.has(sentence)||possibleIsolation.test(sentence)){
+        if(!/\b(?:goals? (?:of|for|to)|supported .*?goals?|no (?:risk|concern)|not (?:worried|concerned))\b/i.test(sentence))isolationConcern.add(n.id);
+      }else if(actualIsolation.test(sentence))isolationObserved.add(n.id);
+    }
+    if([...concernText].some(v=>isolation.test(v)&&!negativeIsolation.test(v)&&!/\b(?:no (?:risk|concern)|not (?:worried|concerned))\b/i.test(v)))isolationConcern.add(n.id);
+  }
+  return {isolationObserved,isolationConcern,isolation,actualIsolation,possibleIsolation,negativeIsolation};
+}
 function workerFunctionalEvidenceHTML(shifts,printable,ref,dated,additionalExamples=[]){
   const analysis=workerFunctionalEvidence(shifts),capacity=workerCapacityEvidence(shifts);
   const explanation='The numbers count shift notes. One note can cover more than one area. Zero means no matching wording was found.';
@@ -822,24 +843,7 @@ function workerFunctionalEvidenceHTML(shifts,printable,ref,dated,additionalExamp
     return '';
   };
   if(physicalNotes.size||mobility?.difficulty.size)summary.push('Physical difficulty. '+[mobility?.difficulty.size?(timeTrend(new Set(mobility.difficulty.keys()),'Difficulty with mobility')||'Workers recorded difficulties with mobility.'):movement?.observations.length?'Workers described help or difficulties with movement, transfers or physical safety.':'',fatiguePain?.observations.length?'Fatigue, pain or recovery were also recorded.':'',mobility?.despite.size?'Mobility was still difficult despite help.':''].filter(Boolean).join(' '));
-  // Explicit isolation is distinct from broader social support or a goal to
-  // reduce future isolation. Count observations and concerns separately.
-  const isolationObserved=new Set(),isolationConcern=new Set();
-  const isolation=/\b(?:isolat\w*|social withdrawal|socially withdrawn|no social contact|loss of social contact|(?:had not|hadn['’]t|has not|hasn['’]t) (?:seen|spoken to|talked to|met|visited) (?:anyone|friends?|family|other people))\b/i;
-  const actualIsolation=/\b(?:felt isolated|was (?:socially )?isolated|became (?:socially )?isolated|had become (?:socially )?isolated|experienced (?:social )?isolation|reported (?:feeling |being )?(?:socially )?isolated|reported (?:social )?isolation|had no social contact|had withdrawn socially|was socially withdrawn|(?:had not|hadn['’]t|has not|hasn['’]t) (?:seen|spoken to|talked to|met|visited) (?:anyone|friends?|family|other people))\b/i;
-  const possibleIsolation=/\b(?:without (?:this |the |any )?(?:help|support|assistance)|risk|worried|concern\w*)\b|\b(?:could|might|would)\b[^.!?]{0,75}\b(?:isolat\w*|social withdrawal|no social contact)\b/i;
-  const negativeIsolation=/\b(?:not|no longer|never) (?:felt |feeling |been |be |socially )?isolated\b/i;
-  for(const n of shifts){
-    const anticipated=workerRiskPassages(n);
-    const concernText=new Set([...anticipated.risk,...anticipated.later]);
-    for(const sentence of String(n.text||'').split(/\n+|(?<=[.!?])\s+/).map(v=>v.trim()).filter(Boolean)){
-      if(!isolation.test(sentence)||negativeIsolation.test(sentence))continue;
-      if(concernText.has(sentence)||possibleIsolation.test(sentence)){
-        if(!/\b(?:goals? (?:of|for|to)|supported .*?goals?|no (?:risk|concern)|not (?:worried|concerned))\b/i.test(sentence))isolationConcern.add(n.id);
-      }else if(actualIsolation.test(sentence))isolationObserved.add(n.id);
-    }
-    if([...concernText].some(v=>isolation.test(v)&&!negativeIsolation.test(v)&&!/\b(?:no (?:risk|concern)|not (?:worried|concerned))\b/i.test(v)))isolationConcern.add(n.id);
-  }
+  const {isolationObserved,isolationConcern,isolation,actualIsolation,possibleIsolation,negativeIsolation}=workerIsolationEvidence(shifts);
   if(isolationObserved.size||isolationConcern.size)summary.push('Social isolation. '+[isolationObserved.size?'Workers recorded isolation or restricted social contact.':'',isolationConcern.size?'Workers raised concerns about isolation.':'',timeTrend(isolationObserved,'Isolation or restricted contact'),timeTrend(isolationConcern,'Concern about isolation')].filter(Boolean).join(' '));
   const social=analysis.inferredNeeds.find(g=>g.theme==='Social connection and community access');
   if(social?.observations.length||social?.concerns.length)summary.push('Social connection and community access. '+[social.observations.length?'Workers recorded help or difficulties with staying connected and taking part.':'',social.concerns.length&&!isolationConcern.size?'Workers also had concerns about social participation.':''].filter(Boolean).join(' '));
@@ -923,6 +927,39 @@ function monthlyWorkerNarrative(shifts,goalEvidence){
   const goalNames={'Daily activities':'managing daily activities safely','Home':'keeping my home safe and stable','Physical health':'maintaining my physical function and health','Communication':'communicating and being understood','Emotional wellbeing':'looking after my emotional wellbeing','Relationships and community':'maintaining social connection','Professional and creative pursuits':'taking part in work and creative activities'};
   const outcomeNames={'Safety and self care':'manage self care more safely','Domestic tasks and meals':'manage household tasks and meals with less physical strain','Communicating':'communicate and be understood with less effort','Connection':'stay connected and participate in the community','Appointments':'access appointments and take part in work and social life','Autonomy':'retain control of decisions','Professional and creative pursuits':'preserve energy for work and creative activities'};
   const sections=[];
+  let previous=null;
+  const labelForMonth=key=>monthLabel.format(new Date(key+'-01T12:00Z'));
+  const ratingMeasure=(notes,key)=>{
+    const rated=new Set(),worse=new Set();
+    for(const n of notes){
+      const rating=workerRating(n,key);
+      if(rating){rated.add(n.date);if(rating==='Worse or a challenge')worse.add(n.date);}
+    }
+    return {count:worse.size,total:rated.size,unit:'rated days'};
+  };
+  const measure=(count,total)=>({count,total,unit:'notes'});
+  const differences=(prior,current)=>{
+    const changed=[],persistent=[];
+    for(const [label,after] of Object.entries(current.measures)){
+      const before=prior.measures[label];
+      if(!before||before.total<3||after.total<3||before.count+after.count<2)continue;
+      const shift=after.count/after.total-before.count/before.total;
+      const unit=after.unit==='rated days'?'days with a recorded rating':after.unit==='support days'?'recorded support days':'shift notes';
+      if(Math.abs(shift)>=0.15)changed.push({label,shift,text:'My workers recorded '+label.toLowerCase()+' in a '+(shift>0?'larger':'smaller')+' share of '+unit+' in '+labelForMonth(current.month)+' than in '+labelForMonth(prior.month)+'.'});
+      else if(before.count&&after.count)persistent.push(label);
+    }
+    // Lead with physical function and social isolation, then the largest
+    // changes in other recorded difficulties. Never infer clinical decline.
+    const importance=t=>/^(?:Mobility difficulty|Isolation or restricted contact|Concern about isolation)$/.test(t.label)?2:/^(?:Pain|Fatigue|Therapy gaps)/.test(t.label)?1:0;
+    const ranked=changed.sort((a,b)=>importance(b)-importance(a)||Math.abs(b.shift)-Math.abs(a.shift));
+    const leading=ranked.slice(0,3);
+    const therapy=ranked.find(t=>t.label==='Therapy gaps or interruptions');
+    if(therapy&&!leading.includes(therapy))leading.push(therapy);
+    const lines=leading.map(t=>t.text);
+    if(persistent.length&&lines.length<3)lines.push('My workers continued to record '+join(persistent.slice(0,2).map(v=>v.toLowerCase()))+' in both months.');
+    if(prior.longest&&current.longest&&prior.longest!==current.longest)lines.push('The longest period of consecutive recorded support days was '+(current.longest>prior.longest?'longer':'shorter')+' than in '+labelForMonth(prior.month)+'.');
+    return lines;
+  };
   for(const [month,notes] of [...grouped].sort((a,b)=>a[0].localeCompare(b[0]))){
     const dates=[...new Set(notes.map(n=>n.date))].sort(),runs=[];
     for(const date of dates){
@@ -952,7 +989,24 @@ function monthlyWorkerNarrative(shifts,goalEvidence){
     const riskCounts=riskThemes.map(([label,pattern])=>({label,count:notes.filter(n=>workerRiskPassages(n).risk.some(v=>pattern.test(v))).length})).filter(g=>g.count).sort((a,b)=>b.count-a.count);
     const laterCounts=laterThemes.map(([label,pattern])=>({label,count:notes.filter(n=>workerRiskPassages(n).later.some(v=>pattern.test(v))).length})).filter(g=>g.count).sort((a,b)=>b.count-a.count);
     const riskText=[riskCounts.length?'My workers most often raised concerns about '+join(riskCounts.slice(0,2).map(g=>g.label.toLowerCase()))+' without support.':'',laterCounts.length?'After shifts, they were most often concerned about '+join(laterCounts.slice(0,2).map(g=>g.label.toLowerCase()))+'.':''].filter(Boolean).join(' ');
-    const paragraphs=[['Support continuity',continuity],['Goals',goalText],['Physical function and daily needs',difficultyText],['Risks',riskText]].filter(([,v])=>v);
+    const approvedCapacity=workerCapacityEvidence(notes),approvedMobility=approvedCapacity.groups.find(g=>g.name==='Mobility');
+    const {isolationObserved,isolationConcern}=workerIsolationEvidence(notes);
+    const current={month,longest:longest?.length||1,measures:{
+      'Mobility difficulty':measure(approvedMobility?.difficulty.size||0,notes.length),
+      'Isolation or restricted contact':measure(isolationObserved.size,notes.length),
+      'Concern about isolation':measure(isolationConcern.size,notes.length),
+      'Pain worse than usual or a challenge':ratingMeasure(notes,'pain'),
+      'Fatigue or low energy worse than usual or a challenge':ratingMeasure(notes,'energy'),
+      'Mood worse than usual or a challenge':ratingMeasure(notes,'mood'),
+      'Therapy gaps or interruptions':measure(approvedCapacity.changes.find(g=>g.label==='Therapy gaps or interruptions recorded')?.entries.length||0,notes.length),
+      'Difficulty even with support':measure(new Set(approvedCapacity.groups.flatMap(g=>[...g.despite.keys()])).size,notes.length),
+      'Getting out of the house':{count:outOfHouseDays.size,total:dates.length,unit:'support days'}
+    }};
+    const changeLines=previous?differences(previous,current):[];
+    const directlyRecorded=capacity.changes.filter(g=>g.label!=='Therapy gaps or interruptions recorded').map(g=>g.label.replace(/ recorded$/,'').toLowerCase());
+    if(directlyRecorded.length)changeLines.push('In the notes for '+labelForMonth(month)+', workers also described '+join(directlyRecorded)+'.');
+    const paragraphs=[['Support continuity',continuity],['Goals',goalText],['Physical function and daily needs',difficultyText],['Risks',riskText],...(changeLines.length?[[(previous?'Changes compared with '+labelForMonth(previous.month):'Changes recorded'),changeLines.join(' ')]]:[])].filter(([,v])=>v);
+    previous=current;
     sections.push('<article><h2>'+escape(monthLabel.format(new Date(month+'-01T12:00Z')))+'</h2>'+paragraphs.map(([label,value])=>'<h3>'+escape(label)+'</h3><p>'+escape(value)+'</p>').join('')+'</article>');
   }
   return sections.length?'<section class="pp-support-panel pp-story"><h2>Monthly summary</h2>'+sections.join('')+'</section>':'';
