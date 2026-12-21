@@ -799,13 +799,13 @@ function workerFunctionalEvidenceHTML(shifts,printable,ref,dated){
     }
     if([...concernText].some(v=>isolation.test(v)&&!negativeIsolation.test(v)&&!/\b(?:no (?:risk|concern)|not (?:worried|concerned))\b/i.test(v)))isolationConcern.add(n.id);
   }
-  if(isolationObserved.size||isolationConcern.size)summary.push('Social isolation. '+[isolationObserved.size?'Workers recorded isolation or restricted social contact in '+noteCount(isolationObserved.size):'',isolationConcern.size?'Workers recorded concerns about isolation without or between support in '+noteCount(isolationConcern.size):''].filter(Boolean).join('. ')+'.');
+  if(isolationObserved.size||isolationConcern.size)summary.push('Social isolation. '+[isolationObserved.size?'Workers recorded isolation or restricted social contact in '+noteCount(isolationObserved.size):'',isolationConcern.size?'Workers recorded concerns about isolation in '+noteCount(isolationConcern.size):''].filter(Boolean).join('. ')+'.');
   const social=analysis.inferredNeeds.find(g=>g.theme==='Social connection and community access');
   if(social?.observations.length||social?.concerns.length)summary.push('Social connection and community access. '+[social.observations.length?'Help or difficulties were recorded in '+noteCount(social.observations.length):'',social.concerns.length?'Concerns were recorded in '+noteCount(social.concerns.length):''].filter(Boolean).join('. ')+'.');
   const recurring=[...analysis.inferredNeeds].filter(g=>![movement?.theme,fatiguePain?.theme,social?.theme].includes(g.theme)).filter(g=>g.observations.length).sort((a,b)=>b.observations.length-a.observations.length||b.concerns.length-a.concerns.length).slice(0,3);
-  if(recurring.length)summary.push('My workers most often recorded difficulties or help with '+recurring.map(g=>g.theme.toLowerCase()+' ('+noteCount(g.observations.length)+')').join(', ')+'.');
+  if(recurring.length)summary.push('Other recurring areas of difficulty or help were '+recurring.map(g=>g.theme.toLowerCase()+' ('+noteCount(g.observations.length)+')').join(', ')+'.');
   const concerns=[...analysis.inferredNeeds].filter(g=>g.concerns.length&&g.theme!==social?.theme).sort((a,b)=>b.concerns.length-a.concerns.length).slice(0,2);
-  if(concerns.length)summary.push('Their most frequent concerns were about '+concerns.map(g=>g.theme.toLowerCase()+' ('+noteCount(g.concerns.length)+')').join(' and ')+'.');
+  if(concerns.length)summary.push('Other concerns were about '+concerns.map(g=>g.theme.toLowerCase()+' ('+noteCount(g.concerns.length)+')').join(' and ')+'.');
   const continued=[...capacity.groups].filter(g=>g.despite.size&&g.name!=='Mobility').sort((a,b)=>b.despite.size-a.despite.size);
   if(continued.length)summary.push('Even with help, difficulty was recorded with '+continued.slice(0,2).map(g=>g.name.toLowerCase()+' ('+noteCount(g.despite.size)+')').join(' and ')+'.');
   const recorded=analysis.intensities.filter(g=>g.domain==='Unmet need').slice(0,2);
