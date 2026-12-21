@@ -908,3 +908,33 @@ test('monthly comparisons show specific earlier and later observations without r
    assert.match(summary,/Recorded shift time was 4 hours/);
  }
 });
+
+test('external safeguarding material is placed after the original notes and blank form, outside the evidence summary',()=>{
+ const p=fixture();
+ for(const workerOnly of [true,false]){
+   const html=combinedReviewHTML({...p,workerOnly,packYear:'2026'},{markup:'<p>Original note</p><section class="report-form-appendix"><h2>Blank form example</h2></section>'});
+   const appendix=html.indexOf('class="review-context-appendix"');
+   assert.ok(appendix>html.indexOf('Blank form example'));
+   assert.ok(appendix>html.indexOf('Original note'));
+   assert.doesNotMatch(html.slice(0,appendix),/Submission 40/);
+   assert.match(html.slice(appendix),/Strengthening natural supports/);
+   assert.match(html.slice(appendix),/Submission 40, pp\. 7 and 8\. Independent submission, not NDIA policy/);
+ }
+});
+
+test('PDF renderer gives safeguarding context its own final page and resets the form header',async t=>{
+ const {buildRecordPdf}=await import('../public/record-pdf.js');
+ const element=(tag,content,kids=[],cls='')=>({nodeType:1,tagName:tag,textContent:content,children:kids,childNodes:kids,matches:s=>s.split(',').includes('.'+cls),querySelector:()=>null,querySelectorAll:()=>[]});
+ const form=element('SECTION','Blank form',[element('H2','Blank form')],'report-form-appendix');
+ const context=element('SECTION','Social connection and safeguarding',[element('H2','Social connection and safeguarding'),element('P','Independent submission, not NDIA policy.')],'review-context-appendix');
+ const body=element('BODY','',[element('H1','Review pack'),form,context]);
+ const oldDoc=globalThis.document,oldParser=globalThis.DOMParser;
+ globalThis.DOMParser=class{parseFromString(){return {body,querySelectorAll:()=>[]}}};
+ globalThis.document={createElement:()=>({getContext:()=>({measureText:s=>({width:String(s).length*5})})})};
+ t.after(()=>{globalThis.document=oldDoc;globalThis.DOMParser=oldParser;});
+ const blob=await buildRecordPdf('<html></html>',true,{reviewPack:true});
+ const data=await blob.text(),hex=s=>Buffer.from(s).toString('hex');
+ assert.match(data,/\/Count 3\b/);
+ assert.ok(data.indexOf(hex('SHIFT NOTE FORM'))<data.indexOf(hex('SAFEGUARDING CONTEXT')));
+ assert.ok(data.indexOf(hex('SAFEGUARDING CONTEXT'))<data.indexOf(hex('Social connection and safeguarding')));
+});
