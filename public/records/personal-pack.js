@@ -678,25 +678,25 @@ export function workerFunctionalEvidence(shifts){
   return {findings:order(findings),intensities:order(intensities),inferredNeeds,gaps:order(gaps),examples:representative,missingDuration:shifts.filter(n=>!hasDuration(n)).length};
 }
 function workerFunctionalEvidenceHTML(shifts,printable,ref,dated){
-  const analysis=workerFunctionalEvidence(shifts),range=entries=>dateRange(entries.map(e=>e.note.date).sort());
+  const analysis=workerFunctionalEvidence(shifts);
   const explanation='Counts are notes, not incidents. A note can appear in several rows.';
-  const rows=groups=>groups.map(g=>[g.domain,g.theme,String(g.entries.length),range(g.entries)]);
+  const rows=groups=>groups.map(g=>[g.domain,g.theme,String(g.entries.length)]);
   const detail=(title,groups)=>!printable&&groups.length?'<details class="pp-worker-data"><summary>'+escape(title)+'</summary>'+groups.map(g=>'<article><h3>'+escape(g.theme)+'</h3><p class="pp-support-links">'+g.entries.map(e=>ref(e.note)).join(', ')+'</p></article>').join('')+'</details>':'';
   const domains=['Mobility','Self-Care','Self-Management','Communication','Social Interaction','Learning'];
   const groupOrder=[...domains,'Support provided','Safety','Distress'];
   const findings=[...analysis.findings].sort((a,b)=>groupOrder.indexOf(a.domain)-groupOrder.indexOf(b.domain)||b.entries.length-a.entries.length);
   const absent=domains.filter(d=>!findings.some(g=>g.domain===d));
-  const table=findings.length?fundingTable(['Area','Difficulty or help','Notes','Dates'],rows(findings)):'<p>No specific descriptions found.</p>';
-  const confirmed=analysis.intensities.length?'<h3>Time, staffing and unfinished tasks</h3>'+fundingTable(['Type','What was recorded','Notes','Dates'],rows(analysis.intensities)):'';
+  const table=findings.length?fundingTable(['Area','Difficulty or help','Notes'],rows(findings)):'<p>No specific descriptions found.</p>';
+  const confirmed=analysis.intensities.length?'<h3>Time, staffing and unfinished tasks</h3>'+fundingTable(['Type','What was recorded','Notes'],rows(analysis.intensities)):'';
   const allEntries=g=>[...new Map([...g.observations,...g.concerns].map(e=>[e.note.id,e])).values()];
-  const inferred=analysis.inferredNeeds.length?'<p>Concerns indicate possible gaps, not confirmed missed support.</p>'+fundingTable(['Area of need','Help notes','Concern notes','Dates'],analysis.inferredNeeds.map(g=>[(g.concerns.length?'May still need help, ':'Help documented, ')+g.theme,String(g.observations.length),String(g.concerns.length),range(allEntries(g))])):'';
+  const inferred=analysis.inferredNeeds.length?'<p>Concerns indicate possible gaps, not confirmed missed support.</p>'+fundingTable(['Area of need','Help notes','Concern notes'],analysis.inferredNeeds.map(g=>[(g.concerns.length?'May still need help, ':'Help documented, ')+g.theme,String(g.observations.length),String(g.concerns.length)])):'';
   const needs=inferred+confirmed||'<p>No specific observations or concerns found.</p>';
   // Therapy-related functional evidence, not a recommendation for particular
   // disciplines, hours or treatment frequency. Reuse the observations and
   // concerns already counted and show examples as recorded.
   const therapyThemes=new Set(['Safe movement, transfers and positioning','Personal care, eating and drinking','Managing fatigue, pain and recovery','Managing distress and emotional wellbeing','Communication, choices and being understood','Planning, appointments and remembering tasks']);
   const therapyGroups=analysis.inferredNeeds.filter(g=>therapyThemes.has(g.theme));
-  const therapy=therapyGroups.length?'<section class="pp-support-panel pp-story"><h2>Functional difficulties relevant to therapy</h2><p>Therapy references do not count as therapy sessions.</p>'+fundingTable(['Area','Observation notes','Concern notes','Dates'],therapyGroups.map(g=>[g.theme,String(g.observations.length),String(g.concerns.length),range(allEntries(g))]))+detail('See the notes about these difficulties',therapyGroups.map(g=>({theme:g.theme,entries:allEntries(g)})))+'</section>':'';
+  const therapy=therapyGroups.length?'<section class="pp-support-panel pp-story"><h2>Functional difficulties relevant to therapy</h2><p>Therapy references do not count as therapy sessions.</p>'+fundingTable(['Area','Observation notes','Concern notes'],therapyGroups.map(g=>[g.theme,String(g.observations.length),String(g.concerns.length)]))+detail('See the notes about these difficulties',therapyGroups.map(g=>({theme:g.theme,entries:allEntries(g)})))+'</section>':'';
 
   const example=(entry,label)=>'<p><strong>'+escape(label+', '+dated(entry.note))+'</strong></p><p>'+escape(entry.wording)+'</p>'+(!printable?'<p class="pp-support-links">'+ref(entry.note)+'</p>':'');
   const derivedExamples=analysis.inferredNeeds.map(g=>{
@@ -708,7 +708,7 @@ function workerFunctionalEvidenceHTML(shifts,printable,ref,dated){
   const supportEvidence=derivedExamples+confirmedExamples;
   const needEvidence=supportEvidence?(printable?'<section><h3>Notes about these needs</h3>'+supportEvidence+'</section>':'<details class="pp-worker-data"><summary>Notes about these needs</summary>'+supportEvidence+'</details>'):'';
   const excerpts=analysis.examples.length?'<ol>'+analysis.examples.map(e=>'<li><span>'+escape(dated(e.note)+', '+e.theme)+'</span><p>'+escape(e.wording)+'</p>'+(!printable?'<p>'+ref(e.note)+'</p>':'')+'</li>').join('')+'</ol>':'<p>No specific examples found.</p>';
-  const gaps=analysis.gaps.length?fundingTable(['Wording to check','Notes','Dates','Example'],analysis.gaps.map(g=>[g.theme,String(g.entries.length),range(g.entries),dated(g.entries[0].note)+'. '+g.entries[0].wording])):'';
+  const gaps=analysis.gaps.length?fundingTable(['Wording to check','Notes','Example'],analysis.gaps.map(g=>[g.theme,String(g.entries.length),dated(g.entries[0].note)+'. '+g.entries[0].wording])):'';
   return '<section class="pp-support-panel pp-story"><h2>Where my needs may not have been met</h2><p class="pp-funding-note">'+escape(explanation)+'</p>'+needs+detail('See all notes about these needs',analysis.inferredNeeds.map(g=>({theme:g.theme,entries:allEntries(g)})))+detail('See the notes about time, staffing and unfinished tasks',analysis.intensities)+'</section>'+therapy+
   '<section class="pp-support-panel pp-story"><h2>Examples from my shift notes</h2>'+excerpts+'</section>'+
   '<section class="pp-support-panel pp-story"><h2>What I needed help with</h2>'+table+(absent.length?'<p>Areas not specifically described: '+escape(absent.join(', '))+'.</p>':'')+detail('See the notes about each difficulty',findings)+'</section>'+needEvidence+
