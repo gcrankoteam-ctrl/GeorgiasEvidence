@@ -1170,12 +1170,24 @@ export function packHTML(props) {
     '<details class="pp-preview" data-pr-detail="appendix"'+(props.appendixOpen?' open':'')+'><summary id="pp-evidence-title">Appendix. Selected source evidence</summary>'+(selection.total?renderSections(selection):'<p class="pp-empty">No source records selected.</p>')+'</details></section>';
 
 }
+// External material is context only, kept after the complete participant evidence
+// and blank form so it cannot be mistaken for a recorded individual finding.
+function safeguardingContextAppendix(){
+  return '<section class="review-context-appendix"><h2>Social connection and safeguarding</h2>'+
+    '<p>Support from paid workers is not the same as having friends, family and other unpaid connections. These relationships matter to safety as well as social participation.</p>'+
+    '<p>The NDIS Quality and Safeguarding Framework describes informal networks as a safeguard. The NDIA also asks participants to consider their connection to social and community supports when preparing for a plan reassessment.</p>'+
+    '<p>In their July 2020 submission to the inquiry into the NDIS Quality and Safeguards Commission, Leighton Jay, Jessica Quilty and Ann Drieberg drew attention to the vulnerability associated with social isolation and the need for support to develop and sustain friendships.</p>'+
+    '<h3>References</h3>'+
+    '<p>NDIS Quality and Safeguarding Framework, section 2.1.3, Strengthening natural supports, p. 26.</p>'+
+    '<p>NDIA, How to prepare for a plan reassessment, Step 2, Gather information and evidence.</p>'+
+    '<p>Jay, L., Quilty, J. and Drieberg, A. (July 2020). Submission to the Inquiry into the NDIS Quality and Safeguards Commission, Submission 40, pp. 7 and 8. Independent submission, not NDIA policy.</p></section>';
+}
 // Review summary covers the entire included evidence range. The on-screen month
 // is only a chart and tracker view, never an export boundary.
 export function combinedReviewHTML(props,appendix={markup:'',identity:''}){
   const selection=selectedEvidence(props),{days,records,shifts}=selection;
   if(!selection.total&&(props.workerOnly||!hasReportDraft(props.reportDraft)))return '';
-  if(props.workerOnly)return '<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><title>Support worker shift notes</title></head><body><header><h1>Support worker shift notes</h1>'+(appendix.identity||'')+'<p>Review period: '+escape(reviewPlanLabel(props.packYear||reviewPlanYear(props.today),props.today))+'</p><p>Selected notes: '+escape(dateRange(selection.dates))+'</p></header>'+workerDashboard(selection,props.packYear||reviewPlanYear(props.today),true,props.today)+'<section class="review-shift-appendix"><h2>Original support notes</h2>'+(appendix.markup||'')+'</section></body></html>';
+  if(props.workerOnly)return '<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><title>Support worker shift notes</title></head><body><header><h1>Support worker shift notes</h1>'+(appendix.identity||'')+'<p>Review period: '+escape(reviewPlanLabel(props.packYear||reviewPlanYear(props.today),props.today))+'</p><p>Selected notes: '+escape(dateRange(selection.dates))+'</p></header>'+workerDashboard(selection,props.packYear||reviewPlanYear(props.today),true,props.today)+'<section class="review-shift-appendix"><h2>Original support notes</h2>'+(appendix.markup||'')+'</section>'+safeguardingContextAppendix()+'</body></html>';
   const timed=rows=>rows.filter(hasDuration);
   const time=rows=>timed(rows).length?duration(timed(rows).reduce((sum,row)=>sum+row.minutes,0)):'Not recorded';
   const fullPeriod=fundingTable(['Evidence','Records','Recorded support time'],[
@@ -1192,7 +1204,7 @@ export function combinedReviewHTML(props,appendix={markup:'',identity:''}){
     '<p>'+escape(dateRange(selection.dates)||'Draft')+'</p></header>'+
     '<section><h2>Recorded support</h2>'+fullPeriod+'<p>Daily and shift hours may overlap and are not added together. All included evidence is covered across the review period.</p></section>'+
     supportBreakdown(selection,true)+goalsAndRisks(selection,true)+reportPreviewHTML(selection,props.reportDraft,true)+participant+
-    '<section class="review-shift-appendix"><h2>Support worker shift notes</h2><p>'+escape(dateRange(shifts.map(s=>s.date).sort())||'No shift notes included.')+'</p>'+(appendix.markup||'')+'</section></body></html>';
+    '<section class="review-shift-appendix"><h2>Support worker shift notes</h2><p>'+escape(dateRange(shifts.map(s=>s.date).sort())||'No shift notes included.')+'</p>'+(appendix.markup||'')+'</section>'+safeguardingContextAppendix()+'</body></html>';
 }
 // Original metadata is carried from the saved shift note into the existing PDF
 // renderer, not reconstructed from the summary or filtered by the displayed month.
