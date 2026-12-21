@@ -541,7 +541,8 @@ test('goal evidence links recorded Enabled answers and explicit tasks when no cu
  const charts=[...html.matchAll(/data-worker-chart="([^"]+)"/g)].map(m=>JSON.parse(m[1].replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&')));
  const chart=charts.find(c=>c.labels.includes('Daily activities'));
  assert.deepEqual(chart.rows,[[1,1],[0,1],[1,0],[1,1],[0,0],[0,0],[0,0]]);
- assert.match(html,/An outcome requires a related Enabled answer/);
+ assert.match(html,/Some goals are linked to tasks described in the notes/);
+ assert.match(html,/An outcome does not mean the whole goal was achieved/);
  assert.match(packHTML(props),/1 note without an identified goal link/);
 });
 
@@ -581,7 +582,7 @@ test('legacy wellbeing comparisons and support activities contribute without tre
  assert.deepEqual(wellbeing.rows,[[0,1,1],[0,1,0],[1,0,0],[0,1,1],[0,1,1],[1,0,0]]);
  const categories=charts.find(c=>c.labels.includes('Community access'));
  assert.deepEqual(categories.rows,[[1],[1],[1],[1]]);
- assert.match(html,/Missing or unclear answers are not treated as usual/);
+ assert.match(html,/Only recorded answers are counted/);
 });
 
 test('physical evidence is prioritised and anticipated risks and later concerns are grouped separately',()=>{
