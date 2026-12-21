@@ -395,7 +395,7 @@ test('combined note formatter retains worker review metadata, timestamps, origin
  const old=new Map(Object.keys(sample).map(k=>[k,globalThis[k]]));Object.assign(globalThis,sample);
  t.after(()=>{for(const [k,v] of old)if(v===undefined)delete globalThis[k];else globalThis[k]=v;});
  const output=prepareCombinedShiftAppendix([{row:5,dateKey:'2026-11-01',date:'1 Nov 2026',worker:'Worker example',hours:'2',submittedAt:'2026-11-01T00:00:00Z',dayLabels:['Example day'],text:'First original paragraph.\n\nSecond original paragraph.'}]).markup;
- assert.match(output,/Worker example/);assert.match(output,/Submitted: 01\/11\/2026/);assert.match(output,/Worker highlighted:/);assert.match(output,/First original paragraph/);assert.match(output,/Second original paragraph/);assert.match(output,/report-note-gap/);assert.match(output,/report-evidence-dot/);assert.match(output,/Current support worker shift note form/);
+ assert.match(output,/Worker example/);assert.match(output,/Submitted: 01\/11\/2026/);assert.match(output,/Worker highlighted:/);assert.match(output,/First original paragraph/);assert.match(output,/Second original paragraph/);assert.match(output,/report-note-gap/);assert.match(output,/report-evidence-dot/);assert.match(output,/Current support worker shift note form, blank example/);
 });
 
 
@@ -669,5 +669,30 @@ test('unmet needs can be indicated by recorded observations and anticipated conc
    assert.match(html,/Concern after shift, 2 Dec 2026/);
    assert.doesNotMatch(html,/No explicit wording about unmet needs or support intensity/);
    assert.doesNotMatch(html,/Evidence for requested supports/);
+ }
+});
+
+test('submission review prioritises concrete source wording and avoids duplicate examples',()=>{
+ const base={date:'2026-12-01',minutes:60,worker:'Worker'};
+ const notes=[
+   {...base,id:'1',text:'I helped with personal care.'},
+   {...base,id:'2',date:'2026-12-02',text:'I helped with personal care.'},
+   {...base,id:'3',date:'2026-12-03',text:'I helped with personal care. I physically assisted Georgia to transfer from the wheelchair because standing was difficult due to pain.'},
+   {...base,id:'4',date:'2026-12-04',text:'Georgia cancelled the appointment due to fatigue.'},
+   {...base,id:'5',date:'2026-12-05',text:'I helped Georgia communicate. Georgia could not communicate clearly and needed repeated verbal prompts for 20 minutes.'},
+   {...base,id:'6',date:'2026-12-06',text:'Without help, Georgia could have fallen.'}
+ ];
+ const r=workerFunctionalEvidence(notes),texts=r.examples.map(e=>e.wording);
+ assert.ok(texts.includes('I physically assisted Georgia to transfer from the wheelchair because standing was difficult due to pain.'));
+ assert.ok(texts.includes('Georgia could not communicate clearly and needed repeated verbal prompts for 20 minutes.'));
+ assert.equal(texts.filter(v=>v==='I helped with personal care.').length,1);
+ assert.ok(!texts.some(v=>v.includes('could have fallen')));
+ assert.ok(r.examples.every(e=>e.note.text.includes(e.wording)));
+ const props={...fixture(),workerOnly:true,packYear:'2026',shifts:notes,selectedShifts:new Map(notes.map(n=>[n.id,n]))};
+ for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original shift notes and blank form'})]){
+  assert.match(html,/Functional difficulties relevant to therapy/);
+  assert.match(html,/References to therapy are not records of therapy delivered/);
+  assert.ok(html.indexOf('Examples from my shift notes')<html.indexOf('What I needed help with'));
+  assert.doesNotMatch(html,/Evidence for requested supports/);
  }
 });
