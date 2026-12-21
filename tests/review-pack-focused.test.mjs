@@ -637,10 +637,10 @@ test('worker functional evidence counts distinct selected notes and separates un
  assert.ok(result.examples.length<=8);
  const props={...fixture(),workerOnly:true,packYear:'2026',shifts:notes,selectedShifts:new Map(notes.filter(n=>n.id!=='e').map(n=>[n.id,n]))};
  for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original shift notes'})]){
-  assert.match(html,/Functional barriers and assistance/);
-  assert.match(html,/Recorded unmet needs and support intensity/);
-  assert.match(html,/Representative shift note excerpts/);
-  assert.match(html,/Evidence gaps/);
+  assert.match(html,/What I needed help with/);
+  assert.match(html,/Where my needs may not have been met/);
+  assert.match(html,/Examples from my shift notes/);
+  assert.match(html,/What the notes do not tell me/);
   assert.doesNotMatch(html,/Evidence for requested supports/);
  }
 });
@@ -663,9 +663,9 @@ test('unmet needs can be indicated by recorded observations and anticipated conc
  assert.equal(find('Safe movement, transfers and positioning'),undefined);
  const props={...fixture(),workerOnly:true,packYear:'2026',shifts:notes,selectedShifts:new Map(notes.map(n=>[n.id,n]))};
  for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original notes'})]){
-   assert.match(html,/Needs indicated by observations and concerns/);
-   assert.match(html,/Possible unmet need, Personal care, eating and drinking/);
-   assert.match(html,/Continuing need, Communication/);
+   assert.match(html,/What the notes suggest I still need help with/);
+   assert.match(html,/May still need help, Personal care, eating and drinking/);
+   assert.match(html,/Help documented, Communication/);
    assert.match(html,/Concern after shift, 2 Dec 2026/);
    assert.doesNotMatch(html,/No explicit wording about unmet needs or support intensity/);
    assert.doesNotMatch(html,/Evidence for requested supports/);
