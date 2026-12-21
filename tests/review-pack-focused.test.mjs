@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {adaptPersonalNotes} from '../public/records-note-adapter.js';
-import {workerFunctionalEvidence,packHTML,packCandidates,selectedEvidence,combinedReviewHTML,combinedShiftRows,downloadPersonalPack,prepareCombinedShiftAppendix,reviewPlanYear,reviewPlanRange} from '../public/records/personal-pack.js';
+import {workerCapacityEvidence,workerFunctionalEvidence,packHTML,packCandidates,selectedEvidence,combinedReviewHTML,combinedShiftRows,downloadPersonalPack,prepareCombinedShiftAppendix,reviewPlanYear,reviewPlanRange} from '../public/records/personal-pack.js';
 import {reportEditorHTML,reportPreviewHTML,hasReportDraft,reportStatus,newReportDraft,recordedGoalChoices,reportSources,reportSignature,reportReviewed,reportFields,emptyReportGoal,generateAutomaticReport,syncAutomaticDraft,markReportEdited} from '../public/records/personal-report.js';
 
 const today='2026-12-13',month='2026-12';
@@ -663,7 +663,7 @@ test('unmet needs can be indicated by recorded observations and anticipated conc
  assert.equal(find('Safe movement, transfers and positioning'),undefined);
  const props={...fixture(),workerOnly:true,packYear:'2026',shifts:notes,selectedShifts:new Map(notes.map(n=>[n.id,n]))};
  for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original notes'})]){
-   assert.match(html,/Where my needs may not have been met/);assert.ok(html.indexOf('Where my needs may not have been met')<html.indexOf('What I needed help with'));assert.match(html,/Help notes/);assert.match(html,/Concern notes/);assert.doesNotMatch(html,/<th scope="col">Dates<\/th>/);
+   assert.match(html,/Where my needs may not have been met/);assert.ok(html.indexOf('Where my needs may not have been met')<html.indexOf('Functional difficulties relevant to therapy'));assert.match(html,/Help notes/);assert.match(html,/Concern notes/);assert.doesNotMatch(html,/<th scope="col">Dates<\/th>/);
    assert.match(html,/May still need help, Personal care, eating and drinking/);
    assert.match(html,/Help documented, Communication/);
    assert.match(html,/Concern after shift, 2 Dec 2026/);
@@ -694,5 +694,35 @@ test('submission review prioritises concrete source wording and avoids duplicate
   assert.match(html,/Therapy references do not count as therapy sessions/);
   assert.ok(html.indexOf('Examples from my shift notes')<html.indexOf('What I needed help with'));
   assert.doesNotMatch(html,/Evidence for requested supports/);
+ }
+});
+
+test('capacity evidence distinguishes assistance, independent activity, continuing difficulty, effort and documented therapy gaps',()=>{
+ const notes=[
+  {id:'a',date:'2026-12-01',text:'I helped Georgia transfer from the wheelchair. Georgia still struggled with standing despite help. Georgia completed laundry independently.'},
+  {id:'b',date:'2026-12-02',text:'Georgia could not shower independently. Without help, Georgia could have fallen. Georgia maintained their daily routine.'},
+  {id:'c',date:'2026-12-16',text:'Georgia cancelled physiotherapy due to fatigue. Georgia needed more help with personal care. Georgia communicated independently.'},
+  {id:'d',date:'2026-12-17',text:'Georgia needed more effort to communicate. Georgia had more difficulty walking.'},
+  {id:'e',date:'2026-12-18',text:'Georgia walked without assistance. Georgia did not need help with mobility.'}
+ ];
+ const r=workerCapacityEvidence(notes),area=name=>r.groups.find(g=>g.name===name);
+ assert.equal(area('Mobility').assisted.size,1);
+ assert.equal(area('Mobility').independent.size,1);
+ assert.equal(area('Mobility').despite.size,1);
+ assert.equal(area('Self-Care').independent.size,0);
+ assert.equal(area('Self-Care').assisted.size,0);
+ assert.equal(area('Self-Management').independent.size,1);
+ assert.equal(area('Communication').effort.size,1);
+ assert.equal(r.changes.find(g=>g.label==='Therapy gaps or interruptions recorded').entries.length,1);
+ assert.equal(r.changes.find(g=>g.label==='Maintenance recorded').entries.length,1);
+ assert.equal(r.periods.early.length,2);assert.equal(r.periods.late.length,3);
+ assert.ok(r.periods.rows.some(g=>g.name==='Mobility'&&g.early===1&&g.late===1));
+ const props={...fixture(),today:'2026-12-21',workerOnly:true,packYear:'2026',shifts:notes,selectedShifts:new Map(notes.map(n=>[n.id,n]))};
+ for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original notes and example form'})]){
+  assert.match(html,/Independent means explicitly recorded/);
+  assert.match(html,/Difficulty despite help/);
+  assert.match(html,/Difficulty recorded over time/);
+  assert.match(html,/Therapy gaps or interruptions recorded/);
+  assert.doesNotMatch(html,/<th scope="col">Dates<\/th>/);
  }
 });
