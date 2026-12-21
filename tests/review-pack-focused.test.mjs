@@ -769,7 +769,7 @@ test('overview highlights physical difficulty and distinguishes actual social is
   assert.match(overview,/Mobility difficulties were recorded in 3 notes/);
   assert.match(overview,/Social isolation/);
   assert.match(overview,/Workers recorded isolation or restricted social contact in 1 note/);
-  assert.match(overview,/Workers recorded concerns about isolation without or between support in 1 note/);
+  assert.match(overview,/Workers recorded concerns about isolation in 1 note/);
   assert.match(overview,/Therapy gaps or interruptions were recorded in 1 note/);
   assert.match(overview,/from 1 of 3 earlier notes to 2 of 3 later notes/);
   assert.ok(html.indexOf('What stands out in my notes')<html.indexOf('Where my needs may not have been met'));
