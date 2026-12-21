@@ -562,6 +562,23 @@ function workerBars(title,labels,series,rows,note,printable,denominator=null,nor
 }
 // Count distinct selected shift notes, not inferred events or service claims.
 // Use verbatim sentences for evidence and leave anticipated risks in their own section.
+// Prefer specific worker observations over generic repeated wording. The score
+// selects excerpts; it is not a severity rating and never changes the counts.
+function functionalExcerptScore(wording){
+  const text=String(wording||'');
+  const tests=[
+    [/\b(?:unable to|could not|couldn['’]t|not able to|left unfinished|not completed|cancelled|canceled|missed|ran out|not enough|took longer|shift ended|extended)\b/i,5],
+    [/\b(?:physical(?:ly)? assist(?:ed|ance)?|hands[- ]on|steadied|lifted|held|verbal prompts?|prompted|reminded|guided|supervis(?:ed|ion)|supported|helped|assisted)\b/i,3],
+    [/\b(?:transfer|wheelchair|standing|balance|walking|shower|toilet|dressing|swallow(?:ing)?|chok(?:e|ing|ed)|meal|eating|drinking|communicat\w*|instructions?|appointment|laundry|planning|medication)\b/i,3],
+    [/\b(?:pain|fatigue|exhaust\w*|distress|overwhelm\w*|injur(?:y|ies)|fell|fall|difficulty|struggl\w*|effort|strain|unsafe)\b/i,3],
+    [/\b(?:\d+(?:\.\d+)?\s*(?:hours?|minutes?|times?|steps?)|(?:1|2)\s*:\s*1|two workers|repeatedly|several times|twice)\b/i,4],
+    [/\b(?:because|due to|so that|in order to|which meant|as a result|after|before|until)\b/i,2],
+    [/\b(?:had a (?:bad|good|rough|great) day|was fine|all good|supported as needed|helped with everything)\b/i,-5],
+    [/^Recorded .+ rating:/i,-3]
+  ];
+  return tests.reduce((score,[pattern,points])=>score+(pattern.test(text)?points:0),0);
+}
+const strongestFunctionalEntry=entries=>[...entries].sort((a,b)=>functionalExcerptScore(b.wording)-functionalExcerptScore(a.wording)||b.note.date.localeCompare(a.note.date)||a.wording.length-b.wording.length)[0];
 export function workerFunctionalEvidence(shifts){
   const domains=[
     ['Mobility','Movement, transfers or positioning',/\b(?:walk(?:ing)?|standing|mobility|movement|balance|transfers?|positioning|wheelchair|stairs|getting (?:up|out of bed))\b/i],
@@ -604,18 +621,21 @@ export function workerFunctionalEvidence(shifts){
   const possibleNeeds=new Map();
   const addNeed=(theme,kind,note,wording)=>{
     const group=possibleNeeds.get(theme)||{theme,observations:new Map(),concerns:new Map(),later:new Map()};
-    if(!group[kind].has(note.id))group[kind].set(note.id,{note,wording});
+    const previous=group[kind].get(note.id);
+    if(!previous||functionalExcerptScore(wording)>functionalExcerptScore(previous.wording))group[kind].set(note.id,{note,wording});
     possibleNeeds.set(theme,group);
   };
   const findings=new Map(),intensities=new Map(),gaps=new Map(),examples=new Map();
   const add=(map,domain,theme,note,wording)=>{
     const key=domain+'|'+theme,group=map.get(key)||{domain,theme,notes:new Map()};
-    if(!group.notes.has(note.id))group.notes.set(note.id,{note,wording});
+    const previous=group.notes.get(note.id);
+    if(!previous||functionalExcerptScore(wording)>functionalExcerptScore(previous.wording))group.notes.set(note.id,{note,wording});
     map.set(key,group);
   };
   const candidate=(note,wording,theme,rank)=>{
     const previous=examples.get(note.id);
-    if(!previous||rank>previous.rank)examples.set(note.id,{note,wording,theme,rank});
+    const score=rank*3+functionalExcerptScore(wording);
+    if(!previous||score>previous.score)examples.set(note.id,{note,wording,theme,rank,score});
   };
   for(const note of shifts){
     const segments=[...new Set(String(note.text||'').split(/\n+|(?<=[.!?])\s+/).map(v=>v.trim()).filter(Boolean))];
@@ -644,10 +664,12 @@ export function workerFunctionalEvidence(shifts){
       }
     }
   }
-  const ranked=[...examples.values()].sort((a,b)=>b.rank-a.rank||a.note.date.localeCompare(b.note.date));
-  const usedThemes=new Set(),representative=[];
-  for(const item of ranked)if(!usedThemes.has(item.theme)&&representative.length<8){usedThemes.add(item.theme);representative.push(item);}
-  for(const item of ranked)if(representative.length<8&&!representative.includes(item))representative.push(item);
+  const ranked=[...examples.values()].sort((a,b)=>b.score-a.score||b.rank-a.rank||b.note.date.localeCompare(a.note.date));
+  const usedThemes=new Set(),usedWording=new Set(),representative=[];
+  const wordingKey=item=>item.wording.toLowerCase().replace(/\s+/g,' ').replace(/[.!?]+$/,'').trim();
+  const include=item=>{const key=wordingKey(item);if(representative.length>=8||usedWording.has(key))return;usedWording.add(key);usedThemes.add(item.theme);representative.push(item);};
+  for(const item of ranked)if(!usedThemes.has(item.theme))include(item);
+  for(const item of ranked)if(!representative.includes(item))include(item);
   const order=map=>[...map.values()].map(g=>({...g,entries:[...g.notes.values()].sort((a,b)=>a.note.date.localeCompare(b.note.date))})).sort((a,b)=>b.entries.length-a.entries.length||a.domain.localeCompare(b.domain)||a.theme.localeCompare(b.theme));
   const inferredNeeds=[...possibleNeeds.values()].map(g=>{
     const sorted=map=>[...map.values()].sort((a,b)=>a.note.date.localeCompare(b.note.date));
@@ -669,19 +691,27 @@ function workerFunctionalEvidenceHTML(shifts,printable,ref,dated){
   const allEntries=g=>[...new Map([...g.observations,...g.concerns].map(e=>[e.note.id,e])).values()];
   const inferred=analysis.inferredNeeds.length?'<p>My workers recorded what I needed help with and what concerned them when I did not have that help. The notes do not always tell me whether I got the help later.</p>'+fundingTable(['Area of need','Help notes','Concern notes','Dates'],analysis.inferredNeeds.map(g=>[(g.concerns.length?'May still need help, ':'Help documented, ')+g.theme,String(g.observations.length),String(g.concerns.length),range(allEntries(g))])):'';
   const needs=inferred+confirmed||'<p>No specific observations or concerns found.</p>';
+  // Therapy-related functional evidence, not a recommendation for particular
+  // disciplines, hours or treatment frequency. Reuse the observations and
+  // concerns already counted and show examples as recorded.
+  const therapyThemes=new Set(['Safe movement, transfers and positioning','Personal care, eating and drinking','Managing fatigue, pain and recovery','Managing distress and emotional wellbeing','Communication, choices and being understood','Planning, appointments and remembering tasks']);
+  const therapyGroups=analysis.inferredNeeds.filter(g=>therapyThemes.has(g.theme));
+  const therapy=therapyGroups.length?'<section class="pp-support-panel pp-story"><h2>Functional difficulties relevant to therapy</h2><p>What workers recorded about my functioning and help needed. Concerns describe what workers worried might happen. References to therapy are not records of therapy delivered.</p>'+fundingTable(['Area','Observation notes','Concern notes','Dates'],therapyGroups.map(g=>[g.theme,String(g.observations.length),String(g.concerns.length),range(allEntries(g))]))+detail('See the notes about these difficulties',therapyGroups.map(g=>({theme:g.theme,entries:allEntries(g)})))+'</section>':'';
+
   const example=(entry,label)=>'<p><strong>'+escape(label+', '+dated(entry.note))+'</strong></p><p>'+escape(entry.wording)+'</p>'+(!printable?'<p class="pp-support-links">'+ref(entry.note)+'</p>':'');
   const derivedExamples=analysis.inferredNeeds.map(g=>{
-    const observation=g.observations[0],concern=g.later[0]||g.concerns[0];
-    return '<article><h3>'+escape(g.theme)+'</h3>'+(observation?example(observation,'Observation'):'')+(concern?example(concern,g.later.length?'Concern after shift':'Recorded concern'):'')+'</article>';
+    const observation=strongestFunctionalEntry(g.observations),concern=strongestFunctionalEntry(g.concerns);
+    const afterShift=concern&&g.later.some(e=>e.note.id===concern.note.id&&e.wording===concern.wording);
+    return '<article><h3>'+escape(g.theme)+'</h3>'+(observation?example(observation,'Observation'):'')+(concern?example(concern,afterShift?'Concern after shift':'Recorded concern'):'')+'</article>';
   }).join('');
-  const confirmedExamples=analysis.intensities.map(g=>'<article><h3>'+escape(g.theme)+'</h3>'+example(g.entries[0],'Recorded')+'</article>').join('');
+  const confirmedExamples=analysis.intensities.map(g=>'<article><h3>'+escape(g.theme)+'</h3>'+example(strongestFunctionalEntry(g.entries),'Recorded')+'</article>').join('');
   const supportEvidence=derivedExamples+confirmedExamples;
   const needEvidence=supportEvidence?(printable?'<section><h3>Notes about these needs</h3>'+supportEvidence+'</section>':'<details class="pp-worker-data"><summary>Notes about these needs</summary>'+supportEvidence+'</details>'):'';
   const excerpts=analysis.examples.length?'<ol>'+analysis.examples.map(e=>'<li><span>'+escape(dated(e.note)+', '+e.theme)+'</span><p>'+escape(e.wording)+'</p>'+(!printable?'<p>'+ref(e.note)+'</p>':'')+'</li>').join('')+'</ol>':'<p>No specific examples found.</p>';
   const gaps=analysis.gaps.length?fundingTable(['Wording to check','Notes','Dates','Example'],analysis.gaps.map(g=>[g.theme,String(g.entries.length),range(g.entries),dated(g.entries[0].note)+'. '+g.entries[0].wording])):'';
-  return '<section class="pp-support-panel pp-story"><h2>Where my needs may not have been met</h2><p class="pp-funding-note">'+escape(explanation)+'</p>'+needs+detail('See all notes about these needs',analysis.inferredNeeds.map(g=>({theme:g.theme,entries:allEntries(g)})))+detail('See the notes about time, staffing and unfinished tasks',analysis.intensities)+'</section>'+
-  '<section class="pp-support-panel pp-story"><h2>What I needed help with</h2>'+table+(absent.length?'<p>Areas not specifically described: '+escape(absent.join(', '))+'.</p>':'')+detail('See the notes about each difficulty',findings)+'</section>'+
-  '<section class="pp-support-panel pp-story"><h2>Examples from my shift notes</h2><p>Original wording from up to eight different shifts.</p>'+excerpts+needEvidence+'</section>'+
+  return '<section class="pp-support-panel pp-story"><h2>Where my needs may not have been met</h2><p class="pp-funding-note">'+escape(explanation)+'</p>'+needs+detail('See all notes about these needs',analysis.inferredNeeds.map(g=>({theme:g.theme,entries:allEntries(g)})))+detail('See the notes about time, staffing and unfinished tasks',analysis.intensities)+'</section>'+therapy+
+  '<section class="pp-support-panel pp-story"><h2>Examples from my shift notes</h2><p>Dated examples of specific difficulties, assistance and what happened. Repeated wording is not included twice.</p>'+excerpts+'</section>'+
+  '<section class="pp-support-panel pp-story"><h2>What I needed help with</h2>'+table+(absent.length?'<p>Areas not specifically described: '+escape(absent.join(', '))+'.</p>':'')+detail('See the notes about each difficulty',findings)+'</section>'+needEvidence+
   '<section class="pp-support-panel pp-story"><h2>What the notes do not tell me</h2>'+gaps+'<p>Missing shift duration: '+escape(String(analysis.missingDuration))+' of '+escape(String(shifts.length))+' notes.</p>'+(!analysis.gaps.length?'<p>No commonly vague phrases identified. Other detail may still be missing.</p>':'')+detail('See the complete notes',analysis.gaps)+'</section>';
 }
 
@@ -932,7 +962,7 @@ export function prepareCombinedShiftAppendix(records,{includeForm=true}={}){
     const wellbeing=['mood','anxiety','cognition','energy','swallowing','pain'];
     const wellbeingTable='<table class="report-form-wellbeing"><thead><tr><th>Compared with usual</th><th>Better</th><th>Usual</th><th>Worse</th></tr></thead><tbody>'+
       wellbeing.map(key=>'<tr><td>'+html(fields[key])+'</td>'+['Better','Usual','Worse'].map(()=>'<td><span class="report-form-mark report-form-radio" aria-hidden="true"></span></td>').join('')+'</tr>').join('')+'</tbody></table>';
-    return '<style>.report-form-appendix{break-before:page;page-break-before:always}.report-form-appendix .report-form-step{margin:15px 0}.report-form-appendix h3{background:#e6f1f3;padding:6px 8px;break-after:avoid}.report-form-appendix .report-form-field{break-inside:avoid;margin:8px 0 12px}.report-form-appendix h4{font-size:12px;margin:0 0 4px}.report-form-appendix .report-form-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}.report-form-appendix .report-form-choice{display:flex;align-items:flex-start;gap:6px;font-size:11px}.report-form-appendix .report-form-choice small{display:block;font-size:10px;color:#526d78}.report-form-appendix .report-form-mark{flex:0 0 11px;display:inline-block;width:11px;height:11px;border:1px solid #526d78;vertical-align:middle;margin-top:2px}.report-form-appendix .report-form-radio{border-radius:50%}.report-form-appendix .report-form-edit{font-size:10px;margin:5px 0 2px;color:#526d78}.report-form-appendix .report-form-blank{min-height:20px;border-bottom:1px solid #a7bac2}.report-form-appendix .report-form-blank-large{min-height:48px;border:1px solid #a7bac2}.report-form-appendix .report-form-wellbeing th:not(:first-child),.report-form-appendix .report-form-wellbeing td:not(:first-child){text-align:center}.report-form-appendix .report-form-submit{display:inline-block;border:1px solid #174e5b;padding:4px 12px}</style><section class="report-form-appendix"><h2>Appendix. Current support worker shift note form</h2><p class="meta">Blank printable version of the current online form. No answers have been selected. The form has evolved over time.</p>'+
+    return '<style>.report-form-appendix{break-before:page;page-break-before:always}.report-form-appendix .report-form-step{margin:15px 0}.report-form-appendix h3{background:#e6f1f3;padding:6px 8px;break-after:avoid}.report-form-appendix .report-form-field{break-inside:avoid;margin:8px 0 12px}.report-form-appendix h4{font-size:12px;margin:0 0 4px}.report-form-appendix .report-form-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}.report-form-appendix .report-form-choice{display:flex;align-items:flex-start;gap:6px;font-size:11px}.report-form-appendix .report-form-choice small{display:block;font-size:10px;color:#526d78}.report-form-appendix .report-form-mark{flex:0 0 11px;display:inline-block;width:11px;height:11px;border:1px solid #526d78;vertical-align:middle;margin-top:2px}.report-form-appendix .report-form-radio{border-radius:50%}.report-form-appendix .report-form-edit{font-size:10px;margin:5px 0 2px;color:#526d78}.report-form-appendix .report-form-blank{min-height:20px;border-bottom:1px solid #a7bac2}.report-form-appendix .report-form-blank-large{min-height:48px;border:1px solid #a7bac2}.report-form-appendix .report-form-wellbeing th:not(:first-child),.report-form-appendix .report-form-wellbeing td:not(:first-child){text-align:center}.report-form-appendix .report-form-submit{display:inline-block;border:1px solid #174e5b;padding:4px 12px}</style><section class="report-form-appendix"><h2>Appendix. Current support worker shift note form, blank example</h2><p class="meta">This is the current form my workers use. No answers have been selected. The form has evolved over time.</p>'+
       step(1,'Shift and support','<p>Who was here, when, and for how long?</p>'+field(fields.worker)+field(fields.date)+field('Support hours')+question('What did you help with?',choices(tasks)+editLine)+context('assistance'))+
       step(2,'Out and about','<p>Any outings or appointments? Leave these blank if they were not part of the shift.</p>'+question('Outings during the shift',choices(outingOptions.map(option=>option[0])))+question('Which appointment? (if applicable)','<p class="meta">Choose or type an appointment. Options include Occupational therapy, Physiotherapy, Speech pathology, Psychology, Psychiatry, GP, Specialist and Dentist.</p><div class="report-form-blank"></div>')+field('Additional outing or appointment details',true))+
       step(3,'Goals and context',['goals','difficulties','enabled','risk','later'].map(context).join(''))+
