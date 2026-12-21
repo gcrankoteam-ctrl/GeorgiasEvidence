@@ -430,16 +430,16 @@ test('worker-only year exports the original selected notes and worker wellbeing 
  const selection=selectedEvidence(props);
  assert.equal(selection.days.length,0);assert.equal(selection.records.length,0);assert.deepEqual(selection.shifts,[original]);
  const html=combinedReviewHTML(props,{markup:'<p>Retained original note text</p>'});
- assert.match(html,/These shift notes are partially auto-generated from information recorded by my support workers/);
- assert.match(html,/I created this system because I was finding that shift notes/);
- assert.ok(html.indexOf('These shift notes are partially auto-generated')<html.indexOf('<h2>Wellbeing</h2>'));
+ assert.match(html,/My support workers fill in the attached form after a shift/);
+ assert.match(html,/I made this form because the shift notes I was getting/);
+ assert.ok(html.indexOf('My support workers fill in the attached form')<html.indexOf('<h2>Wellbeing</h2>'));
  const app=packHTML(props);
- assert.match(app,/How the notes are generated/);assert.match(app,/pp-worker-counts/);
+ assert.match(app,/How the notes are generated/);assert.match(app,/The NDIA describes support logs/);assert.match(html,/Documentation by support type/);assert.match(html,/not verified payment claims/);assert.match(app,/pp-worker-counts/);
  assert.doesNotMatch(app,/Evidence in the selected notes|Goals evidenced|Enabled answers recorded|Matching goal outcomes recorded|Risks or later concerns recorded|Wellbeing observations recorded|Shift duration recorded/);
  assert.doesNotMatch(html,/Evidence in the selected notes|Goals evidenced|Enabled answers recorded|Matching goal outcomes recorded|Risks or later concerns recorded|Wellbeing observations recorded|Shift duration recorded/);
  assert.match(html,/Worse or a challenge: 1/);assert.match(html,/Not recorded/);
  assert.match(html,/1 of 1/);
- assert.match(html,/Wellbeing/);assert.match(html,/Goal attainment and maintenance/);assert.match(html,/<svg/);assert.match(html,/Retained original note text/);assert.doesNotMatch(html,/My day notes|Participant source evidence|Support requirements/);
+ assert.match(html,/Wellbeing/);assert.match(html,/Goals and recorded outcomes/);assert.match(html,/<svg/);assert.match(html,/Retained original note text/);assert.doesNotMatch(html,/My day notes|Participant source evidence|Support requirements/);
 });
 
 test('12 August review periods do not overlap, and partial August months are visible',()=>{
@@ -454,7 +454,7 @@ test('12 August review periods do not overlap, and partial August months are vis
  const html=combinedReviewHTML(props,{markup:'Original notes'});
  assert.match(html,/Review period: 12 August 2026 to 11 August 2027/);
  assert.match(html,/12 to 31 Aug 2026/);assert.match(html,/1 to 11 Aug 2027/);
- assert.ok(html.indexOf('These shift notes are partially auto-generated')<html.indexOf('<h2>Wellbeing</h2>'));
+ assert.ok(html.indexOf('My support workers fill in the attached form')<html.indexOf('<h2>Wellbeing</h2>'));
 });
 
 test('current worker generated goal wording counts every recorded goal without inventing categories',()=>{
@@ -495,7 +495,7 @@ test('goal attainment uses matching recorded enabled outcomes, not mere goal men
  assert.match(html,/Recorded goal outcome examples/);
  assert.match(html,/Help with personal care kept Georgia safer and protected their physical function/);
  assert.match(html,/This does not indicate whether the overall plan goal has been completed/);
- assert.match(packHTML(props),/Goal attainment and maintenance/);
+ assert.match(packHTML(props),/Goals and recorded outcomes/);
 });
 
 test('the current form Enabled choices are shown in form order and counted independently of inferred goal mappings',()=>{
