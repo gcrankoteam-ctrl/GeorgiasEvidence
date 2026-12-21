@@ -1545,11 +1545,9 @@ function claimedQueueHeader(rows,loaded,payAmount){
   const today=melbourneToday(),day=key=>Date.parse(key+'T12:00:00Z')/86400000,now=day(today);
   const money=cents=>(cents/100).toLocaleString('en-AU',{style:'currency',currency:'AUD'});
   const date=key=>new Date(key+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',...(key.slice(0,4)!==today.slice(0,4)?{year:'numeric'}:{}),timeZone:'Australia/Melbourne'});
-  const deposits=Array.isArray(data?.expectedDeposits)?data.expectedDeposits:null;
   // The invoice queue is the source of truth for which claimed invoices are
   // still awaiting provider payment. Raw claim aggregates can include already
   // paid invoices; using them here leaves those amounts in the expected total.
-  // Travel allowance remains independent of invoice payment status.
   const source=rows.filter(n=>invoiceMatchesStatus(n,'to be paid')).map(n=>({date:invoiceDateKey({date:n.claimDate}),amount:n.amount}));
   const byDate=new Map();
   for(const claim of source){
@@ -1563,17 +1561,13 @@ function claimedQueueHeader(rows,loaded,payAmount){
     if(previous&&day(key)-day(previous.last)<=1){previous.last=key;previous.cents+=cents;}
     else groups.push({first:key,last:key,cents});
   }
-  const allowance=(deposits||[]).find(g=>g.kind==='travelAllowance'&&invoiceDateKey({date:g.date})&&g.date>=today&&invoiceAmountCents(g.amount)!==null);
-  const allowanceCents=allowance?invoiceAmountCents(allowance.amount):0,included=!!allowance&&day(allowance.date)-now<=2;
   const recentTotal=groups.reduce((sum,g)=>sum+g.cents,0);
-  const total=recentTotal+(included?allowanceCents:0);
   const line=(label,cents,expected=false)=>'<div class="expected-deposit-line'+(expected?' expected-highlight':'')+'"><span class="deposit-claimed">'+esc(label)+'</span> <strong>'+esc(money(cents))+'</strong></div>';
   const inGroup=(n,g)=>{const key=invoiceDateKey({date:n.claimDate});return key&&key>=g.first&&key<=g.last;};
   const markup=recentTotal===0?['<div class="expected-deposit-line expected-highlight"><span class="deposit-claimed">All claimed funds received</span></div>']:groups.map(g=>line('Recently claimed '+date(g.first)+(g.last!==g.first?' to '+date(g.last):''),g.cents,true));
   const other=rows.filter(n=>!groups.some(g=>inGroup(n,g)));
   if(other.length){const claimDates=[...new Set(other.map(n=>invoiceDateKey({date:n.claimDate})||''))].sort().reverse().map(key=>key?date(key):'Date not recorded');markup.push(line('Claimed '+claimDates.join(', '),other.reduce((sum,n)=>sum+(invoiceAmountCents(n.amount)||0),0)));}
   
-  if(included||recentTotal!==0&&groups.length>1)markup.unshift(line('Total expected',total,true));
   return '<section class="expected-deposits deposit-summary" aria-label="Expected NDIS deposits"><div class="deposit-subtotals">'+markup.join('')+'</div><div class="deposit-main-total"><strong>'+esc(payAmount)+'</strong></div></section>';
 }
 function payTravelCaption(){
