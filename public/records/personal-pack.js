@@ -581,7 +581,7 @@ function functionalExcerptScore(wording){
 const strongestFunctionalEntry=entries=>[...entries].sort((a,b)=>functionalExcerptScore(b.wording)-functionalExcerptScore(a.wording)||b.note.date.localeCompare(a.note.date)||a.wording.length-b.wording.length)[0];
 export function workerFunctionalEvidence(shifts){
   const domains=[
-    ['Mobility','Movement, transfers or positioning',/\b(?:walk(?:ing)?|standing|mobility|movement|balance|transfers?|positioning|wheelchair|stairs|getting (?:up|out of bed))\b/i],
+    ['Mobility','Movement, transfers or positioning',/\b(?:walk(?:ing|ed)?|stand(?:ing|s)?|stood|mobility|movement|balance|transfer(?:s|red|ring)?|positioning|wheelchair|stairs|getting (?:up|out of bed))\b/i],
     ['Self-Care','Personal care, eating or drinking',/\b(?:personal care|self[- ]care|shower(?:ing)?|bath(?:ing)?|dress(?:ing|ed)?|toilet(?:ing)?|eating|drinking|swallowing|mealtimes?|meal preparation|prepar(?:e|ing) (?:food|meals?))\b/i],
     ['Self-Management','Household tasks, planning or routines',/\b(?:household|domestic|laundry|cleaning|dishes|chores|organis(?:ing|ation)|organiz(?:ing|ation)|planning|admin(?:istration| tasks)?|appointments?|routine|medication|thinking)\b/i],
     ['Communication','Expressing or understanding information',/\b(?:communicat\w*|being understood|get(?:ting)? (?:their|my) (?:meaning|point) across|speech|understand(?:ing)?)\b/i],
@@ -677,26 +677,82 @@ export function workerFunctionalEvidence(shifts){
   }).sort((a,b)=>b.concerns.length-a.concerns.length||b.observations.length-a.observations.length||a.theme.localeCompare(b.theme));
   return {findings:order(findings),intensities:order(intensities),inferredNeeds,gaps:order(gaps),examples:representative,missingDuration:shifts.filter(n=>!hasDuration(n)).length};
 }
+// Describe what was documented, not a clinical measure of capacity.
+// Every cell counts distinct selected notes; independent tasks require explicit wording.
+export function workerCapacityEvidence(shifts){
+  const areas=[
+    ['Mobility',/\b(?:walk(?:ing|ed)?|stand(?:ing|s)?|stood|mobility|movement|balance|transfer(?:s|red|ring)?|positioning|wheelchair|stairs|getting (?:up|out of bed))\b/i],
+    ['Self-Care',/\b(?:personal care|self[- ]care|shower(?:ing)?|bath(?:ing)?|dress(?:ing|ed)?|toilet(?:ing)?|eating|drinking|swallow(?:ing)?|mealtimes?|meals?)\b/i],
+    ['Self-Management',/\b(?:household|domestic|laundry|cleaning|dishes|chores|organis\w*|organiz\w*|planning|admin(?:istration| tasks)?|appointments?|routine|medication|thinking)\b/i],
+    ['Communication',/\b(?:communicat\w*|being understood|get(?:ting)? (?:their|my) (?:meaning|point) across|speech|understand(?:ing)?)\b/i],
+    ['Social Interaction',/\b(?:social|community|relationships?|interaction|outings?|visits?|socialis\w*|socializ\w*)\b/i],
+    ['Learning',/\b(?:learn(?:ing|ed)?|remember(?:ing)?|memory|instructions?|new skills?)\b/i]
+  ];
+  const helped=/\b(?:I (?:also )?(?:helped|assisted|supported|prompted|reminded|guided|provided)|physical assistance|verbal prompts?|hands[- ]on|had help|with (?:my|their|the worker.s) (?:help|assistance|support)|with (?:help|assistance|support)|was (?:assisted|supported|prompted)|(?:needed|required) (?:help|assistance|support|prompting))\b/i;
+  const independent=/\b(?:independently|without (?:any )?(?:help|assistance|support)|on (?:their|my|his|her) own)\b/i;
+  const independentlyCompleted=/\b(?:completed|managed|did|performed|prepared|walked|transferred|dressed|showered|attended|communicated|finished|was able to)\b/i;
+  const negativeIndependence=/\b(?:not independently|unable to|could not|couldn['’]t|did not|didn['’]t|not able to|cannot|can't|no longer|struggl\w*|difficult\w*|would|could have|might|risk|unsafe)\b/i;
+  const difficulty=/\b(?:difficult\w*|struggl\w*|unable to|could not|couldn['’]t|harder|pain|fatigue|exhaust\w*|overwhelm\w*|distress|more (?:effort|time)|took longer|not completed|unfinished|cancelled|canceled)\b/i;
+  const excessEffort=/\b(?:fatigue|exhaust\w*|physical strain|more effort|extra effort|excessive effort|took longer|longer than|needed (?:a |more )?breaks?|rested|needed to rest|pacing|low energy|pain)\b/i;
+  const despiteHelp=/\b(?:despite (?:the |my |their )?(?:help|assistance|support)|even with (?:help|assistance|support)|(?:with (?:help|assistance|support)|I (?:helped|assisted|supported))[^.!?]{0,100}\b(?:still|continued to) (?:struggl\w*|find|experience|need|have)|(?:still|continued to) (?:struggl\w*|have difficulty|need help)[^.!?]{0,70}\b(?:with help|with assistance|with support))\b/i;
+  const hypothetical=/\b(?:could have|would have|might have|may have|might need|at risk of|risk of|was (?:worried|concerned)|concerns? (?:about|after)|risks? (?:of|included)|goals? (?:for|of|to)|if (?:support|help|assistance)|without (?:this |the )?(?:help|support|assistance)[,;])\b/i;
+  const negated=/\b(?:no (?:difficulty|difficulties|pain|fatigue|distress|help|support|assistance) (?:was |were )?(?:needed|required|recorded|observed)|no (?:difficulty|difficulties|pain|fatigue|distress)|did not (?:need|require) (?:help|support|assistance)|without (?:difficulty|pain))\b/i;
+  const changeRules=[
+    ['Improvement recorded',/\b(?:improved|improvement|more independent|needed less (?:help|assistance|support)|could now|managed more|less (?:difficulty|pain|effort))\b/i],
+    ['Maintenance recorded',/\b(?:maintained|preserved|kept up|continued to (?:manage|complete|participate)|remained (?:at|as) usual|prevented (?:loss|deterioration))\b/i],
+    ['Increased difficulty recorded',/\b(?:deteriorat\w*|declin\w*|needed more (?:help|assistance|support)|more difficulty|harder than usual|less independent|lost (?:the ability|capacity)|worse than usual)\b/i],
+    ['Therapy gaps or interruptions recorded',/\b(?:physiotherap\w*|neuro[ -]?physio\w*|physio|occupational therapy|speech (?:therapy|pathology)|psycholog\w*|therapy|therapist)\b.{0,100}\b(?:cancelled|canceled|missed|unavailable|not receiving|not available|not funded|waiting|waitlist|stopped|interrupted|could not attend|unable to attend|no appointments?)\b|\b(?:cancelled|canceled|missed|unavailable|not receiving|not available|not funded|waiting|waitlist|stopped|interrupted|could not attend|unable to attend|no appointments?)\b.{0,100}\b(?:physiotherap\w*|neuro[ -]?physio\w*|physio|occupational therapy|speech (?:therapy|pathology)|psycholog\w*|therapy|therapist)\b/i]
+  ];
+  const groups=areas.map(([name,pattern])=>({name,pattern,assisted:new Map(),independent:new Map(),difficulty:new Map(),despite:new Map(),effort:new Map()}));
+  const changes=new Map(changeRules.map(([label])=>[label,new Map()]));
+  const put=(map,note,wording)=>{const prev=map.get(note.id);if(!prev||functionalExcerptScore(wording)>functionalExcerptScore(prev.wording))map.set(note.id,{note,wording});};
+  for(const note of shifts){
+    const anticipated=workerRiskPassages(note),excluded=new Set([...anticipated.risk,...anticipated.later]);
+    for(const wording of [...new Set(String(note.text||'').split(/\n+|(?<=[.!?])\s+/).map(s=>s.trim()).filter(Boolean))]){
+      if(excluded.has(wording)||hypothetical.test(wording)||negated.test(wording))continue;
+      // "Without support, X would happen" is conditional, not independence.
+      const actualIndependence=independent.test(wording)&&independentlyCompleted.test(wording)&&!negativeIndependence.test(wording);
+      const actualHelp=helped.test(wording)&&!actualIndependence&&!/\b(?:no (?:help|assistance|support)|did not|didn['’]t) (?:need|require|provide|help|assist)\b/i.test(wording);
+      for(const group of groups)if(group.pattern.test(wording)){
+        if(actualHelp)put(group.assisted,note,wording);
+        if(actualIndependence)put(group.independent,note,wording);
+        if(difficulty.test(wording))put(group.difficulty,note,wording);
+        if(despiteHelp.test(wording)&&difficulty.test(wording))put(group.despite,note,wording);
+        if(excessEffort.test(wording))put(group.effort,note,wording);
+      }
+      for(const [label,pattern] of changeRules)if(pattern.test(wording)&&
+        (label!=='Improvement recorded'||!/(?:with (?:help|assistance|support)|I (?:helped|assisted|supported)|help (?:with|enabled)|support (?:enabled|allowed)|could get (?:their|my) meaning across)/i.test(wording))&&
+        (label==='Therapy gaps or interruptions recorded'||groups.some(g=>g.pattern.test(wording))||/\b(?:physical function|capacity|fatigue|pain|energy|wellbeing|mood|anxiety|sleep|swallowing)\b/i.test(wording)))put(changes.get(label),note,wording);
+    }
+  }
+  const dates=[...new Set(shifts.map(n=>n.date))].sort(),parse=d=>Date.parse(d+'T00:00:00Z');
+  let periods=null;
+  if(dates.length>=2){
+    const middle=(parse(dates[0])+parse(dates.at(-1)))/2,early=shifts.filter(n=>parse(n.date)<=middle),late=shifts.filter(n=>parse(n.date)>middle);
+    if(early.length&&late.length)periods={early,late,rows:groups.map(g=>({name:g.name,early:early.filter(n=>g.difficulty.has(n.id)).length,late:late.filter(n=>g.difficulty.has(n.id)).length}))};
+  }
+  return {groups,changes:[...changes].filter(([,entries])=>entries.size).map(([label,entries])=>({label,entries:[...entries.values()]})),periods};
+}
 function workerFunctionalEvidenceHTML(shifts,printable,ref,dated){
-  const analysis=workerFunctionalEvidence(shifts);
+  const analysis=workerFunctionalEvidence(shifts),capacity=workerCapacityEvidence(shifts);
   const explanation='Counts are notes, not incidents. A note can appear in several rows.';
   const rows=groups=>groups.map(g=>[g.domain,g.theme,String(g.entries.length)]);
   const detail=(title,groups)=>!printable&&groups.length?'<details class="pp-worker-data"><summary>'+escape(title)+'</summary>'+groups.map(g=>'<article><h3>'+escape(g.theme)+'</h3><p class="pp-support-links">'+g.entries.map(e=>ref(e.note)).join(', ')+'</p></article>').join('')+'</details>':'';
   const domains=['Mobility','Self-Care','Self-Management','Communication','Social Interaction','Learning'];
   const groupOrder=[...domains,'Support provided','Safety','Distress'];
   const findings=[...analysis.findings].sort((a,b)=>groupOrder.indexOf(a.domain)-groupOrder.indexOf(b.domain)||b.entries.length-a.entries.length);
-  const absent=domains.filter(d=>!findings.some(g=>g.domain===d));
-  const table=findings.length?fundingTable(['Area','Difficulty or help','Notes'],rows(findings)):'<p>No specific descriptions found.</p>';
+  const otherFindings=findings.filter(g=>!domains.includes(g.domain));
+  const table=otherFindings.length?fundingTable(['Area','Difficulty or help','Notes'],rows(otherFindings)):'';
   const confirmed=analysis.intensities.length?'<h3>Time, staffing and unfinished tasks</h3>'+fundingTable(['Type','What was recorded','Notes'],rows(analysis.intensities)):'';
   const allEntries=g=>[...new Map([...g.observations,...g.concerns].map(e=>[e.note.id,e])).values()];
   const inferred=analysis.inferredNeeds.length?'<p>Concerns indicate possible gaps, not confirmed missed support.</p>'+fundingTable(['Area of need','Help notes','Concern notes'],analysis.inferredNeeds.map(g=>[(g.concerns.length?'May still need help, ':'Help documented, ')+g.theme,String(g.observations.length),String(g.concerns.length)])):'';
   const needs=inferred+confirmed||'<p>No specific observations or concerns found.</p>';
-  // Therapy-related functional evidence, not a recommendation for particular
-  // disciplines, hours or treatment frequency. Reuse the observations and
-  // concerns already counted and show examples as recorded.
-  const therapyThemes=new Set(['Safe movement, transfers and positioning','Personal care, eating and drinking','Managing fatigue, pain and recovery','Managing distress and emotional wellbeing','Communication, choices and being understood','Planning, appointments and remembering tasks']);
-  const therapyGroups=analysis.inferredNeeds.filter(g=>therapyThemes.has(g.theme));
-  const therapy=therapyGroups.length?'<section class="pp-support-panel pp-story"><h2>Functional difficulties relevant to therapy</h2><p>Therapy references do not count as therapy sessions.</p>'+fundingTable(['Area','Observation notes','Concern notes'],therapyGroups.map(g=>[g.theme,String(g.observations.length),String(g.concerns.length)]))+detail('See the notes about these difficulties',therapyGroups.map(g=>({theme:g.theme,entries:allEntries(g)})))+'</section>':'';
+  const functionalRows=capacity.groups.filter(g=>g.assisted.size||g.independent.size||g.difficulty.size||g.despite.size||g.effort.size);
+  const countTable=functionalRows.length?fundingTable(['Area','Help provided','Independent','Difficulty','Difficulty despite help','Effort or fatigue'],functionalRows.map(g=>[g.name,String(g.assisted.size),String(g.independent.size),String(g.difficulty.size),String(g.despite.size),String(g.effort.size)])):'<p>No specific descriptions found.</p>';
+  const periods=capacity.periods;
+  const trend=periods&&periods.rows.some(r=>r.early||r.late)?'<h3>Difficulty recorded over time</h3><p>'+escape(dateRange(periods.early.map(n=>n.date).sort())+' compared with '+dateRange(periods.late.map(n=>n.date).sort()))+'</p>'+fundingTable(['Area','Earlier notes','Later notes'],periods.rows.filter(r=>r.early||r.late).map(r=>[r.name,r.early+' of '+periods.early.length,r.late+' of '+periods.late.length])):'';
+  const changeTable=capacity.changes.length?'<h3>Changes recorded by workers</h3>'+fundingTable(['Recorded change','Notes'],capacity.changes.map(g=>[g.label,String(g.entries.length)])):'';
+  const therapy='<section class="pp-support-panel pp-story"><h2>Functional difficulties relevant to therapy</h2><p>Independent means explicitly recorded as such. These are counts of notes, not a clinical assessment.</p>'+countTable+trend+changeTable+'<p>Therapy references do not count as therapy sessions.</p>'+detail('See notes about changes and therapy gaps',capacity.changes.map(g=>({theme:g.label,entries:g.entries})))+'</section>';
 
   const example=(entry,label)=>'<p><strong>'+escape(label+', '+dated(entry.note))+'</strong></p><p>'+escape(entry.wording)+'</p>'+(!printable?'<p class="pp-support-links">'+ref(entry.note)+'</p>':'');
   const derivedExamples=analysis.inferredNeeds.map(g=>{
@@ -705,13 +761,22 @@ function workerFunctionalEvidenceHTML(shifts,printable,ref,dated){
     return '<article><h3>'+escape(g.theme)+'</h3>'+(observation?example(observation,'Observation'):'')+(concern?example(concern,afterShift?'Concern after shift':'Recorded concern'):'')+'</article>';
   }).join('');
   const confirmedExamples=analysis.intensities.map(g=>'<article><h3>'+escape(g.theme)+'</h3>'+example(strongestFunctionalEntry(g.entries),'Recorded')+'</article>').join('');
-  const supportEvidence=derivedExamples+confirmedExamples;
+  const capacitySeen=new Set(analysis.examples.map(e=>e.wording));
+  const capacityExample=(label,entries)=>{
+    const entry=strongestFunctionalEntry([...entries].filter(e=>!capacitySeen.has(e.wording)));
+    if(!entry)return '';
+    capacitySeen.add(entry.wording);
+    return '<article><h3>'+escape(label)+'</h3>'+example(entry,'Recorded')+'</article>';
+  };
+  const capacityExamples=capacity.changes.map(g=>capacityExample(g.label,g.entries)).join('')+
+    [['Independence','independent'],['Difficulty despite help','despite'],['Effort or fatigue','effort']].map(([label,key])=>capacityExample(label,capacity.groups.flatMap(g=>[...g[key].values()]))).join('');
+  const supportEvidence=derivedExamples+confirmedExamples+capacityExamples;
   const needEvidence=supportEvidence?(printable?'<section><h3>Notes about these needs</h3>'+supportEvidence+'</section>':'<details class="pp-worker-data"><summary>Notes about these needs</summary>'+supportEvidence+'</details>'):'';
   const excerpts=analysis.examples.length?'<ol>'+analysis.examples.map(e=>'<li><span>'+escape(dated(e.note)+', '+e.theme)+'</span><p>'+escape(e.wording)+'</p>'+(!printable?'<p>'+ref(e.note)+'</p>':'')+'</li>').join('')+'</ol>':'<p>No specific examples found.</p>';
   const gaps=analysis.gaps.length?fundingTable(['Wording to check','Notes','Example'],analysis.gaps.map(g=>[g.theme,String(g.entries.length),dated(g.entries[0].note)+'. '+g.entries[0].wording])):'';
   return '<section class="pp-support-panel pp-story"><h2>Where my needs may not have been met</h2><p class="pp-funding-note">'+escape(explanation)+'</p>'+needs+detail('See all notes about these needs',analysis.inferredNeeds.map(g=>({theme:g.theme,entries:allEntries(g)})))+detail('See the notes about time, staffing and unfinished tasks',analysis.intensities)+'</section>'+therapy+
   '<section class="pp-support-panel pp-story"><h2>Examples from my shift notes</h2>'+excerpts+'</section>'+
-  '<section class="pp-support-panel pp-story"><h2>What I needed help with</h2>'+table+(absent.length?'<p>Areas not specifically described: '+escape(absent.join(', '))+'.</p>':'')+detail('See the notes about each difficulty',findings)+'</section>'+needEvidence+
+  (table?'<section class="pp-support-panel pp-story"><h2>What I needed help with</h2>'+table+detail('See the notes about each difficulty',findings)+'</section>':'')+needEvidence+
   '<section class="pp-support-panel pp-story"><h2>What the notes do not tell me</h2>'+gaps+'<p>Missing shift duration: '+escape(String(analysis.missingDuration))+' of '+escape(String(shifts.length))+' notes.</p>'+(!analysis.gaps.length?'<p>No common vague phrases identified.</p>':'')+detail('See the complete notes',analysis.gaps)+'</section>';
 }
 
