@@ -696,8 +696,8 @@ test('submission review prioritises concrete source wording and avoids duplicate
  for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original shift notes and blank form'})]){
   assert.match(html,/What I managed and what I found difficult/);
   assert.match(html,/References to these therapies in my shift notes do not mean I have been receiving either regularly/);
-  assert.ok(html.indexOf('What stands out in my notes')<html.indexOf('How often difficulties were recorded'));
-  assert.ok(html.indexOf('How often difficulties were recorded')<html.indexOf('Where my needs may not have been met'));
+  assert.ok(html.indexOf('Changes in my support needs')<html.indexOf('Monthly summary'));
+  assert.ok(html.indexOf('Changes in my support needs')<html.indexOf('Where my needs may not have been met'));
   assert.ok(html.includes('What I managed and what I found difficult'));
   assert.ok(html.indexOf('Where my needs may not have been met')<html.indexOf('What I managed and what I found difficult'));
   assert.ok(html.indexOf('Concerns after the shift')<html.indexOf('<h2>Wellbeing</h2>'));
@@ -732,7 +732,7 @@ test('capacity evidence distinguishes assistance, independent activity, continui
  for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original notes and example form'})]){
   assert.match(html,/Independent means workers recorded/);
   assert.match(html,/Still difficult with help/);
-  assert.match(html,/How often difficulties were recorded/);
+  assert.match(html,/Changes in my support needs/);
   assert.match(html,/Therapy gaps or interruptions recorded/);
   assert.doesNotMatch(html,/<th scope="col">Dates<\/th>/);
  }
@@ -769,20 +769,18 @@ test('overview highlights physical difficulty and distinguishes actual social is
  const shifts=texts.map((text,i)=>({id:String(i),date:i<3?'2026-12-0'+(i+1):'2026-12-1'+(i+1),text,minutes:60,worker:'Worker'}));
  const props={...fixture(),today:'2026-12-21',workerOnly:true,packYear:'2026',shifts,selectedShifts:new Map(shifts.map(n=>[n.id,n]))};
  for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original notes'})]){
-  const overview=html.split('<h2>What stands out in my notes</h2>')[1].split('</section>')[0];
-  assert.match(overview,/Physical difficulty/);
-  assert.match(overview,/<strong>Earlier notes:<\/strong> 1 to 3 December 2026\. <strong>Later notes:<\/strong> 14 to 16 December 2026/);
+  const overview=html.split('<h2>Changes in my support needs</h2>')[1].split('</section>')[0];
+  assert.doesNotMatch(html,/What stands out in my notes/);
   assert.match(html,/<th scope="col">Earlier, 1 to 3 December 2026<\/th><th scope="col">Later, 14 to 16 December 2026<\/th>/);
   assert.match(overview,/Difficulty with mobility was recorded in a larger share of later notes/);
-  assert.match(overview,/Social isolation/);
-  assert.match(overview,/Workers recorded isolation or restricted social contact/);
-  assert.match(overview,/Workers raised concerns about isolation/);
-  assert.match(overview,/Workers recorded gaps or interruptions in therapy/);
-  assert.doesNotMatch(overview,/\b[0-9]+ notes?\b/);
+  assert.match(overview,/Isolation or restricted contact/);
+  assert.match(html,/Workers recorded periods of isolation or restricted contact/);
+  assert.match(html,/Workers also raised concerns about isolation without support/);
+  assert.match(html,/Therapy gaps or interruptions recorded/);
   assert.match(html,/Mobility<\/th><td>1 of 3<\/td><td>2 of 3/);
   assert.match(html,/Isolation or restricted contact<\/th><td>1 of 3<\/td><td>0 of 3/);
-  assert.ok(html.indexOf('What stands out in my notes')<html.indexOf('How often difficulties were recorded'));
-  assert.ok(html.indexOf('How often difficulties were recorded')<html.indexOf('Where my needs may not have been met'));
+  assert.ok(html.indexOf('Changes in my support needs')<html.indexOf('Monthly summary'));
+  assert.ok(html.indexOf('Changes in my support needs')<html.indexOf('Where my needs may not have been met'));
  }
 });
 
@@ -818,8 +816,6 @@ test('earlier and later labels use actual selected note dates including a change
  const shifts=dates.map((date,i)=>({id:String(i),date,worker:'Worker',minutes:60,text:i===0||i>=3?'Georgia had difficulty walking.':'Georgia felt isolated.'}));
  const props={...fixture(),today:'2027-03-02',workerOnly:true,packYear:'2026',shifts,selectedShifts:new Map(shifts.map(n=>[n.id,n]))};
  for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original notes'})]){
-  assert.match(html,/Earlier notes:<\/strong> 10 October to 4 December 2026/);
-  assert.match(html,/Later notes:<\/strong> 12 January to 1 March 2027/);
   assert.match(html,/<th scope="col">Earlier, 10 October to 4 December 2026<\/th><th scope="col">Later, 12 January to 1 March 2027<\/th>/);
  }
 });
@@ -938,5 +934,36 @@ test('opening summary uses selected dates, recorded hours and comparable wellbei
   assert.doesNotMatch(html,/review-context-appendix|Submission 40|Social connection and safeguarding/);
   const summary=html.split('<h2>Summary of my support needs</h2>')[1].split(/<details class="pp-picker pp-choose"|<section class="review-shift-appendix">/)[0];
   assert.equal(summary.split(meeting).length-1,1);
+ }
+});
+
+test('change of need is presented before the monthly narrative and compares explicit assistance requirements',()=>{
+ const early='Georgia needed one verbal prompt to finish dressing.';
+ const late='Georgia needed two workers to transfer onto the shower chair and still struggled with showering despite help.';
+ const laterMore='Georgia needed five verbal prompts to finish dressing.';
+ const generic='Without support, Georgia could have become more isolated.';
+ const shifts=[
+  {date:'2026-11-01',text:early+' '+generic,original:{notes:early}},
+  {date:'2026-11-02',text:'Georgia completed laundry independently. '+generic},
+  {date:'2026-11-03',text:'I helped with laundry. '+generic},
+  {date:'2026-11-04',text:'Georgia went out.'},
+  {date:'2026-12-01',text:late+' '+generic,original:{notes:late}},
+  {date:'2026-12-02',text:laterMore+' '+generic,original:{notes:laterMore}},
+  {date:'2026-12-03',text:'Georgia needed physical help with dressing after three attempts. '+generic},
+  {date:'2026-12-04',text:'Georgia completed laundry independently.'}
+ ].map((n,i)=>({...n,id:String(i),worker:'Worker',minutes:60}));
+ const props={...fixture(),workerOnly:true,packYear:'2026',shifts,selectedShifts:new Map(shifts.map(n=>[n.id,n]))};
+ for(const html of [packHTML(props),combinedReviewHTML(props,{markup:'Original shift notes'})]){
+  const summary=html.split('<h2>Changes in my support needs</h2>')[1].split('</section>')[0];
+  assert.match(summary,/Help needed with self care, eating and drinking was recorded more often in later notes/);
+  assert.match(summary,/Help needed with self care, eating and drinking<\/th><td>1 of 4<\/td><td>3 of 4/);
+  assert.match(summary,/Fewer records of help or difficulty do not establish that less help was needed/);
+  const monthly=html.split('<h2>Monthly summary</h2>')[1].split('</section>')[0];
+  const december=monthly.split('<h2>December 2026</h2>')[1];
+  assert.match(december,/help needed with self care, eating and drinking in a larger share of shift notes/);
+  assert.doesNotMatch(december,/My workers most often raised concerns about relationships and community without support/);
+  const evidence=html.split('<h2>Summary of my support needs</h2>')[1].split(/<details class="pp-picker pp-choose"|<section class="review-shift-appendix">/)[0];
+  for(const phrase of [early,late,laterMore])assert.ok(evidence.split(phrase).length<=2,phrase);
+  assert.ok(evidence.includes(early)&&evidence.includes(late));
  }
 });
