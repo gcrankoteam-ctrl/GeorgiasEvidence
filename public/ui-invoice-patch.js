@@ -2166,7 +2166,11 @@ function prepareInvoiceSearchScope(register) {
     const value=invoiceServiceDateDisplay(record?.paidDate||previous?.textContent);
     const group=document.createElement('div');
     group.className='saved-payment';
-    group.style.cssText='display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:1px 3px;line-height:1.2;font-size:12px;font-variant-numeric:tabular-nums';
+    cell.style.setProperty('position','relative','important');
+    cell.style.setProperty('vertical-align','middle','important');
+    cell.style.setProperty('padding-block','27px','important');
+    cell.style.setProperty('padding-inline','1px','important');
+    group.style.cssText='align-self:center;justify-self:center;text-align:center;white-space:nowrap;font:11px/1.25 Arial,sans-serif;font-variant-numeric:tabular-nums';
     group.textContent=value||'Paid';
     group.title=value?'Paid on '+value:'Paid, date unavailable';
     if(!box.disabled){
@@ -2175,7 +2179,7 @@ function prepareInvoiceSearchScope(register) {
       undo.textContent='×';
       undo.title='Mark unpaid';
       undo.setAttribute('aria-label','Mark invoice '+(record?.invoice||record?.provider||'')+' unpaid');
-      undo.style.cssText='display:inline-grid!important;place-items:center;padding:0!important;margin:0!important;width:24px!important;min-width:24px!important;height:24px!important;min-height:24px!important;border:0!important;background:transparent!important;color:#536b73!important;font:17px/1 Arial!important;cursor:pointer;box-shadow:none!important';
+      undo.style.cssText='position:absolute!important;top:2px!important;right:2px!important;display:inline-grid!important;place-items:center;padding:0!important;margin:0!important;width:24px!important;min-width:24px!important;height:24px!important;min-height:24px!important;box-sizing:border-box;border:1px solid #b7cdcf!important;border-radius:50%!important;background:#f1f7f7!important;color:#446269!important;font:16px/1 Arial!important;cursor:pointer;box-shadow:none!important';
       undo.onclick=event=>{
         event.stopPropagation();
         if(box.isConnected&&box.checked&&!box.disabled)box.click();
