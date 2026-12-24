@@ -1355,6 +1355,13 @@ if (typeof window.saveRawClaims === 'function') {
   window.saveRawClaims = async function() {
     const field = document.getElementById('raw-claims-paste');
     rawClaimsPreviewEditing = false;
+    // Saves run one at a time. Flag conflicting periods before sending the first row.
+    const claims = rawClaimsBatch.filter(row => row.valid).map(row => row.input);
+    const periodKey = c => [c.startDate, c.endDate, Number(c.amount).toFixed(2)].join('|');
+    const keys = claims.map(periodKey);
+    claims.forEach((claim, i) => {
+      claim.ambiguousPeriod = keys.indexOf(keys[i]) !== keys.lastIndexOf(keys[i]);
+    });
     try {
       await originalSaveRawClaims.apply(this, arguments);
       if (!field?.isConnected || exampleMode) return;
