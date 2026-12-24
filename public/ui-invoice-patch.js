@@ -1425,11 +1425,20 @@ function invoiceIssueDateMarkup(invoice) {
   const date=String(invoice?.date??'').trim();
   return date?'<small class="invoice-issue-date" style="display:block;font-size:.82em;line-height:1.35;margin-top:3px;white-space:normal" aria-label="Invoice date '+esc(date)+'">'+esc(date)+'</small>':'';
 }
+function invoiceServiceDateDisplay(value) {
+  const key=invoiceDateKey({date:value});
+  return key?key.slice(8,10)+'/'+key.slice(5,7)+'/'+key.slice(0,4):'';
+}
+function invoiceServicePeriodText(invoice) {
+  const start=invoiceServiceDateDisplay(invoice?.serviceStart),end=invoiceServiceDateDisplay(invoice?.serviceEnd);
+  return start||end?start+'-'+end:'';
+}
 function invoiceServicePeriodMarkup(invoice) {
-  return [['Start',invoice?.serviceStart],['End',invoice?.serviceEnd]].map(([label,date])=>{
-    const value=String(date??'').trim();
-    return '<div class="invoice-service-date" style="display:block;line-height:1.35;margin:2px 0;white-space:normal"><small style="display:block;font-size:.76em;opacity:.85">'+label+'</small><span>'+esc(value)+'</span></div>';
-  }).join('');
+  const period=invoiceServicePeriodText(invoice);
+  if(!period)return '';
+  const [start,end]=period.split('-');
+  // Allow narrow queue columns to wrap at the separator, without breaking either date.
+  return '<span class="invoice-service-period" style="display:block;line-height:1.35;white-space:normal;font-size:.86em;font-variant-numeric:tabular-nums"><span style="white-space:nowrap">'+esc(start)+'</span>-<wbr><span style="white-space:nowrap">'+esc(end)+'</span></span>';
 }
 // Preserve the existing invoice-date ordering action; it belongs at the invoice header.
 function invoiceMoveDateSort(dateHead,invoiceHead) {
@@ -2139,7 +2148,7 @@ function prepareInvoiceSearchScope(register) {
         const issueDate=record?.date??dateCell?.textContent??'';
         if(dateCell){
           dateCell.innerHTML=invoiceServicePeriodMarkup(record);
-          dateCell.title=[record?.serviceStart,record?.serviceEnd].filter(Boolean).join(' to ');
+          dateCell.title=invoiceServicePeriodText(record);
           dateCell.style.setProperty('--invoice-field-label', "'Service period'");
         }
         cell.insertAdjacentHTML('beforeend',invoiceIssueDateMarkup({date:issueDate}));
