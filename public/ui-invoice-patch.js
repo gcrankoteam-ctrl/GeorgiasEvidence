@@ -1952,6 +1952,7 @@ function prepareInvoiceSearchScope(register) {
         const values={date:invoiceServicePeriodMarkup(n),provider:esc(n.provider||'Not recorded'),abn:esc(invoiceAbn(n)||'Not recorded'),invoice:hyperlink(n.url,file,invoiceDisplayFilename(file,n.provider))+invoiceIssueDateMarkup(n),amount:esc(n.amount||'Not recorded'),support:esc(invoiceSupportDescription(n.support)||'Not recorded'),allocation:esc(n.allocation||'Not recorded'),claimId:hyperlink(n.claimUrl,claim),goals:esc(n.goals||'No goals recorded'),paid:'<label class="invoice-register-paid-control"><input type="checkbox" aria-label="Paid for '+esc(file)+'" '+(paid?'checked ':'')+(editable?'data-history-paid="'+row+'"':'disabled')+'></label>'+invoicePaidDateLabel(n)};
         return '<tr>'+historyColumns.map(([key,label])=>'<td data-history-column="'+key+'" data-label="'+(key==='date'?'Service dates':label)+'"'+(key==='support'?' title="'+esc(n.support||'Not recorded')+'"':'')+'>'+values[key]+'</td>').join('')+'</tr>';
       }).join('');
+      section.querySelectorAll('tbody tr').forEach((tr,i)=>showSavedPayment(tr.querySelector('input[type="checkbox"]'),rows[i]));
     }
     section.addEventListener('input',event=>{
       if(event.target.dataset.historyFilter!=='query')return;
@@ -2150,11 +2151,40 @@ function prepareInvoiceSearchScope(register) {
           dateCell.style.setProperty('--invoice-field-label', "'Service dates'");
         }
         cell.insertAdjacentHTML('beforeend',invoiceIssueDateMarkup({date:issueDate}));
+        showSavedPayment(paid,record);
       });
       prepareMonthlyInvoiceDisclosure(register);
       // The single register now switches between the selected month and all invoices.
       return result;
     };
+  }
+  function showSavedPayment(box,record) {
+    if(!box?.checked)return;
+    const cell=box.closest('td');
+    if(!cell||cell.querySelector('.saved-payment'))return;
+    const previous=cell.querySelector('.invoice-paid-date');
+    const value=invoiceServiceDateDisplay(record?.paidDate||previous?.textContent);
+    const group=document.createElement('div');
+    group.className='saved-payment';
+    group.style.cssText='display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:1px 3px;line-height:1.2;font-size:12px;font-variant-numeric:tabular-nums';
+    group.textContent=value||'Paid';
+    group.title=value?'Paid on '+value:'Paid, date unavailable';
+    if(!box.disabled){
+      const undo=document.createElement('button');
+      undo.type='button';
+      undo.textContent='×';
+      undo.title='Mark unpaid';
+      undo.setAttribute('aria-label','Mark invoice '+(record?.invoice||record?.provider||'')+' unpaid');
+      undo.style.cssText='display:inline-grid!important;place-items:center;padding:0!important;margin:0!important;width:24px!important;min-width:24px!important;height:24px!important;min-height:24px!important;border:0!important;background:transparent!important;color:#536b73!important;font:17px/1 Arial!important;cursor:pointer;box-shadow:none!important';
+      undo.onclick=event=>{
+        event.stopPropagation();
+        if(box.isConnected&&box.checked&&!box.disabled)box.click();
+      };
+      group.append(undo);
+    }
+    previous?.remove();
+    (box.closest('label')||box).style.setProperty('display','none','important');
+    cell.append(group);
   }
   // Preserve local payment feedback across the existing re-render and refresh.
   let paymentFeedback = null;
