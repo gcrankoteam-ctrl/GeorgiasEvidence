@@ -1437,8 +1437,7 @@ function invoiceServicePeriodMarkup(invoice) {
   const period=invoiceServicePeriodText(invoice);
   if(!period)return '';
   const [start,end]=period.split('-');
-  // Allow narrow queue columns to wrap at the separator, without breaking either date.
-  return '<span class="invoice-service-period" style="display:block;line-height:1.35;white-space:normal;font-size:.86em;font-variant-numeric:tabular-nums"><span style="white-space:nowrap">'+esc(start)+'</span>-<wbr><span style="white-space:nowrap">'+esc(end)+'</span></span>';
+  return '<span class="invoice-service-period" style="display:block;line-height:1.35;white-space:normal;font-size:.86em;font-variant-numeric:tabular-nums"><span style="white-space:nowrap">'+esc(start)+'-</span><br><span style="white-space:nowrap">'+esc(end)+'</span></span>';
 }
 // Preserve the existing invoice-date ordering action; it belongs at the invoice header.
 function invoiceMoveDateSort(dateHead,invoiceHead) {
