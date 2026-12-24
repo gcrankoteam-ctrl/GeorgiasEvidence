@@ -1420,6 +1420,32 @@ function queueHistorySource(){
 }
 // Read-only service dates belong to the invoice record, not to the invoice
 // issue date, paid date or the dates of an NDIS claim.
+// The invoice date stays separate from the service period and sits beneath the file link.
+function invoiceIssueDateMarkup(invoice) {
+  const date=String(invoice?.date??'').trim();
+  return date?'<small class="invoice-issue-date" style="display:block;font-size:.82em;line-height:1.35;margin-top:3px;white-space:normal" aria-label="Invoice date '+esc(date)+'">'+esc(date)+'</small>':'';
+}
+function invoiceServicePeriodMarkup(invoice) {
+  return [['Start',invoice?.serviceStart],['End',invoice?.serviceEnd]].map(([label,date])=>{
+    const value=String(date??'').trim();
+    return '<div class="invoice-service-date" style="display:block;line-height:1.35;margin:2px 0;white-space:normal"><small style="display:block;font-size:.76em;opacity:.85">'+label+'</small><span>'+esc(value)+'</span></div>';
+  }).join('');
+}
+// Preserve the existing invoice-date ordering action; it belongs at the invoice header.
+function invoiceMoveDateSort(dateHead,invoiceHead) {
+  if(!dateHead||!invoiceHead)return;
+  const sort=dateHead.querySelector('button');
+  if(sort){
+    sort.textContent=sort.textContent.replace(/^Date(?=\s|$)/,'Invoice date');
+    sort.style.cssText='display:block;font-size:.8em;line-height:1.2;white-space:normal';
+    sort.setAttribute('aria-label','Sort by invoice date');
+    const order=dateHead.getAttribute('aria-sort');
+    if(order&&order!=='none')invoiceHead.setAttribute('aria-sort',order);
+    invoiceHead.append(sort);
+  }
+  dateHead.removeAttribute('aria-sort');
+  dateHead.textContent='Service period';
+}
 function invoiceServiceDetailsButton(invoice) {
   const row=Number(invoice?.row);
   if(!Number.isInteger(row)||row<2)return '';
@@ -1629,7 +1655,7 @@ function queuePanel(label,total,items,filter){
  const amounts=rows.map(item=>invoiceAmountCents(item.amount));
  const complete=amounts.every(amount=>amount!==null);
  const amount=complete?(amounts.reduce((sum,value)=>sum+value,0)/100).toLocaleString('en-AU',{style:'currency',currency:'AUD'}):'Total incomplete';
- const columns=[['date','Date'],['provider','Provider'],['invoice','Invoice'],['amount','Amount'],...(pay?[['claim-date','Claimed'],['claim','Claim ID'],['paid','Paid']]:[['abn','ABN'],['allocation','Funding allocation'],['support','Support description']])];
+ const columns=[['date','Service period'],['provider','Provider'],['invoice','Invoice'],['amount','Amount'],...(pay?[['claim-date','Claimed'],['claim','Claim ID'],['paid','Paid']]:[['abn','ABN'],['allocation','Funding allocation'],['support','Support description']])];
  return `<section id="queue-${kind}" class="sheet-queue" aria-labelledby="queue-${kind}-heading">
  <div class="queue-title"><h3 id="queue-${kind}-heading">${label}</h3><div class="queue-totals"><span>${loaded?rows.length+' '+(rows.length===1?'invoice':'invoices'):'Not loaded'}</span></div>${pay&&loaded?payTravelCaption():''}
  ${pay?claimedQueueHeader(rows,loaded,amount):loaded?`<div class="claim-balance"><strong>${esc(amount)}</strong></div>`:''}</div>
@@ -1646,7 +1672,7 @@ function queuePanel(label,total,items,filter){
   const fileLabel=`<span class="invoice-file" title="${esc(file)}">${esc(invoiceDisplayFilename(file,n.provider))}</span>`;
   const invoiceMarkup=/^https:[/][/]/i.test(url)?`<a class="invoice-file-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(file)}">${fileLabel}</a>`:fileLabel;
   const details = pay ? '' : `<td role="cell" class="queue-abn">${esc(invoiceAbn(n)||'Not recorded')}</td><td role="cell" class="queue-allocation">${esc(n.allocation||'Not recorded')}</td><td role="cell" class="queue-support" title="${esc(n.support||'Not recorded')}">${esc(invoiceSupportDescription(n.support)||'Not recorded')}</td>`;
-  return `<tr role="row"><td role="cell" class="queue-date" title="${esc(n.date)}">${esc(n.date).replace(/^(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})$/, '$1&nbsp;$2<br>$3')}</td><td role="cell" class="queue-provider" title="${esc(n.provider)}">${esc(n.provider)}</td><td role="cell" class="queue-invoice">${invoiceMarkup}${invoiceServiceDetailsButton(invoice)}</td><td role="cell" class="queue-amount" title="${esc(n.amount)}">${esc(String(n.amount??'').trim()||'Not recorded')}</td>${pay?`<td role="cell" class="queue-claim-date" title="${esc(invoice.claimDate||'Not recorded')}">${esc(invoice.claimDate||'Not recorded').replace(/^(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})$/, '$1&nbsp;$2<br>$3')}</td><td role="cell" class="queue-claim" title="${esc(claim)}">${invoice.claimId&&/^https:[/][/]/i.test(invoice.claimUrl||'')?`<a href="${esc(invoice.claimUrl)}" target="_blank" rel="noopener noreferrer">${esc(invoice.claimId)}</a>`:esc(claim)}</td><td role="cell" class="queue-paid"><label class="queue-paid-control"><input class="invoice-paid-checkbox" type="checkbox" aria-label="Mark ${esc(n.provider)} invoice ${esc(n.invoice)} as paid" ${invoice?.paid?'checked':''} ${editable?'':'disabled'} ${editable?`onchange="setInvoicePaid(${row},this)"`:''}></label></td>`:''}${details}</tr>`;
+  return `<tr role="row"><td role="cell" class="queue-date">${invoiceServicePeriodMarkup(n)}</td><td role="cell" class="queue-provider" title="${esc(n.provider)}">${esc(n.provider)}</td><td role="cell" class="queue-invoice">${invoiceMarkup}${invoiceIssueDateMarkup(invoice)}${invoiceServiceDetailsButton(invoice)}</td><td role="cell" class="queue-amount" title="${esc(n.amount)}">${esc(String(n.amount??'').trim()||'Not recorded')}</td>${pay?`<td role="cell" class="queue-claim-date" title="${esc(invoice.claimDate||'Not recorded')}">${esc(invoice.claimDate||'Not recorded').replace(/^(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})$/, '$1&nbsp;$2<br>$3')}</td><td role="cell" class="queue-claim" title="${esc(claim)}">${invoice.claimId&&/^https:[/][/]/i.test(invoice.claimUrl||'')?`<a href="${esc(invoice.claimUrl)}" target="_blank" rel="noopener noreferrer">${esc(invoice.claimId)}</a>`:esc(claim)}</td><td role="cell" class="queue-paid"><label class="queue-paid-control"><input class="invoice-paid-checkbox" type="checkbox" aria-label="Mark ${esc(n.provider)} invoice ${esc(n.invoice)} as paid" ${invoice?.paid?'checked':''} ${editable?'':'disabled'} ${editable?`onchange="setInvoicePaid(${row},this)"`:''}></label></td>`:''}${details}</tr>`;
  }).join('')||(loaded?'':`<tr role="row"><td role="cell" class="queue-empty" colspan="${columns.length}">Invoice history has not loaded. Use Refresh to try again.</td></tr>`)}</tbody></table></div>
  </section>`;
 }
@@ -1930,6 +1956,8 @@ function prepareInvoiceSearchScope(register) {
     const statusOptions=[['all','All statuses'],['to be claimed','To be claimed'],['to be paid','To be paid'],['paid','Paid']].map(([value,label])=>'<option value="'+value+'"'+(historyState.status===value?' selected':'')+'>'+label+'</option>').join('');
     section.innerHTML='<div class="panel-head inline-history-heading"><h2 id="inline-history-heading">Invoice History</h2><div class="toolbar inline-history-filters"><input type="search" aria-label="Search invoice history" data-history-filter="query" placeholder="name or keyword" value="'+esc(historyState.query)+'"><select aria-label="Invoice history status" data-history-filter="status">'+statusOptions+'</select><select aria-label="Invoice history provider" data-history-filter="provider">'+options('provider',distinct(records.map(n=>n.provider)),'All providers')+'</select><select aria-label="Invoice history plan year" data-history-filter="year">'+options('year',distinct(records.map(invoiceYear)).reverse(),'All years')+'</select><select aria-label="Invoice history funding" data-history-filter="funding">'+options('funding',distinct(records.map(n=>n.allocation)),'All funding')+'</select></div><span class="tag" data-history-count role="status"></span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Invoice History records"><table class="rows" role="table"><thead><tr>'+historyColumns.map(([key,label])=>'<th scope="col" data-history-column="'+key+'"><button type="button" class="invoice-sort" data-history-sort="'+key+'">'+label+'</button></th>').join('')+'</tr></thead><tbody></tbody></table></div><p class="muted" data-history-empty hidden></p>';
     register.after(section);
+    invoiceMoveDateSort(section.querySelector('th[data-history-column="date"]'),section.querySelector('th[data-history-column="invoice"]'));
+    section.querySelector('th[data-history-column="date"]').setAttribute('data-label','Service period');
     // Index the loaded records once so a full history render remains linear.
     const sourceByRow = new Map();
     for (const record of source || []) {
@@ -1943,19 +1971,20 @@ function prepareInvoiceSearchScope(register) {
       const empty=section.querySelector('[data-history-empty]');
       empty.hidden=rows.length>0;
       empty.textContent=source===null?'Invoice records have not loaded. Use Refresh to try again.':'No matching invoices.';
+      section.querySelectorAll('th[aria-sort]').forEach(th=>th.setAttribute('aria-sort','none'));
       section.querySelectorAll('[data-history-sort]').forEach(button=>{
         const key=button.dataset.historySort;
         const active=key===historyState.sort;
-        button.closest('th').setAttribute('aria-sort',active?(historyState.direction==='asc'?'ascending':'descending'):'none');
-        button.textContent=historyColumns.find(c=>c[0]===key)[1]+(active?(historyState.direction==='asc'?' ↑':' ↓'):'');
+        if(active||!button.closest('th').querySelector('[data-history-sort="date"]'))button.closest('th').setAttribute('aria-sort',active?(historyState.direction==='asc'?'ascending':'descending'):'none');
+        button.textContent=(key==='date'?'Invoice date':historyColumns.find(c=>c[0]===key)[1])+(active?(historyState.direction==='asc'?' ↑':' ↓'):'');
       });
       section.querySelector('tbody').innerHTML=rows.map(n=>{
         const row=Number(n.row),editable=Number.isInteger(row)&&row>=2&&sourceByRow.get(row)===n;
         const paid=invoiceQueueStage(n)==='paid';
         const file=n.invoice||'No invoice linked';
         const claim=n.claimId||missingClaimLabel(n);
-        const values={date:esc(n.date||'Not recorded'),provider:esc(n.provider||'Not recorded'),abn:esc(invoiceAbn(n)||'Not recorded'),invoice:hyperlink(n.url,file,invoiceDisplayFilename(file,n.provider))+invoiceServiceDetailsButton(n),amount:esc(n.amount||'Not recorded'),support:esc(invoiceSupportDescription(n.support)||'Not recorded'),allocation:esc(n.allocation||'Not recorded'),claimId:hyperlink(n.claimUrl,claim),goals:esc(n.goals||'No goals recorded'),paid:'<label class="invoice-register-paid-control"><input type="checkbox" aria-label="Paid for '+esc(file)+'" '+(paid?'checked ':'')+(editable?'data-history-paid="'+row+'"':'disabled')+'></label>'+invoicePaidDateLabel(n)};
-        return '<tr>'+historyColumns.map(([key,label])=>'<td data-history-column="'+key+'" data-label="'+label+'"'+(key==='support'?' title="'+esc(n.support||'Not recorded')+'"':'')+'>'+values[key]+'</td>').join('')+'</tr>';
+        const values={date:invoiceServicePeriodMarkup(n),provider:esc(n.provider||'Not recorded'),abn:esc(invoiceAbn(n)||'Not recorded'),invoice:hyperlink(n.url,file,invoiceDisplayFilename(file,n.provider))+invoiceIssueDateMarkup(n)+invoiceServiceDetailsButton(n),amount:esc(n.amount||'Not recorded'),support:esc(invoiceSupportDescription(n.support)||'Not recorded'),allocation:esc(n.allocation||'Not recorded'),claimId:hyperlink(n.claimUrl,claim),goals:esc(n.goals||'No goals recorded'),paid:'<label class="invoice-register-paid-control"><input type="checkbox" aria-label="Paid for '+esc(file)+'" '+(paid?'checked ':'')+(editable?'data-history-paid="'+row+'"':'disabled')+'></label>'+invoicePaidDateLabel(n)};
+        return '<tr>'+historyColumns.map(([key,label])=>'<td data-history-column="'+key+'" data-label="'+(key==='date'?'Service period':label)+'"'+(key==='support'?' title="'+esc(n.support||'Not recorded')+'"':'')+'>'+values[key]+'</td>').join('')+'</tr>';
       }).join('');
     }
     section.addEventListener('input',event=>{
@@ -2117,6 +2146,7 @@ function prepareInvoiceSearchScope(register) {
           cell.setAttribute('role',cell.tagName==='TH'?'columnheader':'cell');
         });
       });
+      invoiceMoveDateSort(register.querySelector('th[data-invoice-column="date"]'),register.querySelector('th[data-invoice-column="invoice"]'));
       register.querySelectorAll('tbody tr').forEach(row=>{
         const paid=row.querySelector('td[data-invoice-column="paid"] input[type="checkbox"]');
         if(paid&&!paid.closest('label')){
@@ -2146,6 +2176,14 @@ function prepareInvoiceSearchScope(register) {
         if(fileLabel)fileLabel.textContent=invoiceDisplayFilename(target.title,row.cells[1]?.textContent);
         const match=paid?.getAttribute('onchange')?.match(/^setInvoicePaid\((\d+),/);
         const record=match&&(queueHistorySource()||[]).find(n=>Number(n.row)===Number(match[1]));
+        const dateCell=row.querySelector('td[data-invoice-column="date"]');
+        const issueDate=record?.date??dateCell?.textContent??'';
+        if(dateCell){
+          dateCell.innerHTML=invoiceServicePeriodMarkup(record);
+          dateCell.title=[record?.serviceStart,record?.serviceEnd].filter(Boolean).join(' to ');
+          dateCell.style.setProperty('--invoice-field-label', "'Service period'");
+        }
+        cell.insertAdjacentHTML('beforeend',invoiceIssueDateMarkup({date:issueDate}));
         if(record&&!cell.querySelector('[data-invoice-detail-row]'))cell.insertAdjacentHTML('beforeend',invoiceServiceDetailsButton(record));
       });
       prepareMonthlyInvoiceDisclosure(register);
