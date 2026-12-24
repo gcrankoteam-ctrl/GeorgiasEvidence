@@ -2163,14 +2163,14 @@ function prepareInvoiceSearchScope(register) {
     const cell=box.closest('td');
     if(!cell||cell.querySelector('.saved-payment'))return;
     const previous=cell.querySelector('.invoice-paid-date');
-    const value=invoiceServiceDateDisplay(record?.paidDate||previous?.textContent);
+    const value=previous?.textContent.trim()||'';
     const group=document.createElement('div');
     group.className='saved-payment';
     cell.style.setProperty('position','relative','important');
     cell.style.setProperty('vertical-align','middle','important');
     cell.style.setProperty('padding-block','27px','important');
     cell.style.setProperty('padding-inline','1px','important');
-    group.style.cssText='align-self:center;justify-self:center;text-align:center;white-space:nowrap;font:11px/1.25 Arial,sans-serif;font-variant-numeric:tabular-nums';
+    group.style.cssText='align-self:center;justify-self:center;text-align:center;white-space:normal;font:12px/1.25 Arial,sans-serif;font-variant-numeric:tabular-nums';
     group.textContent=value||'Paid';
     group.title=value?'Paid on '+value:'Paid, date unavailable';
     if(!box.disabled){
