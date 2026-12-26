@@ -1640,7 +1640,7 @@ function queuePanel(label,total,items,filter){
   // The existing payment handler must resolve to this exact register record.
   const invoice=n,row=Number(invoice.row);
   const editable=Number.isInteger(row)&&row>=2&&source.find(record=>record.row===row)===invoice;
-  const claim=invoice.claimId||'Not recorded';
+  const claim=invoice.claimId||'';
   const file=String(n.invoice||'Invoice'),url=invoice?.url||'';
   const fileLabel=`<span class="invoice-file" title="${esc(file)}">${esc(invoiceDisplayFilename(file,n.provider))}</span>`;
   const invoiceMarkup=/^https:[/][/]/i.test(url)?`<a class="invoice-file-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(file)}">${fileLabel}</a>`:fileLabel;
