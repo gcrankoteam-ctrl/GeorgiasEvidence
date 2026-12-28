@@ -8764,114 +8764,80 @@ body.submit-floating:has(#note-form) #submit-shortcut {
     max-width: 100%;
     font-size: 16px !important;
   }
-  #app-main #content #invoice-register > .table-wrap:not([hidden]) {
-    overflow: visible !important;
-    max-height: none !important;
+  /* One table row per invoice. Scroll the table only, leaving the title and
+     filters at the phone width. The existing columns and sort actions stay. */
+  #app-main #content #invoice-register {
+    box-sizing: border-box;
     min-width: 0;
+    max-width: 100%;
+  }
+  #app-main #content #invoice-register > .table-wrap:not([hidden]) {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    max-height: none !important;
+    overflow: auto !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-inline: contain;
+  }
+  #app-main #content #invoice-register .invoice-layout {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
   }
   #app-main #content #invoice-register table.rows {
-    display: block !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-  }
-  /* The record cards already show each field label. Retain the sort buttons
-     in one compact, horizontally scrollable row instead of repeating headings. */
-  #app-main #content #invoice-register table.rows thead {
-    display: block !important;
-    position: static !important;
-    width: 100%;
-    max-width: 100%;
-    margin-bottom: 8px;
-  }
-  #app-main #content #invoice-register table.rows thead::before {
-    content: 'Sort by';
-    display: block;
-    padding: 0 0 4px;
-    color: #304e78;
-    font-size: 12px;
-    font-weight: 650;
-  }
-  #app-main #content #invoice-register table.rows thead tr {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    gap: 6px;
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    overflow-x: auto;
-    padding-bottom: 4px;
-  }
-  #app-main #content #invoice-register table.rows thead th[data-invoice-column] {
-    display: flex !important;
-    position: static !important;
-    flex: 0 0 auto;
-    align-items: center;
-    gap: 6px;
-    width: auto !important;
-    max-width: none;
-    padding: 0 !important;
-    border: 0 !important;
-    background: transparent !important;
-    font-size: 0 !important;
-  }
-  #app-main #content #invoice-register table.rows thead th[data-invoice-column="invoice"] {
-    order: -1;
-  }
-  #app-main #content #invoice-register table.rows thead th[aria-sort]:not([aria-sort="none"]) {
-    order: -2;
-  }
-  #app-main #content #invoice-register table.rows thead .invoice-sort[aria-label="Sort by invoice date"] {
-    order: -1;
-  }
-  #app-main #content #invoice-register table.rows thead th[data-invoice-column]:not(:has(.invoice-sort)) {
-    position: absolute !important;
-    width: 1px !important;
-    height: 1px !important;
-    overflow: hidden !important;
-    clip-path: inset(50%);
-  }
-  #app-main #content #invoice-register table.rows thead th .invoice-sort {
-    display: inline-flex !important;
-    align-items: center;
-    flex: 0 0 auto;
-    min-height: 44px;
+    box-sizing: border-box;
+    display: table !important;
+    width: 1280px !important;
+    min-width: 1280px !important;
     max-width: none !important;
-    padding: 6px 9px !important;
-    border: 1px solid #bdcbd4;
-    border-radius: 5px;
-    background: #dce5ed;
-    font-size: 13px !important;
-    white-space: nowrap !important;
+    table-layout: fixed !important;
+  }
+  #app-main #content #invoice-register.has-invoice-abn table.rows {
+    width: 1400px !important;
+    min-width: 1400px !important;
+  }
+  #app-main #content #invoice-register table.rows thead {
+    display: table-header-group !important;
+    width: auto !important;
   }
   #app-main #content #invoice-register table.rows tbody {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-    width: 100%;
-    min-width: 0;
+    display: table-row-group !important;
+    width: auto !important;
   }
-  #app-main #content #invoice-register table.rows tbody tr {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    width: 100%;
+  #app-main #content #invoice-register table.rows :is(thead, tbody) tr {
+    display: table-row !important;
+    width: auto !important;
     min-width: 0;
-    padding: 7px 9px !important;
+    padding: 0 !important;
+  }
+  #app-main #content #invoice-register table.rows :is(thead th, tbody td) {
     box-sizing: border-box;
-    border: 1px solid #bdcbd4;
-  }
-  #app-main #content #invoice-register table.rows tbody td {
-    grid-template-columns: minmax(75px, 35%) minmax(0, 1fr) !important;
-    gap: 4px 10px;
+    display: table-cell !important;
+    width: auto !important;
     min-width: 0 !important;
-    padding: 5px 0 !important;
-    overflow-wrap: anywhere !important;
+    max-width: none !important;
+    padding: 8px 7px !important;
+    border-bottom: 1px solid #bdcbd4;
+    vertical-align: top;
   }
-  #app-main #content #invoice-register table.rows tbody td[data-invoice-column="invoice"] > .invoice-issue-date {
-    grid-column: 2;
-    grid-row: 2;
-    margin-top: 0 !important;
-    font-size: 12px !important;
+  #app-main #content #invoice-register table.rows tbody td::before {
+    content: none !important;
+  }
+  #app-main #content #invoice-register table.rows thead th[data-invoice-column="date"] { width: 110px !important; }
+  #app-main #content #invoice-register table.rows thead th[data-invoice-column="provider"] { width: 150px !important; }
+  #app-main #content #invoice-register table.rows thead th[data-invoice-column="abn"] { width: 120px !important; }
+  #app-main #content #invoice-register table.rows thead th[data-invoice-column="invoice"] { width: 155px !important; }
+  #app-main #content #invoice-register table.rows thead th[data-invoice-column="amount"] { width: 105px !important; }
+  #app-main #content #invoice-register table.rows thead th[data-invoice-column="support"] { width: 160px !important; }
+  #app-main #content #invoice-register table.rows thead th[data-invoice-column="allocation"] { width: 135px !important; }
+  #app-main #content #invoice-register table.rows thead th[data-invoice-column="claim"] { width: 130px !important; }
+  #app-main #content #invoice-register table.rows thead th[data-invoice-column="goals"] { width: 230px !important; }
+  #app-main #content #invoice-register table.rows thead th[data-invoice-column="paid"] { width: 105px !important; }
+  #app-main #content #invoice-register table.rows tbody td:is([data-invoice-column="abn"], [data-invoice-column="amount"], [data-invoice-column="claim"]) {
+    white-space: nowrap !important;
+    font-variant-numeric: tabular-nums;
   }
   /* Keep the note shortcut available inside the menu, not on top of records. */
   body:not(.menu-open):has(#invoice-register) #submit-shortcut {
